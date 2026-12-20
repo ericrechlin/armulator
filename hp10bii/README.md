@@ -122,6 +122,16 @@ were started afresh (C ALL) before each sequence and compared by what the glass 
   used here, so it is checked by the core's own tests), the battery symbol, the statistics and cash-flow numbers beyond the ones above, dates, bonds.
 * Differences seen: none in the cases above.
 
+## The report
+
+`memory::report` (and `core10b_memory`) has the sections stack (RPN only), state (Mode, Last result), register 0 to 9,
+financial (N, I/YR, PV, PMT, FV, P/YR), setting (Payments Begin/End, Angle, Date format, Days, Coupons: the five settings
+the glass shows as BEG, RAD, D.MY, 360, SEMI), statistics (n, Σx, Σx², Σy, Σy², Σxy) and cashflow (CF0, then CF1... as
+`amount xCOUNT`).  Where each lives was found by typing known values and diffing the SRAM, and each is tested the same way:
+statistics 0x7b0 + 8 per item (data 1,2 / 3,5 / 4,9 gives 3, 8, 26, 16, 110, 53); the cash-flow list 0x1c0, sixteen bytes
+an entry, amount then count, with the index of the last entry at 0x1a2 (0xff when empty; 45 entries fit, the 46th gives
+ERROR FULL); the setting flags 0x149 bit 7 (360), 0x14a bits 2, 6, 0 (BEG, SEMI, D.MY) and 0x19f (1 degrees, 0 radians).
+
 ## Self-test
 
 Hold ON, press PMT, release both: the display shows `1 ScrEEn`.  + twice reaches `3 ChEcKSuM`; = shows the firmware
@@ -129,4 +139,4 @@ version, `237.237` for this image (the standard firmware shows 181.181); C twice
 
 ## Not done yet
 
-* The payment timing (Begin/End), the statistics, cash-flow lists and bond/depreciation values are not in the report.
+* Bond, depreciation, breakeven, percent-change and date-calculation values are not in the report.

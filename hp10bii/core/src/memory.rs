@@ -6,7 +6,12 @@
 //! - `state`: how it calculates, e.g. `state  Mode  RPN`; outside RPN also `Last result`, the number the calculation
 //!   register holds (what X is in RPN mode);
 //! - `register`: the memory registers 0 to 9;
-//! - `financial`: N, I/YR, PV, PMT, FV and P/YR.
+//! - `financial`: N, I/YR, PV, PMT, FV and P/YR;
+//! - `setting`: Payments (End or Begin), Angle (Degrees or Radians), Date format (M.DY or D.MY), Days (Actual or 360)
+//!   and Coupons (Annual or Semi), the five settings the glass shows as BEG, RAD, D.MY, 360 and SEMI;
+//! - `statistics`: n, Σx, Σx², Σy, Σy², Σxy (one line each, always present);
+//! - `cashflow`: CF0, CF1, ... with the amount, and for CF1 and on the repeat count (`300 x2`), in list order;
+//!   nothing when the list is empty.
 //!
 //! Names and values are shown as they are. An empty report means nothing can be read yet.
 //!
@@ -24,6 +29,18 @@ const REGISTERS: usize = 0x5f8;
 const FINANCIAL: usize = 0x6b8;
 /// The calculation mode: 0 Chain, 1 Algebraic, 2 RPN.
 const MODE: usize = 0x1a0;
+/// n, Σx, Σx², Σy, Σy², Σxy.
+const STATISTICS: usize = 0x7b0;
+const STATISTICS_NAMES: [&str; 6] = ["n", "Σx", "Σx²", "Σy", "Σy²", "Σxy"];
+/// The cash-flow list: sixteen bytes per entry (amount, repeat count), CF0 first; the byte at 0x1a2 is the index of
+/// the last entry, 0xff when the list is empty, and at most 45 entries fit.
+const CASH_FLOWS: usize = 0x1c0;
+const LAST_CASH_FLOW: usize = 0x1a2;
+/// Setting flags: BEG is bit 2 and D.MY bit 0 of 0x14a, 360 is bit 7 of 0x149, SEMI is bit 6 of 0x14a; 0x19f is 1 for
+/// degrees and 0 for radians.
+const FLAGS_A: usize = 0x149;
+const FLAGS_B: usize = 0x14a;
+const ANGLE: usize = 0x19f;
 const FINANCIAL_NAMES: [&str; 6] = ["N", "I/YR", "PV", "PMT", "FV", "P/YR"];
 
 /// A number object: an exponent byte, then seven bytes of packed decimal, most significant first from the top
@@ -73,6 +90,21 @@ pub fn report(machine: &Machine) -> String {
     if !rpn { line("state", "Last result", &object(X)); }
     for n in 0..10 { line("register", &n.to_string(), &object(REGISTERS + 8 * n)); }
     for (n, name) in FINANCIAL_NAMES.iter().enumerate() { line("financial", name, &object(FINANCIAL + 8 * n)); }
+    let (a, b) = (ram[FLAGS_A], ram[FLAGS_B]);
+    line("setting", "Payments", if b & 4 != 0 { "Begin" } else { "End" });
+    line("setting", "Angle", if ram[ANGLE] != 0 { "Degrees" } else { "Radians" });
+    line("setting", "Date format", if b & 1 != 0 { "D.MY" } else { "M.DY" });
+    line("setting", "Days", if a & 0x80 != 0 { "360" } else { "Actual" });
+    line("setting", "Coupons", if b & 0x40 != 0 { "Semi" } else { "Annual" });
+    for (n, name) in STATISTICS_NAMES.iter().enumerate() { line("statistics", name, &object(STATISTICS + 8 * n)); }
+    let last = ram[LAST_CASH_FLOW];
+    if last != 0xff && last < 45 {
+        for i in 0..=last as usize {
+            let at = CASH_FLOWS + 16 * i;
+            let amount = object(at);
+            if i == 0 { line("cashflow", "CF0", &amount); } else { line("cashflow", &format!("CF{i}"), &format!("{amount} x{}", object(at + 8))); }
+        }
+    }
     out
 }
 

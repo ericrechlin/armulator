@@ -52,3 +52,54 @@ fn reports_the_rpn_stack() {
     assert_eq!(line(&r, "stack", "Z"), "2");
     assert_eq!(line(&r, "stack", "T"), "1");
 }
+
+#[test]
+fn reports_the_settings() {
+    let Some(mut m) = boot() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let r = report(&m);
+    for (n, v) in [("Payments", "End"), ("Angle", "Degrees"), ("Date format", "M.DY"), ("Days", "Actual"), ("Coupons", "Annual")] {
+        assert_eq!(line(&r, "setting", n), v, "{r}");
+    }
+    tap(&mut m, key::ORANGE); tap(&mut m, key::MAR);
+    tap(&mut m, key::BLUE); tap(&mut m, key::PLUS);
+    tap(&mut m, key::BLUE); tap(&mut m, key::INPUT);
+    tap(&mut m, key::BLUE); tap(&mut m, key::MU);
+    tap(&mut m, key::BLUE); tap(&mut m, key::CST);
+    let r = report(&m);
+    for (n, v) in [("Payments", "Begin"), ("Angle", "Radians"), ("Date format", "D.MY"), ("Days", "360"), ("Coupons", "Semi")] {
+        assert_eq!(line(&r, "setting", n), v, "{r}");
+    }
+    // each key switches back
+    tap(&mut m, key::ORANGE); tap(&mut m, key::MAR);
+    assert_eq!(line(&report(&m), "setting", "Payments"), "End");
+}
+
+#[test]
+fn reports_the_statistics() {
+    let Some(mut m) = boot() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    assert_eq!(line(&report(&m), "statistics", "n"), "0");
+    for (x, y) in [("1", "2"), ("3", "5"), ("4", "9")] {
+        number(&mut m, x); tap(&mut m, key::INPUT); number(&mut m, y); tap(&mut m, key::SIGMA_PLUS);
+    }
+    let r = report(&m);
+    for (n, v) in [("n", "3"), ("Σx", "8"), ("Σx²", "26"), ("Σy", "16"), ("Σy²", "110"), ("Σxy", "53")] {
+        assert_eq!(line(&r, "statistics", n), v, "{r}");
+    }
+}
+
+#[test]
+fn reports_the_cash_flow_list() {
+    let Some(mut m) = boot() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    assert!(!report(&m).contains("cashflow"));
+    number(&mut m, "1000"); tap(&mut m, key::CHANGE_SIGN); tap(&mut m, key::CFJ);
+    assert_eq!(line(&report(&m), "cashflow", "CF0"), "-1000");
+    number(&mut m, "300"); tap(&mut m, key::CFJ);
+    number(&mut m, "400"); tap(&mut m, key::CFJ);
+    number(&mut m, "2"); tap(&mut m, key::ORANGE); tap(&mut m, key::CFJ); // Nj: the last flow occurs twice
+    number(&mut m, "555"); tap(&mut m, key::CFJ);
+    let r = report(&m);
+    assert_eq!(line(&r, "cashflow", "CF1"), "300 x1", "{r}");
+    assert_eq!(line(&r, "cashflow", "CF2"), "400 x2", "{r}");
+    assert_eq!(line(&r, "cashflow", "CF3"), "555 x1", "{r}");
+    assert!(!r.contains("CF4"), "{r}");
+}
