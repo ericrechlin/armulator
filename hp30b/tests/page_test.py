@@ -96,6 +96,7 @@ async def panels(page, calc, arguments, engine):
     await page.click("#memory-button")
     shown = await text()
     check("Stack and registers says it cannot read them yet", "cannot be read here yet" in shown, shown)
+    await page.wait_for_timeout(600)   # the face is laid out again beside the panel
     panel, face = await page.locator("#memory-panel").bounding_box(), await page.locator("#face").bounding_box()
     check("the panel is beside the calculator, not over it", panel["x"] >= face["x"] + face["width"], f"{panel} {face} {width}")
 
