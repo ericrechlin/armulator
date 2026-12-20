@@ -66,6 +66,7 @@ node page/test_paste_plan.mjs             # which keys type which characters, on
 python3 page/test_lastcalc.py              # the last calculation survives a reload, and a killed browser
 python3 page/test_compact.py              # the Compact view: toggle, size, kept choice, keys and touch
 python3 page/test_carry.py                 # files on the drive survive a new build of the page
+python3 page/test_wheel.py                 # the mouse wheel over the touchscreen scrolls the view
 python3 page/test_fresh.py                 # a build from a bare export of the sources takes a dropped file
 ```
 

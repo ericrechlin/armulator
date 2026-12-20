@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "lite"))
 import build as lite  # noqa: E402
 
 PRIME_TESTS = ("test", "test_dpad", "test_drop", "test_files", "test_labels", "test_compact", "test_touch",
-               "test_held", "test_carry", "test_paste", "test_fresh")
+               "test_held", "test_carry", "test_paste", "test_wheel", "test_fresh")
 HP_FILES = ("prime/firmware/armfir.elf", "prime/workspace/A")
 failed = []
 

@@ -762,6 +762,7 @@
     lcd.dataset.touch = at.join(",");
   }
   function endTouch() {
+    endWheel();
     if (finger === null) return;
     finger = null;
     if (!touching) return;
@@ -771,6 +772,7 @@
   }
   lcd.addEventListener("pointerdown", event => {
     if (!calc?.touch || isOff() || finger !== null || event.button !== 0) return;
+    endWheel();
     event.preventDefault();
     face.classList.add("pointer-focus");
     face.focus({ preventScroll: true });
@@ -802,6 +804,88 @@
       endTouch();
     });
   lcd.addEventListener("contextmenu", event => event.preventDefault());
+
+  // ------------------------------------------------------------ wheel
+
+  // The wheel over a touch screen scrolls what it shows, as HP's own emulator does:
+  // a finger of its own drags the view along, so the firmware does the scrolling.
+  const NOTCH = 24;                    // screen pixels for a notch of a wheel: about a row
+  const SHORTEST = 10;                 // a shorter drag could be taken for a tap
+  const STEP = 6, TICK = 30, HOLD = 4; // pixels a move, ms between, ticks still before lifting
+  const TOP = 22, BOTTOM = 215;        // between the title bar and the soft keys
+  let wheel = null;                    // { x, y, start, left, down, still, timer }
+
+  function endWheel() {
+    if (!wheel) return;
+    clearInterval(wheel.timer);
+    if (wheel.down) {
+      calc?.touch?.(wheel.x, wheel.y, 2);
+      changed();
+    }
+    wheel = null;
+  }
+
+  function turn() {
+    if (!calc?.alive || isOff()) { endWheel(); return; }
+    // Not before the calculator has taken the last event: events that reach it
+    // together look like a tap.
+    if (model.busy?.(calc)) return;
+    if (wheel.still < 0) { wheel.still++; return; }  // between two strokes
+    const far = Math.abs(wheel.left);
+    if (!wheel.down) {
+      // Small movements of a trackpad add up to a drag, or are forgotten.
+      if (far < SHORTEST) { if (++wheel.still >= 3 * HOLD) endWheel(); return; }
+      wheel.y = wheel.start;
+      wheel.down = true;
+      calc.touch(wheel.x, wheel.y, 0);
+    } else if (far >= 1) {
+      const step = Math.sign(wheel.left) * Math.min(STEP, Math.round(far));
+      if (wheel.y - step < TOP || wheel.y - step > BOTTOM) {
+        // Out of screen: hold, lift, and take hold again where it began.
+        if (++wheel.still < HOLD) return;
+        calc.touch(wheel.x, wheel.y, 2);
+        wheel.down = false;
+        wheel.still = -HOLD;
+        changed();
+        return;
+      } else {
+        wheel.y -= step;
+        wheel.left -= step;
+        calc.touch(wheel.x, wheel.y, 1);
+      }
+    } else {
+      // Held still a moment first, so that lifting is no flick.
+      if (++wheel.still >= HOLD) endWheel();
+      return;
+    }
+    wheel.still = 0;
+    changed();
+  }
+
+  lcd.addEventListener("wheel", event => {
+    // With Ctrl it is the browser's zoom (also a trackpad's pinch).
+    if (!calc?.touch || event.ctrlKey) return;
+    event.preventDefault();
+    if (isOff() || booting || finger !== null || model.driving?.()) return;
+    // Read the mode first: Firefox then counts a wheel in lines.
+    const mode = event.deltaMode, delta = event.deltaY;
+    if (!delta) return;
+    let pixels;
+    if (mode === 1) pixels = delta / 3 * NOTCH;
+    else if (mode === 2) pixels = Math.sign(delta) * 5 * NOTCH;
+    // A mouse's notch comes as one large step, a trackpad as many small ones,
+    // which move the view as far as the fingers moved.
+    else if (Math.abs(delta) >= 40) pixels = Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta) / 100)) * NOTCH;
+    else pixels = delta * SCREEN_H / lcd.getBoundingClientRect().height;
+    if (!wheel) {
+      locate(event);
+      const [x, y] = at;
+      wheel = { x, y, start: Math.max(TOP + 18, Math.min(BOTTOM - 15, y)), left: 0, down: false, still: 0 };
+      wheel.timer = setInterval(turn, TICK);
+    } else if (Math.sign(pixels) !== Math.sign(wheel.left)) wheel.left = 0;  // turned back
+    wheel.left += pixels;
+    if (wheel.still > 0) wheel.still = 0;
+  }, { passive: false });
 
   // ------------------------------------------------------------ settings
 

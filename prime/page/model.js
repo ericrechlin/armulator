@@ -443,6 +443,8 @@ function createModel(host) {
     off: calc => !!calc.machine.ex.prime_powered_off(),
     frame: calc => calc.frame().executed > 0,
     tick: () => setClock(),
+    /** Whether input sent to it has not been read yet. */
+    busy: calc => !!(calc.pending.length || calc.machine.ex.prime_queued_input()),
     version: calc => calc.machine.ex.prime_disk_version(),
     /** Whether the firmware mostly waited since the last call. */
     waiting(calc) {
