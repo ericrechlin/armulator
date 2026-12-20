@@ -316,3 +316,18 @@ fn the_first_key_on_the_language_list_is_taken() {
         assert_eq!(k.frame_hash().expect("a picture"), home, "a key pressed at tick {at} leaves the language list");
     }
 }
+
+/// Textbook display is on in a fresh calculator: 1/2 entered at the home view is shown as a stacked fraction (two text rows tall),
+/// not as the flat text "1/2" (one row).
+#[test]
+fn textbook_display_is_on_at_first_start() {
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000); m.run_to_tick(1500);
+    let before = m.frame().unwrap();
+    for (n, c) in [42u8, 30, 43, 50].iter().enumerate() { m.press(*c, 1500 + 120 * n as u64); }
+    m.run_to_tick(2600);
+    let after = m.frame().unwrap();
+    let rows: Vec<usize> = (14..100).filter(|&y| (0..60).any(|x| before[y * 258 + x] != after[y * 258 + x])).collect();
+    let span = rows.last().unwrap() - rows.first().unwrap() + 1;
+    assert!(span >= 16, "a stacked fraction is two text rows tall, not {span}");
+}

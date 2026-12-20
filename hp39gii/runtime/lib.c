@@ -282,7 +282,10 @@ u32 hp_key_get(u32 timeout)
            object (+0x580). Mode 2, the 256x127 panel, makes the list editors start with BIG on and gives the text cursor its shape;
            left at 0 there is no cursor at all. */
         u32 ui = *(volatile u32 *)0x91A4;
-        if (ui) *(volatile u32 *)(ui + 0x1B4 + 0x3CC) = 2;
+        if (ui) {
+            *(volatile u32 *)(ui + 0x1B4 + 0x3CC) = 2;
+            *(volatile u8 *)(ui + 0x1B4 + 0x1C4) = 1;      /* Home Modes "Textbook display" (set by 0x157D96): on in a fresh calculator */
+        }
         return 0x2E;
     }
     calls++;
