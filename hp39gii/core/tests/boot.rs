@@ -1,0 +1,248 @@
+//! Boot test with the user's own firmware.sb: set FIRMWARE=<path>; skipped when it is not set.
+use core39::Machine;
+
+fn boot() -> Option<Machine> {
+    let p = std::env::var("FIRMWARE").ok()?;
+    let mut m = Machine::new();
+    m.load_firmware(&std::fs::read(p).ok()?).ok()?;
+    Some(m)
+}
+fn dark_rows(m: &mut Machine) -> usize {
+    let px = m.frame().unwrap();
+    (0..127).filter(|y| px[y * 258..y * 258 + 256].iter().filter(|&&v| v == 3).count() > 200).count()
+}
+
+#[test]
+fn boots_to_language_list_then_home() {
+    let Some(mut m) = boot() else { eprintln!("FIRMWARE not set: skipped"); return; };
+    m.run_to_tick(1500);
+    let first = m.frame_hash().expect("a picture after 15 s of virtual time");
+    assert!(dark_rows(&mut m) >= 8, "the language list has a highlighted row and a soft key bar");
+    assert_eq!(m.bus.faults, 0);
+    m.press(4, 1600);                                  // OK
+    m.run_to_tick(3000);
+    let home = m.frame_hash().unwrap();
+    assert_ne!(first, home, "Enter leaves the language list");
+    m.press(32, 3100);                                 // "7"
+    m.run_to_tick(3400);
+    assert_ne!(home, m.frame_hash().unwrap(), "a digit appears in the entry line");
+    assert_eq!(m.bus.faults, 0);
+    assert_eq!(m.cpu.undef_count, 0);
+}
+
+#[test]
+fn deterministic() {
+    let Some(mut a) = boot() else { return; };
+    let mut b = boot().unwrap();
+    a.press(4, 1600); b.press(4, 1600);
+    a.run_to_tick(2500); b.run_to_tick(2500);
+    assert_eq!(a.frame_hash(), b.frame_hash());
+    assert_eq!(a.executed, b.executed);
+}
+
+/// Types the keys one after another (every 100 ticks after the language list) and returns the right-hand half of the
+/// bottom history line, where the result is shown.
+fn result_area(keys: &[u8]) -> Option<Vec<u8>> {
+    let mut m = boot()?;
+    m.press(4, 1000);
+    let mut t = 1300;
+    for &k in keys { m.press(k, t); t += 100; }
+    m.run_to_tick(t + 300);
+    let px = m.frame().unwrap();
+    assert_eq!(m.bus.faults, 0);
+    Some((84..97).flat_map(|y| px[y * 258 + 128..y * 258 + 256].to_vec()).collect())
+}
+
+#[test]
+fn arithmetic_gives_results() {
+    // 7 + 8 ENTER must show the same result as typing 15 ENTER, and not what 0 ENTER shows
+    let Some(sum) = result_area(&[32, 45, 33, 50]) else { return; };
+    let fifteen = result_area(&[42, 38, 50]).unwrap();
+    let zero = result_area(&[47, 50]).unwrap();
+    assert_eq!(sum, fifteen, "7+8 shows 15");
+    assert_ne!(sum, zero);
+    let times = result_area(&[37, 35, 38, 50]).unwrap();   // 4 x 5 = 20
+    let twenty = result_area(&[43, 47, 50]).unwrap();
+    assert_eq!(times, twenty, "4*5 shows 20");
+}
+
+#[test]
+fn saved_state_continues_identically() {
+    let Some(mut a) = boot() else { return; };
+    a.press(4, 1000); a.press(32, 1300); a.press(45, 1400);
+    a.run_to_tick(1500);
+    let saved = a.save_state();
+    assert!(saved.len() < 20_000_000, "state is {} bytes", saved.len());
+    eprintln!("saved state: {} bytes", saved.len());
+    let mut b = boot().unwrap();
+    b.load_state(&saved).unwrap();
+    for m in [&mut a, &mut b] { m.press(33, 1600); m.press(50, 1700); m.run_to_tick(2000); }
+    assert_eq!(a.frame_hash(), b.frame_hash());
+    assert_eq!(a.executed, b.executed);
+    assert_eq!(a.cpu.pc, b.cpu.pc);
+    // a state from another firmware (here: altered image) is refused
+    let mut c = Machine::new(); c.load_image(&[1, 2, 3, 4]);
+    assert!(c.load_state(&saved).is_err());
+}
+
+#[test]
+fn file_system_mounts_the_data_drive() {
+    let Some(mut m) = boot() else { return; };
+    m.run_to_tick(600);
+    // the firmware read the partition table, the boot sector and scanned the whole first FAT of the factory-formatted drive
+    assert!(m.bus.disk_reads >= 33, "only {} sectors read", m.bus.disk_reads);
+    assert_eq!(m.bus.faults, 0);
+}
+
+fn plot_axis_rows(keys: &[u8]) -> Option<usize> {
+    let mut m = boot()?;
+    m.press(4, 1000);
+    let mut t = 1300;
+    for &k in keys { m.press(k, t); t += 100; }
+    m.run_to_tick(t + 1500);
+    assert_eq!(m.bus.faults, 0);
+    Some(dark_rows(&mut m))
+}
+
+#[test]
+fn files_and_number_printing_let_the_function_app_plot() {
+    // SYMB, X (key 19), x^2 (key 26), ENTER, PLOT: the grid and the parabola are drawn, so the x axis is a
+    // long dark row.  Without the file functions the plot ranges stayed empty and PLOT answered with an
+    // error box; with no function entered it says "No equations checked." and has no such row.
+    let Some(plot) = plot_axis_rows(&[6, 19, 26, 50, 7]) else { return; };
+    let none = plot_axis_rows(&[7]).unwrap();
+    assert!(plot >= 1, "no axis drawn");
+    assert_eq!(none, 0);
+}
+
+fn result_after(keys: &[u8], settle: u64) -> Option<Vec<u8>> {
+    let mut m = boot()?;
+    m.press(4, 1000);
+    let mut t = 1300;
+    for &k in keys { m.press(k, t); t += 100; }
+    m.run_to_tick(t + settle);
+    assert_eq!(m.bus.faults, 0);
+    let px = m.frame().unwrap();
+    Some((84..97).flat_map(|y| px[y * 258 + 128..y * 258 + 256].to_vec()).collect())
+}
+
+#[test]
+fn a_program_can_be_written_saved_and_run() {
+    // Program catalog (shift 1), NEW (F2), name "EFG", ENTER, OK (F6); in the editor DOWN DOWN, type 6*7;
+    // HOME; EFG() ENTER must show 42 like 6*7 ENTER does.
+    let mut keys = vec![41, 42, 1, 36, 21, 36, 22, 36, 23, 50, 5, 15, 15, 39, 35, 32, 11];
+    keys.extend([36, 21, 36, 22, 36, 23, 28, 29, 50]);
+    let Some(prog) = result_after(&keys, 500) else { return; };
+    let direct = result_after(&[39, 35, 32, 50], 500).unwrap();
+    assert_eq!(prog, direct, "EFG() shows 42");
+}
+
+#[test]
+fn lists_add_element_by_element() {
+    // {1,2}+{3,4} must show {4,6}
+    let Some(sum) = result_after(&[41, 33, 42, 31, 43, 41, 34, 45, 41, 33, 44, 31, 37, 41, 34, 50], 500) else { return; };
+    let six = result_after(&[41, 33, 37, 31, 39, 41, 34, 50], 500).unwrap();
+    assert_eq!(sum, six);
+}
+
+#[test]
+fn derivatives_at_a_point_give_the_right_numbers() {
+    // the d(f, X=a) command: its result area must equal what typing the number shows
+    let d = [17u8, 10, 15, 15, 15, 50];                         // MATH, RIGHT, DOWN x3, ENTER inserts the derivative sign
+    let with = |expr: &[u8]| { let mut k = d.to_vec(); k.extend_from_slice(expr); k.push(50); k };
+    let Some(cube) = result_after(&with(&[19, 27, 44, 31, 19, 41, 48, 44, 29]), 600) else { return; };   // d(X^3, X=3)
+    let n27 = result_after(&[43, 32, 50], 500).unwrap();
+    assert_eq!(cube, n27, "d(X^3,X=3) shows 27");
+    let p5 = result_after(&with(&[19, 27, 38, 31, 19, 41, 48, 43, 29]), 600).unwrap();                   // d(X^5, X=2)
+    let n80 = result_after(&[33, 47, 50], 500).unwrap();
+    assert_eq!(p5, n80, "d(X^5,X=2) shows 80");
+    let frac = result_after(&with(&[19, 30, 43, 31, 19, 41, 48, 43, 29]), 600).unwrap();                 // d(X/2, X=2)
+    let half = result_after(&[48, 38, 50], 500).unwrap();
+    assert_eq!(frac, half, "d(X/2,X=2) shows .5");
+    let dec = result_after(&with(&[19, 35, 44, 48, 38, 31, 19, 41, 48, 43, 29]), 600).unwrap();           // d(X*3.5, X=2)
+    let n35 = result_after(&[44, 48, 38, 50], 500).unwrap();
+    assert_eq!(dec, n35, "d(X*3.5,X=2) shows 3.5");
+}
+
+#[test]
+fn integrals_give_the_right_numbers() {
+    let i = [17u8, 10, 15, 15, 15, 15, 50];                      // MATH, RIGHT, DOWN x4, ENTER inserts the integral sign
+    let with = |expr: &[u8]| { let mut k = i.to_vec(); k.extend_from_slice(expr); k.push(50); k };
+    let Some(sq) = result_after(&with(&[19, 27, 43, 31, 19, 31, 47, 31, 44, 29]), 700) else { return; };   // int(X^2, X, 0, 3)
+    let nine = result_after(&[34, 50], 500).unwrap();
+    assert_eq!(sq, nine, "int(X^2,X,0,3) shows 9");
+    let c = result_after(&with(&[44, 31, 19, 31, 47, 31, 43, 29]), 700).unwrap();                          // int(3, X, 0, 2)
+    let six = result_after(&[39, 50], 500).unwrap();
+    assert_eq!(c, six, "int(3,X,0,2) shows 6");
+}
+
+// types a lowercase function call: each letter is ALPHA, SHIFT, letter key
+fn typed(expr: &str) -> Vec<u8> {
+    let alpha = [16u8,17,18,19,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,37,38,39,40,42,43,44];
+    let mut k = Vec::new();
+    for c in expr.chars() {
+        match c {
+            'a'..='z' => { k.extend_from_slice(&[36, 41, alpha[(c as u8 - b'a') as usize]]); }
+            '0' => k.push(47), '1' => k.push(42), '2' => k.push(43), '3' => k.push(44), '4' => k.push(37),
+            '5' => k.push(38), '6' => k.push(39), '7' => k.push(32), '8' => k.push(33), '9' => k.push(34),
+            '(' => k.push(28), ')' => k.push(29), ',' => k.push(31), '*' => k.push(35), '^' => k.push(27),
+            _ => panic!("no key for {c}"),
+        }
+    }
+    k.push(50);
+    k
+}
+
+#[test]
+fn integer_functions_give_the_right_numbers() {
+    // the expected number is typed in and shown the same way as the function's result
+    let digits = |n: &str| -> Vec<u8> {
+        let mut k: Vec<u8> = n.chars().map(|c| match c { '0'=>47,'1'=>42,'2'=>43,'3'=>44,'4'=>37,'5'=>38,'6'=>39,'7'=>32,'8'=>33,_=>34 }).collect();
+        k.push(50); k
+    };
+    for (call, want) in [("isprime(97)", "1"), ("isprime(91)", "0"), ("nextprime(20)", "23"), ("prevprime(20)", "19"),
+                         ("ithprime(10)", "29"), ("igcd(12,18)", "6"), ("irem(17,5)", "2")] {
+        let Some(got) = result_after(&typed(call), 700) else { return; };
+        assert_eq!(got, result_after(&digits(want), 500).unwrap(), "{call} shows {want}");
+    }
+}
+
+#[test]
+fn the_calculator_stays_on_when_idle_for_ten_minutes() {
+    // the firmware would switch itself off after ten idle minutes; in the page nothing is switched off
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000); m.press(42, 1300); m.press(50, 1400);              // 1 ENTER
+    m.run_to_tick(3000);
+    let before = m.frame_hash().unwrap();
+    m.run_to_tick(70000);
+    assert_eq!(m.frame_hash().unwrap(), before, "the screen is as it was");
+    m.press(43, 70100);                                                  // a key still works
+    m.run_to_tick(70400);
+    assert_ne!(m.frame_hash().unwrap(), before);
+    assert_eq!(m.bus.faults, 0);
+}
+
+#[test]
+fn annunciators_follow_shift_alpha_and_the_battery_shows_full() {
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000);
+    m.run_to_tick(1900);
+    assert_eq!(m.bus.annunciators() & 0x1F, 0, "nothing lit on the home screen (the hourglass pulses only while busy: {:x})", m.bus.annunciators());
+    assert_eq!(m.bus.annunciators() & 0x7C0, 0x7C0, "battery full");
+    m.press(41, 2000); m.run_to_tick(2300);                                             // SHIFT
+    assert_eq!(m.bus.annunciators() & 0xF, 0x1, "left arrow for SHIFT");
+    m.press(41, 2400); m.run_to_tick(2700);                                             // SHIFT again: off
+    assert_eq!(m.bus.annunciators() & 0xF, 0x0);
+    m.press(36, 2800); m.run_to_tick(3100);                                             // ALPHA
+    assert_eq!(m.bus.annunciators() & 0xF, 0x4, "A..Z for ALPHA");
+    m.press(36, 3200); m.run_to_tick(3500);                                             // ALPHA ALPHA: locked, still A..Z
+    assert_eq!(m.bus.annunciators() & 0xF, 0x4);
+    m.press(36, 3600); m.run_to_tick(3900);                                             // third: off
+    assert_eq!(m.bus.annunciators() & 0xF, 0x0);
+    m.press(41, 4000); m.press(36, 4100); m.run_to_tick(4400);                          // SHIFT ALPHA: a..z
+    let a = m.bus.annunciators();
+    assert_eq!(a & 0x8, 0x8, "a..z for SHIFT ALPHA ({:x})", a);
+    let saved = m.save_state();
+    let mut n = boot().unwrap(); n.load_state(&saved).unwrap();
+    assert_eq!(n.bus.annunciators(), a, "they survive a saved state");
+}

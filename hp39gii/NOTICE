@@ -1,0 +1,17 @@
+39gII web emulator
+
+Core, runtime and tools: GNU General Public License, version 2 or (at your option) any later version.
+Page (page/index.template.html): MIT License.
+Faceplate renderer (page/face/*.c, *.h): GNU GPL, version 2 or later; its drawing data and generator (page/face/39gii.face,
+tools/face/): the same. page/third_party/stb/: Sean Barrett's stb_truetype, public domain or MIT, as its file says.
+Fonts (page/face/*.ttf): derived from Jost, SIL Open Font License 1.1 (page/face/OFL.txt, page/face/FONTS.md).
+
+HP and 39gII are trademarks of HP Inc.; this project is not affiliated with or endorsed by HP. The firmware
+is HP's and is not included.
+
+References used (read, not copied unless stated here):
+- NXP/Freescale i.MX23 Reference Manual (register layouts of the STMP3770 family).
+- Rockbox (GPL 2 or later): register definitions and driver behavior for the STMP37xx family.
+- Linux kernel (GPL 2): mxs-dma, gpmi-nand and interrupt-controller drivers as a description of the hardware.
+- Eclipse ThreadX (MIT): the public description of the kernel's data structures and scheduling rules.
+Where a table or code in this repository follows one of these, the file says so in a comment.

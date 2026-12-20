@@ -1,0 +1,54 @@
+# logical key code (as the firmware's key wait returns it) -> key, from the keypad register of the emulator
+# verified by pressing each code on the emulated firmware and checking the screen. Keypad: 5 columns, 7 rows after the arrows.
+# code	key	shifted	alpha
+0	F1
+1	F2
+2	F3
+3	F4
+4	F5
+5	F6
+6	Symb	Setup
+7	Plot	Setup
+8	Num	Setup
+9	Up
+10	Right
+11	Home	Modes
+12	Apps	Info
+13	Views	Help
+14	Left
+15	Down
+16	Vars	Chars	A
+17	Math	Cmds	B
+18	a b/c	angle	C
+19	X,T,theta,n	EEX	D
+20	Backspace	Clear
+21	SIN	ASIN	E
+22	COS	ACOS	F
+23	TAN	ATAN	G
+24	LN	e^x	H
+25	LOG	10^x	I
+26	x^2	sqrt	J
+27	x^y	nth root	K
+28	(	Copy	L
+29	)	Paste	M
+30	divide	x^-1	N
+31	,	Mem	O
+32	7	List	P
+33	8	{	Q
+34	9	}	R
+35	multiply	!	S
+36	ALPHA	alpha
+37	4	Matrix	T
+38	5	[	U
+39	6	]	V
+40	minus	angle sign	W
+41	SHIFT
+42	1	Prgm	X
+43	2	i	Y
+44	3	pi	Z
+45	plus	Sigma	space
+46	ON/C	OFF
+47	0	Notes	"
+48	.	=	:
+49	(-)	ABS	;
+50	ENTER	ANS

@@ -1,0 +1,301 @@
+//! HP 39gII emulator core: ARM926EJ-S + the STMP3770 devices the firmware needs.
+//! The user supplies HP's firmware.sb; our own open-source runtime (runtime/) replaces the part
+//! of the firmware that is encrypted in that file.
+pub mod bus;
+pub mod cpu;
+pub mod nand;
+
+use bus::Bus;
+use cpu::Cpu;
+use std::collections::HashMap;
+
+pub const IMAGE_BASE: u32 = 0xE8000;
+pub const RUNTIME_BASE: u32 = 0x70_0000;
+pub const LOW: u32 = 0x1000;
+pub const TICK_INSNS: u64 = 1_000_000;
+pub const FB_PTR_OBJ: u32 = 0x91A8;       // pointer to the screen object; its +0x10 is the bitmap
+pub const FB_ROWS: usize = 127;
+pub const FB_ROW_BYTES: usize = 86;       // 86 bytes of three 2-bit pixels = 258 columns (the panel shows 256)
+const RUNTIME: &[u8] = include_bytes!("../runtime/runtime.bin");
+const REDIRECTS: &str = include_str!("../runtime/redirects.txt");
+const ENTRY: u32 = 0x70_0000;
+
+pub mod state;
+pub mod fat;
+fn fnv(d: &[u8]) -> u64 { let mut h = 0xcbf29ce484222325u64; for &b in d { h = (h ^ b as u64).wrapping_mul(0x100000001b3); } h }
+
+pub struct Machine {
+    pub cpu: Cpu,
+    pub bus: Bus,
+    redirects: HashMap<u32, u32>,
+    inside: Vec<bool>,           // redirect hooks inside the image, per halfword
+    pub executed: u64,
+    since_tick: u64,
+    pub chunk: u64,
+    pub fast_idle: bool,
+    pub count_hooks: bool,
+    pub stubbed: HashMap<u32, u32>,
+    sched: Vec<(u64, u8)>,
+    on_at: u64,
+    on_for: u64,
+    pub irqs: u64,
+    pub halted: bool,
+    pub halt_fault: bool,             // debug: stop at the first bus fault
+    pub pctrace: Option<(u64, u64)>,  // debug: print every executed pc from this tick, for this many ticks
+    pub watch: Vec<u32>,         // debug: print registers whenever one of these addresses is about to run
+    pub stublog: Option<u64>,    // debug: print every call of a missing library function from this tick on
+    image: Vec<u8>,              // the firmware image as loaded: saved states keep only what differs from it
+}
+
+/// Parse an SB 1.x bootstream and return the clear-text sections by name.
+pub fn parse_sb(data: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
+    if data.len() < 0x60 || &data[20..24] != b"STMP" { return Err("not an SB image".into()); }
+    let le32 = |o: usize| u32::from_le_bytes([data[o], data[o + 1], data[o + 2], data[o + 3]]);
+    let le16 = |o: usize| u16::from_le_bytes([data[o], data[o + 1]]) as usize;
+    let header_blocks = le16(24 + 1 + 1 + 2 + 4 + 4 + 4 + 2 + 2);
+    let sections = le16(24 + 1 + 1 + 2 + 4 + 4 + 4 + 2 + 2 + 2);
+    let mut out = vec![];
+    for i in 0..sections {
+        let o = header_blocks * 16 + i * 16;
+        if o + 16 > data.len() { return Err("truncated section table".into()); }
+        let mut id = [data[o], data[o + 1], data[o + 2], data[o + 3]]; id.reverse();
+        let (off, size, flags) = (le32(o + 4) as usize * 16, le32(o + 8) as usize * 16, le32(o + 12));
+        if flags & 2 != 0 && off + size <= data.len() {
+            out.push((String::from_utf8_lossy(&id).to_string(), data[off..off + size].to_vec()));
+        }
+    }
+    Ok(out)
+}
+
+impl Machine {
+    pub fn new() -> Machine {
+        let mut redirects = HashMap::new();
+        let mut inside = vec![false; 0x40_0000];
+        for l in REDIRECTS.lines() {
+            let l = l.split('#').next().unwrap_or("").trim();
+            let mut it = l.split_whitespace();
+            if let (Some(a), Some(t)) = (it.next(), it.next()) {
+                let (a, t) = (u32::from_str_radix(a, 16).unwrap(), u32::from_str_radix(t, 16).unwrap());
+                redirects.insert(a, t);
+                if a >= IMAGE_BASE { inside[(a >> 1) as usize - (IMAGE_BASE >> 1) as usize] = true; }
+            }
+        }
+        let mut m = Machine {
+            cpu: Cpu::new(), bus: Bus::new(), redirects, inside, executed: 0, since_tick: 0, chunk: 20000,
+            fast_idle: false, count_hooks: false, stubbed: HashMap::new(), sched: vec![], on_at: 30, on_for: 350, irqs: 0, stublog: None, watch: vec![], pctrace: None, halt_fault: false, halted: false, image: vec![],
+        };
+        m.bus.load(RUNTIME_BASE, RUNTIME);
+        m
+    }
+    /// Load the clear-text application section from a firmware.sb and get ready to start.
+    pub fn load_firmware(&mut self, sb: &[u8]) -> Result<(), String> {
+        let secs = parse_sb(sb)?;
+        let hv = secs.iter().find(|(n, _)| n == "hvmi").ok_or("no hvmi section")?;
+        self.load_image(&hv.1);
+        Ok(())
+    }
+    pub fn load_image(&mut self, hvmi: &[u8]) {
+        self.bus.load(IMAGE_BASE, hvmi);
+        self.image = hvmi.to_vec();
+        self.cpu = Cpu::new();
+        self.cpu.set_cpsr(0xD3);
+        self.cpu.pc = ENTRY;
+    }
+    /// The whole machine as bytes: processor, devices, and every 4 KiB page of memory that differs from a fresh start.
+    /// Pages inside the firmware image are compared with the image, the others with zero.
+    pub fn save_state(&self) -> Vec<u8> {
+        let mut w = state::W(Vec::new());
+        w.0.extend_from_slice(b"S39\x02");
+        w.u64(fnv(&self.image));
+        self.cpu.save(&mut w);
+        w.u64(self.executed); w.u64(self.since_tick); w.u64(self.irqs);
+        w.u32(self.sched.len() as u32); for &(t, c) in &self.sched { w.u64(t); w.u8(c); }
+        self.bus.save_devices(&mut w);
+        let (img0, img1) = (IMAGE_BASE as usize, IMAGE_BASE as usize + self.image.len());
+        let mut pages = vec![];
+        for pg in 0..self.bus.ram.len() / 4096 {
+            let (a, b) = (pg * 4096, pg * 4096 + 4096);
+            let cur = &self.bus.ram[a..b];
+            let same = if a >= img0 && b <= img1 { cur == &self.image[a - img0..b - img0] } else if a >= img1 || b <= img0 { cur.iter().all(|&x| x == 0) } else { false };
+            if !same { pages.push(pg as u32); }
+        }
+        w.u32(pages.len() as u32);
+        for pg in pages { w.u32(pg); w.0.extend_from_slice(&self.bus.ram[pg as usize * 4096..pg as usize * 4096 + 4096]); }
+        w.0.extend_from_slice(&self.bus.ann);       // after the pages: older saved states end without them
+        w.0
+    }
+    /// Restore a state saved by `save_state` from the same firmware (load the firmware first).
+    pub fn load_state(&mut self, d: &[u8]) -> Result<(), String> {
+        if d.len() < 4 || &d[..4] != b"S39\x02" { return Err("not a saved state".into()); }
+        let mut r = state::R { d, p: 4 };
+        if r.u64()? != fnv(&self.image) { return Err("saved with a different firmware".into()); }
+        let mut cpu = Cpu::new(); cpu.load(&mut r)?;
+        let (executed, since_tick, irqs) = (r.u64()?, r.u64()?, r.u64()?);
+        let mut sched = vec![]; for _ in 0..r.u32()? { let t = r.u64()?; let c = r.u8()?; sched.push((t, c)); }
+        let mut bus = Bus::new(); bus.load(RUNTIME_BASE, RUNTIME); bus.load(IMAGE_BASE, &self.image);
+        bus.load_devices(&mut r)?;
+        for _ in 0..r.u32()? {
+            let pg = r.u32()? as usize; if (pg + 1) * 4096 > bus.ram.len() { return Err("saved state does not fit".into()); }
+            let page = r.take_page()?; bus.ram[pg * 4096..pg * 4096 + 4096].copy_from_slice(page);
+        }
+        let mut bus = bus;
+        if r.d.len() - r.p >= 10 { for i in 0..10 { bus.ann[i] = r.u8()?; } bus.ann_seen_battery = bus.ann[6..].iter().any(|&x| x != 0); }
+        self.cpu = cpu; self.bus = bus; self.executed = executed; self.since_tick = since_tick; self.irqs = irqs; self.sched = sched;
+        Ok(())
+    }
+    pub fn press(&mut self, code: u8, at_tick: u64) { self.sched.push((at_tick, code)); self.sched.sort_by_key(|k| k.0); }
+    pub fn ticks(&self) -> u64 { self.bus.ticks }
+
+    #[inline]
+    fn hook(&mut self) -> bool {
+        let pc = self.cpu.pc;
+        if pc >= IMAGE_BASE {
+            if pc < IMAGE_BASE + 0x80_0000 && self.inside.get(((pc - IMAGE_BASE) >> 1) as usize).copied().unwrap_or(false) {
+                if let Some(&t) = self.redirects.get(&pc) { self.cpu.branch_ex(t); return true; }
+            }
+            return false;
+        }
+        if pc < LOW { return false; }
+        if pc == 0x25642 {                       // start DMA chain 0 and wait
+            let ptr = self.cpu.r[0]; self.bus.start_chain(0, ptr); self.cpu.r[0] = 0;
+            let lr = self.cpu.r[14]; self.cpu.branch_ex(lr); return true;
+        }
+        if let Some(&t) = self.redirects.get(&pc) { self.cpu.branch_ex(t); return true; }
+        if let Some(t0) = self.stublog { if self.bus.ticks >= t0 && pc != 0x2eab0 { eprintln!("stub {:x} lr={:x} r0-3={:x} {:x} {:x} {:x}", pc, self.cpu.r[14], self.cpu.r[0], self.cpu.r[1], self.cpu.r[2], self.cpu.r[3]); } }
+        *self.stubbed.entry(pc).or_insert(0) += 1;     // unknown library call: return 0
+        self.cpu.r[0] = 0; let lr = self.cpu.r[14]; self.cpu.branch_ex(lr);
+        true
+    }
+    fn tick_work(&mut self) {
+        self.bus.tick_pending = true; self.bus.force = false; self.since_tick = 0; self.bus.ticks += 1;
+        let t = self.bus.ticks;
+        let on = self.on_at <= t && t < self.on_at + self.on_for;
+        self.bus.mmio.insert(0x8004_40B0, if on { 2 } else { 0 });
+        while let Some(&(at, c)) = self.sched.first() { if at <= t { self.bus.keyq.push_back(c); self.sched.remove(0); } else { break; } }
+    }
+    /// Run roughly `n` instructions (rounded up to whole chunks).
+    pub fn run(&mut self, n: u64) {
+        let target = self.executed + n;
+        while self.executed < target {
+            if self.bus.force || self.since_tick >= TICK_INSNS { self.tick_work(); }
+            let vec38 = self.bus.read32(0x38);
+            if self.bus.tick_pending && !self.cpu.irq_masked() && self.cpu.pc >= LOW && (LOW..IMAGE_BASE).contains(&vec38) {
+                self.cpu.irq_to(vec38); self.irqs += 1;
+            }
+            let mut k = 0;
+            while k < self.chunk {
+                self.bus.cur_pc = self.cpu.pc;
+                if let Some((from, n)) = self.pctrace { if self.bus.ticks >= from && self.bus.ticks < from + n { { let r = &self.cpu.r; eprintln!("pc {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x}", self.cpu.pc, r[13], r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]); } } }
+                if !self.watch.is_empty() && self.watch.contains(&self.cpu.pc) {
+                    eprintln!("watch {:x} lr={:x} r0-3={:x} {:x} {:x} {:x} sp={:x} t={}", self.cpu.pc, self.cpu.r[14], self.cpu.r[0], self.cpu.r[1], self.cpu.r[2], self.cpu.r[3], self.cpu.r[13], self.bus.ticks);
+                    let a = self.cpu.r[0];
+                    if a >= 0x1000 && (a as usize) + 32 < 0x200_0000 { let w: Vec<u32> = (0..8).map(|k| self.bus.read32(a + 4 * k)).collect(); eprintln!("   [r0] {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x}", w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]); }
+                    let a1 = self.cpu.r[1];
+                    if a1 >= 0x1000 && (a1 as usize) + 32 < 0x200_0000 { let w: Vec<u32> = (0..8).map(|k| self.bus.read32(a1 + 4 * k)).collect(); eprintln!("   [r1] {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x}", w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]); }
+                    let a2 = self.cpu.r[2];
+                    if a2 >= 0x1000 && (a2 as usize) + 32 < 0x200_0000 { let w: Vec<u32> = (0..8).map(|k| self.bus.read32(a2 + 4 * k)).collect(); eprintln!("   [r2] {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x}", w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]); }
+                    let sp = self.cpu.r[13];
+                    if sp >= 0x1000 && (sp as usize) + 256 < 0x200_0000 { let st: Vec<String> = (0..64).map(|k| self.bus.read32(sp + 4 * k)).filter(|v| v & 1 == 1 && *v >= 0x100000 && *v < 0x6b8000).map(|v| format!("{:x}", v)).collect(); eprintln!("   stack-ret {}", st.join(" ")); }
+                }
+                if self.hook() { if self.count_hooks { k += 1; } continue; }
+                self.cpu.step(&mut self.bus);
+                k += 1;
+                if self.halt_fault && (self.bus.first_fault.is_some() || (self.bus.ticks > 100 && (self.cpu.r[13] > 0x0200_0000 || self.cpu.r[13] < 0x1000))) { self.halt_fault = false; eprintln!("HALT at fault: pc {:x} lr {:x} r0-7 {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x} sp {:x}", self.cpu.pc, self.cpu.r[14], self.cpu.r[0], self.cpu.r[1], self.cpu.r[2], self.cpu.r[3], self.cpu.r[4], self.cpu.r[5], self.cpu.r[6], self.cpu.r[7], self.cpu.r[13]); self.halted = true; }
+                if self.halted { break; }
+                if self.fast_idle && self.bus.force { break; }
+            }
+            self.executed += k; self.since_tick += k;
+        }
+    }
+    /// FNV-1a hash of the firmware's raw bitmap bytes (a cheap picture fingerprint for tests).
+    pub fn frame_hash(&mut self) -> Option<u64> {
+        let px = self.frame()?;
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        for c in px.chunks(3) { h ^= ((c[0] << 4) | (c[1] << 2) | c[2]) as u64; h = h.wrapping_mul(0x100_0000_01b3); }
+        Some(h)
+    }
+    /// Print one line per executed instruction (register state before it): for comparing against another emulator.
+    pub fn itrace(&mut self, n: u64) {
+        for _ in 0..n {
+            let (pc, thumb) = (self.cpu.pc, self.cpu.thumb());
+            // Unicorn does not report a Thumb BL/BLX pair's first half: skip it here too (the second half is still printed).
+            let bl_prefix = thumb && pc >= IMAGE_BASE - 0x1000 && (self.bus.read16(pc) & 0xF800) == 0xF000;
+            if !bl_prefix {
+                let c = &self.cpu;
+                let mut line = format!("I {:x}", c.pc);
+                for k in 0..15 { line += &format!(" {:x}", c.r[k]); }
+                println!("{} {:x}", line, c.cpsr & !0x20);
+            }
+            if self.hook() { continue; }
+            self.cpu.step(&mut self.bus);
+        }
+    }
+    /// Run until `ticks` virtual ticks (10 ms each) have passed since start.
+    pub fn run_to_tick(&mut self, ticks: u64) { while self.bus.ticks < ticks { self.run(self.chunk); } }
+    /// The firmware's own bitmap: 127 rows x 258 pixels of 0..3 (0 = white).
+    pub fn frame(&mut self) -> Option<Vec<u8>> {
+        let g = self.bus.read32(FB_PTR_OBJ);
+        if g == 0 { return None; }
+        let fb = self.bus.read32(g + 0x10);
+        if fb < 0x1000 { return None; }
+        let raw = self.bus.read_block(fb, FB_ROWS * FB_ROW_BYTES);
+        let mut px = Vec::with_capacity(FB_ROWS * FB_ROW_BYTES * 3);
+        for b in raw { px.push((b >> 4) & 3); px.push((b >> 2) & 3); px.push(b & 3); }
+        Some(px)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// C interface for the WebAssembly page (one machine per module instance).
+// ---------------------------------------------------------------------------------------------
+pub mod ffi {
+    use super::*;
+    static mut MACHINE: Option<Machine> = None;
+    static mut FRAME: Vec<u8> = Vec::new();
+    static mut INBUF: Vec<u8> = Vec::new();
+    static mut SAVED: Vec<u8> = Vec::new();
+    #[allow(static_mut_refs)]
+    fn m() -> &'static mut Machine { unsafe { MACHINE.as_mut().expect("core39_new not called") } }
+
+    /// Reserve a buffer the page fills with the firmware file; returns its address.
+    #[no_mangle] #[allow(static_mut_refs)]
+    pub extern "C" fn core39_input(len: usize) -> *mut u8 { unsafe { INBUF = vec![0; len]; INBUF.as_mut_ptr() } }
+    /// Create the machine from the firmware in the input buffer: 0 = ok, 1 = not an SB image, 2 = no application section.
+    #[no_mangle] #[allow(static_mut_refs)]
+    pub extern "C" fn core39_start() -> i32 {
+        let mut mc = Machine::new(); mc.fast_idle = true; mc.chunk = 5000;
+        let r = unsafe { mc.load_firmware(&INBUF) };
+        unsafe { INBUF = Vec::new(); }
+        match r { Ok(()) => { unsafe { MACHINE = Some(mc); } 0 } Err(e) => if e.starts_with("not") { 1 } else { 2 } }
+    }
+    /// Run until the virtual clock has advanced by `ticks` (10 ms each).
+    #[no_mangle] pub extern "C" fn core39_run_ticks(ticks: u32) { let mc = m(); let t = mc.bus.ticks + ticks as u64; mc.run_to_tick(t); }
+    /// Press a key (logical key code, see data/keys.tsv); delivered at the next tick.
+    /// Which annunciators the firmware has lit: bit 0 left arrow (SHIFT), 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 10 battery bars.
+    #[no_mangle] pub extern "C" fn core39_annunciators() -> u32 { m().bus.annunciators() }
+    #[no_mangle] pub extern "C" fn core39_key(code: u32) { let mc = m(); mc.bus.keyq.push_back(code as u8); }
+    /// Save the whole machine; returns the address of the bytes, their count is core39_saved_len().
+    #[no_mangle] #[allow(static_mut_refs)]
+    pub extern "C" fn core39_save() -> *const u8 { unsafe { SAVED = m().save_state(); SAVED.as_ptr() } }
+    #[no_mangle] #[allow(static_mut_refs)]
+    pub extern "C" fn core39_saved_len() -> usize { unsafe { SAVED.len() } }
+    /// Restore a state of the same firmware from the input buffer (core39_input): 0 = ok, 1 = refused.
+    #[no_mangle] #[allow(static_mut_refs)]
+    pub extern "C" fn core39_load() -> i32 { unsafe { let r = m().load_state(&INBUF); INBUF = Vec::new(); if r.is_ok() { 0 } else { 1 } } }
+    #[no_mangle] pub extern "C" fn core39_ticks() -> u32 { m().bus.ticks as u32 }
+    /// Current picture: 256 x 127 bytes of 0 (white) .. 3 (black); returns its address or 0 before the screen exists.
+    #[no_mangle] #[allow(static_mut_refs)]
+    pub extern "C" fn core39_frame() -> *const u8 {
+        let mc = m();
+        match mc.frame() {
+            None => std::ptr::null(),
+            Some(px) => unsafe {
+                FRAME.clear();
+                for y in 0..FB_ROWS { FRAME.extend_from_slice(&px[y * 258..y * 258 + 256]); }
+                FRAME.as_ptr()
+            },
+        }
+    }
+    /// Diagnostic counters: faults, unknown library calls, undefined instructions.
+    #[no_mangle] pub extern "C" fn core39_faults() -> u32 { let mc = m(); mc.bus.faults + mc.cpu.undef_count }
+}

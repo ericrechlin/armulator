@@ -1,0 +1,114 @@
+# address  name        (code at <address> in the missing low-level part is replaced by <name>)
+# mode is taken from the compiled symbol (ARM or Thumb)
+25388 hp_malloc
+25398 hp_free
+29090 hp_memcpy
+29748 hp_memset
+29448 rt_sdiv            # signed divide (call sites subtract before dividing, so operands can be negative)
+29470 rt_srem           # REMAINDER (not the quotient): r0 = divisor, r1 = dividend -> r0 = r1 % r0 (the gcd loops use it so)
+2947c rt_div
+27db0 tx_int_disable
+27dc0 tx_int_restore
+2451c mmu_on
+2ef54 via_r6
+2ef56 via_r7
+2ef58 via_r4
+2ef5a via_r5
+2ef5c via_ip
+2a014 mmu_query
+2e6b4 dram_size_kib
+2e6ba dram_size_kib
+27e18 tx_thread_schedule
+27ebc tx_stack_build
+2796c tx_system_resume
+27dc8 tx_preempt_check
+2814c timer_thread_entry
+27884 tx_thread_identify
+27890 tx_thread_sleep
+27a44 tx_thread_resume
+27a90 tx_thread_suspend
+27ae8 tx_system_suspend
+27900 tx_timer_activate_internal
+277ec tx_timer_deactivate_internal
+27788 tx_timer_create
+276c8 tx_timer_change
+2776c tx_timer_activate
+276e8 tx_timer_deactivate
+2782c tx_timer_delete
+276b0 tx_time_get
+272e8 tx_queue_receive
+240c0 hp_isr_register
+2412c hp_isr_unregister
+2e8f4 hp_irq_enable
+2e914 hp_irq_reg
+2e8d8 hp_delay_ms
+2eaa0 irq_entry
+2aa78 blocked_thread
+2ab90 blocked_thread
+2ea72 worker_thread
+26ed0 worker_thread
+2e7f4 pte_flags
+2e7ac hp_int_control
+29e64 hp_bitmap_alloc
+2ba6e hp_frame_pool
+2b962 hp_frame_count
+2b846 hp_frame_count
+29f9a hp_va_to_pa
+2a0a6 hp_nop0
+2e89c hp_time_us
+2e8a2 hp_time_elapsed
+2d174 hp_ret0
+2ce3c hp_ret0
+2dcd6 hp_lock_create
+2de8c hp_ret0
+2d18e hp_lcd_write
+1a38da font_index
+24b38 hp_status_query
+2d8fa hp_post_event
+24274 hp_clock_source
+ecf38 hp_nop0
+f0fdc hp_nop0
+26e68 hp_time64
+294f0 hp_div10
+294c4 hp_div10
+13a7be hp_key_get
+26eee hp_defer
+296d4 __aeabi_llsl          # 64-bit shift left: (r1:r0) << r2
+26ce6 hp_setting_get       # persistent field read:  (id, &value)
+26d00 hp_setting_set       # persistent field write: (id, value)
+2939c hp_memcpy          # second entry of the library copy routine (dst, src, n)
+24f60 hp_media_lookup      # media by number
+24f76 hp_drive_lookup      # logical drive by tag
+2ece0 hp_drive_write_tag   # write one sector (tag, sector, buffer)
+f5eda hp_log           # the firmware's own log writer: format string and first arguments go to the debug port
+ee83e hp_nop0         # boot-manager drive check: needs the (unreadable) boot area
+f4a70 hp_nop0         # media start-up step: the media and the data drive are set up by host_init
+2e4d4 hp_get8             # field readers of the file system code
+2e4d8 hp_get16
+2e4e4 hp_get32
+2e500 hp_put8
+2e504 hp_put16
+2e50e hp_put32
+29430 hp_strlen           # strlen
+2d158 hp_wcscat           # wcscat (UTF-16): dst, src
+3b0944 hp_fopen           # open (path, mode)
+29000 hp_fread            # read (handle, buffer, count)
+28f76 hp_fwrite           # write
+28f58 hp_fclose           # close (files and directory searches)
+1089d4 hp_fsize           # size of an open file
+3b0828 hp_fremove         # delete
+3b0d58 hp_findfirst       # directory search: first file
+3b0ba8 hp_findnext        # next file
+3b0728 hp_findname        # name of the current file
+3b0660 hp_mkdir           # data folder set-up
+3b0e88 hp_mkdir
+29504 hp_divmod10         # remainder, quotient of a division by 10
+29374 hp_memcmp           # memcmp
+294d4 hp_divmod10         # same, the other entry
+2980c hp_errno_addr       # errno location
+29524 __aeabi_lmul          # 64-bit multiply (r1:r0 * r3:r2 -> r1:r0), used for int * int in the symbolic engine
+29700 __aeabi_i2d
+295dc __aeabi_ldivmod       # signed 64-bit divide (call sites sign-extend both operands): quotient in r1:r0
+296fc __aeabi_i2f           # int to float (the result goes through the float to double helper)
+294b4 hp_srem             # remainder: (divisor, dividend) -> dividend % divisor (index wrap-around at the call sites)
+13a9c6 hp_nop0         # automatic power-off after ten idle minutes (and the OFF key): nothing to switch off in a web page, the calculator stays on
