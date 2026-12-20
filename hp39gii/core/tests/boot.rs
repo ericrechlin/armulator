@@ -450,3 +450,18 @@ fn a_long_entry_does_not_run_the_scheduler_into_a_deleted_thread() {
     assert!(f != g, "no response to a key after 30 digits");
 }
 
+#[test]
+fn memory_the_firmware_reserves_beyond_ram_is_there_when_it_writes() {
+    // After a few hundred keys the firmware's allocator creates a pool at 0xEE700000, an address no table maps (the real abort handler
+    // commits it on first use). It was a bus fault: the pool header was lost. The window reads zero until written and is saved with the state.
+    let Some(mut m) = boot() else { return; };
+    m.bus.write32(0xEE70_001C, 0x1234_5678);
+    m.bus.write32(0xEEFF_FFFC, 0x9ABC_DEF0);
+    assert_eq!(m.bus.read32(0xEE70_001C), 0x1234_5678);
+    assert_eq!(m.bus.read32(0xEE70_0020), 0);
+    assert_eq!(m.bus.faults, 0);
+    let saved = m.save_state();
+    let mut n = boot().unwrap(); n.load_state(&saved).unwrap();
+    assert_eq!(n.bus.read32(0xEE70_001C), 0x1234_5678, "kept in a saved state");
+    assert_eq!(n.bus.read32(0xEEFF_FFFC), 0x9ABC_DEF0);
+}

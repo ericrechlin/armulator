@@ -7,6 +7,8 @@ pub const RAM_SIZE: usize = 0x0200_0000; // 32 MB (the firmware stays below 0x1F
 const SDRAM_BASE: u32 = 0x4000_0000;
 const SDRAM_SIZE: u32 = 0x0200_0000;
 const APBH: u32 = 0x8000_4000;
+const DEMAND_BASE: u32 = 0xEE00_0000;   // the firmware's pool lives at 0xEE700000; it never maps it (the real abort handler does it on first use)
+const DEMAND_SIZE: u32 = 0x0100_0000;
 
 pub struct Bus {
     pub ram: Vec<u8>,
@@ -25,6 +27,7 @@ pub struct Bus {
     pub uninit: Option<(Vec<u8>, HashMap<u32, (u32, u32)>)>,   // debug: bytes of low RAM never written, and reads of them: address -> (count, pc)
     pub cur_pc: u32,
     pub wwatch: Option<(u32, u32)>,   // debug: report writes in this range
+    pub wval: Option<u32>,   // debug: report 32-bit writes of this value
     pub rwatch: Option<(u32, u32)>,   // debug: report 32-bit reads in this range
     nand: Nand,
     gpmi: HashMap<u32, u32>,
@@ -51,7 +54,7 @@ impl Bus {
         let mut b = Bus {
             ram: vec![0; RAM_SIZE], sdram: HashMap::new(), pt: vec![0; 0x10000], mmio,
             tick_pending: false, force: false, ticks: 0, keyq: VecDeque::new(), faults: 0, first_fault: None,
-            uninit: None, uninit_fw_only: false, cur_pc: 0, rwatch: None, wwatch: None, nand: Nand::new(), gpmi: HashMap::new(), sema: [0; 8], disk: HashMap::new(), disk_regs: [0; 4], log: false, disk_reads: 0, disk_writes: 0, ann: [0; 10], ann_seen_battery: false, lcd_cmd: 0, lcd_args: Vec::new(), lcd_x: 0, lcd_y: 0,
+            uninit: None, uninit_fw_only: false, cur_pc: 0, wval: None, rwatch: None, wwatch: None, nand: Nand::new(), gpmi: HashMap::new(), sema: [0; 8], disk: HashMap::new(), disk_regs: [0; 4], log: false, disk_reads: 0, disk_writes: 0, ann: [0; 10], ann_seen_battery: false, lcd_cmd: 0, lcd_args: Vec::new(), lcd_x: 0, lcd_y: 0,
         };
         for (sec, d) in crate::fat::format(DISK_SECTORS) { let pg = b.disk.entry(sec >> 3).or_insert_with(|| Box::new([0; 4096])); let o = ((sec & 7) * 512) as usize; pg[o..o + 512].copy_from_slice(&d); }
         b
@@ -176,6 +179,7 @@ impl Bus {
     }
     pub fn write32(&mut self, a: u32, v: u32) {
         if self.uninit.is_some() { self.track_w(a, 4); }
+        if self.wval == Some(v) { eprintln!("wval {:x} <- {:x} by pc {:x} t={}", a, v, self.cur_pc, self.ticks); }
         if let Some((lo, hi)) = self.wwatch { if a >= lo && a < hi { eprintln!("wwatch {:x} <- {:x} by pc {:x} lr? t={}", a, v as u32, self.cur_pc, self.ticks); } }
         if (a as usize) + 3 < RAM_SIZE { let i = a as usize; self.ram[i..i + 4].copy_from_slice(&v.to_le_bytes()); return; }
         self.write_slow(a, 4, v)
@@ -183,6 +187,11 @@ impl Bus {
     fn side(&mut self, a: u32) -> Option<&mut [u8]> {
         if a >= SDRAM_BASE && a < SDRAM_BASE + SDRAM_SIZE {
             let pg = self.sdram.entry(a >> 12).or_insert_with(|| Box::new([0; 4096]));
+            Some(&mut pg[(a & 0xFFF) as usize..])
+        } else if (DEMAND_BASE..DEMAND_BASE + DEMAND_SIZE).contains(&a) {
+            // memory the firmware reserves in a window of its own address space and commits as it uses it (zero until written)
+            let alias = SDRAM_BASE + SDRAM_SIZE / 2 + (a - DEMAND_BASE);
+            let pg = self.sdram.entry(alias >> 12).or_insert_with(|| Box::new([0; 4096]));
             Some(&mut pg[(a & 0xFFF) as usize..])
         } else if a >= 0xFFFF_0000 { let i = (a & 0xFFFF) as usize; Some(&mut self.ram[i..]) }    // the firmware maps the high vector page onto physical 0
         else if (0x800C_0000..0x800D_0000).contains(&a) { let i = (a & 0xFFFF) as usize; Some(&mut self.pt[i..]) }

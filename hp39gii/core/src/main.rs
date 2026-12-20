@@ -35,6 +35,7 @@ fn main() {
             "--wwatch" => { i += 1; let (a, b) = a[i].split_once(',').unwrap(); m.bus.wwatch = Some((u32::from_str_radix(a, 16).unwrap(), u32::from_str_radix(b, 16).unwrap())); }
             "--rwatch" => { i += 1; let (a, b) = a[i].split_once(',').unwrap(); m.bus.rwatch = Some((u32::from_str_radix(a, 16).unwrap(), u32::from_str_radix(b, 16).unwrap())); }
             "--pctrace" => { i += 1; let (a, b) = a[i].split_once(',').unwrap(); m.pctrace = Some((a.parse().unwrap(), b.parse().unwrap())); }
+            "--wval" => { i += 1; m.bus.wval = Some(u32::from_str_radix(&a[i], 16).unwrap()); }
             "--haltfault" => m.halt_fault = true,
             "--pokegen" => { i += 1; pokes = a[i].split(',').map(|x| { let (s, v) = x.split_once(':').unwrap(); (u32::from_str_radix(s, 16).unwrap(), v.parse::<i32>().unwrap()) }).collect(); }
             "--peek" => { i += 1; let (a, b) = a[i].split_once(',').unwrap(); peeks.push((u32::from_str_radix(a, 16).unwrap(), b.parse::<u32>().unwrap())); }
