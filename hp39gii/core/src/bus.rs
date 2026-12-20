@@ -92,14 +92,14 @@ impl Bus {
             _ => {}
         }
     }
-    /// Annunciator mask for the page: bit 0 left arrow, 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 10 battery bars.
+    /// Annunciator mask for the page: bit 0 left arrow, 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 9 battery bars (three, as on the glass).
     /// The firmware lights the battery only when its power driver reports a level; the emulated one reports none, so the battery shows full.
     pub fn annunciators(&self) -> u32 {
         let mut m = 0u32;
         for i in 0..6 { m |= (self.ann[i] as u32) << i; }
         if self.ann_seen_battery {
             m |= (self.ann[6] as u32) << 6; for k in 0..3 { m |= (self.ann[7 + k] as u32) << (7 + k); }
-        } else { m |= 0x7C0; }
+        } else { m |= 0x3C0; }
         m
     }
     pub fn load_devices(&mut self, r: &mut crate::state::R) -> Result<(), String> {

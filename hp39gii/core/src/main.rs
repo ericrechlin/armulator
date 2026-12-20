@@ -21,12 +21,13 @@ fn main() {
     let mut m = Machine::new();
     let fw = std::fs::read(&a[1]).expect("firmware");
     if a[1].ends_with(".bin") { m.load_image(&fw); } else { m.load_firmware(&fw).expect("firmware"); }
-    let mut ticks = 150u64; let mut pngp = None; let mut hash = false; let mut trace = false; let mut itrace = 0u64; let mut peeks: Vec<(u32, u32)> = vec![]; let mut pokes: Vec<(u32, i32)> = vec![];
+    let mut ticks = 150u64; let mut pngp = None; let mut rawp: Option<String> = None; let mut hash = false; let mut trace = false; let mut itrace = 0u64; let mut peeks: Vec<(u32, u32)> = vec![]; let mut pokes: Vec<(u32, i32)> = vec![];
     let mut i = 2;
     while i < a.len() {
         match a[i].as_str() {
             "--ticks" => { ticks = a[i + 1].parse().unwrap(); i += 1; }
             "--keys" => { for k in a[i + 1].split(',') { let (t, c) = k.split_once(':').unwrap(); m.press(c.parse().unwrap(), t.parse().unwrap()); } i += 1; }
+            "--raw" => { rawp = Some(a[i + 1].clone()); i += 1; }
             "--png" => { pngp = Some(a[i + 1].clone()); i += 1; }
             "--hash" => hash = true,
             "--stublog" => { i += 1; m.stublog = Some(a[i].parse().unwrap()); }
@@ -80,6 +81,7 @@ fn main() {
     }
     if let Some(px) = m.frame() {
         if hash { let mut h = 0xcbf29ce484222325u64; for c in px.chunks(3) { let b = (c[0] << 4) | (c[1] << 2) | c[2]; h ^= b as u64; h = h.wrapping_mul(0x100000001b3); } println!("fbhash {:x}", h); }
+        if let Some(p) = rawp { let mut o = Vec::new(); for y in 0..127 { o.extend_from_slice(&px[y * 258..y * 258 + 256]); } std::fs::write(p, o).unwrap(); }
         if let Some(p) = pngp { png(&p, &px, 258, 127, 3); }
     } else { eprintln!("no frame"); }
 }

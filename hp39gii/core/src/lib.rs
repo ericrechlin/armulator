@@ -271,7 +271,7 @@ pub mod ffi {
     /// Run until the virtual clock has advanced by `ticks` (10 ms each).
     #[no_mangle] pub extern "C" fn core39_run_ticks(ticks: u32) { let mc = m(); let t = mc.bus.ticks + ticks as u64; mc.run_to_tick(t); }
     /// Press a key (logical key code, see data/keys.tsv); delivered at the next tick.
-    /// Which annunciators the firmware has lit: bit 0 left arrow (SHIFT), 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 10 battery bars.
+    /// Which annunciators the firmware has lit: bit 0 left arrow (SHIFT), 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 9 battery bars.
     #[no_mangle] pub extern "C" fn core39_annunciators() -> u32 { m().bus.annunciators() }
     #[no_mangle] pub extern "C" fn core39_key(code: u32) { let mc = m(); mc.bus.keyq.push_back(code as u8); }
     /// Save the whole machine; returns the address of the bytes, their count is core39_saved_len().

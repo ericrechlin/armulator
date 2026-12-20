@@ -228,7 +228,7 @@ fn annunciators_follow_shift_alpha_and_the_battery_shows_full() {
     m.press(4, 1000);
     m.run_to_tick(1900);
     assert_eq!(m.bus.annunciators() & 0x1F, 0, "nothing lit on the home screen (the hourglass pulses only while busy: {:x})", m.bus.annunciators());
-    assert_eq!(m.bus.annunciators() & 0x7C0, 0x7C0, "battery full");
+    assert_eq!(m.bus.annunciators() & 0x3C0, 0x3C0, "battery full");
     m.press(41, 2000); m.run_to_tick(2300);                                             // SHIFT
     assert_eq!(m.bus.annunciators() & 0xF, 0x1, "left arrow for SHIFT");
     m.press(41, 2400); m.run_to_tick(2700);                                             // SHIFT again: off
