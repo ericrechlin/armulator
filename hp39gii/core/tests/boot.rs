@@ -246,3 +246,29 @@ fn annunciators_follow_shift_alpha_and_the_battery_shows_full() {
     let mut n = boot().unwrap(); n.load_state(&saved).unwrap();
     assert_eq!(n.bus.annunciators(), a, "they survive a saved state");
 }
+
+#[test]
+fn the_entry_line_shows_a_flashing_vertical_line() {
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000);
+    m.press(38, 1500);                                                   // 5
+    m.run_to_tick(1710);                                                 // the cursor switches every half second (50 ticks), at 1700, 1750, ...
+    let a = m.frame().unwrap();
+    m.run_to_tick(1760);
+    let b = m.frame().unwrap();
+    m.run_to_tick(1810);
+    let c = m.frame().unwrap();
+    let changed = |p: &[u8], q: &[u8]| -> Vec<(usize, usize)> {
+        let mut v = vec![];
+        for y in 0..127 { for x in 0..256 { if p[y * 258 + x] != q[y * 258 + x] { v.push((x, y)); } } }
+        v
+    };
+    let d = changed(&a, &b);
+    assert_eq!(d.len(), 12, "half a second later the cursor (one column, twelve rows) has switched: {:?}", d);
+    assert!(d.iter().all(|&(x, _)| x == d[0].0), "a vertical line");
+    assert_eq!(changed(&a, &c).len(), 0, "and it is back one second later");
+    // the same on an empty line after a backspace
+    m.press(20, 1900); m.run_to_tick(2010);
+    let e = m.frame().unwrap(); m.run_to_tick(2060); let f = m.frame().unwrap();
+    assert_eq!(changed(&e, &f).len(), 12);
+}
