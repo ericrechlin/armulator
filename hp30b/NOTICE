@@ -1,12 +1,12 @@
-30b and 20b web emulator
+30b, 20b and 10bII+ web emulator
 
 Core and tools: GNU General Public License, version 2 or (at your option) any later version.
-Page (lite/, hp30b/page/) and faceplates (hp30b/faces/*.face, tools/gen_face.py): the same.
+Page (lite/, hp30b/page/) and faceplates (hp30b/faces/*.face, tools/gen_face.py, tools/gen_face_10b.py): the same.
 Faceplate renderer (lite/face): GNU GPL, version 2 or later. lite/third_party/stb/: Sean Barrett's stb_truetype,
 public domain or MIT, as its file says.
 The HP emblem (hp30b/tools/data/emblem.face): drawn by Eric Rechlin for the Emu48+ 50g faceplate, moved and scaled only;
 it is not part of what can be relicensed on its own (the same GNU GPL, version 2 or later).
 Fonts (hp30b/faces/*.ttf): derived from Jost, SIL Open Font License 1.1 (hp30b/faces/OFL.txt, FONTS.md).
 
-HP, 30b and 20b are trademarks of HP Inc.; this project is not affiliated with or endorsed by HP. The ROMs
-are HP's and are not part of the repository.
+HP, 30b, 20b and 10bII+ are trademarks of HP Inc.; this project is not affiliated with or endorsed by HP. The ROMs
+are HP's (the 10bII+ firmware is HP's with RPN added by a third party) and are not part of the repository.

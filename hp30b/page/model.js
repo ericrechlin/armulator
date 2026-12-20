@@ -5,11 +5,13 @@ function createModel(host) {
   "use strict";
   const { $, payload } = host;
   const sourcePaint = host.screen.paint;
-  // The glass, in the units of the LCD maker's drawing, at two thirds.
-  const WIDTH = 1170, HEIGHT = 310, SCALE = 2 / 3, LEFT = 280, TOP = 450;
+  const NAME = CALCULATOR, PROGRAMMABLE = NAME === "30b", TEN = NAME === "10b";
+  // The glass, in the units of the LCD maker's drawing, at two thirds. The 10bII+'s is wider and shorter:
+  // twelve digits and the words under them.
+  const WIDTH = TEN ? 1200 : 1170, HEIGHT = TEN ? 280 : 310, SCALE = 2 / 3, LEFT = 280, TOP = 450;
   const INK = "#141a12", PAPER = "#bccbae";
-  const ROM_SIZE = 128 * 1024;
-  const NAME = CALCULATOR, PROGRAMMABLE = NAME === "30b";
+  const ROM_SIZE = (TEN ? 112 : 128) * 1024;
+  const TITLE = TEN ? "10bII+" : NAME;
   let page = null, coreModule = null, rom = null, romId = "";
   let overlay = false;  // the stick-on programming-key labels, on the 30b only
 
@@ -51,8 +53,31 @@ function createModel(host) {
       .forEach((draw, bar) => { if (bars >> bar & 1) draw(); });
   }
 
+  /**
+   * The 10bII+'s glass: twelve digits with their points, as the core's display words give them (the same
+   * chip as the 30b's). The words under the digits come with the core's segment map.
+   */
+  function drawTen(words) {
+    const c = sourcePaint;
+    c.save();
+    c.fillStyle = PAPER;
+    c.fillRect(0, 0, WIDTH, HEIGHT);
+    c.fillStyle = INK;
+    const [points, separators] = words.subarray(28, 30);
+    for (let n = 0; n < 12; n++) {
+      const x = 28 + n * 96;
+      digit(c, words[13 + n], x, 36, 78, 150);
+      if (points >> n & 1) { c.beginPath(); c.arc(x + 84, 178, 8, 0, 2 * Math.PI); c.fill(); }
+      if (separators >> n & 1) {
+        c.beginPath(); c.moveTo(x + 88, 186); c.lineTo(x + 80, 208); c.lineTo(x + 75, 208); c.lineTo(x + 78, 186); c.fill();
+      }
+    }
+    c.restore();
+  }
+
   /** Draw the display's words (see core30b_display) on the screen. */
   function draw(words) {
+    if (TEN) { drawTen(words); return; }
     const c = sourcePaint;
     c.save();
     c.fillStyle = PAPER;
@@ -90,9 +115,10 @@ function createModel(host) {
   /** A core with the ROM loaded, or an Error saying what is wrong with it. */
   async function start(bytes) {
     const core = (await WebAssembly.instantiate(coreModule, {})).exports;
-    if (bytes.length !== ROM_SIZE) throw new Error(`This is not a ${NAME} ROM image (it must be 131,072 bytes).`);
+    if (bytes.length !== ROM_SIZE)
+      throw new Error(`This is not a ${TITLE} ROM image (it must be ${ROM_SIZE.toLocaleString("en-US")} bytes).`);
     fill(core, bytes);
-    if (core.core30b_start()) throw new Error(`This is not a ${NAME} ROM image.`);
+    if (core.core30b_start()) throw new Error(`This is not a ${TITLE} ROM image.`);
     return core;
   }
   function fill(core, bytes) {
@@ -107,6 +133,12 @@ function createModel(host) {
   const WAKE_HOLD = .3;  // ON wakes a calculator that is off only if held this long
   // The display goes dark for a moment whenever the calculator wakes; only longer is off.
   const DARK = .5;
+
+  /**
+   * Where a key of the 10bII+ is in the keyboard matrix: [column, row] for core30b_key. Until the core
+   * for the 10bII+ says, it is the key's place on the face, rows across.
+   */
+  const MATRIX = code => [Math.floor(code / 5), code % 5];
 
   class Calculator30 {
     constructor(core) {
@@ -129,7 +161,10 @@ function createModel(host) {
       if (code === ON_KEY && (down ? this.off && !this.asleep : this.waking)) {
         this.waking = down;
         this.core.core30b_on(down ? 1 : 0);
-      } else this.core.core30b_key(Math.floor(code / 6), code % 6, down ? 1 : 0);
+      } else {
+        const [column, row] = TEN ? MATRIX(code) : [Math.floor(code / 6), code % 6];
+        this.core.core30b_key(column, row, down ? 1 : 0);
+      }
     }
     /** Whether the next press (`down`) or release may reach the firmware now. */
     ready(down) {
@@ -348,6 +383,7 @@ function createModel(host) {
 
   function listenPanel() {
     $("program-button").hidden = !PROGRAMMABLE;
+    $("memory-button").hidden = TEN;   // when the 10bII+'s core reports its memory
     $("memory-button").onclick = () => showPanel("memory");
     $("program-button").onclick = () => showPanel("program");
     $("memory-close").onclick = () => { showPanel(view); $("face").focus(); };
@@ -396,7 +432,7 @@ function createModel(host) {
       return ran;
     },
     powered(on) {
-      page.notice(on ? "" : "The calculator is off. Press ON/CE.", !on);
+      page.notice(on ? "" : `The calculator is off. Press ${TEN ? "ON" : "ON/CE"}.`, !on);
       // "Off" is known half a second after the glass goes dark: save that too.
       if (!on) page.changed();
     },

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check the pages before they are passed on.
 
-    python3 check.py [prime|39gii|30b] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--release]
+    python3 check.py [prime|39gii|30b|10bii] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--release]
 
 Builds, runs the cores' tests and the pages' tests, and looks through the
 sources for names and paths of the person building; it prints how long each
@@ -108,9 +108,15 @@ def check_30b(rom, rom20, given, given20):
              "--included", "build/20b.html")
 
 
+def check_10bii():
+    """The HP 10bII+'s page as far as it goes without a core that runs the firmware (not in the default run yet)."""
+    if step("build 10bII+ without the firmware", sys.executable, "build.py", "10bii", "--no-rom"):
+        step("10bII+ page", sys.executable, "hp30b/tests/page_test_10b.py")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("model", nargs="?", choices=("prime", "39gii", "30b"))
+    parser.add_argument("model", nargs="?", choices=("prime", "39gii", "30b", "10bii"))
     parser.add_argument("--firmware", type=Path)
     parser.add_argument("--rom30b", type=Path, help="the 30b ROM image, for the calculation tests")
     parser.add_argument("--rom20b", type=Path, help="the 20b ROM image, for the calculation tests")
@@ -135,6 +141,8 @@ def main():
                 rom20 = Path(work) / "HP20B.bin"
                 step("get HP's 20b ROM", sys.executable, "hp30b/tools/fetch_rom.py", "20b", rom20)
             check_30b(rom, rom20, bool(arguments.rom30b), bool(arguments.rom20b))
+        if "10bii" in models:
+            check_10bii()
         if "39gii" in models:
             if not firmware:
                 firmware = Path(work) / "firmware.sb"
