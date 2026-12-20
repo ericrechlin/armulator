@@ -410,3 +410,23 @@ fn the_streamer_stats_key_opens_the_table() {
     assert!(ink(0, 14, 40, 80), "the column header C1 is missing");
     assert!(ink(96, 112, 0, 40), "no entry prompt: Enter value or expression");
 }
+
+#[test]
+fn every_call_into_the_unreadable_range_is_known() {
+    // The runtime names each call the whole-app tour made into the part of the firmware we cannot read (redirects.txt says why zero is
+    // right for each). What still falls through to "return 0" is this short list of calls whose result we do not know; a new entry here
+    // means an unidentified call: look at it before adding it.
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000);
+    let mut t = 1300;
+    for k in [42u8, 30, 32, 50, 12, 15, 15, 50, 6, 7, 8, 11, 41, 11, 3, 1, 50, 17, 46, 16, 46, 13, 46] { m.press(k, t); t += 120; }
+    m.run_to_tick(t + 300);
+    let known = [
+        0x2EAB0u32,                                                    // the idle call of our own runtime
+        0x26EAA, 0x2CB52, 0x2DA04, 0x270B0, 0x2ED7C, 0x2D3DC, 0x2709A, // result used by the caller, zero tolerated so far
+        0x248B6, 0x2E950,                                              // result ignored or unclear
+    ];
+    let mut unknown: Vec<u32> = m.stubbed.keys().copied().filter(|a| !known.contains(a)).collect();
+    unknown.sort();
+    assert!(unknown.is_empty(), "calls into the unreadable range with no name: {:x?}", unknown);
+}

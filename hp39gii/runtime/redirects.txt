@@ -112,3 +112,75 @@ f4a70 hp_nop0         # media start-up step: the media and the data drive are se
 296fc __aeabi_i2f           # int to float (the result goes through the float to double helper)
 294b4 hp_srem             # remainder: (divisor, dividend) -> dividend % divisor (index wrap-around at the call sites)
 13a9c6 hp_nop0         # automatic power-off after ten idle minutes (and the OFF key): nothing to switch off in a web page, the calculator stays on
+
+# The calls the whole-app tour (every app, view, menu, key, both font sizes) made into the unreadable range without a redirect.
+# Each is named here with why 0 is the right answer; anything still falling through to "return 0" is therefore a new, unidentified call.
+2db22 hp_ret0         # SoC pin read/write/mode by pin number (0x3c = ON key line); the ON key works through its own path, 0 = line low
+2db3a hp_ret0         # SoC pin read/write/mode by pin number (0x3c = ON key line); the ON key works through its own path, 0 = line low
+2da14 hp_ret0         # SoC pin read/write/mode by pin number (0x3c = ON key line); the ON key works through its own path, 0 = line low
+282b8 hp_ret0         # ThreadX mutex put/get: 0 = TX_SUCCESS, exact for one context
+28408 hp_ret0         # ThreadX mutex put/get: 0 = TX_SUCCESS, exact for one context
+27f90 hp_ret0         # paired scheduler-lock enter/leave wrappers
+27f9e hp_ret0         # paired scheduler-lock enter/leave wrappers
+29d54 hp_ret0         # debug trace / assert helpers (file, line); result unused
+25484 hp_ret0         # debug trace / assert helpers (file, line); result unused
+29cfc hp_ret0         # debug trace / assert helpers (file, line); result unused
+29038 hp_ret0         # paired begin/end bracket calls; result unused
+29078 hp_ret0         # paired begin/end bracket calls; result unused
+24300 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+25400 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+24340 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+24320 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+2a15c hp_ret0         # mmu page-attribute call: 0 = success (the caller skips its error path on 0)
+2cd3c hp_ret0         # semaphore get(WAIT_FOREVER)/put: threads are replaced by deferrals, so it returns at once
+286ce hp_ret0         # returns an error code to be ORed in; 0 = no error
+2cdc8 hp_ret0         # semaphore get(WAIT_FOREVER)/put: threads are replaced by deferrals, so it returns at once
+29a36 hp_ret0         # result ignored by its three callers
+26f46 hp_ret0         # 1 makes the caller return an error literal; 0 = normal path
+24328 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+2430c hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+244f0 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+24334 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+244a8 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+244c0 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+242f8 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
+2e30e hp_ret0         # nonzero is logged as an error; 0 = ok
+2dc78 hp_ret0         # nonzero leads to a breakpoint (assert); 0 = ok
+# start-up one-offs (once per boot): clock, PLL, power, USB, DMA, timer and pin set-up; without the hardware there is nothing to do
+2713c hp_ret0         # start-up
+2d8c8 hp_ret0         # start-up
+2411a hp_ret0         # start-up
+298a8 hp_ret0         # start-up
+2bcf0 hp_ret0         # start-up
+2d134 hp_ret0         # start-up
+2ef0e hp_ret0         # start-up
+2ef1a hp_ret0         # start-up
+2d9f4 hp_ret0         # start-up
+26fea hp_ret0         # start-up
+2ea00 hp_ret0         # start-up
+27004 hp_ret0         # start-up
+29858 hp_ret0         # start-up
+29ce4 hp_ret0         # start-up
+29ca8 hp_ret0         # start-up
+26f68 hp_ret0         # start-up
+26fb8 hp_ret0         # start-up
+2e2bc hp_ret0         # start-up
+2d13c hp_ret0         # start-up
+2701e hp_ret0         # start-up
+271ac hp_ret0         # start-up
+27036 hp_ret0         # start-up
+270c4 hp_ret0         # start-up
+29c5c hp_ret0         # start-up
+2dadc hp_ret0         # start-up
+29cc8 hp_ret0         # start-up
+2dc24 hp_ret0         # start-up
+299d4 hp_ret0         # start-up
+2700e hp_ret0         # start-up
+26ff4 hp_ret0         # start-up
+27190 hp_ret0         # start-up
+2ebb0 hp_ret0         # start-up
+29b02 hp_ret0         # start-up
+27028 hp_ret0         # start-up
+2a388 hp_ret0         # start-up
+2ef20 hp_ret0         # start-up
+26fda hp_ret0         # start-up
