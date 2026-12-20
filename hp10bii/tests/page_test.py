@@ -146,7 +146,7 @@ async def page_without_rom(engine, arguments, work):
 
 
 DIGITS = {0x77: "0", 0x24: "1", 0x5D: "2", 0x6D: "3", 0x2E: "4", 0x6B: "5", 0x7B: "6", 0x25: "7", 0x7F: "8", 0x6F: "9",
-          0x08: "-", 0x00: " "}
+          0x08: "-", 0x40: "_", 0x00: " "}   # "_": the cursor after what is being typed, which blinks
 
 
 async def glass(page):
@@ -186,7 +186,8 @@ class Calculator:
 
     async def text(self):
         await self.settled()
-        return await glass(self.page)
+        text = await glass(self.page)
+        return text and text.rstrip("_")
 
 
 async def with_firmware(engine, arguments, work):
@@ -222,6 +223,44 @@ async def with_firmware(engine, arguments, work):
     if arguments.shots:
         await page.screenshot(path=arguments.shots / f"10b-memory-{engine.name}.png")
     await page.click("#memory-close")
+    # the calculator is kept between visits, and a state file keeps it too
+    await calc.type("c")
+    await calc.type("77")
+    await calc.until("!lite.unsaved()")
+    await page.reload()
+    await page.wait_for_selector("#stage[data-running]", timeout=60000)
+    await page.click("#face", position={"x": 2, "y": 2})
+    await calc.settled()
+    check("a reload keeps what was typed", await calc.text() == "77", str(await calc.text()))
+
+    await page.click("#settings-link")
+    async with page.expect_download() as download:
+        await page.click("#state-save")
+    saved = work / "saved.10bstate"
+    await (await download.value).save_as(saved)
+    await page.keyboard.press("Escape")
+    await calc.until("document.activeElement.id === 'face'")
+    await calc.type("c9")
+    check("typing goes on", await calc.text() == "9", str(await calc.text()))
+    await page.click("#settings-link")
+    await page.set_input_files("#state-file", saved)
+    await page.wait_for_selector("#settings", state="hidden")
+    await calc.until("document.activeElement.id === 'face'")
+    check("a saved state opens", await calc.text() == "77", str(await calc.text()))
+    # OFF is orange, then ON (Delete): the glass goes dark, and ON brings it back
+    await page.keyboard.press("Tab")
+    await page.keyboard.press("Delete")
+    check("orange ON switches it off", await calc.until("lite.off()", 200))
+    check("the glass is dark", await glass(page) == "", str(await glass(page)))
+    check("and the page says so", "off" in await page.inner_text("#status"), await page.inner_text("#status"))
+    await calc.until("!lite.unsaved()")
+    await page.reload()
+    await page.wait_for_selector("#stage[data-running]", timeout=60000)
+    await page.click("#face", position={"x": 2, "y": 2})
+    check("a reload leaves it off", await calc.until("lite.off()", 200))
+    await page.keyboard.press("Delete")
+    check("ON switches it on again", await calc.until("!lite.off()", 200))
+    check("with what it held", await calc.text() == "77", str(await calc.text()))
     # keys held at once, from the keyboard and with the right mouse button
     held = lambda: page.evaluate("lite.held().sort((a, b) => a - b)")
     await page.keyboard.down("Tab")

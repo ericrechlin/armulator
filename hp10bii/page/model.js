@@ -157,7 +157,7 @@ function createModel(host) {
           this.apply(...this.events.shift());
           this.since = 0;
         }
-        const step = 4000;
+        const step = 20000;   // processor cycles: 5 ms
         const before = this.core.core10b_time();
         this.core.core10b_run(step);
         const passed = Math.max(0, this.core.core10b_time() - before);
@@ -248,6 +248,17 @@ function createModel(host) {
       await host.store("readwrite", s => s.delete("rom"));
       location.reload();
     };
+  }
+
+  // A state file: a line of JSON and the core's state.
+  const MAGIC = "HP10BSTATE1\n";
+  async function readState(file) {
+    const data = new Uint8Array(await file.arrayBuffer()), decoder = new TextDecoder();
+    const end = data.indexOf(10, MAGIC.length);
+    if (decoder.decode(data.subarray(0, MAGIC.length)) !== MAGIC || end < 0)
+      throw new Error("this is not a saved state of this calculator");
+    const header = JSON.parse(decoder.decode(data.subarray(MAGIC.length, end)));
+    return { format: 1, rom: header.rom, saved: header.saved, state: data.slice(end + 1) };
   }
 
   // ------------------------------------------------------- stack and registers
@@ -347,14 +358,26 @@ function createModel(host) {
     version: () => 0,
     waiting: calc => calc.waiting(),
 
-    // The core cannot save its state yet: every visit starts afresh.
-    async snapshot() {
-      return { format: 1, build: payload.build, rom: romId, saved: Date.now(), screen: null, state: new Uint8Array(0) };
+    async snapshot(calc) {
+      const at = calc.core.core10b_save(), length = calc.core.core10b_saved_len();
+      const state = new Uint8Array(calc.core.memory.buffer, at, length).slice();
+      return { format: 1, build: payload.build, rom: romId, saved: Date.now(), state };
     },
-    usable: () => false,
-    lost: () => "",
-    writeState: record => new Blob([JSON.stringify(record.rom)]),
-    readState: async () => { throw new Error("this calculator's memory cannot be saved yet"); },
+    // Any build of this page reads it, as long as the firmware is the same; the core refuses a state
+    // that does not fit.
+    usable: record => record.format === 1 && record.rom === romId && !!record.state,
+    async revive(record, calc) {
+      fill(calc.core, record.state);
+      if (calc.core.core10b_load() !== 0) throw new Error("the saved memory does not fit this calculator");
+      calc.run(1);
+      calc.elapsed = 99;
+      return calc;
+    },
+    lost: record => record.rom === romId ?
+      "The saved memory could not be read, so the calculator started fresh." :
+      "Another firmware: the calculator started fresh.",
+    writeState: record => new Blob([MAGIC, JSON.stringify({ rom: record.rom, saved: record.saved }), "\n", record.state]),
+    readState,
     size: record => record.state.length,
     files: () => null,
     holdsFiles: () => false,
@@ -362,10 +385,7 @@ function createModel(host) {
     repeats: code => code === BACKSPACE_KEY,
     mayRepeat: calc => !calc.events.length,
 
-    setup(given_) {
-      page = given_;
-      for (const id of ["state-save", "state-open"]) $(id).hidden = true;
-    },
+    setup(given_) { page = given_; },
     hooks: () => ({
       press: code => page.tap(code),
       memory: text => { given = text; refreshPanel(host.calc(), true); },
