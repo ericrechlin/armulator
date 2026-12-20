@@ -64,10 +64,10 @@ rect 54 1660 1166 210 gradient #a9a9ab #e6e6e7 texture brushed 0 16 2 17
 rect 54 1870 1166 210 gradient #e6e6e7 #eae9e9 texture brushed 0 9 2 18
 rect 54 2080 1166 190 gradient #eae9e9 #d3d1cc texture brushed 0 9 2 19
 rect 54 2176 1166 220 radius 88 gradient #e2e0de #8f867e
-rect 54 44 140 2352 gradient #20202858 #20202800 horizontal
-rect 54 44 60 2352 gradient #20202830 #20202800 horizontal
-rect 1080 44 140 2352 gradient #20202800 #20202866 horizontal
-rect 1160 44 60 2352 gradient #20202800 #20202833 horizontal
+rect 54 44 140 2352 gradient #26242458 #26242400 horizontal
+rect 54 44 60 2352 gradient #26242430 #26242400 horizontal
+rect 1080 44 140 2352 gradient #26242400 #26242466 horizontal
+rect 1160 44 60 2352 gradient #26242400 #26242433 horizontal
 rect 100 54 1074 48 radius 24 gradient #f4f2ee #f4f2ee00
 rect 114 106 1048 3 radius 2 fill #8a888650
 rect 934 122 200 126.452 radius 14.194 gradient #262424 #4a4848

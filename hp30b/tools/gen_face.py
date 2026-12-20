@@ -351,10 +351,10 @@ def case_30b(f):
     # The front's sides turn away from the light: along each edge a soft gradient, smooth to its end, rounded
     # at its ends as the front is.
     # (square-ended: what pokes past the front's rounded corners is dark on the black surround)
-    f.across(27, 22, 70, 1176, '#20202858', '#20202800')
-    f.across(27, 22, 30, 1176, '#20202830', '#20202800')
-    f.across(540, 22, 70, 1176, '#20202800', '#20202866')
-    f.across(580, 22, 30, 1176, '#20202800', '#20202833')
+    f.across(27, 22, 70, 1176, '#26242458', '#26242400')
+    f.across(27, 22, 30, 1176, '#26242430', '#26242400')
+    f.across(540, 22, 70, 1176, '#26242400', '#26242466')
+    f.across(580, 22, 30, 1176, '#26242400', '#26242433')
     f.shade(50, 27, 537, 24, '#f4f2ee', '#f4f2ee00', 12)     # the highlight along the top edge
     f.fill(57, 53, 524, 1.5, '#8a888650', 1)
     # the badge
