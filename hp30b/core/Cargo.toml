@@ -1,0 +1,21 @@
+[package]
+name = "core30b"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-or-later"
+description = "HP 30b and HP 20b (Atmel AT91SAM7L128, ARM7TDMI) emulator core"
+
+[dependencies]
+armcpu = { path = "../../armcpu" }
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "run30b"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
