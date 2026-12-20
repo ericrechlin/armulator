@@ -22,7 +22,6 @@ import symbols as S  # noqa: E402  (the HP Prime face's drawn signs)
 GLASS = (280, 450, 1755, 465)
 UNIT, ORIGIN = .501, (-26, 94)
 WINDOW_20B = (113, 292, 894, 291)
-TRAVEL = 3                      # how far a key sinks, in photo pixels of the 30b
 PAPER, LCD_INK = '#bccbae', '#141a12'
 # What the programming overlay writes over the top four rows of keys, by visual_slot.  A row of
 # five wide keys counts its own slots; "Black S" is printed on the calculator itself.
@@ -39,15 +38,19 @@ MODELS = {
         rows=(399, 502, 639, 743, 847, 951, 1055), height=67,
         six=(99, 187, 275.5, 363.5, 451.5, 539), six_width=68,
         five=(111.5, 216, 320, 423.5, 527.5), five_width=87,
-        window=(62, 152, 514, 170), white='#f2f2ee', blue='#7cb8f4', bar=('#7cc6f8', '#2a78bd'),
-        body=('#4d4d4c', '#2b2b2b', '#202020', '#0f0f0f'), radius=7),
+        front=.42, window=(62, 152, 514, 170), white='#f2f2ee', blue='#7cb8f4', bar=('#7cc6f8', '#2a78bd'),
+        keys=dict(well=('#1c1a1a', '#2c2a2a', '#161414'),
+                  up=dict(cap='#3f3d3e', high='#5e5c5d', left='#1c1a1b', right='#555354', front='#232122'),
+                  down=dict(cap='#3b393a', high='#585657', left='#1b191a', right='#4d4b4c', front='#272526'))),
     '20b': dict(
         scale=1, size=(1123, 2177), title='HP 20b Business Consultant',
         rows=(714, 896, 1138, 1319, 1502, 1686, 1869), height=111,
         six=(176, 330, 484.5, 638.5, 793, 947), six_width=112,
         five=(196, 378.5, 562, 745, 927.5), five_width=145,
-        window=WINDOW_20B, white='#eceae8', blue='#9fc0d8', bar=('#a9c8d6', '#93b3c4'),
-        body=('#3c3d49', '#22232d', '#171822', '#08080b'), radius=12),
+        front=.42, window=WINDOW_20B, white='#eceae8', blue='#9fc0d8', bar=('#a9c8d6', '#93b3c4'),
+        keys=dict(well=('#07070a', '#16171e', '#06060a'),
+                  up=dict(cap='#2b2c37', high='#4c4d5b', left='#111218', right='#3c3d49', front='#15161d'),
+                  down=dict(cap='#282933', high='#474856', left='#101117', right='#373844', front='#191a21'))),
 }
 
 
@@ -101,9 +104,10 @@ class Face:
         self.add('line %s %s %s' % (' '.join(map(self.n, (x1, y1, x2, y2))), self.n(width), color))
 
     def text(self, x, y, size, color, value, weight='medium', align='center'):
-        """y is the middle of the capitals"""
-        self.add('text %s %s %s %s %s %s "%s"' % (self.n(x), self.n(y), self.n(size), color, align,
-                                                  '' if weight == 'regular' else weight, value))
+        """y is the middle of the capitals; `self.yscale` stretches the type (a pressed key's front)"""
+        self.add('text %s %s %s %s %s %s%s "%s"' % (
+            self.n(x), self.n(y), self.n(size), color, align, '' if weight == 'regular' else weight,
+            ' yscale %g' % self.yscale if getattr(self, 'yscale', None) else '', value))
 
 
 def advance(value, weight='Medium'):
@@ -378,37 +382,44 @@ def key_box(m, key):
 
 
 def draw_key(f, m, model, key):
-    """A key as the Voyager faces draw one: a body shading from light to dark with a thin dark edge, and
-    on its front a darker band that carries the shifted legend. The proportions are the photo's."""
+    """A Voyager key, as the Nonpareil+ Voyager faces draw it (the HP-15C's, measured from its Lite page and
+    face): a well; the cap, with a light line along its top and a dark and a light line down its
+    sides; and on the cap's lower part the front, which carries the shifted legend. A pressed key slides
+    up by its travel (the face's own press) while its cap and front stay fixed at the bottom, so they
+    grow upward. Every size is the 15C's, scaled by the key's height (72 there); the front is as much of
+    the key as the photograph shows."""
     x, y, w, h = key_box(m, key)
-    unit = h / 67                                           # 1 photo pixel of the 30b
-    travel = TRAVEL * unit
-    radius = m['radius']
+    u = h / 72
     code = key['column'] * 6 + key['row']
-    top, bottom, front, edge = m['body']
-    f.fill(x, y + travel, w, h, edge, radius)               # what shows under a pressed key
+    travel = 3 * u
+    well_top, well_bottom, well_edge = m['keys']['well']
+    f.rect(x - 4 * u, y - 4 * u, w + 8 * u, h + 8 * u, 10 * u, 'gradient %s %s' % (well_top, well_bottom),
+           ' stroke %s %s' % (well_edge, 1.5 * u))
+    band = m['front'] * h
+    f.key_width, f.white = w, m['white']
+    cx = x + w / 2
     for state in (0, 1):
+        c = m['keys']['down' if state else 'up']
         f.when = 'when key %d %d ' % (code, state)
-        t = y + state * travel
-        f.rect(x, t, w, h, radius, 'gradient %s %s' % (top, bottom), ' stroke %s %s' % (edge, .8 * unit * 1.2))
-        band = h * .43
-        f.fill(x + unit, t + h - band - unit, w - 2 * unit, band, front, radius * .6)
-        if state:
-            f.shade(x, t, w, h * .4, '#00000050', '#00000000', radius)
-        f.key_width, f.white = w, m['white']
-        cx = x + w / 2
+        f.fill(x, y, w, h + state * travel, c['cap'], 7 * u)
+        f.fill(x + u, y + 2 * u, w - 2 * u, 5 * u, c['high'], 3 * u)
+        f.fill(x + u, y + 3 * u, 2.3 * u, h - 6 * u, c['left'], u)
+        f.fill(x + w - 3.3 * u, y + 3 * u, 2.3 * u, h - 6 * u, c['right'], u)
+        f.fill(x + u, y + h - band, w - 2 * u, band + state * travel, c['front'], 4 * u)
+        size = h * .39
+        f.yscale = 1.095 if state else None                  # the front's type stretches with it
+        front_y = y + h - band / 2 + state * .75 * u
         if key['primary'] == 'shift':
-            f.shade(x + w * .12, t + h * .64, w * .76, h * .25, *m['bar'], radius=radius * .4)
-        else:
-            size = h * .39
-            legend(f, cx, t + h * .34, size, m['white'], key['primary'], top)
-            if key['shifted']:
-                legend(f, cx, t + h * .765, size * .84, m['blue'], key['shifted'], front)
+            f.shade(x + w * .12, front_y - h * .12, w * .76, h * .24, *m['bar'], radius=3 * u)
+        elif key['shifted']:
+            legend(f, cx, front_y, size * .84, m['blue'], key['shifted'], c['front'])
+        f.yscale = None
+        if key['primary'] != 'shift':
+            legend(f, cx, y + h * .34, size, m['white'], key['primary'], c['cap'])
     f.when = ''
-    pad = 6 * unit
     return 'key %d %s cover %s travel %s' % (
-        code, f.box(x - pad / 2, y - pad / 2, w + pad, h + pad),
-        f.box(x - pad, y - pad - 8 * unit, w + 2 * pad, h + 2 * pad + travel + 18 * unit), f.n(travel))  # room for the type's reach
+        code, f.box(x, y, w, h),
+        f.box(x - 14 * u, y - 20 * u, w + 28 * u, h + 36 * u), f.n(-travel))
 
 
 def face(model, overlay=False):

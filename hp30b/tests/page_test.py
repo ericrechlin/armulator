@@ -306,6 +306,48 @@ async def run(engine, arguments, work):
                                box["y"] + (key["y"] + key["h"] / 2) * scale, delay=80)
     check("keys clicked on the face calculate", await calc.number() == "42.00", await calc.number())
 
+    # A pressed key slides up and its front grows, as on the Voyagers: a column down the key's left, at rest and held.
+    key = keys[19]
+    column = """(k) => { const c = document.getElementById('face'), x = c.getContext('2d');
+        const px = Math.round(k.x + k.w * .22), top = Math.round(k.y - k.h * .3), n = Math.round(k.h * 1.6);
+        const d = x.getImageData(px, top, 1, n).data, out = [];
+        for (let i = 0; i < n; i++) out.push([d[4 * i], d[4 * i + 1], d[4 * i + 2]]);
+        return {top, rows: out}; }"""
+    at_rest = await page.evaluate(column, key)
+    await page.mouse.move(box["x"] + (key["x"] + key["w"] / 2) * scale, box["y"] + (key["y"] + key["h"] / 2) * scale)
+    await page.mouse.down()
+    await page.wait_for_timeout(300)
+    held = await page.evaluate(column, key)
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"{arguments.model}-key-held-{engine.name}.png")
+    await page.mouse.up()
+    await calc.settled()
+
+    def front(column):
+        """how many rows, up from the key's foot, have the front's colour"""
+        rows, at = column["rows"], column["top"]
+        foot = int(key["y"] + key["h"] - 3 - at)
+        base = rows[foot]
+        count = 0
+        for i in range(foot, 0, -1):
+            if max(abs(rows[i][c] - base[c]) for c in range(3)) > 10:
+                break
+            count += 1
+        return count
+
+    def cap_top(column):
+        """the first row, going up from the key's middle, whose colour is not the cap's"""
+        rows, at = column["rows"], column["top"]
+        middle = int(key["y"] + key["h"] * .3 - at)
+        base = rows[middle]
+        for i in range(middle, 0, -1):
+            if max(abs(rows[i][c] - base[c]) for c in range(3)) > 40:
+                return at + i
+        return at
+    rise = cap_top(at_rest) - cap_top(held)
+    check("a held key's cap moves up", rise >= 2, f"{rise} px")
+    check("and its front grows", front(held) >= front(at_rest) + 2, f"{front(at_rest)} then {front(held)} rows")
+
     await calc.press("Escape")
     await calc.type("12")
     await calc.press("m")   # PMT
