@@ -223,6 +223,25 @@ async def with_firmware(engine, arguments, work):
     if arguments.shots:
         await page.screenshot(path=arguments.shots / f"10b-memory-{engine.name}.png")
     await page.click("#memory-close")
+    # every indicator of the glass, each by itself and then all together
+    names = [line.split("\t") for line in (ROOT / "hp10bii/data/indicators.tsv").read_text(encoding="utf-8").splitlines()
+             if line and not line.startswith("#")][1:]
+    keys = [f"{com},{bit}" for com, bit, *_ in names]
+    check("there are 25 indicators on the glass", len(keys) == 25, str(len(keys)))
+    cells = [0, 0x77] + [0] * 11
+    await page.evaluate("cells => lite.glass(cells, [])", cells)
+    blank = await page.evaluate("lite.screen()")
+    drawn = {}
+    for key in keys:
+        await page.evaluate("([cells, key]) => lite.glass(cells, [key])", [cells, key])
+        drawn[key] = await page.evaluate("lite.screen()")
+    check("each indicator draws something", all(shown != blank for shown in drawn.values()), str([k for k, v in drawn.items() if v == blank]))
+    check("and no two draw the same", len(set(drawn.values())) == len(keys), str(len(set(drawn.values()))))
+    await page.evaluate("([cells, keys]) => lite.glass(cells, keys)", [[0x08] + [0x7F | 0x80] * 12, keys])
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"10b-glass-{engine.name}.png", clip={"x": 40, "y": 100, "width": 620, "height": 190})
+    await page.evaluate("lite.glass(null, [])")
+    await calc.settled()
     # the calculator is kept between visits, and a state file keeps it too
     await calc.type("c")
     await calc.type("77")

@@ -13,26 +13,52 @@ function createModel(host) {
 
   // ------------------------------------------------------------ the glass
 
-  /** Words on the glass: [(COM line, bit) of the core's indicator list, what it shows, x, right-aligned]. */
-  const WORDS = [
-    ["0,5", "INV", 300], ["0,9", "RAD", 420], ["0,12", "BEG", 548], ["0,15", "D.MY", 660],
-    ["0,18", "360", 800], ["0,22", "SEMI", 905], ["0,26", "PEND", 1020], ["0,29", "INPUT", 1190, true],
-  ];
-  /** The two shift marks: a boxed arrow pointing down (orange) and up (blue). */
-  const SHIFTS = [["0,0", 36, true], ["0,1", 150, false]];
-
-  function shiftMark(c, x, down) {
-    c.strokeStyle = INK;
-    c.lineWidth = 5;
-    c.strokeRect(x - 28, 252, 56, 34);
+  // The indicators, by the core's (COM line, bit) (hp10bii/data/indicators.tsv), where they are on the
+  // glass. The numbers are the positions in a picture of the whole glass, 1316 by 351, which this
+  // glass draws at X and Y times that.
+  const X = value => value * WIDTH / 1316, Y = value => value * HEIGHT / 351;
+  const text = (words, x, y, align = "left") => c => {
+    c.font = `bold ${Math.round(Y(38))}px Arial, Helvetica, sans-serif`;
+    c.textAlign = align;
+    c.fillText(words, X(x), Y(y));
+  };
+  /** A bracket round a group of words, open at the top between two x where its title is. */
+  const frame = (left, right, from, to) => c => {
+    const top = Y(27), bottom = Y(100), r = X(16);
+    c.lineWidth = Y(8);
     c.beginPath();
-    c.moveTo(x - 14, down ? 261 : 277); c.lineTo(x + 8, down ? 261 : 277);
-    c.lineTo(x + 8, down ? 277 : 261);
+    c.moveTo(X(from), top); c.lineTo(X(left) + r, top);
+    c.arcTo(X(left), top, X(left), top + r, r); c.lineTo(X(left), bottom - r);
+    c.arcTo(X(left), bottom, X(left) + r, bottom, r); c.lineTo(X(right) - r, bottom);
+    c.arcTo(X(right), bottom, X(right), bottom - r, r); c.lineTo(X(right), top + r);
+    c.arcTo(X(right), top, X(right) - r, top, r); c.lineTo(X(to), top);
+    c.stroke();
+  };
+  const shiftMark = (x, down) => c => {
+    const left = X(x), top = Y(298), w = X(52), h = Y(44);
+    c.lineWidth = Y(8);
+    c.strokeRect(left, top, w, h);
+    c.beginPath();                                       // the arrow: a line bent at its end, and its head
+    const tip = down ? top + h * .78 : top + h * .22, back = down ? top + h * .22 : top + h * .78;
+    c.moveTo(left + w * .28, back); c.lineTo(left + w * .72, back); c.lineTo(left + w * .72, tip);
     c.stroke();
     c.beginPath();
-    c.moveTo(x + 8, down ? 281 : 257); c.lineTo(x, down ? 273 : 265); c.lineTo(x + 16, down ? 273 : 265);
+    c.moveTo(left + w * .72, tip + (down ? h * .18 : -h * .18));
+    c.lineTo(left + w * .52, tip - (down ? h * .02 : -h * .02)); c.lineTo(left + w * .92, tip - (down ? h * .02 : -h * .02));
     c.fill();
-  }
+  };
+  const INDICATORS = {
+    "0,0": shiftMark(40, true), "0,1": shiftMark(130, false),
+    "0,5": text("INV", 225, 346), "0,9": text("RAD", 345, 346), "0,12": text("BEG", 470, 346), "0,15": text("D.MY", 600, 346),
+    "0,18": text("360", 750, 346), "0,22": text("SEMI", 860, 346), "0,26": text("PEND", 995, 346), "0,29": text("INPUT", 1160, 346),
+    "3,4": text("PER", 45, 88), "3,11": text("PRIN", 140, 88), "3,10": text("INT", 255, 88), "3,8": text("BAL", 350, 88),
+    "3,7": c => { frame(25, 440, 70, 255)(c); text("AMORT", 85, 48)(c); },
+    "3,13": c => { frame(462, 625, 480, 598)(c); text("CFLO", 490, 48)(c); },
+    "3,16": text("CF", 490, 88), "3,14": text("N", 570, 88),
+    "3,19": text("X", 680, 88), "3,24": text("Y", 745, 88),
+    "3,27": c => { frame(820, 1295, 865, 1030)(c); text("ERROR", 875, 48)(c); },
+    "3,25": text("TVM", 845, 88), "3,33": text("FULL", 950, 88), "3,31": text("STAT", 1060, 88), "3,30": text("FUNC", 1175, 88),
+  };
 
   /** A seven-bar digit in a box w by h, leaning as the glass's digits do. */
   function digit(c, bars, x, y, w, h) {
@@ -65,23 +91,18 @@ function createModel(host) {
     c.fillStyle = PAPER;
     c.fillRect(0, 0, WIDTH, HEIGHT);
     c.fillStyle = INK;
-    if (shown.cells[0] & 8) c.fillRect(6, 128, 58, 16);               // the sign
+    if (shown.cells[0] & 8) c.fillRect(6, 168, 58, 16);               // the sign
     for (let n = 1; n < 13; n++) {
       const mask = shown.cells[n], x = 80 + (n - 1) * 92;
-      digit(c, bars(mask), x, 52, 76, 160);
-      if (mask & 0x80) { c.beginPath(); c.arc(x + 84, 202, 9, 0, 2 * Math.PI); c.fill(); }
+      digit(c, bars(mask), x, 100, 76, 152);
+      if (mask & 0x80) { c.beginPath(); c.arc(x + 84, 244, 9, 0, 2 * Math.PI); c.fill(); }
       if (mask & 0x100) {                                               // the comma's tail
-        c.beginPath(); c.arc(x + 84, 202, 9, 0, 2 * Math.PI); c.fill();
-        c.beginPath(); c.moveTo(x + 90, 206); c.lineTo(x + 80, 234); c.lineTo(x + 72, 234); c.lineTo(x + 78, 206); c.fill();
+        c.beginPath(); c.arc(x + 84, 244, 9, 0, 2 * Math.PI); c.fill();
+        c.beginPath(); c.moveTo(x + 90, 248); c.lineTo(x + 80, 274); c.lineTo(x + 72, 274); c.lineTo(x + 78, 248); c.fill();
       }
     }
-    c.font = "bold 40px Arial, Helvetica, sans-serif";
-    for (const [key, text, x, right] of WORDS) {
-      if (!shown.lit.has(key)) continue;
-      c.textAlign = right ? "right" : "left";
-      c.fillText(text, x, 284);
-    }
-    for (const [key, x, down] of SHIFTS) if (shown.lit.has(key)) shiftMark(c, x, down);
+    c.strokeStyle = INK;
+    for (const key of shown.lit) INDICATORS[key]?.(c);
     c.restore();
   }
 
@@ -183,13 +204,14 @@ function createModel(host) {
     dispose() {}
   }
 
+  let forced = null;   // for the tests: a glass to show instead of the core's
   function paint(calc, force = false) {
-    const shown = calc.display();
+    const shown = forced ?? calc.display();
     if (!shown.cells.some(cell => cell) && !shown.lit.size) return false;   // dark: the glass keeps what it showed
     const sum = shown.cells.join() + [...shown.lit].join();
     if (!force && sum === calc.sum) return false;
     calc.sum = sum;
-    calc.shown = shown;
+    if (!forced) calc.shown = shown;
     draw(shown);
     return true;
   }
@@ -393,6 +415,12 @@ function createModel(host) {
       display: () => {
         const shown = host.calc()?.display();
         return shown && { cells: shown.cells, lit: [...shown.lit] };
+      },
+      /** Show these cells and indicators ("COM,bit") on the glass; null gives it back to the core. */
+      glass: (cells, lit) => {
+        forced = cells ? { cells, lit: new Set(lit) } : null;
+        paint(host.calc(), true);
+        page.paintScreen(true);
       },
       waiting: () => !!host.calc()?.waiting(),
       off: () => !!host.calc()?.off,
