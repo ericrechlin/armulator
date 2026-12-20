@@ -423,7 +423,7 @@ fn every_call_into_the_unreadable_range_is_known() {
     m.run_to_tick(t + 300);
     let known = [
         0x2EAB0u32,                                                    // the idle call of our own runtime
-        0x26EAA, 0x2CB52, 0x2DA04, 0x270B0, 0x2ED7C, 0x2D3DC, 0x2709A, // result used by the caller, zero tolerated so far
+        0x2DA04, 0x270B0, 0x2ED7C, 0x2D3DC, 0x2709A, // result used by the caller, zero tolerated so far
         0x248B6, 0x2E950,                                              // result ignored or unclear
     ];
     let mut unknown: Vec<u32> = m.stubbed.keys().copied().filter(|a| !known.contains(a)).collect();

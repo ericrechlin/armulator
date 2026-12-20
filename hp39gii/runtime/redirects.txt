@@ -184,3 +184,5 @@ f4a70 hp_nop0         # media start-up step: the media and the data drive are se
 2a388 hp_ret0         # start-up
 2ef20 hp_ret0         # start-up
 26fda hp_ret0         # start-up
+2cb52 hp_ret0         # start-up status read: the caller compares it with 0x10 (a special mode); 0x10 makes the start-up hang before the first screen, so 0 (the normal boot) is right
+26eaa hp_ret0         # time stamp of the firmware debug-trace records (log ring buffer); nothing on any screen reads it
