@@ -11,54 +11,28 @@ an InstallShield setup, holding a Windows Installer database, holding a cabinet,
 holding firmware.sb, and each is read here.
 """
 import argparse
-import hashlib
 import io
-import os
 import struct
 import sys
-import urllib.request
 import zipfile
 import zlib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lite"))
+from fetch import Refused, cached, checked  # noqa: E402
 
 PAGE = "https://www.hpcalc.org/details/9896"
 URL = "https://www.hpcalc.org/hp39/pc/hp39gii-ckit1311.zip"
 KIT_SHA256 = "ef6d5a96df37def899caf10639d7cc486993befb92be1f3c1bc90ee62a866993"
 FIRMWARE_SHA256 = "1eed3bed373d8721d7ba79aa9d217a18fe40e475dff5395ccf532e0d15b26cc5"
-CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "armulator" / "hp39gii-ckit1311.zip"
 END = 0xFFFFFFFA  # sector numbers from here on end a chain
-
-
-class Refused(Exception):
-    pass
-
-
-def checked(data, expected, what):
-    found = hashlib.sha256(data).hexdigest()
-    if found != expected:
-        raise Refused(f"{what} is not the expected file: its SHA-256 is {found}, not {expected}")
-    return data
 
 
 def kit(source=None):
     """The kit's ZIP: the given file, the cached one, or one download."""
     if source:
         return checked(Path(source).read_bytes(), KIT_SHA256, source)
-    if CACHE.is_file() and hashlib.sha256(CACHE.read_bytes()).hexdigest() == KIT_SHA256:
-        return CACHE.read_bytes()
-    print(f"downloading {URL}", flush=True)
-    try:
-        request = urllib.request.Request(URL, headers={"User-Agent": "armulator-build"})
-        with urllib.request.urlopen(request, timeout=300) as response:
-            data = response.read()
-    except OSError as error:
-        raise Refused(f"the download failed: {error}") from error
-    checked(data, KIT_SHA256, URL)
-    CACHE.parent.mkdir(parents=True, exist_ok=True)
-    part = CACHE.with_suffix(".part")
-    part.write_bytes(data)
-    part.replace(CACHE)
-    return data
+    return cached(URL, KIT_SHA256)
 
 
 def installer_database(setup):
