@@ -10,14 +10,12 @@ Faces: 30b.face, 30b-overlay.face (with the stick-on programming-key labels) and
 """
 import csv
 import os
-import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'hp39gii', 'tools', 'face'))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'prime', 'faces', 'tools'))
 import symbols as S  # noqa: E402  (the HP Prime face's drawn signs)
-from roundel import ROUNDEL  # noqa: E402  (the HP logo, the same outline as on the other faces)
 
 # The glass as the page paints it, in the LCD maker's units (page/model.js), and where a unit
 # of it falls in the 20b photograph: the digits and annunciators there give both numbers.
@@ -231,49 +229,49 @@ def overlay_sign(f, x, y, size, color, value):
 
 # ---- the badge and the window -----------------------------------------------
 
-def logo(f, cx, cy, d, color):
-    """the letters of the HP logo on a disc of diameter d"""
-    k, pos, commands = d / 56.693, (0.0, 0.0), []
-    words = re.findall(r'[A-Za-z]|-?\d*\.?\d+', ROUNDEL)
-    i, command = 0, 'm'
+EMBLEM = (812, 86, 155, 98)     # the plate's box in the lines of data/emblem.face
 
-    def at(p):
-        return cx - d / 2 + p[0] * k, cy - d / 2 + p[1] * k
 
-    while i < len(words):
-        if words[i].isalpha():
-            command = words[i]
-            i += 1
-            if command in 'zZ':
-                pos = start
-                continue
-        relative, kind = command.islower(), command.upper()
-        base = pos if relative else (0.0, 0.0)
-
-        def point(j):
-            return base[0] + float(words[j]), base[1] + float(words[j + 1])
-
-        if kind == 'C':
-            points = [point(i), point(i + 2), point(i + 4)]
-            i += 6
-            commands.append(('C', *[v for p in points for v in at(p)]))
-            pos = points[-1]
-            continue
-        if kind == 'H':
-            pos = (base[0] + float(words[i]), pos[1])
-            i += 1
-        elif kind == 'V':
-            pos = (pos[0], base[1] + float(words[i]))
-            i += 1
+def emblem(f, x, y, w, h, colors):
+    """The HP emblem as the Emu48+ 50g face draws it (data/emblem.face): its lines as they are, moved and
+    scaled into the box (x, y, w, h), with `colors` for the ones it names."""
+    ex, ey, ew, eh = EMBLEM
+    k = w / ew
+    fx, fy = lambda v: (v - ex) * k + x, lambda v: (v - ey) * k + y
+    kx = f.scale
+    num = lambda v: '%g' % round(v * kx, 3)
+    with open(os.path.join(HERE, 'data', 'emblem.face'), encoding='utf-8') as file:
+        lines = [line.split() for line in file if not line.startswith('#') and line.strip()]
+    for words in lines:
+        out = [words[0]]
+        if words[0] == 'rect':
+            rx, ry, rw, rh = map(float, words[1:5])
+            out += [num(fx(rx)), num(fy(ry)), num(rw * k), num(rh * k)]
+            rest = words[5:]
+            while rest:
+                if rest[0] == 'radius':
+                    out += ['radius', num(float(rest[1]) * k)]
+                    rest = rest[2:]
+                elif rest[0] in ('gradient', 'fill'):
+                    n = 3 if rest[0] == 'gradient' else 2
+                    out += [rest[0]] + [colors.get(c, c) for c in rest[1:n]]
+                    rest = rest[n:]
+                else:
+                    out.append(rest[0])
+                    rest = rest[1:]
         else:
-            pos = point(i)
-            i += 2
-        if kind == 'M':
-            start, command = pos, 'l' if relative else 'L'
-            commands.append(('M', *at(pos)))
-        else:
-            commands.append(('L', *at(pos)))
-    f.path(color, commands)
+            i = 1
+            if words[0] == 'path':
+                out.append(colors.get(words[1], words[1]))
+                i = 2
+            while i < len(words):
+                out.append(words[i])
+                nums = {'M': 2, 'L': 2, 'Q': 4, 'C': 6}[words[i]]
+                for j in range(nums):
+                    v = float(words[i + 1 + j])
+                    out.append(num(fx(v) if j % 2 == 0 else fy(v)))
+                i += 1 + nums
+        f.lines.append(' '.join(out))
 
 
 def display_box(window):
@@ -313,10 +311,9 @@ def case_30b(f):
     f.shade(50, 27, 537, 24, '#f4f2ee', '#f4f2ee00', 12)     # the highlight along the top edge
     f.fill(57, 53, 524, 1.5, '#8a888650', 1)
     # the badge
-    f.fill(467, 61, 100, 64, '#2e2c2c', 11)
-    f.shade(470, 64, 94, 58, '#ffffff', '#e8e8ea', 8)
-    f.ellipse(517, 93, 26.5, 26.5, '#f6f6f8')
-    logo(f, 517, 93, 54, '#141214')
+    emblem(f, 467, 61, 100, 100 * 98 / 155, {      # white plate, black disc, as in the photograph
+        '#121215': '#262424', '#535355': '#4a4848', '#252527': '#141214', '#f3f0ed': '#fcfcfd',
+        '#a6a5a7': '#dedee0', '#f5f3f1': '#fdfdfe', '#77777a': '#8c8c90', '#262628': '#141214'})
     title = 'HP 30b Business Professional'
     f.text(80, 89, (429 - 80) / advance(title, 'Regular'), '#383436', title, 'regular', 'left')
     # the window
@@ -344,10 +341,9 @@ def case_20b(f):
     f.shade(62, 2050, 1000, 56, '#121316', '#101114', 26)
     f.fill(90, 2046, 944, 4, '#6f708260', 2)
     # the badge
-    f.fill(826, 126, 170, 110, '#3c3e48', 18)
-    f.shade(829, 129, 164, 104, '#f2f2f4', '#b9bac0', 15)
-    f.ellipse(911, 181, 46, 46, '#e9e9ee')
-    logo(f, 911, 181, 94, '#101013')
+    emblem(f, 826, 126, 170, 170 * 98 / 155, {     # silver plate, black disc
+        '#121215': '#34363f', '#535355': '#5a5c66', '#252527': '#101013', '#f3f0ed': '#f3f3f5',
+        '#a6a5a7': '#b3b4bc', '#f5f3f1': '#f4f4f6', '#77777a': '#80818c', '#262628': '#101013'})
     title = 'HP 20b Business Consultant'
     f.text(143, 176, (662 - 143) / advance(title), '#f1f0ee', title, 'medium', 'left')
     # the window
