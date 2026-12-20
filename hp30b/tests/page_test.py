@@ -186,6 +186,37 @@ async def panels(page, calc, arguments, engine):
         await page.wait_for_timeout(600)   # the face is laid out at its full width again
 
 
+async def held_off(page, calc, arguments):
+    """Switched off with ON/CE held down for half a second (longer than the firmware's key repeat), then let go.
+    On a page of its own, with nothing remembered: the 20b stays awake while it sees ON held, so it must be told of the
+    release even though the screen is dark by then."""
+    if not arguments.included:
+        return
+    context = await page.context.browser.new_context(viewport=page.viewport_size)
+    page = await context.new_page()
+    await page.goto(arguments.included.resolve().as_uri())
+    await page.wait_for_selector("#stage[data-running]")
+
+    async def becomes(expression, tries=50):
+        for _ in range(tries):
+            if await page.evaluate(expression):
+                return True
+            await page.wait_for_timeout(100)
+        return False
+    await becomes("lite.waiting()", 100)
+    await page.focus("#face")
+    await page.keyboard.press("Tab")
+    await page.wait_for_timeout(400)
+    await page.keyboard.down("Escape")
+    await page.wait_for_timeout(500)
+    await page.keyboard.up("Escape")
+    check("Shift, then a held ON switches off", await becomes("lite.off()"))
+    await page.wait_for_timeout(1500)
+    await page.keyboard.press("Escape")
+    check("and a quick ON switches it on again", await becomes("!lite.off()"))
+    await context.close()
+
+
 async def two_keys(page, calc, arguments, engine):
     """PMT and ON/CE held together, as the self-test needs: from the keyboard, and with the mouse."""
     PMT, ON = 3, 36
@@ -271,8 +302,14 @@ async def chord(browser, arguments, how):
         if arguments.shots:
             await page.screenshot(path=arguments.shots / f"30b-test-menu-{how}.png")
     else:
+        # On the 20b the firmware (not the page) takes a key that is already down as ON wakes it for a key pressed
+        # while off and powers off again, before any test menu: its queue holds that key and the wake-up code shuts down.
+        # A plain ON afterwards wakes it as usual.
+        await page.wait_for_timeout(3000)
+        check(f"the {arguments.model} is off again after PMT and ON ({how})", await calc.off())
+        await page.keyboard.press("Escape")
         await calc.until("!lite.off()")
-        check(f"ON wakes the {arguments.model} also with PMT held ({how})", not await calc.off())
+        check(f"and ON alone wakes it ({how})", not await calc.off())
     check("no page error from the chord", not calc.errors, str(calc.errors))
     await page.close()
 
@@ -465,6 +502,8 @@ async def run(engine, arguments, work):
     await overlay(page, calc, arguments, engine.name)
 
     await two_keys(page, calc, arguments, engine.name)
+
+    await held_off(page, calc, arguments)
 
     await page.click("#keyboard")
     check("Keyboard labels marks the keys", await page.locator(".mapped-key").count() > 30)
