@@ -64,8 +64,8 @@ rect 54 1660 1166 210 gradient #a9a9ab #e6e6e7 texture brushed 0 16 2 17
 rect 54 1870 1166 210 gradient #e6e6e7 #eae9e9 texture brushed 0 9 2 18
 rect 54 2080 1166 190 gradient #eae9e9 #d3d1cc texture brushed 0 9 2 19
 rect 54 2176 1166 220 radius 88 gradient #e2e0de #8f867e
-rect 54 44 220 2352 gradient #22202062 #22202000 horizontal
-rect 1000 44 220 2352 gradient #22202000 #22202070 horizontal
+rect 54 44 60 2352 gradient #22202078 #22202000 horizontal texture sheen 1 1 11 signed 140
+rect 1160 44 60 2352 gradient #22202000 #22202080 horizontal texture sheen 1 1 12 signed 140
 rect 100 54 1074 48 radius 24 gradient #f4f2ee #f4f2ee00
 rect 114 106 1048 3 radius 2 fill #8a888650
 rect 934 122 200 126.452 radius 14.194 gradient #262424 #4a4848

@@ -78,8 +78,8 @@ class Face:
     def shade(self, x, y, w, h, top, bottom, radius=0, clauses=''):
         self.rect(x, y, w, h, radius, 'gradient %s %s' % (top, bottom), clauses)
 
-    def across(self, x, y, w, h, left, right, radius=0):
-        self.shade(x, y, w, h, left, right, radius, ' horizontal')
+    def across(self, x, y, w, h, left, right, radius=0, clauses=''):
+        self.shade(x, y, w, h, left, right, radius, ' horizontal' + clauses)
 
     def ellipse(self, cx, cy, rx, ry, color):
         self.add('ellipse %s fill %s' % (self.box(cx - rx, cy - ry, 2 * rx, 2 * ry), color))
@@ -312,6 +312,10 @@ def display_box(window):
 
 # ---- the two cases ------------------------------------------------------------
 
+# A gradient of 8-bit steps shows as columns where it is shallow: a speckle of one level either way hides them.
+DITHER = ' texture sheen 1 1 %d signed 140'
+
+
 def _mix(c1, c2, t):
     a, b = [[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (c1, c2)]
     return '#%02x%02x%02x' % tuple(round(p + (q - p) * t) for p, q in zip(a, b))
@@ -351,8 +355,8 @@ def case_30b(f):
     # The front's sides turn away from the light: along each edge a soft gradient, smooth to its end, rounded
     # at its ends as the front is.
     # (square-ended: what pokes past the front's rounded corners is dark on the black surround)
-    f.across(27, 22, 110, 1176, '#22202062', '#22202000')
-    f.across(500, 22, 110, 1176, '#22202000', '#22202070')
+    f.across(27, 22, 30, 1176, '#22202078', '#22202000', 0, DITHER % 11)
+    f.across(580, 22, 30, 1176, '#22202000', '#22202080', 0, DITHER % 12)
     f.shade(50, 27, 537, 24, '#f4f2ee', '#f4f2ee00', 12)     # the highlight along the top edge
     f.fill(57, 53, 524, 1.5, '#8a888650', 1)
     # the badge
@@ -375,7 +379,7 @@ def case_20b(f):
     """blue-grey surround, glossy black front with a slanting reflection"""
     f.shade(0, 0, 1123, 2177, '#666e82', '#4a5062', 62)
     f.shade(7, 7, 1109, 2161, '#5c6478', '#596074', 56)
-    f.across(38, 62, 1046, 2066, '#8a8b9e', '#3a3d4a', 62)
+    f.across(38, 62, 1046, 2066, '#8a8b9e', '#3a3d4a', 62, DITHER % 13)
     f.shade(47, 68, 1030, 2040, '#111215', '#121316', 53)      # 9 in from the case's edge: its corners run beside it
     # The reflection: soft slanting sheets, one over another, over the lower right.
     for step in range(30):
@@ -387,8 +391,8 @@ def case_20b(f):
     # The light down the left side. A rounded sheet takes the plate's corners (its radius), and a square one
     # carries the same shading on from the middle of it, so nothing shows of the sheet's own corners.
     light, plate = '#3c3d4b', '#111215'
-    f.across(47, 68, 106, 2040, light, _mix(light, plate, 106 / 106), 53)
-    f.across(100, 68, 53, 2040, _mix(light, plate, 53 / 106), plate)
+    f.across(47, 68, 106, 2040, light, _mix(light, plate, 106 / 106), 53, DITHER % 14)
+    f.across(100, 68, 53, 2040, _mix(light, plate, 53 / 106), plate, 0, DITHER % 15)
     f.shade(47, 68, 1030, 260, '#43454f', '#11121500', 53)   # the light on the top edge: long, so its lower corners do not show
     # the badge
     emblem(f, 826, 126, 170, 170 * 98 / 155, {     # silver plate, black disc
