@@ -103,13 +103,16 @@ function createModel(host) {
   const HOLD = .06, BUSY_HOLD = .5;  // seconds of the calculator's time
   const IDLE_HOLD = .15;
   const WAKE_HOLD = .3;  // ON wakes a calculator that is off only if held this long
+  // After waking by ON the firmware ignores keys until it first sleeps (about
+  // 3.6 s as the core times it now): presses wait for that, at most this long.
+  const WOKEN_LIMIT = 5;
   // The display goes dark for a moment whenever the calculator wakes; only longer is off.
   const DARK = .5;
 
   class Calculator30 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, owed: 0, events: [],
-        since: 1, dark: 0, waking: false, shown: null, restored: null, sum: "" });
+        since: 1, dark: 0, waking: false, woken: false, shown: null, restored: null, sum: "" });
     }
     key(code, down) {
       if (this.off) {
@@ -124,6 +127,7 @@ function createModel(host) {
       // ON/CE is a key of the matrix; a calculator that is off hears only its ON line.
       if (code === ON_KEY && (down ? this.off : this.waking)) {
         this.waking = down;
+        this.woken = true;
         this.core.core30b_on(down ? 1 : 0);
       } else this.core.core30b_key(Math.floor(code / 6), code % 6, down ? 1 : 0);
     }
@@ -131,6 +135,8 @@ function createModel(host) {
     ready(down) {
       if (this.waking && !down) return this.since >= WAKE_HOLD;
       if (this.since < HOLD) return false;
+      if (this.core.core30b_waiting() === 2) this.woken = false;
+      if (down && this.woken) return this.since >= WOKEN_LIMIT;
       // A release waits until the display is lit again: let go sooner, some keys
       // show nothing. A press waits until the firmware has gone to sleep, or has
       // waited a while without going (it stays awake for a time after ON).
@@ -139,7 +145,11 @@ function createModel(host) {
       const state = this.core.core30b_waiting();
       return state === 2 || state === 1 && this.since >= IDLE_HOLD;
     }
-    waiting() { return !this.events.length && this.since >= IDLE_HOLD && !!this.core.core30b_waiting(); }
+    waiting() {
+      const state = this.core.core30b_waiting();
+      if (state === 2) this.woken = false;
+      return !this.events.length && !this.woken && this.since >= IDLE_HOLD && !!state;
+    }
     words() {
       const at = this.core.core30b_display();
       return new Uint32Array(this.core.memory.buffer, at, 31).slice();
@@ -149,7 +159,9 @@ function createModel(host) {
       let done = 0, unread = 0;
       for (let left = seconds; left > 0 && done < most;) {
         if (this.events.length && this.ready(this.events[0][1])) {
-          this.apply(...this.events.shift());
+          const [code, down] = this.events.shift();
+          if (down) this.woken = false;
+          this.apply(code, down);
           this.since = 0;
           this.dark = this.words()[0] ? 0 : Math.max(this.dark, 1e-9);
         }
