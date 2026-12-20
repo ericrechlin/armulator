@@ -430,3 +430,23 @@ fn every_call_into_the_unreadable_range_is_known() {
     unknown.sort();
     assert!(unknown.is_empty(), "calls into the unreadable range with no name: {:x?}", unknown);
 }
+
+#[test]
+fn a_long_entry_does_not_run_the_scheduler_into_a_deleted_thread() {
+    // A start-up thread that ends leaves its control block in our thread table; the firmware frees that memory and reuses it, and the
+    // 25th typed digit landed on the block's state word, so the scheduler switched into it (the stack pointer read "00") and the
+    // calculator died. 30 zeros must type, and still answer a key afterwards.
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000);
+    for k in 0..30u64 { m.press(47, 1300 + 100 * k); }
+    m.run_to_tick(4500);
+    assert_eq!(m.bus.faults, 0, "the calculator ran off into memory");
+    let f = m.frame().unwrap();
+    let ink = |y0: usize, y1: usize, x0: usize, x1: usize| (y0..y1).any(|y| (x0..x1).any(|x| f[y * 258 + x] == 3));
+    assert!(ink(96, 110, 200, 256), "the typed zeros are missing from the end of the entry line");
+    m.press(20, 4600);                                                   // backspace: still alive
+    m.run_to_tick(4900);
+    let g = m.frame().unwrap();
+    assert!(f != g, "no response to a key after 30 digits");
+}
+

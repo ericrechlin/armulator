@@ -75,8 +75,23 @@ void thread_shell_entry(void)
     for (;;) tx_yield();
 }
 
+#define TX_THREAD_ID 0x54485244u   /* "THRD": the first word of a live thread control block; the firmware clears it when it deletes the thread */
+
+/* A deleted thread's control block is freed memory the firmware reuses (a typed 25th digit landed in one), so it must leave our table:
+ * its words would otherwise look like a ready thread to the scheduler. */
+static void reap_threads(void)
+{
+    for (int i = 0; i < nthreads; ) {
+        if (F(threads[i], 0) == TX_THREAD_ID) { i++; continue; }
+        nthreads--;
+        threads[i] = threads[nthreads]; blocked_on[i] = blocked_on[nthreads]; timed_out[i] = timed_out[nthreads];
+        blocked_on[nthreads] = 0; timed_out[nthreads] = 0;
+    }
+}
+
 static u32 pick_ready(void)
 {
+    reap_threads();
     u32 best = 0, bp = 0xFFFFFFFF;
     for (int k = 0; k < nthreads; k++) {
         u32 t = threads[(rr + k) % nthreads];
