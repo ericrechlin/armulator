@@ -9,6 +9,7 @@ function createModel(host) {
   const WIDTH = 1170, HEIGHT = 310, SCALE = 2 / 3, LEFT = 280, TOP = 450;
   const INK = "#141a12", PAPER = "#bccbae";
   const ROM_SIZE = 128 * 1024;
+  const NAME = CALCULATOR, PROGRAMMABLE = NAME === "30b";
   let page = null, coreModule = null, rom = null, romId = "";
 
   // ------------------------------------------------------------ the glass
@@ -88,9 +89,9 @@ function createModel(host) {
   /** A core with the ROM loaded, or an Error saying what is wrong with it. */
   async function start(bytes) {
     const core = (await WebAssembly.instantiate(coreModule, {})).exports;
-    if (bytes.length !== ROM_SIZE) throw new Error("This is not a 30b ROM image (it must be 131,072 bytes).");
+    if (bytes.length !== ROM_SIZE) throw new Error(`This is not a ${NAME} ROM image (it must be 131,072 bytes).`);
     fill(core, bytes);
-    if (core.core30b_start()) throw new Error("This is not a 30b ROM image.");
+    if (core.core30b_start()) throw new Error(`This is not a ${NAME} ROM image.`);
     return core;
   }
   function fill(core, bytes) {
@@ -109,7 +110,7 @@ function createModel(host) {
   class Calculator30 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, owed: 0, events: [],
-        since: 1, dark: 0, waking: false, shown: null, restored: null, sum: "" });
+        since: 1, dark: 0, waking: false, shown: null, restored: null, sum: "", asleep: false });
     }
     key(code, down) {
       if (this.off) {
@@ -122,7 +123,7 @@ function createModel(host) {
     }
     apply(code, down) {
       // ON/CE is a key of the matrix; a calculator that is off hears only its ON line.
-      if (code === ON_KEY && (down ? this.off : this.waking)) {
+      if (code === ON_KEY && (down ? this.off && !this.asleep : this.waking)) {
         this.waking = down;
         this.core.core30b_on(down ? 1 : 0);
       } else this.core.core30b_key(Math.floor(code / 6), code % 6, down ? 1 : 0);
@@ -141,6 +142,13 @@ function createModel(host) {
       const at = this.core.core30b_display();
       return new Uint32Array(this.core.memory.buffer, at, 31).slice();
     }
+    /** Whether the glass is on. A calculator restored switched off may light an
+     * empty one (the 20b does): that stays off until something shows on it. */
+    lit() {
+      const words = this.words();
+      if (this.asleep && words.subarray(1).some(word => word)) this.asleep = false;
+      return !!words[0] && !this.asleep;
+    }
     /** Run `seconds` of the calculator's time at the clock its firmware has set. */
     run(seconds, most = 6e6) {
       let done = 0, unread = 0;
@@ -148,7 +156,7 @@ function createModel(host) {
         if (this.events.length && this.ready(this.events[0][1])) {
           this.apply(...this.events.shift());
           this.since = 0;
-          this.dark = this.words()[0] ? 0 : Math.max(this.dark, 1e-9);
+          this.dark = this.lit() ? 0 : Math.max(this.dark, 1e-9);
         }
         // Short steps, so that keys and the display are looked at often. The time
         // is the core's: the firmware changes its processor clock as it goes.
@@ -161,7 +169,7 @@ function createModel(host) {
         this.since += passed;
         unread += passed;
         if (unread >= .005 || left <= 0) {
-          this.dark = this.words()[0] ? 0 : this.dark + unread;
+          this.dark = this.lit() ? 0 : this.dark + unread;
           unread = 0;
         }
       }
@@ -261,7 +269,7 @@ function createModel(host) {
   }
 
   // A state file: a line of JSON and the backup memory.
-  const MAGIC = "HP30BSTATE1\n";
+  const MAGIC = `HP${NAME.toUpperCase()}STATE1\n`;
   async function readState(file) {
     const data = new Uint8Array(await file.arrayBuffer()), decoder = new TextDecoder();
     const end = data.indexOf(10, MAGIC.length);
@@ -271,19 +279,92 @@ function createModel(host) {
     return { format: 1, rom: header.rom, saved: header.saved, screen: header.screen, state: data.slice(end + 1) };
   }
 
+  // ------------------------------------------------- stack, registers, programs
+
+  let view = null;            // "memory", "program", or null when the panel is shut
+  let readAt = 0, drawn = null, given = null;   // given: a report in place of the core's, for the tests
+
+  const SECTIONS = [["stack", "Stack"], ["state", "State"], ["register", "Memory registers"], ["financial", "Financial"]];
+
+  function report(calc) {
+    if (given !== null) return given;
+    const at = calc.core.core30b_memory(), length = calc.core.core30b_memory_len();
+    return new TextDecoder().decode(new Uint8Array(calc.core.memory.buffer, at, length).slice());
+  }
+
+  function element(tag, text) {
+    const made = document.createElement(tag);
+    if (text !== undefined) made.textContent = text;
+    return made;
+  }
+
+  /** Fill the panel from the calculator, at most a few times a second and only when it changed. */
+  function refreshPanel(calc, now = false) {
+    if (!view || !calc || !now && performance.now() - readAt < 200) return;
+    readAt = performance.now();
+    const text = report(calc), chosen = $("program").value;
+    const key = `${view} ${chosen} ${text}`;
+    if (key === drawn) return;
+    drawn = key;
+    const items = text.split("\n").filter(Boolean).map(line => line.split("\t"));
+    const body = $("memory-body");
+    body.textContent = "";
+    $("memory-note").hidden = items.length > 0;
+    $("memory-note").textContent = "The calculator's memory cannot be read here yet.";
+    if (!items.length) return;
+    if (view === "program") {
+      const steps = items.filter(([section, name]) => section === "program" && name === chosen);
+      if (!steps.length) { body.append(element("p", `Program ${chosen} is empty.`)); return; }
+      const list = element("ol");
+      list.append(...steps.map(step => element("li", step[2] ?? "")));
+      body.append(list);
+      return;
+    }
+    for (const [wanted, heading] of SECTIONS) {
+      const rows = items.filter(item => item[0] === wanted);
+      if (!rows.length) continue;
+      const table = element("table");
+      for (const [, name, value] of rows) {
+        const row = table.insertRow();
+        row.append(element("th", name), element("td", value ?? ""));
+      }
+      body.append(element("h3", heading), table);
+    }
+  }
+
+  function showPanel(next) {
+    view = view === next ? null : next;
+    $("memory-panel").hidden = !view;
+    for (const [id, name] of [["memory-button", "memory"], ["program-button", "program"]])
+      $(id).setAttribute("aria-pressed", String(view === name));
+    $("memory-title").textContent = view === "program" ? "Program memory" : "Stack and registers";
+    $("program-row").hidden = view !== "program";
+    drawn = null;
+    refreshPanel(host.calc(), true);
+  }
+
+  function listenPanel() {
+    $("program-button").hidden = !PROGRAMMABLE;
+    $("memory-button").onclick = () => showPanel("memory");
+    $("program-button").onclick = () => showPanel("program");
+    $("memory-close").onclick = () => { showPanel(view); $("face").focus(); };
+    $("program").onchange = () => refreshPanel(host.calc(), true);
+  }
+
   // ------------------------------------------------------------ the model
 
   return {
-    namespace: "30b-lite",
+    namespace: `${NAME}-lite`,
     screen: [WIDTH, HEIGHT],
-    faces: { portrait: "30b" },
-    stateName: "hp-30b",
-    stateExtension: "30bstate",
+    faces: { portrait: NAME },
+    stateName: `hp-${NAME}`,
+    stateExtension: `${NAME}state`,
     restartable: false,
     crashMessage: "The calculator stopped with an error. Reload the page to go back to the last saved memory.",
 
     async load() {
       listen();
+      listenPanel();
       coreModule = await WebAssembly.compile(await host.asset("core.wasm"));
       let bytes = await storedRom() ?? await included();
       if (!bytes) {
@@ -305,15 +386,23 @@ function createModel(host) {
     blank: () => PAPER,
     off: calc => calc.off,
     // Also while off: the firmware has to run to wake up.
-    frame: calc => calc.frame(),
-    powered(on) { page.notice(on ? "" : "The calculator is off. Press ON/CE.", !on); },
+    frame(calc) {
+      const ran = calc.frame();
+      refreshPanel(calc);
+      return ran;
+    },
+    powered(on) {
+      page.notice(on ? "" : "The calculator is off. Press ON/CE.", !on);
+      // "Off" is known half a second after the glass goes dark: save that too.
+      if (!on) page.changed();
+    },
     version: () => 0,
     waiting: calc => calc.waiting(),
 
     async snapshot(calc) {
       const at = calc.core.core30b_save(), length = calc.core.core30b_saved_len();
       const state = new Uint8Array(calc.core.memory.buffer, at, length).slice();
-      const screen = !calc.off && calc.shown ? Array.from(calc.shown) : null;
+      const screen = !calc.off && !calc.asleep && calc.shown ? Array.from(calc.shown) : null;
       return { format: 1, build: payload.build, rom: romId, saved: Date.now(), screen, state };
     },
     usable: record => record.format === 1 && record.rom === romId && !!record.state,
@@ -321,6 +410,7 @@ function createModel(host) {
       fill(calc.core, record.state);
       if (calc.core.core30b_load() !== 0) throw new Error("the saved memory does not fit this calculator");
       if (record.screen?.length === 31) calc.restored = Uint32Array.from(record.screen);
+      else calc.asleep = true;
       calc.run(1);
       return calc;
     },
@@ -339,6 +429,8 @@ function createModel(host) {
     setup(given) { page = given; },
     hooks: () => ({
       press: code => page.tap(code),
+      /** For the page's tests: a report to show instead of the calculator's (null: the calculator's). */
+      memory: text => { given = text; refreshPanel(host.calc(), true); },
       /** The display as text: the number, the message line's dots, the annunciator bits. */
       display: () => {
         const words = host.calc()?.shown;

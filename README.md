@@ -8,6 +8,7 @@ emulated processor, in one HTML page that works offline.
 | HP Prime | `prime/` | HP's files, fetched by `prime/tools/fetch-hp-files.py` |
 | HP 39gII | `hp39gii/` | HP's `firmware.sb`, which the build fetches from hpcalc.org |
 | HP 30b | `hp30b/` | HP's ROM, which the build fetches from hpcalc.org |
+| HP 20b | `hp30b/` | HP's ROM, which the build fetches from hpcalc.org |
 
 `lite/` is the page the models share: the faceplate and its scaling, the
 toolbar, keys and touch, and saving. A model supplies the machine, in
@@ -20,9 +21,9 @@ HP's firmware out of HP's Connectivity Kit for the 39gII
 firmware into the page without running anything of the kit. To build offline,
 give your own copy: `python3 build.py 39gii --firmware firmware.sb`.
 
-The 30b build does the same with HP's ROM image, from HP's 30b firmware
+The 30b and 20b builds do the same with HP's ROM images, the 30b's from HP's 30b firmware
 download on hpcalc.org; `python3 build.py 30b --rom HP30B.bin` takes your copy.
-The 30b's face is a plain one for now.
+The 30b's and 20b's faces are plain ones for now.
 
 ## Build
 
@@ -33,11 +34,12 @@ PATH, or `EMSDK`).
     python3 build.py prime                     # build/prime.html
     python3 build.py 39gii                     # build/39gii.html
     python3 build.py 30b                       # build/30b.html
+    python3 build.py 20b                       # build/20b.html
 
 ## Check
 
     python3 check.py [prime|39gii|30b] [--firmware firmware.sb]
-                     [--rom30b HP30B.bin] [--release]
+                     [--rom30b HP30B.bin] [--rom20b HP20B.bin] [--release]
 
 builds, runs the cores' tests and the pages' tests in Chromium and Firefox
 (Playwright), looks for names and paths of the person building, and prints how

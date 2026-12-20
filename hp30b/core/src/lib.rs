@@ -5,6 +5,7 @@ pub mod display;
 mod ffi;
 pub mod keys;
 pub mod layout;
+pub mod memory;
 use keys::ROW_PIN;
 pub use armcpu::{cpu, state};
 use bus::Bus;

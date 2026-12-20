@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The 30b's page, in Chromium and Firefox.
+"""The 30b's and the 20b's page, in Chromium and Firefox.
 
-    python3 hp30b/tests/page_test.py --rom HP30B.bin [--included build/30b.html] [--shots DIR]
+    python3 hp30b/tests/page_test.py --rom HP30B.bin [--model 20b] [--included build/30b.html] [--shots DIR]
 
-Uses build/30b-nofw.html, which asks for the ROM. --included also checks that
+Uses build/30b-nofw.html (20b-nofw.html), which asks for the ROM. --included also checks that
 the page carrying the ROM starts by itself.
 """
 import argparse
@@ -82,12 +82,67 @@ class Calculator:
         return await self.page.evaluate("lite.off()")
 
 
+# What the core is to report (core/src/memory.rs), made up.
+REPORT = "\n".join(("stack\tX\t4.567", "stack\tY\t2.00", "state\tMode\tRPN", "register\t0\t12.00",
+                    "financial\tI/YR\t<b>7</b>", "program\t0\tINPUT", "program\t0\t+", "program\t3\tRCL 0"))
+
+
+async def panels(page, calc, arguments, engine):
+    text = lambda: page.inner_text("#memory-panel")
+    programmable = arguments.model == "30b"
+    check("the panel starts shut", not await page.is_visible("#memory-panel"))
+    check("Program memory is offered only on the 30b", await page.is_visible("#program-button") == programmable)
+    width = (await page.locator("#face").bounding_box())["width"]
+    await page.click("#memory-button")
+    shown = await text()
+    check("Stack and registers says it cannot read them yet", "cannot be read here yet" in shown, shown)
+    panel, face = await page.locator("#memory-panel").bounding_box(), await page.locator("#face").bounding_box()
+    check("the panel is beside the calculator, not over it", panel["x"] >= face["x"] + face["width"], f"{panel} {face} {width}")
+
+    await page.evaluate("text => lite.memory(text)", REPORT)
+    shown = await text()
+    check("it lists stack, state, registers and financial registers",
+          all(word in shown for word in ("Stack", "4.567", "State", "RPN", "Memory registers", "Financial", "<b>7</b>"))
+          and "RCL 0" not in shown, shown.replace("\n", " | "))
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"{arguments.model}-memory-{engine}.png")
+
+    if programmable:
+        await page.click("#program-button")
+        steps = await page.locator("#memory-panel li").all_inner_texts()
+        check("Program memory lists program 0", steps == ["INPUT", "+"], str(steps))
+        await page.select_option("#program", "3")
+        steps = await page.locator("#memory-panel li").all_inner_texts()
+        check("and the one picked from the list", steps == ["RCL 0"], str(steps))
+        if arguments.shots:
+            await page.screenshot(path=arguments.shots / f"30b-program-{engine}.png")
+        await page.select_option("#program", "9")
+        check("an empty program says so", "Program 9 is empty." in await text())
+
+    # A narrow screen: the panel goes underneath.
+    await page.set_viewport_size({"width": 390, "height": 780})
+    await page.wait_for_timeout(300)
+    panel, face = await page.locator("#memory-panel").bounding_box(), await page.locator("#face").bounding_box()
+    check("on a narrow screen it is under the calculator",
+          panel["y"] >= face["y"] + face["height"] - 1 and panel["width"] > 380, f"{panel} {face}")
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"{arguments.model}-narrow-{engine}.png")
+    await page.set_viewport_size({"width": 700, "height": 900})
+
+    await page.click("#memory-close")
+    check("Close shuts the panel", not await page.is_visible("#memory-panel"))
+    await calc.press("Escape", "Escape")
+    await calc.type("8")
+    check("and typing goes to the calculator again", await calc.number() == "8", str(await calc.number()))
+    await page.evaluate("lite.memory(null)")
+
+
 async def run(engine, arguments, work):
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 700, "height": 900}, accept_downloads=True)
     page = await context.new_page()
     calc = Calculator(page)
-    await page.goto((ROOT / "build/30b-nofw.html").as_uri())
+    await page.goto((ROOT / f"build/{arguments.model}-nofw.html").as_uri())
     await page.wait_for_selector("#loader", state="visible")
     wrong = work / "wrong.bin"
     wrong.write_bytes(bytes(1000))
@@ -150,7 +205,7 @@ async def run(engine, arguments, work):
     shown = await calc.display()
     check("the message line shows the stored payment", shown["number"] == "12.00" and any(shown["dots"]), str(shown))
     if arguments.shots:
-        await page.screenshot(path=arguments.shots / f"30b-{engine.name}.png")
+        await page.screenshot(path=arguments.shots / f"{arguments.model}-{engine.name}.png")
 
     await calc.press("Escape", "Escape")
     await calc.type("77")
@@ -183,7 +238,7 @@ async def run(engine, arguments, work):
     await page.click("#settings-link")
     async with page.expect_download() as download:
         await page.click("#state-save")
-    saved = work / "saved.30bstate"
+    saved = work / f"saved.{arguments.model}state"
     await (await download.value).save_as(saved)
     await page.keyboard.press("Escape")
     await calc.settled()
@@ -196,6 +251,8 @@ async def run(engine, arguments, work):
     await calc.until("document.activeElement.id === 'face'")   # typing goes to the calculator again
     await calc.type("7")
     check("a saved state opens", await calc.number() == "4.567", await calc.number())
+
+    await panels(page, calc, arguments, engine.name)
 
     await page.click("#keyboard")
     check("Keyboard labels marks the keys", await page.locator(".mapped-key").count() > 30)
@@ -214,6 +271,7 @@ async def run(engine, arguments, work):
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--rom", type=Path, required=True)
+    parser.add_argument("--model", choices=("30b", "20b"), default="30b")
     parser.add_argument("--included", type=Path)
     parser.add_argument("--shots", type=Path)
     arguments = parser.parse_args()
