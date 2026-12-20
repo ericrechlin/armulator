@@ -15,7 +15,8 @@ Not done yet: sound (it is not known where the firmware drives a beeper). See `d
 
 Paste (the toolbar button or Ctrl+V) types the clipboard's text as key presses, for instance a program into the
 program editor: letters, digits, the rest of ASCII, Latin-1, π and √. ≤, ≥ and ≠ go in as <=, >= and <>. Anything
-else (other scripts and symbols, emoji) has no way in and is named in the message afterwards.
+else (other scripts and symbols, emoji) has no way in and is named in the message afterwards. Settings has the
+speed: Automatic (as fast as this computer manages, up to the calculator's 80 MHz) or a fixed number of MIPS.
 
 The page saves the calculator's memory by itself and keeps it, and the firmware you gave it, on your device.
 Settings has Save State As, Open State, New Calculator and Load Another firmware. The contrast (hold ON/C and

@@ -65,6 +65,31 @@ function createModel(host) {
     return true;
   }
 
+  // ------------------------------------------------------------ speed
+
+  // The 39gII's processor runs at 80 MHz. The setting is a number of instructions a
+  // second, or "auto": as many as this computer manages, but no more than that.
+  const REAL_MIPS = 80, MIN_MIPS = 10, HOST_SHARE = .6;
+  const speed = { chosen: "auto", host: 0, mips: REAL_MIPS, executed: 0, busy: 0 };
+  function setSpeed() {
+    const mips = speed.chosen === "auto" ?
+      Math.round(Math.max(MIN_MIPS, Math.min(speed.host ? speed.host * HOST_SHARE : REAL_MIPS, REAL_MIPS))) :
+      Number(speed.chosen);
+    speed.mips = mips;
+    host.calc()?.core.core39_speed(mips);
+  }
+  /** Learn from a frame how fast this computer runs the calculator. */
+  function learn(executed, busy) {
+    if (executed < 50000) return;  // waiting frames say nothing
+    speed.executed += executed;
+    speed.busy += busy;
+    if (speed.busy < 40) return;
+    const measured = speed.executed / speed.busy / 1000;
+    speed.executed = speed.busy = 0;
+    speed.host = speed.host ? (speed.host + measured) / 2 : measured;
+    if (speed.chosen === "auto") setSpeed();
+  }
+
   // ------------------------------------------------------------ paste
 
   // Text goes in as the keys that type it (paste.js). Each is sent when the firmware
@@ -271,7 +296,15 @@ function createModel(host) {
       this.last = now;
       const ticks = Math.floor(this.debt);
       this.debt -= ticks;
-      if (ticks > 0) this.core.core39_run_ticks(ticks);
+      // In slices: where the computer cannot keep up, the calculator falls behind
+      // the clock instead of the page stopping to answer.
+      if (ticks > 0) {
+        const { core } = this, before = core.core39_executed(), start = performance.now();
+        const until = core.core39_ticks() + ticks;
+        do core.core39_run_slice(until, 100000);
+        while (core.core39_ticks() < until && performance.now() - start < 13);
+        learn(core.core39_executed() - before, performance.now() - start);
+      }
       annunciate(this.core.core39_annunciators());
       return ticks > 0;
     }
@@ -425,7 +458,7 @@ function createModel(host) {
       }
       annunciate(calc.core.core39_annunciators());
       const done = calc.still >= 100 || calc.booted >= 6000;
-      if (done) calc.touched();
+      if (done) { calc.touched(); setSpeed(); }
       return { shown: paint(calc), done };
     },
     paint,
@@ -455,6 +488,7 @@ function createModel(host) {
       fill(calc.core, record.state);
       if (calc.core.core39_load() !== 0) throw new Error("the saved memory does not fit this calculator");
       calc.touched();
+      calc.core.core39_speed(speed.mips);
       return calc;
     },
     lost: record => record.firmware === firmwareId ?
@@ -493,6 +527,11 @@ function createModel(host) {
       $("stage").insertBefore($("glass"), $("lcd"));
       makePalette();
       setupPaste();
+      speed.chosen = page.preference("speed", "auto");
+      $("speed").value = speed.chosen;
+      if (!$("speed").value) $("speed").value = speed.chosen = "auto";
+      $("speed").onchange = () => { speed.chosen = $("speed").value; page.remember("speed", speed.chosen); setSpeed(); };
+      setSpeed();
       addEventListener("keydown", event => {
         if (!event.ctrlKey || event.altKey || event.metaKey || document.querySelector("dialog[open]")) return;
         if (["+", "=", "-"].includes(event.key)) setContrast(contrast + (event.key === "-" ? -1 : 1));
@@ -511,6 +550,8 @@ function createModel(host) {
       ticks: () => host.calc()?.core.core39_ticks() ?? 0,
       faults: () => host.calc()?.core.core39_faults() ?? 0,
       paste: pasteText,
+      mips: () => speed.mips,
+      executed: () => host.calc()?.core.core39_executed() ?? 0,
       contrast: () => contrast,
       annunciators: () => lit,
     }),

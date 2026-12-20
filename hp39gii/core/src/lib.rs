@@ -12,7 +12,7 @@ use std::collections::HashMap;
 pub const IMAGE_BASE: u32 = 0xE8000;
 pub const RUNTIME_BASE: u32 = 0x70_0000;
 pub const LOW: u32 = 0x1000;
-pub const TICK_INSNS: u64 = 1_000_000;
+pub const TICK_INSNS: u64 = 1_000_000;    // instructions to a tick unless set otherwise (100 MIPS)
 pub const FB_PTR_OBJ: u32 = 0x91A8;       // pointer to the screen object; its +0x10 is the bitmap
 pub const FB_ROWS: usize = 127;
 pub const FB_ROW_BYTES: usize = 86;       // 86 bytes of three pixels = 258 columns (the panel shows 256)
@@ -32,6 +32,7 @@ pub struct Machine {
     pub executed: u64,
     since_tick: u64,
     pub chunk: u64,
+    pub tick_insns: u64,         // instructions the processor gets to one 10 ms tick: its speed
     pub fast_idle: bool,
     pub count_hooks: bool,
     pub track_calls: bool,                          // debug: count redirect hits and stubbed calls with their callers
@@ -85,6 +86,7 @@ impl Machine {
         }
         let mut m = Machine {
             cpu: Cpu::new(), bus: Bus::new(), redirects, inside, executed: 0, since_tick: 0, chunk: 20000,
+            tick_insns: TICK_INSNS,
             fast_idle: false, count_hooks: false, track_calls: false, redirect_hits: HashMap::new(), stub_callers: HashMap::new(), stubbed: HashMap::new(), sched: vec![], on_at: 30, on_for: 350, irqs: 0, stublog: None, watch: vec![], pctrace: None, halt_fault: false, halted: false, image: vec![],
         };
         m.bus.load(RUNTIME_BASE, RUNTIME);
@@ -181,7 +183,7 @@ impl Machine {
     pub fn run(&mut self, n: u64) {
         let target = self.executed + n;
         while self.executed < target {
-            if self.bus.force || self.since_tick >= TICK_INSNS { self.tick_work(); }
+            if self.bus.force || self.since_tick >= self.tick_insns { self.tick_work(); }
             let vec38 = self.bus.read32(0x38);
             if self.bus.tick_pending && !self.cpu.irq_masked() && self.cpu.pc >= LOW && (LOW..IMAGE_BASE).contains(&vec38) {
                 self.cpu.irq_to(vec38); self.irqs += 1;
@@ -276,6 +278,11 @@ pub mod ffi {
     }
     /// Run until the virtual clock has advanced by `ticks` (10 ms each).
     #[no_mangle] pub extern "C" fn core39_run_ticks(ticks: u32) { let mc = m(); let t = mc.bus.ticks + ticks as u64; mc.run_to_tick(t); }
+    /// The same, but return after about `most` instructions: a tick can take longer than a frame of the page.
+    #[no_mangle] pub extern "C" fn core39_run_slice(until_tick: u32, most: u32) {
+        let mc = m(); let end = mc.executed + most as u64;
+        while mc.bus.ticks < until_tick as u64 && mc.executed < end { mc.run(mc.chunk); }
+    }
     /// Press a key (logical key code, see data/keys.tsv); delivered at the next tick.
     /// Which annunciators the firmware has lit: bit 0 left arrow (SHIFT), 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 9 battery bars.
     #[no_mangle] pub extern "C" fn core39_annunciators() -> u32 { m().bus.annunciators() }
@@ -289,6 +296,10 @@ pub mod ffi {
     #[no_mangle] #[allow(static_mut_refs)]
     pub extern "C" fn core39_load() -> i32 { unsafe { let r = m().load_state(&INBUF); INBUF = Vec::new(); if r.is_ok() { 0 } else { 1 } } }
     #[no_mangle] pub extern "C" fn core39_ticks() -> u32 { m().bus.ticks as u32 }
+    /// Set the processor's speed, in millions of instructions a second of the calculator's time.
+    #[no_mangle] pub extern "C" fn core39_speed(mips: u32) { m().tick_insns = mips.max(1) as u64 * 10_000; }
+    /// Instructions run since the start (time the processor waits is not run).
+    #[no_mangle] pub extern "C" fn core39_executed() -> f64 { m().executed as f64 }
     /// Keys sent that the firmware has not read yet.
     #[no_mangle] pub extern "C" fn core39_queued() -> u32 { m().bus.keyq.len() as u32 }
     /// Current picture: 256 x 127 bytes of 0 (white) .. 3 (black); returns its address or 0 before the screen exists.

@@ -407,7 +407,7 @@ END;
 RETURN acc;"""
 
 
-async def pasting(browser, page_path, firmware, shots, engine):
+async def paste_and_speed(browser, page_path, firmware, shots, engine):
     async with await browser.new_context(viewport={"width": 900, "height": 1100}) as context:
         calc = await Page(context, page_path).open()
         await calc.start(firmware)
@@ -475,6 +475,38 @@ async def pasting(browser, page_path, firmware, shots, engine):
         check("Esc stops a paste", status.startswith("Stopped after"), status)
         await calc.press(ON, wait=1)
 
+        # A long loop keeps the processor busy: what it gets in a tick is the setting.
+        async def choose(value):
+            await calc.js("v => { const s = document.querySelector('#speed'); s.value = v; s.onchange(); }", value)
+            await calc.wait(1)
+
+        now = "() => [lite.executed(), lite.ticks(), performance.now()]"
+
+        async def measure():
+            first = await calc.js(now)
+            await calc.wait(3)
+            last = await calc.js(now)
+            done, ticks, ms = (b - a for a, b in zip(first, last))
+            return done / ticks / 10000, done / ms / 1000
+
+        await paste("FOR K FROM 1 TO 100000000 DO END;\n", 2)
+        rates = {}
+        for value in ("25", "50", "200"):
+            await choose(value)
+            per_tick, per_second = await measure()
+            rates[value] = per_second
+            check(f"at {value} MIPS a tick has that many instructions", abs(per_tick / int(value) - 1) < .1, f"{per_tick:.1f}")
+        check("25 MIPS is 25 million instructions a second", abs(rates["25"] / 25 - 1) < .15, str(rates))
+        check("a higher setting runs more in a second", rates["50"] > rates["25"] * 1.2, str(rates))
+        await choose("auto")
+        mips = await calc.js("() => lite.mips()")
+        check("Automatic is no faster than the calculator's 80 MHz", 10 <= mips <= 80, str(mips))
+        await choose("80")
+        await calc.press(ON, wait=1)
+        await calc.page.reload()
+        await calc.page.wait_for_function("() => window.lite")
+        await calc.running()
+        check("the speed setting is kept", await calc.js("() => [document.querySelector('#speed').value, lite.mips()]") == ["80", 80])
         check("no page error", not calc.errors, str(calc.errors))
 
 
@@ -496,7 +528,7 @@ async def main():
                 await without_firmware(browser, arguments.page, Path(work))
                 if arguments.firmware:
                     await with_firmware(browser, arguments.page, arguments.firmware, Path(work), arguments.shots, name)
-                    await pasting(browser, arguments.page, arguments.firmware, arguments.shots, name)
+                    await paste_and_speed(browser, arguments.page, arguments.firmware, arguments.shots, name)
                 if arguments.included:
                     await included(browser, arguments.included)
             await browser.close()
