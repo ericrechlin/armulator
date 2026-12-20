@@ -142,6 +142,10 @@ void host_init(void)
     volatile u32 *pools = (volatile u32 *)0x57D8;
     for (int i = 0; i < 3; i++) pools[i * 2] = (u32)hp_malloc(0x100);
     (void)name;
+    /* a static the real start-up fills: the name of the app the Data Streamer's STATS key opens (a wide string in the
+       firmware's app-name table, "Statistics 2Var"). Left 0, the key looks up an app named by whatever is at address 0,
+       finds none, and the next string lookup walks memory forever. */
+    *(volatile u32 *)0x4880 = 0x3e9de0;
     run_static_constructors();
     /* long-integer multiplication thresholds (the multiply function switches algorithm by operand size; zero made it
        recurse forever); results do not depend on them, so use the plain algorithm */

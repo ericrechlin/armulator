@@ -393,3 +393,20 @@ fn the_entry_line_is_as_tall_as_its_font() {
     assert!(ink(107), "the bottom row of the digits is missing");
     assert!(!ink(111), "the digits run into the soft-key bar");
 }
+
+#[test]
+fn the_streamer_stats_key_opens_the_table() {
+    // Apps, the Data Streamer (15th), Num, then STATS (F6): HP's simulator opens the Statistics 2Var table (columns C1..C4). A static
+    // the start-up fills (the app name that key looks up) was 0, no app was found, and the next string lookup faulted millions of times.
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000); m.press(12, 1300);
+    let mut t = 1400;
+    for _ in 0..14 { m.press(15, t); t += 100; }
+    m.press(50, t); t += 100; m.press(8, t); t += 100; m.press(5, t); t += 100;
+    m.run_to_tick(t + 300);
+    assert_eq!(m.bus.faults, 0, "a fault loop after STATS");
+    let f = m.frame().unwrap();
+    let ink = |y0: usize, y1: usize, x0: usize, x1: usize| (y0..y1).any(|y| (x0..x1).any(|x| f[y * 258 + x] == 3));
+    assert!(ink(0, 14, 40, 80), "the column header C1 is missing");
+    assert!(ink(96, 112, 0, 40), "no entry prompt: Enter value or expression");
+}
