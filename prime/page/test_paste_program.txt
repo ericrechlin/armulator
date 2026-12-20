@@ -1,0 +1,112 @@
+// A real program: primes, a table, strings, lists and matrices.
+EXPORT PRIMES(n)
+BEGIN
+  LOCAL sieve, k, j, found;
+  sieve:=MAKELIST(1,k,1,n);
+  sieve(1):=0;
+  FOR k FROM 2 TO n DO
+    IF sieve(k)≠0 THEN
+      FOR j FROM k^2 TO n STEP k DO
+        sieve(j):=0;
+      END;
+    END;
+  END;
+  found:={};
+  FOR k FROM 1 TO n DO
+    IF sieve(k)==1 THEN
+      found:=CONCAT(found,{k});
+    END;
+  END;
+  RETURN found;
+END;
+
+EXPORT DESCRIBE(list)
+BEGIN
+  LOCAL text:="", k;
+  FOR k FROM 1 TO SIZE(list) DO
+    text:=text+STRING(list(k));
+    IF k<SIZE(list) THEN text:=text+", "; END;
+  END;
+  RETURN "Primes: "+text+" ("+STRING(SIZE(list))+")";
+END;
+
+EXPORT STATS(m)
+BEGIN
+  LOCAL r, c, total:=0, big:=0;
+  FOR r FROM 1 TO ROWS(m) DO
+    FOR c FROM 1 TO COLS(m) DO
+      total:=total+m(r,c);
+      IF m(r,c)≥big THEN big:=m(r,c); END;
+    END;
+  END;
+  RETURN {total, big, total/(ROWS(m)*COLS(m))};
+END;
+
+EXPORT SHOW()
+BEGIN
+  LOCAL p:=PRIMES(50), M:=[[1,2,3],[4,5,6],[7,8,9]];
+  PRINT();
+  PRINT(DESCRIBE(p));
+  PRINT("Stats: "+STRING(STATS(M)));
+  PRINT("Angle π = "+STRING(π)+", root "+STRING(√(2)));
+  IF 3≤4 AND 5>=2 OR NOT(1<0) THEN
+    PRINT("quote ""inside"" a string; semicolon; colon: yes");
+  END;
+  RETURN 0;
+END;
+
+EXPORT TABLE(n)
+BEGIN
+  LOCAL k, row, out:={};
+  FOR k FROM 1 TO n DO
+    row:={k, k^2, k^3, √(k)};
+    out:=CONCAT(out,{row});
+    IF k MOD 2==0 THEN
+      PRINT("even "+STRING(k));
+    ELSE
+      PRINT("odd "+STRING(k));
+    END;
+  END;
+  RETURN out;
+END;
+
+EXPORT CHECK(a,b,c)
+BEGIN
+  IF a<b AND b<c THEN RETURN "ascending"; END;
+  IF a>b AND b>c THEN RETURN "descending"; END;
+  IF a==b OR b==c THEN RETURN "ties"; END;
+  RETURN "mixed";
+END;
+
+EXPORT WORDS(s)
+BEGIN
+  LOCAL k, c, count:=0, inword:=0;
+  FOR k FROM 1 TO DIM(s) DO
+    c:=MID(s,k,1);
+    IF c≠" " THEN
+      IF inword==0 THEN count:=count+1; END;
+      inword:=1;
+    ELSE
+      inword:=0;
+    END;
+  END;
+  RETURN count;
+END;
+
+EXPORT FIB(n)
+BEGIN
+  LOCAL a:=0, b:=1, t, k;
+  FOR k FROM 1 TO n DO
+    t:=a+b; a:=b; b:=t;
+  END;
+  RETURN a;
+END;
+
+EXPORT MATRIXDEMO()
+BEGIN
+  LOCAL A:=[[2,0],[0,3]], B:={[1,2],[3,4]};
+  PRINT(STRING(A*A));
+  PRINT("{braces} [square] (round) 'single' #hash $dollar %percent &and @at");
+  PRINT("back\\slash | pipe ~ tilde ` tick ? query ! bang");
+  RETURN {A, B};
+END;

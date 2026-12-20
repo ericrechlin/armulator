@@ -1,0 +1,14 @@
+    299 0x102ac	ioctl	handle=device-handle-4 request=0x100 in=0x0 insize=0x0 out=<ram> outsize=0x10 -> ret=0x1 retlen=0xdead out=[00, 00, 40, 40, 00, 00, 40, 40, 00, 00, 40, 40, 00, 00, 40, 40]
+    173 0x102ac	ioctl	handle=0x0 request=0x101 in=<ram> insize=0x4 out=0x0 outsize=0x0 -> ret=0x0 retlen=0xdead out=[]
+    173 0x102a7	name	"\\\\?\\INDICATOR"	0x0
+      9 0x102ac	ioctl	handle=device-handle-3 request=0x102 in=0x0 insize=0x0 out=<ram> outsize=0x4e2 -> ret=0x1 retlen=0xdead out=[00, 00, 00, 00, 00, 00, 00, 00, 00, 00, 00, 00, 00, 00, 00, 00]
+      9 0x102ac	ioctl	handle=device-handle-3 request=0x101 in=0x0 insize=0x0 out=0x0 outsize=0x0 -> ret=0x1 retlen=0xdead out=[]
+      9 0x102ac	ioctl	handle=device-handle-3 request=0x100 in=0x0 insize=0x0 out=0x0 outsize=0x0 -> ret=0x1 retlen=0xdead out=[]
+      9 0x102ac	ioctl	handle=device-handle-2 request=0x109 in=0x0 insize=0x0 out=<ram> outsize=0x4 -> ret=0x1 retlen=0xdead out=[03, 00, 00, 00]
+      9 0x102ac	ioctl	handle=device-handle-1 request=0x104 in=0x0 insize=0x0 out=<ram> outsize=0x4 -> ret=0x1 retlen=0xdead out=[00, 00, 00, 00]
+      9 0x102a7	name	"\\\\?\\FACTORY"	device-handle-3
+      9 0x102a7	name	"\\\\?\\BAT"	device-handle-4
+      9 0x102a7	name	"\\\\?\\BACK"	device-handle-2
+      9 0x102a7	name	"\\\\?\\ARCH"	device-handle-1
+      9 0x10286	name	"sdklib.dll"	module-handle
+      9 0x10000	thread	fn=<code> arg=<ram> stack=0x0 defer=0x0 -> <ram>

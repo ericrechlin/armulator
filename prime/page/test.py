@@ -1,0 +1,504 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Drive build/prime.html from file:// with real mouse and keyboard events.
+
+    python3 page/test.py [chromium] [firefox] [--shots DIR]
+
+Needs Playwright for Python and Pillow. The page is loaded offline. Results are
+read from the calculator's own screen: an answer is right when its line looks
+exactly like the line for the expected answer typed in.
+"""
+import argparse
+import asyncio
+import base64
+import datetime
+import io
+import math
+import sys
+import time
+from pathlib import Path
+
+from PIL import Image, ImageChops
+from playwright.async_api import async_playwright
+
+PAGE = Path(__file__).resolve().parent.parent / "build" / "prime.html"
+# Calculator keys, by the numbers of keys.tsv.
+APPS, HOME, ESC, PLOT, CAS, XTTN, SHIFT, ON = 0, 5, 4, 6, 10, 17, 41, 46
+FAILURES = []
+
+
+def check(name, good, detail=""):
+    print(f"{'ok  ' if good else 'FAIL'}  {name}{f' — {detail}' if detail else ''}", flush=True)
+    if not good:
+        FAILURES.append(name)
+
+
+class Calculator:
+    def __init__(self, browser, shots):
+        self.browser, self.shots, self.errors, self.count = browser, shots, [], 0
+
+    async def open(self, context):
+        self.page = await context.new_page()
+        self.page.on("console", lambda m: m.type == "error" and self.errors.append(m.text))
+        self.page.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.page.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        started = time.time()
+        await self.page.goto(PAGE.as_uri())
+        await self.ready()
+        return time.time() - started
+
+    async def js(self, expression):
+        return await self.page.evaluate(expression)
+
+    async def until(self, expression, seconds=40):
+        end = time.time() + seconds
+        while time.time() < end:
+            if await self.js(expression):
+                return True
+            await asyncio.sleep(.1)
+        return False
+
+    async def ready(self):
+        if not await self.until("'running' in document.getElementById('stage').dataset && !primeLite.booting()"):
+            raise RuntimeError("the calculator did not start: " +
+                               await self.js("document.getElementById('status').textContent"))
+        await asyncio.sleep(1)
+
+    async def saved(self):
+        await asyncio.sleep(1.2)
+        return await self.until("!primeLite.unsaved() && !!document.getElementById('stage').dataset.saved", 20)
+
+    async def screen(self):
+        data = await self.js("primeLite.screen()")
+        return Image.open(io.BytesIO(base64.b64decode(data.split(",")[1]))).convert("RGB")
+
+    async def shot(self, label):
+        if self.shots:
+            self.count += 1
+            await self.page.screenshot(path=str(self.shots / f"{self.browser}-{self.count:02d}-{label}.png"))
+
+    async def key_point(self, code):
+        key = next(k for k in await self.js("primeLite.keys()") if k["code"] == code)
+        box = await self.page.locator("#face").bounding_box()
+        width, height = await self.js("[face.width, face.height]")
+        return (box["x"] + (key["x"] + key["w"] / 2) * box["width"] / width,
+                box["y"] + (key["y"] + key["h"] / 2) * box["height"] / height)
+
+    async def click(self, code, wait=.5):
+        await self.page.mouse.move(*await self.key_point(code))
+        await self.page.mouse.down()
+        await asyncio.sleep(.1)
+        await self.page.mouse.up()
+        await asyncio.sleep(wait)
+
+    async def type(self, text, wait=.6):
+        for character in text:
+            await self.page.keyboard.press(character)
+            await asyncio.sleep(.15)
+        await asyncio.sleep(wait)
+
+    async def press(self, key, wait=.6):
+        await self.page.keyboard.press(key)
+        await asyncio.sleep(wait)
+
+    async def point(self, x, y):
+        box = await self.page.locator("#lcd").bounding_box()
+        return box["x"] + (x + .5) * box["width"] / 320, box["y"] + (y + .5) * box["height"] / 240
+
+    async def touch(self, x, y, wait=2):
+        await self.page.mouse.move(*await self.point(x, y))
+        await self.page.mouse.down()
+        await asyncio.sleep(.2)
+        await self.page.mouse.up()
+        await asyncio.sleep(wait)
+
+    async def drag(self, start, end, wait=2):
+        await self.page.mouse.move(*await self.point(*start))
+        await self.page.mouse.down()
+        for i in range(1, 13):
+            await self.page.mouse.move(*await self.point(start[0] + (end[0] - start[0]) * i / 12,
+                                                         start[1] + (end[1] - start[1]) * i / 12))
+            await asyncio.sleep(.05)
+        await self.page.mouse.up()
+        await asyncio.sleep(wait)
+
+    async def looks(self, image, box=None, seconds=2):
+        """True once the screen matches `image`; the cursor blinks."""
+        end = time.time() + seconds
+        while time.time() < end:
+            if same(await self.screen(), image, box):
+                return True
+            await asyncio.sleep(.07)
+        return False
+
+    async def held(self):
+        return await self.js("primeLite.held()")
+
+
+def same(a, b, box=None):
+    if box:
+        a, b = a.crop(box), b.crop(box)
+    return ImageChops.difference(a, b).getbbox() is None
+
+
+def count(image, test):
+    return sum(1 for pixel in (image.get_flattened_data() if hasattr(image, 'get_flattened_data') else image.getdata()) if test(pixel))
+
+
+BODY = (0, 22, 320, 218)     # without the title bar's clock and the soft keys
+COMMAND = (0, 196, 320, 218)  # the entry line
+LAST_ANSWER = (0, 190, 320, 212)  # the line above the empty entry line, after Enter
+
+
+async def answer(calc, entry, expected, label, height=14):
+    """`entry` gives the result `expected`: compare the result's column."""
+    start = await calc.screen()
+    await calc.type(entry)
+    await calc.press("Enter", 1.5)
+    got = await calc.screen()
+    await calc.shot(label)
+    await calc.type(expected)
+    await calc.press("Enter", 1.5)
+    want = await calc.screen()
+    if calc.shots:
+        got.save(calc.shots / f"{calc.browser}-{calc.count}-got.png")
+        want.save(calc.shots / f"{calc.browser}-{calc.count}-want.png")
+    # History grows upwards from the entry line; the newest line is lowest.
+    column = (220, 200 - height, 320, 201)
+    blank = Image.new("RGB", got.size, got.getpixel((300, 100)))
+    # A screen that does not react to the keys must not pass.
+    check(label, same(got, want, column) and not same(got, blank, column) and not same(start, got, BODY))
+
+
+async def session(playwright, name, shots):
+    print(f"== {name}", flush=True)
+    calc = Calculator(name, shots)
+    browser = await getattr(playwright, name).launch()
+    context = await browser.new_context(viewport={"width": 900, "height": 950}, offline=True,
+                                        accept_downloads=True)
+    seconds = await calc.open(context)
+    check("starts offline from file://", True, f"{seconds:.1f} s to the first screen")
+    await calc.shot("first")
+
+    # The firmware's own first run: unlock, language, formats, time, welcome.
+    await calc.drag((160, 120), (310, 120), 3)
+    await calc.touch(297, 233)
+    await calc.touch(297, 233)
+    await calc.shot("setup-time")
+    await calc.touch(297, 233)
+    await calc.touch(297, 233)
+    await calc.click(HOME, 2)
+    await calc.shot("home")
+
+    await answer(calc, "2+2", "4", "2+2 is 4 (computer keys)")
+    await calc.press("Escape")
+    await calc.click(CAS, 2)
+    # CAS keeps the fraction; Home would answer 2.5.
+    await answer(calc, "10/4", "5/2", "CAS gives 10/4 as 5/2", height=28)
+    await calc.shot("cas")
+    await calc.click(HOME, 2)
+
+    # Function app: F1(X) = X^2, then its plot.
+    await calc.click(APPS, 2)
+    await calc.touch(40, 60, 3)
+    await calc.click(XTTN)
+    await calc.type("^2")
+    await calc.press("Enter", 1.5)
+    await calc.click(PLOT, 4)
+    plot = await calc.screen()
+    await calc.shot("plot")
+    blue = lambda p: p[2] > 180 and p[0] < 90 and p[1] < 90
+    check("the plot of X^2 is drawn", count(plot.crop((0, 0, 320, 218)), blue) > 100,
+          f"{count(plot.crop((0, 0, 320, 218)), blue)} pixels of the curve")
+    await calc.drag((160, 120), (90, 160), 4)
+    dragged = await calc.screen()
+    await calc.shot("plot-dragged")
+    check("dragging on the screen moves the plot", not same(plot, dragged, BODY))
+
+    # Computer keys: Tab, backtick, F-keys, Delete.
+    await calc.click(HOME, 2)
+    await calc.press("Escape")
+    await calc.type("123")
+    await calc.press("ArrowLeft")
+    await calc.press("Delete", 1)
+    deleted = await calc.screen()
+    await calc.press("Escape")
+    await calc.type("12")
+    check("Delete is [Shift][Backspace]", await calc.looks(deleted, COMMAND))
+    await calc.shot("delete")
+    # Home, End, PgUp and PgDn are [Shift] and an arrow; the Home key no longer
+    # presses the Home button (F2 still does).
+    async def setup():
+        await calc.press("Escape")
+        await calc.type("123")
+    for navkey, arrow in (("Home", 7), ("End", 8), ("PageUp", 2), ("PageDown", 12)):
+        await setup()
+        if navkey == "End":
+            await calc.press("Home")
+        await calc.press(navkey, 1)
+        await calc.type("9", .3)
+        await calc.press("Enter", 1.5)  # the answer does not blink
+        by_key = await calc.screen()
+        await setup()
+        if navkey == "End":
+            await calc.click(SHIFT, .3)
+            await calc.click(7, .5)
+        await calc.click(SHIFT, .3)
+        await calc.click(arrow, 1)
+        await calc.type("9", .3)
+        await calc.click(30, 1.5)
+        check(f"{navkey} is [Shift][{ {7: 'Left', 8: 'Right', 2: 'Up', 12: 'Down'}[arrow] }]",
+              same(by_key, await calc.screen(), LAST_ANSWER))
+    # Their answers fill the history, which later touches would select: clear it ([Shift][Esc]).
+    await calc.click(SHIFT, .3)
+    await calc.click(ESC, 1.5)
+    await calc.click(HOME, 2)
+    home_view = await calc.screen()
+    await calc.click(APPS, 3)
+    await calc.press("Home", 2)
+    above = (0, 22, 320, 150)  # not the entry line, whose cursor blinks
+    check("the Home key no longer presses the [Home] button", not same(home_view, await calc.screen(), above))
+    await calc.press("F2", 2)
+    check("F2 still does", same(home_view, await calc.screen(), above))
+    await calc.press("Escape")
+    await calc.press("Escape")
+    before = await calc.screen()
+    await calc.press("Tab")
+    shifted = await calc.screen()
+    check("Tab is Shift", not same(before, shifted, (0, 0, 60, 20)))
+    check("Tab leaves the focus on the calculator", await calc.js("document.activeElement.id") == "face")
+    await calc.press("Tab")
+    await calc.press("Backquote")
+    alpha = await calc.screen()
+    check("backtick is Alpha", not same(before, alpha, (0, 0, 60, 20)))
+    for _ in range(3):
+        await calc.press("Backquote", .3)
+    await calc.press("Escape")
+    check("F1 to F10 are all taken by the page", await calc.js("""(() => {
+        for (let n = 1; n <= 10; n++) {
+          const event = new KeyboardEvent('keydown', {code: 'F' + n, key: 'F' + n, cancelable: true, bubbles: true});
+          document.body.dispatchEvent(event);
+          document.body.dispatchEvent(new KeyboardEvent('keyup', {code: 'F' + n, key: 'F' + n, bubbles: true}));
+          if (!event.defaultPrevented) return false;
+        }
+        return true;
+      })()"""))
+    await asyncio.sleep(2)
+    await calc.click(HOME, 2)
+    await calc.press("F1", 3)
+    library = await calc.screen()
+    await calc.shot("f1-apps")
+    await calc.click(HOME, 2)
+    await calc.click(APPS, 3)
+    check("F1 is the Apps key", same(library, await calc.screen(), BODY))
+    await calc.click(HOME, 2)
+
+    # Nothing may stay down.
+    await calc.page.keyboard.down("Tab")
+    await calc.page.keyboard.down("a")
+    held = await calc.held()
+    await calc.js("dispatchEvent(new Event('blur'))")
+    check("keys are released when the window loses focus", held and not await calc.held(), f"held {held}")
+    await calc.shot("after-blur")
+    await calc.page.keyboard.up("a")
+    await calc.page.keyboard.up("Tab")
+    await calc.page.keyboard.down("Shift")
+    await calc.page.keyboard.down("+")
+    await calc.page.keyboard.up("Shift")
+    await calc.page.keyboard.up("+")
+    check("releasing Shift first leaves no key down", not await calc.held())
+    # Shift and Vars opened the character table.
+    await calc.press("Escape", 1.5)
+    await calc.click(HOME, 2)
+    # A key typed while that table is still opening must not hang it.
+    stuck = []
+    for delay in (0, .1, .2):
+        await calc.press("Escape")
+        empty = await calc.screen()
+        await calc.page.keyboard.press("Tab")
+        await calc.page.keyboard.press("a")
+        await asyncio.sleep(delay)
+        await calc.page.keyboard.press("+")
+        await asyncio.sleep(3)
+        table = await calc.screen()
+        await calc.shot("characters")
+        await calc.press("Escape", 2)
+        await calc.click(HOME, 2)
+        await calc.type("7", 1.5)
+        await calc.shot("characters-left")
+        if same(empty, table, BODY) or same(table, await calc.screen(), BODY):
+            stuck.append(delay)
+            await calc.click(CAS, 2)
+            await calc.click(HOME, 2)
+    check("a key typed while the character table opens does not hang it", not stuck, f"stuck after {stuck} s" if stuck else "")
+    await calc.press("Escape")
+    # Touch lands on the right pixel at several sizes, both ways round.
+    for orientation in ("portrait", "landscape"):
+        if orientation == "landscape":
+            await calc.page.locator("#rotate").click()
+            await asyncio.sleep(1)
+        wrong, late = [], []
+        for width, height in ((900, 950), (1280, 620), (390, 800), (700, 500)):
+            await calc.page.set_viewport_size({"width": width, "height": height})
+            await asyncio.sleep(.6)
+            # Firefox reports the mouse in whole CSS pixels, so there a press may be off
+            # by what one CSS pixel covers: aim that far inside the edges and allow it.
+            screen = await calc.page.locator("#lcd").bounding_box()
+            inset = slack = math.ceil(320 / screen["width"]) if name == "firefox" else 0
+            for target in ((inset, inset), (319 - inset, inset), (inset, 239 - inset),
+                           (319 - inset, 239 - inset), (100, 57)):
+                await calc.js("document.getElementById('lcd').dataset.touch = ''")
+                await calc.page.mouse.move(*await calc.point(*target))
+                await calc.page.mouse.down()
+                # the page takes the touch a moment after the mouse goes down
+                began = time.monotonic()
+                got = await calc.js("document.getElementById('lcd').dataset.touch")
+                while not got and time.monotonic() - began < 5:
+                    await asyncio.sleep(.02)
+                    got = await calc.js("document.getElementById('lcd').dataset.touch")
+                late.append(time.monotonic() - began)
+                await calc.page.mouse.up()
+                if not got or max(abs(int(a) - b) for a, b in zip(got.split(","), target)) > slack:
+                    wrong.append((width, height, target, got))
+            fits = await calc.js("""(() => { const s = stage.getBoundingClientRect(),
+                a = document.getElementById('stage-area').getBoundingClientRect();
+                return s.left >= a.left - 1 && s.right <= a.right + 1 && s.top >= a.top - 1 && s.bottom <= a.bottom + 1; })()""")
+            if not fits:
+                wrong.append((width, height, "face outside the window"))
+            await calc.shot(f"{orientation}-{width}x{height}")
+        check(f"touch reaches the right pixel, {orientation}", not wrong, str(wrong[:4]) if wrong else f"slowest {max(late) * 1000:.0f} ms to arrive")
+        await calc.page.set_viewport_size({"width": 900, "height": 950})
+        await asyncio.sleep(1)
+    check("Rotate shows the landscape face",
+          await calc.js("face.width > face.height && stage.dataset.orientation === 'landscape'"))
+    # The corner touches press soft keys and menus: back to an empty entry line.
+    await calc.press("Escape")
+    await calc.click(HOME, 2)
+    await calc.press("Escape")
+    await calc.shot("home-landscape")
+    await answer(calc, "6*7", "42", "6*7 is 42 in landscape")
+    await calc.click(HOME)
+    await calc.type("9*9")
+    check("state is stored", await calc.saved())
+    before = await calc.screen()
+    await calc.shot("before-reload")
+
+    started = time.time()
+    await calc.page.reload()
+    await calc.ready()
+    resumed_as_left = await calc.looks(before, BODY)
+    after = await calc.screen()
+    await calc.shot("after-reload")
+    check("a reload resumes where it was, entry line included", resumed_as_left,
+          f"{time.time() - started:.1f} s")
+    check("the rotation is remembered", await calc.js("stage.dataset.orientation === 'landscape'"))
+    await calc.press("Enter", 1.5)
+    resumed = await calc.screen()
+    await calc.shot("resumed")
+    check("the resumed calculator runs", not same(after, resumed, BODY))
+
+    # Shift and On turn it off; only On brings it back.
+    await calc.press("Escape")
+    on = await calc.screen()
+    dark = Image.new("RGB", on.size)
+    await calc.click(SHIFT)
+    await calc.click(ON, 2)
+    check("Shift and On turn the screen off", same(await calc.screen(), dark))
+    await calc.press("5", 1)
+    await calc.touch(160, 120, 1)
+    check("other keys and touch leave it off", same(await calc.screen(), dark))
+    await calc.press("F12", 2)
+    await calc.shot("on-again")
+    check("On turns it on again", same(on, await calc.screen(), BODY))
+
+    # State files.
+    await calc.page.locator("#settings-link").click()
+    async with calc.page.expect_download() as waiting:
+        await calc.page.locator("#state-save").click()
+    download = await waiting.value
+    state = Path(await download.path()).read_bytes()
+    check("Save State As writes a state file", state.startswith(b"PRIMESTATE1\n"), f"{len(state):,} bytes")
+    await calc.page.locator("#settings button", has_text="Close").click()
+    await calc.press("Escape")
+    await calc.type("5+5")
+    await calc.press("Enter", 1.5)
+    changed_since = await calc.screen()
+    await calc.page.locator("#settings-link").click()
+    await calc.page.locator("#state-file").set_input_files(
+        {"name": "x.primestate", "mimeType": "application/octet-stream", "buffer": state})
+    await asyncio.sleep(3)
+    back = await calc.looks(resumed, BODY)
+    opened = await calc.screen()
+    check("Open State brings it back", back and not same(changed_since, opened, BODY))
+    check("no page errors", not calc.errors, "; ".join(calc.errors[:3]))
+
+    # A second tab of the same file must not write over the first.
+    second = Calculator(name, shots)
+    await second.open(context)
+    message = await second.js("document.getElementById('status').textContent")
+    check("a second tab says it does not save", "another tab" in message, message)
+    await second.page.close()
+
+    # A calculator saved by another build is not continued: this one starts fresh with
+    # the other's files (test_carry.py), and its first save replaces the other.
+    await calc.saved()
+    await calc.js("""new Promise((done, failed) => {
+        const open = indexedDB.open(`prime-lite:${location.pathname}`, 1);
+        open.onsuccess = () => {
+          const change = open.result.transaction("state", "readwrite"), store = change.objectStore("state");
+          const get = store.get("current");
+          get.onsuccess = () => store.put({ ...get.result, build: "another version" }, "current");
+          change.oncomplete = () => { open.result.close(); done(); };
+          change.onabort = () => failed(change.error);
+        };
+      })""")
+    await calc.page.reload()
+    await calc.ready()
+    message = await calc.js("document.getElementById('status').textContent")
+    await calc.shot("other-version")
+    await calc.touch(160, 120, 1)
+    check("another build's session is not continued: a fresh calculator that says its files were kept",
+          "files on its drive" in message and not same(before, await calc.screen(), BODY), repr(message))
+    stored = None
+    for _ in range(30):
+        stored = await calc.js("""new Promise(done => {
+            const open = indexedDB.open(`prime-lite:${location.pathname}`, 1);
+            open.onsuccess = () => {
+              const get = open.result.transaction("state").objectStore("state").get("current");
+              get.onsuccess = () => { done(get.result?.build); open.result.close(); };
+            };
+          })""")
+        if stored == await calc.js("primeLite.build"):
+            break
+        await asyncio.sleep(1)
+    check("and the first save replaces it", stored == await calc.js("primeLite.build"), str(stored))
+
+    # New Calculator starts over.
+    await calc.page.locator("#settings-link").click()
+    await calc.page.locator("#reset").click()
+    await calc.ready()
+    fresh = await calc.screen()
+    await calc.shot("new")
+    check("New Calculator starts over", not same(before, fresh, BODY))
+    await browser.close()
+
+
+async def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("browsers", nargs="*", default=["chromium", "firefox"])
+    parser.add_argument("--shots", type=Path)
+    arguments = parser.parse_args()
+    if arguments.shots:
+        arguments.shots.mkdir(parents=True, exist_ok=True)
+    async with async_playwright() as playwright:
+        for name in arguments.browsers or ["chromium", "firefox"]:
+            try:
+                await session(playwright, name, arguments.shots)
+            except Exception as error:
+                check(f"{name} session ran to the end", False, repr(error)[:600])
+    print(f"{len(FAILURES)} failed" if FAILURES else "all passed")
+    sys.exit(bool(FAILURES))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

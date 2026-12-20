@@ -1,0 +1,295 @@
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+shot g01-language
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+shot g02-home
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key cas
+run 1000
+key 1
+key div
+key 2
+key right
+key plus
+key shift
+key square
+key 3
+key right
+key plus
+key 2
+key pow
+key 3
+key right
+key enter
+run 3000
+shot g03-cas-2d
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 40 50
+run 800
+touch 292 230
+run 2500
+key xttn
+key pow
+key 2
+key right
+key enter
+run 800
+key plot
+run 3000
+shot g04-plot
+key menu
+run 1500
+shot g05-plot-menu
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key home
+run 1500
+key shift
+key vars
+run 20000
+shot g06-chars
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key symb
+run 1500
+key xttn
+key pow
+key 2
+key right
+key enter
+run 1500
+shot g07-symbolic-view
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key symb
+run 1500
+key xttn
+key pow
+key 2
+key right
+key enter
+run 800
+key plot
+run 3000
+shot g15-dialog-error
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+shot g08-library
+touch 62 230
+run 1500
+shot g09-dialog-reset
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key home
+run 1500
+key 1
+key plus
+key 1
+key enter
+run 600
+key 2
+key plus
+key 2
+key enter
+run 600
+key 3
+key plus
+key 3
+key enter
+run 600
+key 4
+key plus
+key 4
+key enter
+run 600
+key 5
+key plus
+key 5
+key enter
+run 600
+key 6
+key plus
+key 6
+key enter
+run 600
+key 7
+key plus
+key 7
+key enter
+run 600
+key 8
+key plus
+key 8
+key enter
+run 600
+key 9
+key plus
+key 9
+key enter
+run 600
+key 1
+key plus
+key 1
+key enter
+run 600
+key 2
+key plus
+key 2
+key enter
+run 600
+key 3
+key plus
+key 3
+key enter
+run 600
+key 4
+key plus
+key 4
+key enter
+run 600
+key 5
+key plus
+key 5
+key enter
+run 600
+key 6
+key plus
+key 6
+key enter
+run 600
+key 7
+key plus
+key 7
+key enter
+run 600
+run 1000
+shot g10-history-end
+key up
+key up
+key up
+key up
+run 1500
+shot g11-history-up4
+key up
+key up
+key up
+key up
+key up
+key up
+key up
+key up
+key up
+key up
+run 1500
+shot g12-history-up14
+key up
+key up
+key up
+key up
+key up
+key up
+run 1500
+shot g13-history-top
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key home
+run 1500
+key shift
+key home
+run 3000
+shot g14-settings

@@ -1,0 +1,492 @@
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 39 47
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s01
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 118 47
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s02
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 196 47
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s03
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 275 47
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s04
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 39 115
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s05
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 118 115
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s06
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 196 115
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s07
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 275 115
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s08
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 39 180
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s09
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 118 180
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s10
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 196 180
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s11
+boot fresh
+run 3000
+drag 160 120 310 120 10
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+touch 295 230
+run 1000
+key apps
+run 1500
+touch 275 180
+run 800
+touch 292 230
+run 4000
+key symb
+run 2500
+key plot
+run 2500
+key num
+run 2500
+key view
+run 2500
+key menu
+run 2500
+key toolbox
+run 2500
+key help
+run 2500
+key vars
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+key esc
+run 2500
+shot s12

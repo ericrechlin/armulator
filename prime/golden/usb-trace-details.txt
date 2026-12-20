@@ -1,0 +1,6 @@
+   1245 0x102ac	usb-in	request=0x102 insize=0x40 words=… ret=0x1
+      7 0x102ac	usb-in	request=0x4 insize=0x0 words=… ret=0x1
+      7 0x102ac	usb-in	request=0x107 insize=0x0 words=… ret=0x0
+      7 0x102ac	usb-in	request=0x103 insize=0x100 words=… ret=0x1
+
+Per-device note: the request numbers are per device. On the USB device the requests are 4, 259 (0x103), 258 (0x102), 263 (0x107); on FACTORY 0x102 is the zero-fill answer in service-trace-details.txt. The 'in' of 259 is the address of the receive callback function itself (the 0x100 'in_size' is not a length); 'words' is elided here.

@@ -1,0 +1,25 @@
+# Rust build output
+target/
+**/*.pdb
+**/*.rlib
+**/*.d
+
+# rebuilt by tools/build-web.sh
+web/prime_wasm.wasm
+# disk archive packed from workspace/ by the same script
+web/disk.bin
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+build/
+
+# HP's files, unpacked by tools/fetch-hp-files.py (not part of this repository)
+/firmware/*.elf
+/workspace/A/
+/workspace/C/
+
+# the golden test's actual screens
+/target/golden-actual/
