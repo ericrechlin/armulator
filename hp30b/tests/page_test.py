@@ -183,6 +183,7 @@ async def panels(page, calc, arguments, engine):
         await page.wait_for_timeout(500)
         check("the list can be gone back to", len(await page.locator("#memory-panel li").all_inner_texts()) == 8)
         await page.click("#memory-close")
+        await page.wait_for_timeout(600)   # the face is laid out at its full width again
 
 
 async def overlay(page, calc, arguments, engine):
