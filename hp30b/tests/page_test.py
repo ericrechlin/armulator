@@ -34,10 +34,18 @@ class Calculator:
     async def display(self):
         return await self.page.evaluate("globalThis.lite?.display() ?? null")
 
+    async def until(self, expression):
+        """The page's security policy does not allow Playwright's own waiting."""
+        for _ in range(400):
+            if await self.page.evaluate(expression):
+                return
+            await self.page.wait_for_timeout(50)
+        raise AssertionError(f"never true: {expression}")
+
     async def settled(self):
         """Every key has reached the firmware, and it has finished with them."""
         await self.page.wait_for_timeout(100)
-        await self.page.wait_for_function("lite.waiting()", timeout=20000)
+        await self.until("lite.waiting()")
         await self.page.wait_for_timeout(300)
 
     async def number(self):
@@ -113,7 +121,7 @@ async def run(engine, arguments, work):
     await calc.press("Escape", "Escape")
     await calc.type("77")
     await calc.settled()
-    await page.wait_for_function("!lite.unsaved()")
+    await calc.until("!lite.unsaved()")
     await page.reload()
     await page.wait_for_selector("#stage[data-running]")
     check("a reload keeps what was being typed", await calc.number() == "77", await calc.number())
@@ -127,7 +135,7 @@ async def run(engine, arguments, work):
     check("Shift then ON switches off", await calc.off())
     said = await page.inner_text("#status")
     check("and the page says so", "off" in said, said)
-    await page.wait_for_function("!lite.unsaved()")
+    await calc.until("!lite.unsaved()")
     await page.reload()
     await page.wait_for_selector("#stage[data-running]")
     check("a reload leaves it off", await calc.off())
