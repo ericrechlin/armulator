@@ -3,5 +3,12 @@
 version = 4
 
 [[package]]
+name = "armcpu"
+version = "0.1.0"
+
+[[package]]
 name = "core39"
 version = "0.1.0"
+dependencies = [
+ "armcpu",
+]

@@ -5,6 +5,9 @@ edition = "2021"
 license = "GPL-2.0-or-later"
 description = "HP 39gII (STMP3770, ARM926EJ-S) emulator core"
 
+[dependencies]
+armcpu = { path = "../../armcpu" }
+
 [lib]
 crate-type = ["cdylib", "rlib"]
 

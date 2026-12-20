@@ -1,8 +1,8 @@
 //! HP 39gII emulator core: ARM926EJ-S + the STMP3770 devices the firmware needs.
 //! The user supplies HP's firmware.sb; our own open-source runtime (runtime/) replaces the part
 //! of the firmware that is encrypted in that file.
+pub use armcpu::{cpu, state};
 pub mod bus;
-pub mod cpu;
 pub mod nand;
 
 use bus::Bus;
@@ -20,7 +20,6 @@ const RUNTIME: &[u8] = include_bytes!("../runtime/runtime.bin");
 const REDIRECTS: &str = include_str!("../runtime/redirects.txt");
 const ENTRY: u32 = 0x70_0000;
 
-pub mod state;
 pub mod fat;
 fn fnv(d: &[u8]) -> u64 { let mut h = 0xcbf29ce484222325u64; for &b in d { h = (h ^ b as u64).wrapping_mul(0x100000001b3); } h }
 

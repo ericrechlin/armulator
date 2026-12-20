@@ -1,6 +1,18 @@
 // ARM926EJ-S (ARMv5TEJ) interpreter: ARM and Thumb state, banked registers, the
 // CP15 registers the firmware touches.  No MMU: the firmware identity-maps everything it uses.
-use crate::bus::Bus;
+use crate::state::{R, W};
+
+/// What the processor needs from the machine around it: memory, and a note that it is waiting for an interrupt.
+pub trait Bus {
+    fn read8(&mut self, a: u32) -> u8;
+    fn read16(&mut self, a: u32) -> u16;
+    fn read32(&mut self, a: u32) -> u32;
+    fn write8(&mut self, a: u32, v: u8);
+    fn write16(&mut self, a: u32, v: u16);
+    fn write32(&mut self, a: u32, v: u32);
+    /// The program stopped the clock until the next interrupt (wait for interrupt).
+    fn wait_for_interrupt(&mut self) {}
+}
 
 pub const MODE_USR: u32 = 0x10;
 pub const MODE_FIQ: u32 = 0x11;
@@ -69,13 +81,13 @@ impl Cpu {
             cp15_misc: [0; 16], wfi: false, undef_count: 0, last_undef: 0,
         }
     }
-    pub fn save(&self, w: &mut crate::state::W) {
+    pub fn save(&self, w: &mut W) {
         w.words(&self.r); w.u32(self.pc); w.u32(self.cpsr);
         w.words(&self.spsr); w.words(&self.bank_sp); w.words(&self.bank_lr); w.words(&self.fiq_hi); w.words(&self.usr_hi);
         w.u32(self.cp15_ctrl); w.u32(self.cp15_ttb); w.u32(self.cp15_dac); w.words(&self.cp15_misc);
         w.u8(self.wfi as u8); w.u32(self.undef_count); w.u32(self.last_undef);
     }
-    pub fn load(&mut self, r: &mut crate::state::R) -> Result<(), String> {
+    pub fn load(&mut self, r: &mut R) -> Result<(), String> {
         fn fill<const N: usize>(dst: &mut [u32; N], v: Vec<u32>) -> Result<(), String> {
             if v.len() != N { return Err("saved state does not fit".into()); } dst.copy_from_slice(&v); Ok(())
         }
@@ -147,7 +159,7 @@ impl Cpu {
     /// Write to a register; writing r15 branches (interworking only where `ex`).
     #[inline] fn wr(&mut self, n: u32, v: u32) { if n == 15 { self.jump(v) } else { self.r[n as usize] = v } }
 
-    pub fn step(&mut self, bus: &mut Bus) {
+    pub fn step<B: Bus>(&mut self, bus: &mut B) {
         if self.thumb() { self.step_thumb(bus) } else { self.step_arm(bus) }
     }
 
@@ -200,7 +212,7 @@ impl Cpu {
     }
     fn restore_spsr_keep(&mut self, res: u32) { self.restore_spsr(); self.jump(res); }
 
-    fn step_arm(&mut self, bus: &mut Bus) {
+    fn step_arm<B: Bus>(&mut self, bus: &mut B) {
         let pc = self.pc;
         let i = bus.read32(pc);
         let cond = i >> 28;
@@ -283,7 +295,7 @@ impl Cpu {
             self.set_cpsr(n);
         }
     }
-    fn arm_misc(&mut self, i: u32, pc: u32, bus: &mut Bus) {
+    fn arm_misc<B: Bus>(&mut self, i: u32, pc: u32, bus: &mut B) {
         let _ = bus;
         let top = i & 0x0FF0_0000;
         let lo = i & 0xF0;
@@ -344,7 +356,7 @@ impl Cpu {
         self.undef_count += 1; self.last_undef = pc;
         self.exception(MODE_UND, 0x04, pc.wrapping_add(4));
     }
-    fn arm_mul_swp(&mut self, i: u32, bus: &mut Bus) {
+    fn arm_mul_swp<B: Bus>(&mut self, i: u32, bus: &mut B) {
         if i & 0x0100_0000 != 0 {                                         // SWP/SWPB
             let rn = self.r[((i >> 16) & 15) as usize]; let rm = self.rd(i & 15, 4);
             if i & (1 << 22) != 0 { let o = bus.read8(rn); bus.write8(rn, rm as u8); self.wr((i >> 12) & 15, o as u32); }
@@ -367,7 +379,7 @@ impl Cpu {
             _ => {}
         }
     }
-    fn arm_halfword(&mut self, i: u32, pc: u32, bus: &mut Bus) {
+    fn arm_halfword<B: Bus>(&mut self, i: u32, pc: u32, bus: &mut B) {
         let rn = (i >> 16) & 15; let rd = (i >> 12) & 15;
         let off = if i & (1 << 22) != 0 { ((i >> 4) & 0xF0) | (i & 0xF) } else { self.rd(i & 15, 4) };
         let p = i & (1 << 24) != 0; let u = i & (1 << 23) != 0; let w = i & (1 << 21) != 0; let l = i & (1 << 20) != 0;
@@ -401,7 +413,7 @@ impl Cpu {
         }
         let _ = pc;
     }
-    fn arm_ldst(&mut self, i: u32, pc: u32, bus: &mut Bus) {
+    fn arm_ldst<B: Bus>(&mut self, i: u32, pc: u32, bus: &mut B) {
         let _ = pc;
         if i & (1 << 25) != 0 && i & 0x10 != 0 { self.undef(pc); return; }
         let rn = (i >> 16) & 15; let rd = (i >> 12) & 15;
@@ -423,7 +435,7 @@ impl Cpu {
             if !p || w { self.r[rn as usize] = off_addr; }
         }
     }
-    fn arm_block(&mut self, i: u32, pc: u32, bus: &mut Bus) {
+    fn arm_block<B: Bus>(&mut self, i: u32, pc: u32, bus: &mut B) {
         let rn = (i >> 16) & 15; let list = i & 0xFFFF;
         let p = i & (1 << 24) != 0; let u = i & (1 << 23) != 0; let s = i & (1 << 22) != 0; let w = i & (1 << 21) != 0; let l = i & (1 << 20) != 0;
         let n = list.count_ones();
@@ -455,7 +467,7 @@ impl Cpu {
         if user_bank { self.set_cpsr(saved_mode); }
         let _ = saved_mode;
     }
-    fn cp15(&mut self, i: u32, bus: &mut Bus) {
+    fn cp15<B: Bus>(&mut self, i: u32, bus: &mut B) {
         let l = i & (1 << 20) != 0; let rd = (i >> 12) & 15;
         let op1 = (i >> 21) & 7; let crn = (i >> 16) & 15; let crm = i & 15; let op2 = (i >> 5) & 7;
         let _ = op1;
@@ -476,7 +488,7 @@ impl Cpu {
                 (1, 0, 0) => self.cp15_ctrl = v,
                 (2, 0, 0) => self.cp15_ttb = v,
                 (3, 0, 0) => self.cp15_dac = v,
-                (7, 0, 4) => { self.wfi = true; bus.force = true; }
+                (7, 0, 4) => { self.wfi = true; bus.wait_for_interrupt(); }
                 (7, _, _) => {}
                 _ => self.cp15_misc[(crn & 15) as usize] = v,
             }
@@ -484,7 +496,7 @@ impl Cpu {
     }
 
     // ---------------------------------------------------------------- Thumb
-    fn step_thumb(&mut self, bus: &mut Bus) {
+    fn step_thumb<B: Bus>(&mut self, bus: &mut B) {
         let pc = self.pc;
         let i = bus.read16(pc) as u32;
         let p4 = pc.wrapping_add(4);

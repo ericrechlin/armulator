@@ -345,3 +345,13 @@ impl Bus {
         }
     }
 }
+
+impl armcpu::cpu::Bus for Bus {
+    #[inline] fn read8(&mut self, a: u32) -> u8 { Bus::read8(self, a) }
+    #[inline] fn read16(&mut self, a: u32) -> u16 { Bus::read16(self, a) }
+    #[inline] fn read32(&mut self, a: u32) -> u32 { Bus::read32(self, a) }
+    #[inline] fn write8(&mut self, a: u32, v: u8) { Bus::write8(self, a, v) }
+    #[inline] fn write16(&mut self, a: u32, v: u16) { Bus::write16(self, a, v) }
+    #[inline] fn write32(&mut self, a: u32, v: u32) { Bus::write32(self, a, v) }
+    #[inline] fn wait_for_interrupt(&mut self) { self.force = true; }
+}
