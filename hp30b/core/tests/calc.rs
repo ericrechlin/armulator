@@ -52,3 +52,15 @@ fn digits_appear_as_typed() {
     type_keys(&mut m, &[d(1), d(2), d(3)]);
     assert_eq!(m.display().number(), "123");
 }
+
+/// The calculation mode is a byte of the backup RAM (0 algebraic, 2 RPN); the key sequence that reaches it through
+/// the calculator's mode menu is not known yet, so the test sets the byte, as restoring a saved calculator would.
+#[test]
+fn rpn_mode_adds_with_enter() {
+    let Some(mut m) = boot() else { eprintln!("FIRMWARE30B not set: skipped"); return; };
+    m.bus.backup[0x92] = 2;
+    type_keys(&mut m, &[d(2), key::ENTER, d(3), key::PLUS]);
+    let shown = m.display();
+    assert_eq!(shown.number(), "5.00");
+    assert!(shown.annunciator("RPN"));
+}
