@@ -24,7 +24,8 @@
     </div>
 <!-- @style -->
   #glass, #ann { position: absolute; pointer-events: none }
-  #glass { background: #c4cbc6; border-radius: .6% }
+  /* The corner of the glass as the face draws it: radius 14 of 649 by 398. */
+  #glass { background: #c4cbc6; border-radius: 2.16% / 3.52% }
   /* The annunciators: invisible until lit. */
   #ann g { opacity: 0 } #ann g.on { opacity: 1 }
   #loader { position: absolute; left: 6%; right: 6%; top: 34%; padding: .8rem 1rem; text-align: center; z-index: 2;

@@ -15,7 +15,7 @@ pub const LOW: u32 = 0x1000;
 pub const TICK_INSNS: u64 = 1_000_000;
 pub const FB_PTR_OBJ: u32 = 0x91A8;       // pointer to the screen object; its +0x10 is the bitmap
 pub const FB_ROWS: usize = 127;
-pub const FB_ROW_BYTES: usize = 86;       // 86 bytes of three 2-bit pixels = 258 columns (the panel shows 256)
+pub const FB_ROW_BYTES: usize = 86;       // 86 bytes of three pixels = 258 columns (the panel shows 256)
 const RUNTIME: &[u8] = include_bytes!("../runtime/runtime.bin");
 const REDIRECTS: &str = include_str!("../runtime/redirects.txt");
 const ENTRY: u32 = 0x70_0000;
@@ -240,7 +240,9 @@ impl Machine {
         if fb < 0x1000 { return None; }
         let raw = self.bus.read_block(fb, FB_ROWS * FB_ROW_BYTES);
         let mut px = Vec::with_capacity(FB_ROWS * FB_ROW_BYTES * 3);
-        for b in raw { px.push((b >> 4) & 3); px.push((b >> 2) & 3); px.push(b & 3); }
+        // A byte is three pixels in 3, 3 and 2 bits, as the panel takes them; the level is the
+        // top two bits of each. (Black is all ones, the gray of the title bars 100 100 10.)
+        for b in raw { px.push(b >> 6); px.push((b >> 3) & 3); px.push(b & 3); }
         Some(px)
     }
 }

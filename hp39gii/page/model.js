@@ -72,7 +72,7 @@ function createModel(host) {
   function makePalette() {
     const f = contrast / 8, mix = (a, b, t) => a + (b - a) * t;
     const back = [mix(222, 170, f), mix(228, 178, f), mix(224, 168, f)], ink = [8, 10, 8];
-    palette = [0, .45, .8, 1].map(x => x * (.7 + .3 * f))
+    palette = [0, .25, .5, 1].map(x => x * (.7 + .3 * f))
       .map(depth => back.map((c, i) => Math.round(mix(c, ink[i], depth))));
     for (const id of ["glass", "lcd"]) $(id).style.background = `rgb(${palette[0]})`;
     $("ann").style.color = `rgb(${palette[3]})`;
@@ -215,15 +215,6 @@ function createModel(host) {
     calc.sum = sum;
     const image = sourcePaint.createImageData(WIDTH, HEIGHT);
     for (let i = 0; i < pixels.length; i++) image.data.set([...palette[pixels[i]], 255], 4 * i);
-    // The firmware draws its gray bars (the title bar of every screen) as three pixels per
-    // byte at levels 1, 0, 2. The glass does not resolve them: the three look like one solid
-    // gray of their average, as on the calculator and in HP's emulator.
-    const gray = palette[0].map((c, i) => Math.round((c + palette[1][i] + palette[2][i]) / 3));
-    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x + 2 < WIDTH; x += 3) {
-      const i = y * WIDTH + x;
-      if (pixels[i] === 1 && pixels[i + 1] === 0 && pixels[i + 2] === 2)
-        for (let k = 0; k < 3; k++) image.data.set(gray, 4 * (i + k));
-    }
     sourcePaint.putImageData(image, 0, 0);
     return true;
   }
@@ -301,6 +292,8 @@ function createModel(host) {
   return {
     namespace: "39gii-lite",
     screen: [WIDTH, HEIGHT],
+    // One-bit-style text on a small screen: scale it by area, not through the browser.
+    areaScaled: true,
     faces: { portrait: "39gii", landscape: "39gii-wide" },
     stateName: "hp-39gii",
     stateExtension: "39giistate",

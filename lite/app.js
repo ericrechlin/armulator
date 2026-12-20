@@ -115,11 +115,24 @@
   let loaded = null, design = null, keys = [], full = null, hasCompact = false;
   let glass = { x: 0, y: 0, w: SCREEN_W, h: SCREEN_H };
   let renderTimer = 0;
+  // A face whose screen is not a whole number of dots says where it really is, on a
+  // "# screen x y w h" line: [x, y, w, h] as fractions of the engine's display box.
+  let trueScreen = null;
+
+  function screenInDisplay(name) {
+    const text = new TextDecoder().decode(faces.FS.readFile(`/faces/${name}.face`));
+    const numbers = pattern => text.match(pattern)?.[1].split(" ").map(Number);
+    const screen = numbers(/^# screen (.*)$/m), box = numbers(/^display (\S+ \S+ \S+ \S+)/m);
+    if (!screen || !box) return null;
+    const [x, y, w, h] = screen, [bx, by, bw, bh] = box;
+    return [(x - bx) / bw, (y - by) / bh, w / bw, h / bh];
+  }
 
   function loadFace() {
     const name = model.faces[orientation] ?? model.faces.portrait;
     if (!faces.ccall("pf_load", "number", ["string"], [`/faces/${name}.face`]))
       throw new Error(`The faceplate did not load: ${faces.UTF8ToString(faces._pf_error())}`);
+    trueScreen = screenInDisplay(name);
     hasCompact = !!faces._pf_has_compact();
     $("compact-row").hidden = !hasCompact;
     $("compact-button").hidden = !hasCompact;
@@ -170,7 +183,11 @@
     keys = Array.from({ length: faces._pf_key_count() }, (_, i) =>
       ({ i, code: faces._pf_key_code(i), ...box(0, i), cover: box(1, i), tile: undefined }));
     // The screen keeps its shape inside the face's glass.
-    const d = box(2, 0);
+    let d = box(2, 0);
+    if (trueScreen) {
+      const [x, y, w, h] = trueScreen;
+      d = { x: d.x + x * d.w, y: d.y + y * d.h, w: w * d.w, h: h * d.h };
+    }
     const w = Math.min(d.w, d.h * SCREEN_W / SCREEN_H), h = w * SCREEN_H / SCREEN_W;
     glass = { x: Math.round(d.x + (d.w - w) / 2), y: Math.round(d.y + (d.h - h) / 2),
               w: Math.round(w), h: Math.round(h) };
@@ -178,10 +195,19 @@
       left: `${100 * glass.x / width}%`, top: `${100 * glass.y / height}%`,
       width: `${100 * glass.w / width}%`, height: `${100 * glass.h / height}%`,
     });
-    // Whole multiples with hard edges, then a smooth reduction to the glass.
-    const multiple = Math.max(1, Math.ceil(glass.w / SCREEN_W - .01));
-    lcd.width = SCREEN_W * multiple;
-    lcd.height = SCREEN_H * multiple;
+    if (model.areaScaled) {
+      // One canvas pixel for each of the window's, so the browser resamples nothing.
+      lcd.width = glass.w;
+      lcd.height = glass.h;
+      lcd.style.imageRendering = "pixelated";
+      columns = spans(SCREEN_W, glass.w);
+      rows = spans(SCREEN_H, glass.h);
+    } else {
+      // Whole multiples with hard edges, then a smooth reduction to the glass.
+      const multiple = Math.max(1, Math.ceil(glass.w / SCREEN_W - .01));
+      lcd.width = SCREEN_W * multiple;
+      lcd.height = SCREEN_H * multiple;
+    }
     model.placed?.(width, height, glass);
     drawScreen();
     for (const code of pressed.keys()) drawKey(code, true);
@@ -189,7 +215,48 @@
     stage.setAttribute("data-ready", "");
   }
 
+  // Area scaling: each pixel drawn is the average of the dots it covers, by how much
+  // of each it covers. Dots stay even at any size; only their edges are blended.
+  let columns = null, rows = null;
+
+  /** For each of `to` pixels along one side of `from` dots: the dots and their shares. */
+  const spans = (from, to) => Array.from({ length: to }, (_, i) => {
+    const start = i * from / to, end = (i + 1) * from / to, list = [];
+    for (let dot = Math.floor(start); dot < end - 1e-9; dot++)
+      list.push(dot, (Math.min(end, dot + 1) - Math.max(start, dot)) * to / from);
+    return list;
+  });
+
+  function areaScale() {
+    const source = sourcePaint.getImageData(0, 0, SCREEN_W, SCREEN_H).data;
+    const width = columns.length, height = rows.length;
+    // Across first, one line of dots at a time, then down.
+    const wide = new Float32Array(SCREEN_H * width * 3);
+    for (let y = 0, at = 0; y < SCREEN_H; y++) for (const list of columns) {
+      for (let n = 0; n < list.length; n += 2) {
+        const from = 4 * (y * SCREEN_W + list[n]);
+        for (let c = 0; c < 3; c++) wide[at + c] += source[from + c] * list[n + 1];
+      }
+      at += 3;
+    }
+    const image = lcdPaint.createImageData(width, height), line = new Float32Array(width * 3);
+    rows.forEach((list, y) => {
+      line.fill(0);
+      for (let n = 0; n < list.length; n += 2)
+        for (let i = 0, from = list[n] * width * 3; i < line.length; i++) line[i] += wide[from + i] * list[n + 1];
+      for (let x = 0, to = 4 * y * width; x < width; x++, to += 4) {
+        for (let c = 0; c < 3; c++) image.data[to + c] = Math.round(line[3 * x + c]);
+        image.data[to + 3] = 255;
+      }
+    });
+    lcdPaint.putImageData(image, 0, 0);
+  }
+
   function drawScreen() {
+    if (model.areaScaled) {
+      if (columns) areaScale();
+      return;
+    }
     lcdPaint.imageSmoothingEnabled = false;
     lcdPaint.drawImage(screenSource, 0, 0, lcd.width, lcd.height);
   }

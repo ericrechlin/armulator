@@ -31,6 +31,21 @@ fn boots_to_language_list_then_home() {
 }
 
 #[test]
+fn pixels_are_cut_from_the_bytes_where_the_panel_cuts_them() {
+    // The language list is black, white and one gray (its title bar), the same in all three
+    // pixels of a byte. Cut in the wrong places, the first of the three gets shades of its own.
+    let Some(mut m) = boot() else { return; };
+    m.run_to_tick(1500);
+    let px = m.frame().unwrap();
+    for first in 0..3 {
+        let mut levels: Vec<u8> = px.iter().skip(first).step_by(3).copied().collect();
+        levels.sort();
+        levels.dedup();
+        assert_eq!(levels, [0, 2, 3], "pixel {first} of each byte");
+    }
+}
+
+#[test]
 fn deterministic() {
     let Some(mut a) = boot() else { return; };
     let mut b = boot().unwrap();

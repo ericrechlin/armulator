@@ -25,7 +25,7 @@ You load HP's `firmware.sb`. The core:
 - Battery monitor (fixed 4.0 V), power/clock/RTC presence bits, USB reset bit.
 - Keypad: a register that returns the next logical key code (`data/keys.tsv`).
 - Screen: not modelled as hardware. The firmware keeps its picture in a bitmap (a pointer in its screen object);
-  the core reads that bitmap: 127 rows, 86 bytes per row, three 2-bit pixels per byte, 256 columns shown.
+  the core reads that bitmap: 127 rows, 86 bytes per row, three pixels per byte (3, 3 and 2 bits), 256 columns shown.
 
 ## Page
 

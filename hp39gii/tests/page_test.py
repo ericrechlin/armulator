@@ -174,6 +174,15 @@ async def without_firmware(browser, page_path, work):
                     await shown.wait(.5)
                     size = await shown.js("() => [document.querySelector('#face').width, document.querySelector('#face').height]")
                     check("Rotate shows the landscape face", size[0] > size[1], str(size))
+                # The LCD has the size of the screen as the face measured it (not of the engine's
+                # smaller box of whole dots), and one canvas pixel for each of the window's.
+                lcd = await shown.js("""() => { const l = document.querySelector('#lcd'), r = l.getBoundingClientRect();
+                    const f = document.querySelector('#face').getBoundingClientRect();
+                    return [r.width / f.width, l.width, r.width * devicePixelRatio, l.height, r.height * devicePixelRatio]; }""")
+                measured = 902.2 / (2343 if face == "39gii-wide.face" else 1218)
+                check(f"{face}: the LCD fills its place on the face", abs(lcd[0] / measured - 1) < .01, str(lcd))
+                check(f"{face}: the LCD is not resampled by the browser",
+                      abs(lcd[1] - lcd[2]) < 1.5 and abs(lcd[3] - lcd[4]) < 1.5, str(lcd))
                 wrong = await baselines(shown, face)
                 check(f"{face}: each row of legends on one line", not wrong, wrong)
         junk = work / "junk.sb"
@@ -221,7 +230,7 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
         check("the pad's Down and Up move the highlight", without_icon(below) != without_icon(first) and await calc.shows(first))
         await calc.press(ENTER, wait=1.5)
 
-        # The gray title bar (three pixels per byte at levels 1, 0, 2) is one solid gray.
+        # The gray title bar is one solid gray.
         await calc.press(12, wait=1.5)
         row = await calc.js("""async () => {
             const image = new Image();
