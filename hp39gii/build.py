@@ -70,7 +70,7 @@ def main():
     page = HERE / "page"
     lite.assemble(
         name="39gii", title="HP 39gII", namespace="39gii-lite", parts=lite.fragments(page / "model.html"),
-        scripts=[lite.read(page / "keys.js"), lite.read(page / "model.js")], faces=FACES,
+        scripts=[lite.read(page / name) for name in ("keys.js", "paste.js", "model.js")], faces=FACES,
         files={"core.wasm": core, **files}, credits=CREDITS, notices=notices,
         build=hashlib.sha256(core).hexdigest()[:24], unchecked=("firmware.sb",),
         output="39gii-nofw" if arguments.no_firmware else None)

@@ -11,6 +11,7 @@ built with the firmware inside.
 """
 import argparse
 import asyncio
+import hashlib
 import json
 import tempfile
 from pathlib import Path
@@ -393,6 +394,90 @@ async def included(browser, page_path):
         check("no page error", not calc.errors, str(calc.errors))
 
 
+# the bottom line of Home's history, the half where a result is shown
+RESULT = "() => lite.pixels().slice(84 * 256, 97 * 256).filter((_, i) => i % 256 >= 96)"
+
+PROGRAM = """LOCAL I,acc:=0;
+FOR I FROM 1 TO 100 DO
+  acc:=acc+I;
+END;
+IF acc≥5000 AND acc≠7 THEN
+  acc:=acc*1;
+END;
+RETURN acc;"""
+
+
+async def pasting(browser, page_path, firmware, shots, engine):
+    async with await browser.new_context(viewport={"width": 900, "height": 1100}) as context:
+        calc = await Page(context, page_path).open()
+        await calc.start(firmware)
+        await calc.settle()
+        await calc.press(ENTER, wait=1.5)
+        await calc.press(ON, wait=1)
+
+        async def paste(text, wait=1.5):
+            await calc.js("text => lite.paste(text)", text)
+            await calc.wait(wait)
+
+        async def result(text):
+            await paste(text + "\n", 2)
+            return await calc.js(RESULT)
+
+        # A new program EF, the cursor on the empty line between BEGIN and END.
+        await calc.press(SHIFT, 42, 1, ALPHA, ALPHA, 21, 22, ENTER, ENTER, DOWN, DOWN)
+        await paste(PROGRAM)
+        status = await calc.page.inner_text("#status")
+        check("paste says what it typed", status.startswith("Typed "), status)
+        await calc.press(11, wait=1.5)
+        ran = await result("EF()")
+        check("a pasted program with a loop runs", ran == await result("5050"))
+        check("and the comparison can tell results apart", ran != await result("5051"))
+
+        # Characters from the key faces and from the character table, small and capital letters:
+        # the command line must look as it did when it was checked by eye (the firmware is pinned).
+        async def command_line():
+            seen = None
+            for _ in range(8):  # both halves of the cursor's blink
+                row = await calc.js("() => lite.pixels().slice(97 * 256, 114 * 256)")
+                seen = row if seen is None else [max(pair) for pair in zip(seen, row)]
+                await calc.wait(.2)
+            return hashlib.sha256(bytes(seen)).hexdigest()[:16]
+
+        for name, text, expected in (("characters of every kind", "#$%&'<>?@\\_`|~é ![]{}^π", "3a9a78a42d939d81"),
+                                     ("small and capital letters", "aB cdEFg HIJ klm \"x\";:=,", "8da2fa48387e10e7")):
+            await paste(text)
+            seen = await command_line()
+            check(f"{name} arrive as they are", seen == expected, seen)
+            if shots:
+                await calc.page.screenshot(path=shots / f"paste-{name.split()[0]}-{engine}.png")
+            await calc.press(ON, wait=1)
+
+        # Ctrl+V with the clipboard filled the way a person fills it.
+        await calc.js("""() => { const box = document.createElement('textarea'); box.id = 'copy-from';
+            box.value = '12*12\\n'; document.body.append(box); box.select(); }""")
+        await calc.page.keyboard.press("Control+c")
+        await calc.js("() => { document.querySelector('#copy-from').remove(); document.querySelector('#face').focus(); }")
+        await calc.page.keyboard.press("Control+v")
+        await calc.wait(3)
+        pasted = await calc.js(RESULT)
+        check("Ctrl+V types the clipboard", pasted == await result("144"))
+
+        await paste("7€∫7", 2)
+        status = await calc.page.inner_text("#status")
+        check("says what has no way in", "€" in status and "∫" in status, status)
+        await calc.press(ON, wait=1)
+
+        await calc.js("() => { lite.paste('1+'.repeat(400)); }")
+        await calc.wait(.5)
+        await calc.page.keyboard.press("Escape")
+        await calc.wait(1)
+        status = await calc.page.inner_text("#status")
+        check("Esc stops a paste", status.startswith("Stopped after"), status)
+        await calc.press(ON, wait=1)
+
+        check("no page error", not calc.errors, str(calc.errors))
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("browsers", nargs="*")
@@ -411,6 +496,7 @@ async def main():
                 await without_firmware(browser, arguments.page, Path(work))
                 if arguments.firmware:
                     await with_firmware(browser, arguments.page, arguments.firmware, Path(work), arguments.shots, name)
+                    await pasting(browser, arguments.page, arguments.firmware, arguments.shots, name)
                 if arguments.included:
                     await included(browser, arguments.included)
             await browser.close()

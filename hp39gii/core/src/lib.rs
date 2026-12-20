@@ -289,6 +289,8 @@ pub mod ffi {
     #[no_mangle] #[allow(static_mut_refs)]
     pub extern "C" fn core39_load() -> i32 { unsafe { let r = m().load_state(&INBUF); INBUF = Vec::new(); if r.is_ok() { 0 } else { 1 } } }
     #[no_mangle] pub extern "C" fn core39_ticks() -> u32 { m().bus.ticks as u32 }
+    /// Keys sent that the firmware has not read yet.
+    #[no_mangle] pub extern "C" fn core39_queued() -> u32 { m().bus.keyq.len() as u32 }
     /// Current picture: 256 x 127 bytes of 0 (white) .. 3 (black); returns its address or 0 before the screen exists.
     #[no_mangle] #[allow(static_mut_refs)]
     pub extern "C" fn core39_frame() -> *const u8 {

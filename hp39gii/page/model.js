@@ -65,6 +65,90 @@ function createModel(host) {
     return true;
   }
 
+  // ------------------------------------------------------------ paste
+
+  // Text goes in as the keys that type it (paste.js). Each is sent when the firmware
+  // has read the one before, so it follows the calculator, not the clock.
+  let pasting = null;
+  async function pasteText(text) {
+    if (pasting) return;
+    const calc = host.calc();
+    if (!calc?.alive || host.booting() || calc.off) { page.notice("The calculator is off or still starting; nothing was typed."); return; }
+    if (!text) { page.notice("There is no text on the clipboard."); return; }
+    const state = pasting = { stopped: false };
+    const { core } = calc;
+    $("paste").setAttribute("aria-pressed", "true");
+    page.releaseAll();
+    let drawn = performance.now();
+    /** Run until the key sent has been read and dealt with; the page gets its turn meanwhile. */
+    const send = async code => {
+      core.core39_key(code);
+      for (let ticks = 0; core.core39_queued() && ticks < 3000 && !state.stopped; ticks++) {
+        core.core39_run_ticks(1);
+        await breathe();
+      }
+      core.core39_run_ticks(1);
+      await breathe();
+    };
+    const breathe = async () => {
+      if (performance.now() - drawn < 15) return;
+      if (page.paintScreen()) page.drewScreen();
+      annunciate(core.core39_annunciators());
+      await new Promise(resume => {
+        const timer = setTimeout(resume, 100);  // a hidden page gets no frames
+        requestAnimationFrame(() => { clearTimeout(timer); resume(); });
+      });
+      drawn = performance.now();
+    };
+    /** SHIFT and ALPHA off: the plan counts on it. Bit 0 SHIFT, 2 and 3 ALPHA. */
+    const clear = async () => {
+      const lit = () => { core.core39_run_ticks(5); return core.core39_annunciators(); };
+      if (lit() & 1) await send(SHIFT_KEY);
+      for (let i = 0; i < 2 && lit() & 12; i++) await send(ALPHA_KEY);
+    };
+    try {
+      await clear();
+      const { keys, left } = planPaste(text);
+      let done = 0, told = 0;
+      for (const code of keys) {
+        if (state.stopped || !calc.alive) break;
+        await send(code);
+        done++;
+        if (performance.now() - told > 250) {
+          told = performance.now();
+          page.notice(`Typing: ${Math.floor(100 * done / keys.length)}% of ${keys.length.toLocaleString()} keys. Esc, or a click here, stops.`, true);
+        }
+      }
+      await clear();
+      const missed = left.length ? ` Left out, no way to type them: ${left.join(" ")}` : "";
+      page.notice(state.stopped ? `Stopped after ${Math.floor(100 * done / keys.length)}%.${missed}` :
+        `Typed ${[...text].length.toLocaleString()} characters.${missed}`, state.stopped || !!missed);
+    } finally {
+      pasting = null;
+      $("paste").setAttribute("aria-pressed", "false");
+      calc.touched();
+      calc.last = null;
+      if (page.paintScreen()) page.drewScreen();
+    }
+  }
+  function setupPaste() {
+    $("paste").onclick = async () => {
+      if (pasting) { pasting.stopped = true; return; }
+      try {
+        await pasteText(await navigator.clipboard.readText());
+      } catch {
+        $("paste-text").value = "";
+        $("paste-dialog").showModal();
+      }
+    };
+    $("paste-type").onclick = () => { const text = $("paste-text").value; $("paste-dialog").close(); pasteText(text); };
+    addEventListener("paste", event => {
+      if (document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
+      event.preventDefault();
+      pasteText(event.clipboardData?.getData("text/plain") ?? "");
+    });
+  }
+
   // ------------------------------------------------------------ contrast
 
   // 0..8; ON/C held with + or - changes it, or Ctrl and + or - on a keyboard.
@@ -385,6 +469,8 @@ function createModel(host) {
 
     drawKey: drawPad,
     repeats: code => REPEATING_CODES.includes(code),
+    driving: () => !!pasting,
+    stopDriving: () => { if (pasting) pasting.stopped = true; },
     types: character => Object.hasOwn(CHARS, character),
     /** ALPHA and SHIFT as the character needs them, then its key. */
     typeChar(character) {
@@ -406,6 +492,7 @@ function createModel(host) {
       if (!(contrast >= 0 && contrast <= 8)) contrast = 4;
       $("stage").insertBefore($("glass"), $("lcd"));
       makePalette();
+      setupPaste();
       addEventListener("keydown", event => {
         if (!event.ctrlKey || event.altKey || event.metaKey || document.querySelector("dialog[open]")) return;
         if (["+", "=", "-"].includes(event.key)) setContrast(contrast + (event.key === "-" ? -1 : 1));
@@ -423,6 +510,7 @@ function createModel(host) {
       off: () => !!host.calc()?.off,
       ticks: () => host.calc()?.core.core39_ticks() ?? 0,
       faults: () => host.calc()?.core.core39_faults() ?? 0,
+      paste: pasteText,
       contrast: () => contrast,
       annunciators: () => lit,
     }),
