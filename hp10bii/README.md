@@ -122,6 +122,11 @@ were started afresh (C ALL) before each sequence and compared by what the glass 
   used here, so it is checked by the core's own tests), the battery symbol, the statistics and cash-flow numbers beyond the ones above, dates, bonds.
 * Differences seen: none in the cases above.
 
+## Self-test
+
+Hold ON, press PMT, release both: the display shows `1 ScrEEn`.  + twice reaches `3 ChEcKSuM`; = shows the firmware
+version, `237.237` for this image (the standard firmware shows 181.181); C twice leaves.  Tested in `calc.rs`.
+
 ## Not done yet
 
 * The payment timing (Begin/End), the statistics, cash-flow lists and bond/depreciation values are not in the report.

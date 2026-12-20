@@ -178,3 +178,20 @@ fn reads_the_error_messages() {
     for k in [key::N, key::PMT] { tap(&mut m, k); }
     assert!(m.text().starts_with("no 5oluti"), "{}", m.text());
 }
+
+#[test]
+fn the_self_test_shows_the_firmware_version() {
+    // hold ON, press PMT, release both: the self-test menu; + twice reaches the checksum, = shows the version
+    let mut m = machine!();
+    m.set_on(true); m.run_ms(100);
+    m.set_key(key::PMT.0, key::PMT.1, true); m.run_ms(200);
+    m.set_key(key::PMT.0, key::PMT.1, false); m.run_ms(100);
+    m.set_on(false); m.run_ms(1000);
+    assert_eq!(m.text(), "1 5crEEn");
+    keys(&mut m, &[key::PLUS, key::PLUS]);
+    assert!(m.text().starts_with("3 Ch"), "{}", m.text()); // "3 ChEcKSuM"
+    tap(&mut m, key::EQUALS);
+    assert_eq!(m.text(), "237.237"); // firmware EDED; the standard firmware shows 181.181
+    keys(&mut m, &[key::CLEAR, key::CLEAR]);
+    assert_eq!(m.text(), "0.00");
+}
