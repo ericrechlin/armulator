@@ -169,6 +169,7 @@ async def panels(page, calc, arguments, engine):
         await calc.settled()
         await tap("Tab", ")")
         await page.click("#program-button")
+        await page.select_option("#program", "0")
         try:
             await calc.until("document.querySelectorAll('#memory-panel li').length >= 8")
         except AssertionError:
