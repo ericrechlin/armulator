@@ -368,9 +368,12 @@ def case_30b(f):
     f.text(80, 89, (429 - 80) / advance(title, 'Regular'), '#383436', title, 'regular', 'left')
     # the window
     f.fill(58, 148, 522, 178, '#f2f1ee90', 14)
-    f.fill(61, 150, 516, 174, '#1b191a', 13)
-    f.fill(64, 156, 510, 165, PAPER, 2)     # square, as the page's glass over it is: round corners left slivers of the frame
-    f.shade(64, 156, 510, 9, '#00000050', '#00000000', 4)
+    # The page's glass reaches 1.3 left of the paper, over the frame, and shows as a thin frame beside it but
+    # a thick one above and below it: the paper begins where the glass does, square as the glass is.
+    gx = display_box(MODELS['30b']['window'])[0]
+    f.fill(gx - 3, 150, 577 - gx + 3, 174, '#1b191a', 13)
+    f.fill(gx, 156, 574 - gx, 165, PAPER, 2)
+    f.shade(gx, 156, 574 - gx, 9, '#00000050', '#00000000', 4)
 
 
 def case_20b(f):
@@ -399,9 +402,10 @@ def case_20b(f):
     f.text(143, 176, (662 - 143) / advance(title), '#f1f0ee', title, 'medium', 'left')
     # the window
     f.fill(103, 281, 916, 313, '#2b2d36', 18)
-    f.fill(107, 286, 908, 303, '#050507', 14)
-    f.fill(113, 292, 894, 291, PAPER, 2)
-    f.shade(113, 292, 894, 14, '#00000058', '#00000000', 6)
+    gx = display_box(WINDOW_20B)[0]
+    f.fill(gx - 6, 286, 1015 - gx + 6, 303, '#050507', 14)
+    f.fill(gx, 292, 1007 - gx, 291, PAPER, 2)
+    f.shade(gx, 292, 1007 - gx, 14, '#00000058', '#00000000', 6)
 
 
 # ---- keys -------------------------------------------------------------------
