@@ -1,8 +1,11 @@
 HP 10bII+ core
 
-Core and tools: GNU General Public License, version 2 or (at your option) any later version.
+Core, tools, page (lite/, hp10bii/page/) and faceplate (hp10bii/faces/10b.face, tools/gen_face_10b.py): GNU General Public License,
+version 2 or (at your option) any later version. The faceplate renderer (lite/face) and stb_truetype (lite/third_party/stb/) are
+as their files say. The HP emblem (hp30b/tools/data/emblem.face) is drawn by Eric Rechlin for the Emu48+ 50g faceplate, moved and
+scaled only. Fonts (hp30b/faces/*.ttf): derived from Jost, SIL Open Font License 1.1 (hp30b/faces/OFL.txt).
 The Cortex-M processor core (cortexm/) is written from the ARMv7-M architecture's published instruction encodings,
 and the peripherals from the Atmel SAM4L datasheet's register layout and from watching the firmware run.
 
 HP and 10bII+ are trademarks of HP Inc.; this project is not affiliated with or endorsed by HP. The firmware is
-not part of the repository.
+HP's with RPN added by a third party, and is not part of the repository.

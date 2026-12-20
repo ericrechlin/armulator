@@ -7,8 +7,8 @@ background #00000000
 font regular "PrimeJost-Regular.ttf"
 font medium "PrimeJost-Medium.ttf"
 font bold "PrimeJost-Bold.ttf"
-display 104 192 932 220 #bccbae #141a12
-matrix 466 110
+display 104 188 932 232 #bccbae #141a12
+matrix 466 116
 key 0 116 596 152 96 cover 110 582 164 130 travel 6
 key 1 316 596 152 96 cover 310 582 164 130 travel 6
 key 2 490 596 152 96 cover 484 582 164 130 travel 6
@@ -74,10 +74,10 @@ path+ C 944.282 86.077 946.818 88.722 946.818 91.8 C 946.818 93.274 945.767 95.8
 path+ C 980.386 93.068 979.638 94.867 978.901 96.883 M 964.507 91.691 L 954.546 119.753 L 960.269 119.753 L 970.219 91.691 L 964.507 91.691
 text 116 80 50 #26262a left  "HP 10bII+"
 text 116 138 50 #26262a left  "Financial Calculator"
-rect 88 176 964 252 radius 16 fill #6d6d70
-rect 96 184 948 236 radius 12 fill #1b1b1c
-rect 104 192 932 220 radius 6 fill #bccbae
-rect 104 192 932 16 radius 6 gradient #00000050 #00000000
+rect 88 172 964 264 radius 16 fill #6d6d70
+rect 96 180 948 248 radius 12 fill #1b1b1c
+rect 104 188 932 232 radius 6 fill #bccbae
+rect 104 188 932 16 radius 6 gradient #00000050 #00000000
 text 192 572 27 #f2f2ee center medium "AccInt"
 text 392 572 27 #f2f2ee center medium "YTM"
 text 566 572 27 #f2f2ee center medium "PRICE"

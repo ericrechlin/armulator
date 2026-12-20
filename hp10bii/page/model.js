@@ -1,0 +1,381 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The HP 10bII+ for the shared page (lite/app.js): the machine, its firmware, the
+// segment display and power.
+function createModel(host) {
+  "use strict";
+  const { $, payload } = host;
+  const sourcePaint = host.screen.paint;
+  // The glass, in units of its own: a sign, twelve digits, and the words under them.
+  const WIDTH = 1200, HEIGHT = 300;
+  const INK = "#141a12", PAPER = "#bccbae";
+  const ROM_SIZE = 112 * 1024;
+  let page = null, coreModule = null, rom = null, romId = "";
+
+  // ------------------------------------------------------------ the glass
+
+  /** Words on the glass: [(COM line, bit) of the core's indicator list, what it shows, x, right-aligned]. */
+  const WORDS = [
+    ["0,5", "INV", 300], ["0,9", "RAD", 420], ["0,12", "BEG", 548], ["0,15", "D.MY", 660],
+    ["0,18", "360", 800], ["0,22", "SEMI", 905], ["0,26", "PEND", 1020], ["0,29", "INPUT", 1190, true],
+  ];
+  /** The two shift marks: a boxed arrow pointing down (orange) and up (blue). */
+  const SHIFTS = [["0,0", 36, true], ["0,1", 150, false]];
+
+  function shiftMark(c, x, down) {
+    c.strokeStyle = INK;
+    c.lineWidth = 5;
+    c.strokeRect(x - 28, 252, 56, 34);
+    c.beginPath();
+    c.moveTo(x - 14, down ? 261 : 277); c.lineTo(x + 8, down ? 261 : 277);
+    c.lineTo(x + 8, down ? 277 : 261);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(x + 8, down ? 281 : 257); c.lineTo(x, down ? 273 : 265); c.lineTo(x + 16, down ? 273 : 265);
+    c.fill();
+  }
+
+  /** A seven-bar digit in a box w by h, leaning as the glass's digits do. */
+  function digit(c, bars, x, y, w, h) {
+    if (!bars) return;
+    const t = w * .21, lean = w * .12, half = h / 2;
+    const at = (u, v) => [x + u + lean * (1 - v / h), y + v];
+    const shape = (...points) => {
+      c.beginPath();
+      points.forEach(([u, v], i) => c[i ? "lineTo" : "moveTo"](...at(u, v)));
+      c.fill();
+    };
+    const body = w - lean, g = t * .12;
+    const flat = v => shape([g + t / 2, v], [g + t, v - t / 2], [body - g - t, v - t / 2], [body - g - t / 2, v],
+      [body - g - t, v + t / 2], [g + t, v + t / 2]);
+    const up = (u, v0, v1) => shape([u, v0 + g], [u + t / 2, v0 + t / 2 + g], [u + t / 2, v1 - t / 2 - g],
+      [u, v1 - g], [u - t / 2, v1 - t / 2 - g], [u - t / 2, v0 + t / 2 + g]);
+    [() => flat(t / 2), () => up(body - t / 2, t / 4, half), () => up(body - t / 2, half, h - t / 4),
+      () => flat(h - t / 2), () => up(t / 2, half, h - t / 4), () => up(t / 2, t / 4, half), () => flat(half)]
+      .forEach((draw, bar) => { if (bars >> bar & 1) draw(); });
+  }
+
+  /** The core's nine segment bits (a f b g e c d, point, comma tail) as the bars digit() takes them. */
+  const bars = mask => (mask & 1) | (mask >> 2 & 1) << 1 | (mask >> 5 & 1) << 2 | (mask >> 6 & 1) << 3 |
+    (mask >> 4 & 1) << 4 | (mask >> 1 & 1) << 5 | (mask >> 3 & 1) << 6;
+
+  /** Draw what core10b_display gives: thirteen cells, then the other lit segments. */
+  function draw(shown) {
+    const c = sourcePaint;
+    c.save();
+    c.fillStyle = PAPER;
+    c.fillRect(0, 0, WIDTH, HEIGHT);
+    c.fillStyle = INK;
+    if (shown.cells[0] & 8) c.fillRect(6, 128, 58, 16);               // the sign
+    for (let n = 1; n < 13; n++) {
+      const mask = shown.cells[n], x = 80 + (n - 1) * 92;
+      digit(c, bars(mask), x, 52, 76, 160);
+      if (mask & 0x80) { c.beginPath(); c.arc(x + 84, 202, 9, 0, 2 * Math.PI); c.fill(); }
+      if (mask & 0x100) {                                               // the comma's tail
+        c.beginPath(); c.arc(x + 84, 202, 9, 0, 2 * Math.PI); c.fill();
+        c.beginPath(); c.moveTo(x + 90, 206); c.lineTo(x + 80, 234); c.lineTo(x + 72, 234); c.lineTo(x + 78, 206); c.fill();
+      }
+    }
+    c.font = "bold 40px Arial, Helvetica, sans-serif";
+    for (const [key, text, x, right] of WORDS) {
+      if (!shown.lit.has(key)) continue;
+      c.textAlign = right ? "right" : "left";
+      c.fillText(text, x, 284);
+    }
+    for (const [key, x, down] of SHIFTS) if (shown.lit.has(key)) shiftMark(c, x, down);
+    c.restore();
+  }
+
+  // ------------------------------------------------------------ the machine
+
+  /** A core with the firmware loaded, or an Error saying what is wrong with it. */
+  async function start(bytes) {
+    const core = (await WebAssembly.instantiate(coreModule, {})).exports;
+    if (bytes.length !== ROM_SIZE) throw new Error("This is not a 10bII+ firmware image (it must be 114,688 bytes).");
+    fill(core, bytes);
+    if (core.core10b_start()) throw new Error("This is not a 10bII+ firmware image.");
+    return core;
+  }
+  function fill(core, bytes) {
+    const at = core.core10b_input(bytes.length);
+    new Uint8Array(core.memory.buffer, at, bytes.length).set(bytes);
+  }
+
+  // Times in the calculator's own seconds. The firmware looks at the keys every 25 ms, so a key
+  // stays down at least HOLD and the next one waits GAP; the core does not say when the firmware
+  // has finished with a key (it sleeps and wakes within a run), so QUIET without a key is "waiting".
+  const HOLD = .12, GAP = .12, QUIET = .3, WAKE_HOLD = .3;
+  // The glass is blank for a moment whenever the calculator wakes; only longer is off.
+  const DARK = .5;
+  const ON_COLUMN = 7, ON_ROW = 0;
+
+  class Calculator10 {
+    constructor(core) {
+      Object.assign(this, { core, alive: true, off: false, last: null, events: [], since: 1, dark: 0,
+        waking: false, shown: null, sum: "", elapsed: 0 });
+    }
+    key(code, down) {
+      if (this.off) {
+        // ON wakes it; another key goes to the firmware too, without waking it.
+        if (code !== ON_KEY) this.events.push([code, down]);
+        else if (down) this.events.push([code, true], [code, false]);
+        return;
+      }
+      this.events.push([code, down]);
+    }
+    apply(code, down) {
+      const value = down ? 1 : 0;
+      if (code === ON_KEY) {
+        this.waking = down;
+        this.core.core10b_on(value);                // the key's own pin, and
+        this.core.core10b_key(ON_COLUMN, ON_ROW, value);   // its place in the matrix
+      } else this.core.core10b_key(Math.floor(code / 5), code % 5, value);
+    }
+    ready(down) {
+      if (this.waking && !down) return this.since >= WAKE_HOLD;
+      if (!down) return this.since >= HOLD;
+      return this.since >= GAP;
+    }
+    waiting() { return !this.events.length && this.since >= QUIET; }
+    /** What the glass shows: the thirteen cells and the set of lit indicators, as "COM,bit". */
+    display() {
+      const at = this.core.core10b_display();
+      const head = new Uint32Array(this.core.memory.buffer, at, 14);
+      const count = head[13];
+      const words = new Uint32Array(this.core.memory.buffer, at, 14 + count);
+      return { cells: Array.from(words.subarray(0, 13)),
+        lit: new Set(Array.from(words.subarray(14), word => `${word >> 8},${word & 255}`)) };
+    }
+    lit() {
+      const shown = this.display();
+      return shown.cells.some(cell => cell) || shown.lit.size > 0;
+    }
+    /** Run `seconds` of the calculator's time. */
+    run(seconds, most = 6e6) {
+      let done = 0, unread = 0;
+      for (let left = seconds; left > 0 && done < most;) {
+        if (this.events.length && this.ready(this.events[0][1])) {
+          this.apply(...this.events.shift());
+          this.since = 0;
+        }
+        const step = 4000;
+        const before = this.core.core10b_time();
+        this.core.core10b_run(step);
+        const passed = Math.max(0, this.core.core10b_time() - before);
+        left -= passed;
+        done += step;
+        this.since += passed;
+        this.elapsed += passed;
+        unread += passed;
+        if (unread >= .005 || left <= 0) {
+          this.dark = this.lit() ? 0 : this.dark + unread;
+          unread = 0;
+        }
+      }
+      this.off = this.dark >= DARK;
+    }
+    frame() {
+      const now = performance.now();
+      const passed = Math.min(now - (this.last ?? now), 100) / 1000;
+      this.last = now;
+      if (passed > 0) this.run(passed);
+      return passed > 0;
+    }
+    dispose() {}
+  }
+
+  function paint(calc, force = false) {
+    const shown = calc.display();
+    if (!shown.cells.some(cell => cell) && !shown.lit.size) return false;   // dark: the glass keeps what it showed
+    const sum = shown.cells.join() + [...shown.lit].join();
+    if (!force && sum === calc.sum) return false;
+    calc.sum = sum;
+    calc.shown = shown;
+    draw(shown);
+    return true;
+  }
+
+  // ------------------------------------------------------------ the firmware
+
+  /** FNV-1a: enough to tell one image from another. */
+  function identify(bytes) {
+    let hash = 2166136261;
+    for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 16777619) >>> 0;
+    return `${bytes.length}-${hash.toString(16)}`;
+  }
+  const storedRom = () => host.store("readonly", s => s.get("rom")).catch(() => null);
+  const keepRom = bytes => host.store("readwrite", s => s.put(bytes, "rom"));
+  const included = () => payload.files["rom.bin"] ? host.asset("rom.bin") : null;
+
+  let chosen = null;  // resolves load() when it waits for a file
+  async function take(file) {
+    if (!file) return;
+    const say = text => { $("loader-status").textContent = text; if (rom) page.notice(text, !!text); };
+    try {
+      say(`Reading ${file.name}…`);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      await start(bytes);
+      say("");
+      if (!rom) {
+        await keepRom(bytes).catch(() => page.notice(
+          "This browser would not keep the firmware: it will ask for it again next time."));
+        chosen?.(bytes);
+      } else if (identify(bytes) !== romId && confirm("Start over with this firmware? The calculator's memory will be erased.")) {
+        await keepRom(bytes);
+        location.reload();
+      }
+    } catch (error) {
+      say(error.message);
+    }
+  }
+
+  function listen() {
+    const carriesFiles = event => [...event.dataTransfer?.types ?? []].includes("Files");
+    addEventListener("dragover", event => { if (carriesFiles(event)) event.preventDefault(); });
+    addEventListener("drop", event => {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      take(event.dataTransfer.files[0]);
+    });
+    for (const id of ["rom-choose", "rom-load"]) $(id).onclick = () => $("rom-file").click();
+    $("rom-file").onchange = () => {
+      const file = $("rom-file").files[0];
+      $("rom-file").value = "";
+      $("settings").close();
+      take(file);
+    };
+    $("rom-included").onclick = async () => {
+      if (!confirm("Go back to the firmware that came with this page? The calculator's memory will be erased.")) return;
+      await host.store("readwrite", s => s.delete("rom"));
+      location.reload();
+    };
+  }
+
+  // ------------------------------------------------------- stack and registers
+
+  let open = false, readAt = 0, drawn = null, given = null;   // given: a report in place of the core's, for the tests
+  const SECTIONS = [["stack", "Stack"], ["state", "State"], ["register", "Memory registers"], ["financial", "Financial"]];
+
+  function report(calc) {
+    if (given !== null) return given;
+    const at = calc.core.core10b_memory(), length = calc.core.core10b_memory_len();
+    return new TextDecoder().decode(new Uint8Array(calc.core.memory.buffer, at, length).slice());
+  }
+
+  function element(tag, text) {
+    const made = document.createElement(tag);
+    if (text !== undefined) made.textContent = text;
+    return made;
+  }
+
+  /** Fill the panel from the calculator, at most a few times a second and only when it changed. */
+  function refreshPanel(calc, now = false) {
+    if (!open || !calc || !now && performance.now() - readAt < 200) return;
+    readAt = performance.now();
+    const text = report(calc);
+    if (text === drawn) return;
+    drawn = text;
+    const items = text.split("\n").filter(Boolean).map(line => line.split("\t"));
+    const body = $("memory-body");
+    body.textContent = "";
+    $("memory-note").hidden = items.length > 0;
+    $("memory-note").textContent = "The calculator's memory cannot be read here yet.";
+    for (const [wanted, heading] of SECTIONS) {
+      const rows = items.filter(item => item[0] === wanted);
+      if (!rows.length) continue;
+      const table = element("table");
+      for (const [, name, value] of rows) {
+        const row = table.insertRow();
+        row.append(element("th", name), element("td", value ?? ""));
+      }
+      body.append(element("h3", heading), table);
+    }
+  }
+
+  function showPanel() {
+    open = !open;
+    $("memory-panel").hidden = !open;
+    $("memory-button").setAttribute("aria-pressed", String(open));
+    drawn = null;
+    refreshPanel(host.calc(), true);
+  }
+
+  // ------------------------------------------------------------ the model
+
+  return {
+    namespace: "10b-lite",
+    screen: [WIDTH, HEIGHT],
+    faces: { portrait: "10b" },
+    stateName: "hp-10b",
+    stateExtension: "10bstate",
+    crashMessage: "The calculator stopped with an error. Reload the page to start it again.",
+    keysWhileOff: true,
+
+    async load() {
+      listen();
+      $("memory-button").onclick = showPanel;
+      $("memory-close").onclick = () => { showPanel(); $("face").focus(); };
+      coreModule = await WebAssembly.compile(await host.asset("core.wasm"));
+      let bytes = await storedRom() ?? await included();
+      if (!bytes) {
+        page.notice("");
+        $("loader").hidden = false;
+        bytes = await new Promise(resolve => { chosen = resolve; });
+      }
+      $("loader").hidden = true;
+      rom = bytes;
+      romId = identify(bytes);
+      $("rom-included").hidden = !payload.files["rom.bin"];
+    },
+    create: async () => new Calculator10(await start(rom)),
+    /** The firmware starts powered on and shows its start-up words for about a second. */
+    boot(calc) {
+      calc.run(.25);
+      const shown = paint(calc);
+      return { shown, done: calc.elapsed >= 2.2 };
+    },
+    paint,
+    blank: () => PAPER,
+    off: calc => calc.off,
+    frame(calc) {
+      const ran = calc.frame();
+      refreshPanel(calc);
+      return ran;
+    },
+    powered(on) {
+      page.notice(on ? "" : "The calculator is off. Press ON.", !on);
+    },
+    version: () => 0,
+    waiting: calc => calc.waiting(),
+
+    // The core cannot save its state yet: every visit starts afresh.
+    async snapshot() {
+      return { format: 1, build: payload.build, rom: romId, saved: Date.now(), screen: null, state: new Uint8Array(0) };
+    },
+    usable: () => false,
+    lost: () => "",
+    writeState: record => new Blob([JSON.stringify(record.rom)]),
+    readState: async () => { throw new Error("this calculator's memory cannot be saved yet"); },
+    size: record => record.state.length,
+    files: () => null,
+    holdsFiles: () => false,
+
+    repeats: code => code === BACKSPACE_KEY,
+    mayRepeat: calc => !calc.events.length,
+
+    setup(given_) {
+      page = given_;
+      for (const id of ["state-save", "state-open"]) $(id).hidden = true;
+    },
+    hooks: () => ({
+      press: code => page.tap(code),
+      memory: text => { given = text; refreshPanel(host.calc(), true); },
+      /** The glass as text for the tests: the cells' segment masks and the lit indicators. */
+      display: () => {
+        const shown = host.calc()?.display();
+        return shown && { cells: shown.cells, lit: [...shown.lit] };
+      },
+      waiting: () => !!host.calc()?.waiting(),
+      off: () => !!host.calc()?.off,
+    }),
+  };
+}

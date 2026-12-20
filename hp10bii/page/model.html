@@ -1,0 +1,39 @@
+<!-- @buttons -->
+    <button type="button" class="toolbar-button" id="memory-button" aria-pressed="false" aria-controls="memory-panel"
+      aria-label="Stack and registers" title="Stack and registers">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4H4zM4 10.5h16v4H4zM4 16h16v4H4z"/></svg>
+    </button>
+<!-- @fields -->
+    <label>Firmware <span><button type="button" id="rom-load">Load Another</button>
+      <button type="button" id="rom-included" hidden>Use Included</button></span></label>
+<!-- @dialogs -->
+<aside id="memory-panel" aria-labelledby="memory-title" hidden>
+  <div class="title"><h2 id="memory-title">Stack and registers</h2><button type="button" id="memory-close">Close</button></div>
+  <p id="memory-note" hidden></p>
+  <div id="memory-body"></div>
+</aside>
+<input type="file" id="rom-file" accept=".bin,application/octet-stream" hidden>
+<!-- @stage -->
+    <div id="loader" hidden>
+      <p>This page runs the 10bII+ firmware, which is HP's with RPN added (an unofficial version from hpcalc.org), and this copy was built without it. Choose your copy of the firmware image (114,688 bytes), or drop it on this page. It stays on your device: nothing is uploaded.</p>
+      <button type="button" id="rom-choose">Choose the firmware file</button>
+      <p id="loader-status" role="status"></p>
+    </div>
+<!-- @style -->
+  body:has(> #memory-panel:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 19rem) }
+  body:has(> #memory-panel:not([hidden])) > header { grid-column: 1 / -1 }
+  #memory-panel { grid-area: 2 / 2; overflow: auto; background: var(--panel); border-left: 1px solid var(--border);
+    padding: .75rem .9rem }
+  @media (max-width: 40rem) {
+    body:has(> #memory-panel:not([hidden])) { grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) minmax(0, 40%) }
+    #memory-panel { grid-area: 3 / 1; border-left: 0; border-top: 1px solid var(--border) }
+  }
+  #memory-panel table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+  #memory-panel th { text-align: left; font-weight: normal; color: var(--muted); padding: .1rem .5rem .1rem 0; white-space: nowrap }
+  #memory-panel td { text-align: right; padding: .1rem 0; overflow-wrap: anywhere }
+  #memory-panel ol { margin: .6rem 0; padding-inline-start: 2.5rem; font-family: ui-monospace, monospace }
+  #loader { position: absolute; left: 6%; right: 6%; top: 34%; padding: .8rem 1rem; text-align: center; z-index: 2;
+    background: var(--panel); border: 1px solid var(--border); border-radius: .4rem }
+  #loader button { color: var(--text); background: var(--control); border: 1px solid var(--border);
+    border-radius: .3rem; padding: .45rem .8rem }

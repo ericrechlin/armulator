@@ -4,7 +4,6 @@
 
     python3 build.py 30b [--rom HP30B.bin | --no-rom]
     python3 build.py 20b [--rom HP20B.bin | --no-rom]    (build/20b.html, the HP 20b)
-    python3 build.py 10bii [--rom FILE | --no-rom]       (build/10b.html, the HP 10bII+)
 
 Needs cargo with the wasm32-unknown-unknown target and Emscripten (emcc on PATH,
 or EMSDK pointing at an SDK).
@@ -27,15 +26,10 @@ import build as lite  # noqa: E402
 import fetch_rom  # noqa: E402
 
 FACES = HERE / "faces"
-ROM_BYTES = {"30b": 128 * 1024, "20b": 128 * 1024, "10b": 112 * 1024}
-TITLES = {"30b": "30b", "20b": "20b", "10b": "10bII+"}
-# What the page says it runs.
-FIRMWARE = {"30b": "HP's own 30b ROM", "20b": "HP's own 20b ROM",
-            "10b": "the 10bII+ firmware, which is HP's with RPN added (an unofficial version from hpcalc.org)"}
 
 CREDITS = """<h3>Credits</h3>
 <ul>
-<li>The calculator runs @ROM@, which is not part of this emulator.</li>
+<li>The calculator runs HP's own @M@ ROM, which is HP's and not part of this emulator.</li>
 <li>Hardware behavior follows the chip's published register layout and the LCD's segment table.</li>
 </ul>
 <p>Copyright (C) 2026 The armulator authors. Licensed under the GNU General Public License,
@@ -45,26 +39,26 @@ version 2 or (at your option) any later version; it comes with no warranty.</p>
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", choices=tuple(ROM_BYTES), default="30b", help=argparse.SUPPRESS)
+    parser.add_argument("--model", choices=("30b", "20b"), default="30b", help=argparse.SUPPRESS)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--rom", type=Path, help="a ROM image you have, instead of fetching HP's")
     source.add_argument("--no-rom", action="store_true", help="a page that asks for the file")
     arguments = parser.parse_args()
     model = arguments.model
     work = lite.OUT / model
-    named = lambda text: text.replace("@M@", TITLES[model]).replace("@BYTES@", f"{ROM_BYTES[model]:,}").replace("@ROM@", FIRMWARE[model])
+    named = lambda text: text.replace("@M@", model)
     files = {}
     if arguments.rom:
         data = arguments.rom.read_bytes()
-        if len(data) != ROM_BYTES[model]:
-            sys.exit(f"{arguments.rom} is not a {TITLES[model]} ROM image (it must be {ROM_BYTES[model]:,} bytes)")
+        if len(data) != 128 * 1024:
+            sys.exit(f"{arguments.rom} is not a {model} ROM image (it must be 131,072 bytes)")
         files["rom.bin"] = data
     elif not arguments.no_rom:
         try:
             files["rom.bin"] = fetch_rom.rom(model)
         except Exception as error:  # whatever it was, there is no page without the ROM
             sys.exit(f"HP's ROM could not be had from hpcalc.org: {error}\n"
-                     f"To build offline, give your own copy: python3 build.py {'10bii' if model == '10b' else model} --rom FILE")
+                     f"To build offline, give your own copy: python3 build.py {model} --rom FILE")
     # the page takes every face in the directory it is given: this model's only
     faces = work / "faces"
     faces.mkdir(parents=True, exist_ok=True)
@@ -85,8 +79,8 @@ def main():
     page = HERE / "page"
     parts = {name: named(text) for name, text in lite.fragments(page / "model.html").items()}
     lite.assemble(
-        name=model, title=f"HP {TITLES[model]}", namespace=f"{model}-lite", parts=parts,
-        scripts=[f'const CALCULATOR = "{model}";', lite.read(page / ("keys-10b.js" if model == "10b" else "keys.js")), lite.read(page / "model.js")], faces=faces,
+        name=model, title=f"HP {model}", namespace=f"{model}-lite", parts=parts,
+        scripts=[f'const CALCULATOR = "{model}";', lite.read(page / "keys.js"), lite.read(page / "model.js")], faces=faces,
         files={"core.wasm": core, **files}, credits=named(CREDITS), notices=notices,
         build=hashlib.sha256(core).hexdigest()[:24], unchecked=("rom.bin",),
         output=f"{model}-nofw" if arguments.no_rom else None)

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The computer keyboard for the HP 10bII+: which calculator keys each computer key presses.
 // A code is the key's place on the face, row * 5 + column, counting from the top left (N is 0,
-// ON is 35). The core's matrix is looked up from it in MATRIX (page/model.js).
+// ON is 35): the core's matrix column is the row and its matrix row the place in it
+// (data/keys-10bii.tsv).
 const BLUE_SHIFT_KEY = 20;
 const SHIFT_KEY = 25;       // the orange one: most of the printed legends
 const ALPHA_KEY = -1;       // the calculator has none

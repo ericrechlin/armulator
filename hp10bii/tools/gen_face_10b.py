@@ -2,22 +2,22 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Write a first face of the HP 10bII+: our own plain drawing of the calculator, until the finished one comes.
 
-    python3 -B hp30b/tools/gen_face_10b.py hp30b/faces
+    python3 -B hp10bii/tools/gen_face_10b.py hp10bii/faces
 
 Positions are in the pixels of one photograph of the calculator (568 by 1011), times SCALE. The keys are
-numbered across the rows, 0 to 39 (code = row * 5 + column); page/keys-10b.js and the core's matrix go by
-the same numbers. The legends are the ones on the calculator, written in our own font.
+numbered across the rows, 0 to 39 (code = row * 5 + column); page/keys.js and the core's matrix go by
+the same numbers (hp10bii/data/keys-10bii.tsv). The legends are the ones on the calculator, written in our own font.
 """
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import gen_face as G  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'hp30b', 'tools'))
+import gen_face as G  # noqa: E402   (the 30b's: the emblem and the drawn signs)
 
 SCALE = 2
 SIZE = (568, 1011)
-WINDOW = (52, 96, 466, 110)          # the glass, in photo pixels
+WINDOW = (52, 94, 466, 116)          # the glass, in photo pixels
 WHITE, ORANGE, BLUE_SHIFT = '#f2f2ee', '#e0773a', '#5aa9d8'
 COLUMNS = (96, 196, 283, 376, 473)
 # centre of each row of keys, and the height of its keys

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The HP 10bII+'s page, as far as it goes without a core that runs the firmware.
+"""The HP 10bII+'s page.
 
-    python3 hp30b/tests/page_test_10b.py [--shots DIR]
+    python3 hp10bii/tests/page_test.py [--rom 10b.bin] [--shots DIR]
 
 Needs build/10b-nofw.html (python3 build.py 10bii --no-rom). Looks at the fetch of the firmware (with a
 made-up download, no network), the face, the computer keyboard's map, and the page in Chromium and Firefox
-as it is before it has a ROM. The calculation tests come with the core.
+as it is before it has the firmware. With --rom it then loads the firmware and calculates: sums, the loan
+payment, held keys, and the stack and registers.
 """
 import argparse
 import asyncio
@@ -22,6 +23,7 @@ from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "hp30b/tools"))
+sys.path.insert(0, str(ROOT / "hp10bii/tools"))
 sys.path.insert(0, str(ROOT / "lite"))
 import fetch  # noqa: E402
 import fetch_rom  # noqa: E402
@@ -68,9 +70,9 @@ def firmware_fetch():
 
 
 def face_file():
-    path = ROOT / "hp30b/faces/10b.face"
+    path = ROOT / "hp10bii/faces/10b.face"
     text = path.read_text(encoding="utf-8")
-    check("faces/10b.face is what tools/gen_face_10b.py writes", text == gen_face_10b.face())
+    check("hp10bii/faces/10b.face is what tools/gen_face_10b.py writes", text == gen_face_10b.face())
     keys = [line.split() for line in text.splitlines() if line.startswith("key ")]
     check("the face has the 40 keys, numbered 0 to 39", sorted(int(k[1]) for k in keys) == list(range(40)))
     boxes = {int(k[1]): tuple(map(float, k[2:6])) for k in keys}
@@ -79,8 +81,8 @@ def face_file():
                 boxes[a][1] < boxes[b][1] + boxes[b][3] and boxes[b][1] < boxes[a][1] + boxes[a][3]]
     check("no two keys overlap", not touching, str(touching[:3]))
     display = next(line.split() for line in text.splitlines() if line.startswith("display "))
-    model = (ROOT / "hp30b/page/model.js").read_text(encoding="utf-8")
-    width, height = map(int, re.search(r"TEN \? (\d+) : \d+, HEIGHT = TEN \? (\d+)", model).groups())
+    model = (ROOT / "hp10bii/page/model.js").read_text(encoding="utf-8")
+    width, height = map(int, re.search(r"WIDTH = (\d+), HEIGHT = (\d+)", model).groups())
     ratio = float(display[3]) / float(display[4])
     check("the glass is the shape the page draws", abs(ratio / (width / height) - 1) < .05, f"{ratio:.2f} against {width / height:.2f}")
     check("the face names no font but ours", set(re.findall(r'font \w+ "([^"]+)"', text)) <= {f"PrimeJost-{w}.ttf" for w in ("Regular", "Medium", "Bold")})
@@ -88,7 +90,7 @@ def face_file():
 
 
 def keyboard_map():
-    source = (ROOT / "hp30b/page/keys-10b.js").read_text(encoding="utf-8")
+    source = (ROOT / "hp10bii/page/keys.js").read_text(encoding="utf-8")
     pc = {}
     for table in ("PC_CODES", "PC_CHARS"):
         body = re.search(table + r" = \{(.*?)\n\};", source, re.S).group(1)
@@ -115,7 +117,7 @@ async def page_without_rom(engine, arguments, work):
     check("the tab says what it is", await page.title() == "HP 10bII+", await page.title())
     text = await page.inner_text("#loader")
     check("the page asks for the 10bII+ firmware's size", "114,688" in text and "10bII+" in text, text)
-    own = [text, (ROOT / "hp30b/build.py").read_text(encoding="utf-8"), (ROOT / "hp30b/page/model.html").read_text(encoding="utf-8")]
+    own = [text, (ROOT / "hp10bii/build.py").read_text(encoding="utf-8"), (ROOT / "hp10bii/page/model.html").read_text(encoding="utf-8")]
     check("and says nothing of permission", not any("permission" in t.lower() for t in own))
     wrong = work / "wrong.bin"
     wrong.write_bytes(bytes(1000))
@@ -143,8 +145,115 @@ async def page_without_rom(engine, arguments, work):
     await browser.close()
 
 
+DIGITS = {0x77: "0", 0x24: "1", 0x5D: "2", 0x6D: "3", 0x2E: "4", 0x6B: "5", 0x7B: "6", 0x25: "7", 0x7F: "8", 0x6F: "9",
+          0x08: "-", 0x00: " "}
+
+
+async def glass(page):
+    """What the glass shows as text: the sign, the characters with their points and commas."""
+    shown = await page.evaluate("lite.display()")
+    if not shown:
+        return None
+    cells = shown["cells"]
+    text = "-" if cells[0] & 8 else ""
+    for mask in cells[1:]:
+        text += DIGITS.get(mask & 0x7F, "?") + ("," if mask & 0x100 else "." if mask & 0x80 else "")
+    return text.strip()
+
+
+class Calculator:
+    def __init__(self, page):
+        self.page, self.errors = page, []
+        page.on("pageerror", lambda error: self.errors.append(str(error)))
+
+    async def until(self, expression, tries=300):
+        """The page's security policy does not allow Playwright's own waiting."""
+        for _ in range(tries):
+            if await self.page.evaluate(expression):
+                return True
+            await self.page.wait_for_timeout(50)
+        return False
+
+    async def settled(self):
+        await self.page.wait_for_timeout(150)
+        await self.until("lite.waiting()")
+
+    async def type(self, text):
+        for character in text:
+            await self.page.keyboard.press(character)
+            await self.page.wait_for_timeout(30)
+        await self.settled()
+
+    async def text(self):
+        await self.settled()
+        return await glass(self.page)
+
+
+async def with_firmware(engine, arguments, work):
+    browser = await engine.launch()
+    page = await browser.new_page(viewport={"width": 700, "height": 1100})
+    calc = Calculator(page)
+    await page.goto((ROOT / "build/10b-nofw.html").as_uri())
+    await page.wait_for_selector("#loader", state="visible")
+    await page.set_input_files("#rom-file", arguments.rom)
+    await page.wait_for_selector("#stage[data-running]", timeout=60000)
+    await page.click("#face", position={"x": 2, "y": 2})
+    check("the firmware starts and shows 0.00", await calc.until("lite.waiting()") and await calc.text() == "0.00", str(await calc.text()))
+    await calc.type("2+3=")
+    check("2 + 3 = 5.00", await calc.text() == "5.00", str(await calc.text()))
+    await calc.type("c6*7=")
+    check("6 × 7 = 42.00", await calc.text() == "42.00", str(await calc.text()))
+    await calc.type("c12+30=")
+    check("12 + 30 = 42.00", await calc.text() == "42.00", str(await calc.text()))
+    await calc.type("c1234567.5+1=")
+    check("fast typing loses no key", await calc.text() == "1,234,568.50", str(await calc.text()))
+    # the loan: 360 payments at 6 % a year on 100,000
+    await calc.type("c360n6i100000p")
+    await calc.type("m")
+    check("N 360, I/YR 6, PV 100000: PMT is -599.55", await calc.text() == "-599.55", str(await calc.text()))
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"10b-payment-{engine.name}.png")
+    # stack and registers
+    await page.click("#memory-button")
+    await page.wait_for_timeout(600)
+    panel = await page.inner_text("#memory-panel")
+    check("Stack and registers shows the payment", "PMT" in panel and "-599.55" in panel and "360" in panel, panel[:300])
+    check("and the memory registers", "Memory registers" in panel or "register" in panel.lower(), panel[:300])
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"10b-memory-{engine.name}.png")
+    await page.click("#memory-close")
+    # keys held at once, from the keyboard and with the right mouse button
+    held = lambda: page.evaluate("lite.held().sort((a, b) => a - b)")
+    await page.keyboard.down("Tab")
+    await page.keyboard.down("Escape")
+    check("two keys of the keyboard are down together", await held() == [25, 30], str(await held()))
+    await page.keyboard.up("Escape")
+    await page.keyboard.up("Tab")
+    check("and none at the end", await held() == [], str(await held()))
+    keys = {key["code"]: key for key in await page.evaluate("lite.keys()")}
+    box = await page.locator("#face").bounding_box()
+    scale = box["width"] / await page.evaluate("document.getElementById('face').width")
+    at = lambda code: (box["x"] + (keys[code]["x"] + keys[code]["w"] / 2) * scale,
+                       box["y"] + (keys[code]["y"] + keys[code]["h"] / 2) * scale)
+    await calc.type("c")
+    for code in (21, 39, 22, 38):     # 7 + 8 =  with the mouse
+        await page.mouse.click(*at(code), delay=100)
+        await page.wait_for_timeout(150)
+    check("keys clicked on the face calculate", await calc.text() == "15.00", str(await calc.text()))
+    await page.mouse.click(*at(25), button="right")
+    check("a right click holds a key", await held() == [25], str(await held()))
+    await page.mouse.click(*at(25), button="right")
+    check("and another lets it go", await held() == [], str(await held()))
+    icons = await page.evaluate("""() => Promise.all([...document.querySelectorAll("link[rel=icon]")].map(link => new Promise(done => {
+        const image = new Image(); image.onload = () => done(image.width); image.onerror = () => done(0); image.src = link.href; })))""")
+    check("the page sets its icon: 16, 32 and 64 px", icons == [16, 32, 64], str(icons))
+    check("no page error with the firmware", not calc.errors, str(calc.errors))
+    await browser.close()
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--rom", type=Path, help="the firmware image, for the calculation tests")
     parser.add_argument("--shots", type=Path)
     arguments = parser.parse_args()
     firmware_fetch()
@@ -155,6 +264,8 @@ async def main():
             print(f"== {engine.name}", flush=True)
             with tempfile.TemporaryDirectory() as work:
                 await page_without_rom(engine, arguments, Path(work))
+                if arguments.rom:
+                    await with_firmware(engine, arguments, Path(work))
     print(f"{len(failures)} failed" if failures else "all passed")
     sys.exit(1 if failures else 0)
 
