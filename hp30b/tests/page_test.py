@@ -148,6 +148,38 @@ async def panels(page, calc, arguments, engine):
     check("and typing goes to the calculator again", await calc.number() == "8", str(await calc.number()))
     await page.evaluate("lite.memory(null)")
 
+    if programmable:
+        # A program typed on the keyboard: PRGM, INPUT to edit, 12 + 3. =, sqrt, and RCL with Shift held (Stop).
+        async def tap(*keys):
+            for key in keys:
+                await page.keyboard.press(key)
+                await calc.settled()
+        await tap("Tab", ")", " ")
+        await calc.type("12")
+        await calc.settled()
+        await tap("+")
+        await calc.type("3.")
+        await calc.settled()
+        await tap("Enter", "Tab", "*")
+        await page.keyboard.down("Tab")
+        await page.wait_for_timeout(900)
+        await page.keyboard.press("l")
+        await page.wait_for_timeout(500)
+        await page.keyboard.up("Tab")
+        await calc.settled()
+        await tap("Tab", ")")
+        await page.click("#program-button")
+        await page.wait_for_timeout(600)
+        steps = await page.locator("#memory-panel li").all_inner_texts()
+        check("Program memory lists the program that was typed", steps == ["1", "2", "+", "3", ".", "=", "sqrt", "Stop"], str(steps))
+        await page.select_option("#program", "1")
+        await page.wait_for_timeout(500)
+        check("and the next one is empty", "Program 1 is empty." in await text(), await text())
+        await page.select_option("#program", "0")
+        await page.wait_for_timeout(500)
+        check("the list can be gone back to", len(await page.locator("#memory-panel li").all_inner_texts()) == 8)
+        await page.click("#memory-close")
+
 
 async def overlay(page, calc, arguments, engine):
     """The stick-on programming-key labels: a choice on the 30b only, off at first."""
