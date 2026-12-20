@@ -8,7 +8,7 @@ const HOLD_MS: u64 = 120;
 const SETTLE_MS: u64 = 1500;
 
 /// The model under test: the environment variable naming its ROM image, and where its calculation mode is kept in
-/// the backup RAM (0 algebraic, 2 RPN).
+/// the backup RAM (0 chain, 1 algebraic, 2 RPN).
 struct Model { var: &'static str, mode_byte: usize }
 const HP30B: Model = Model { var: "FIRMWARE30B", mode_byte: 0x92 };
 const HP20B: Model = Model { var: "FIRMWARE20B", mode_byte: 0x9a };

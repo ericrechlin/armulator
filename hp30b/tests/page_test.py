@@ -93,10 +93,21 @@ async def panels(page, calc, arguments, engine):
     check("the panel starts shut", not await page.is_visible("#memory-panel"))
     check("Program memory is offered only on the 30b", await page.is_visible("#program-button") == programmable)
     width = (await page.locator("#face").bounding_box())["width"]
+    # 42 into N, then look at the panel: the calculator's own numbers.
+    await calc.press("Escape", "Escape")
+    await calc.type("42")
+    await calc.press("n")
+    await calc.settled()
     await page.click("#memory-button")
-    shown = await text()
-    check("Stack and registers says it cannot read them yet", "cannot be read here yet" in shown, shown)
     await page.wait_for_timeout(600)   # the face is laid out again beside the panel
+    row = lambda name: page.locator(f'#memory-panel tr:has(th:text-is("{name}")) td').first.inner_text()
+    shown = await text()
+    check("Stack and registers shows the calculator's own numbers: N is 42",
+          await row("N") == "42" and await row("P/YR") == "12" and await row("X") is not None
+          and all(word in shown for word in ("Stack", "State", "Mode", "Memory registers", "Financial")), shown.replace("\n", " | "))
+    await page.evaluate("lite.memory('')")
+    check("an empty report says it cannot be read", "cannot be read here yet" in await text(), await text())
+    await page.evaluate("lite.memory(null)")
     panel, face = await page.locator("#memory-panel").bounding_box(), await page.locator("#face").bounding_box()
     check("the panel is beside the calculator, not over it", panel["x"] >= face["x"] + face["width"], f"{panel} {face} {width}")
 
