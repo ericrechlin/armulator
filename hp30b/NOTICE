@@ -1,7 +1,7 @@
 30b and 20b web emulator
 
 Core and tools: GNU General Public License, version 2 or (at your option) any later version.
-Page (lite/, hp30b/page/) and faceplate (hp30b/faces/30b.face, faces/20b.face, tools/gen_face.py): the same.
+Page (lite/, hp30b/page/) and faceplates (hp30b/faces/*.face, tools/gen_face.py): the same.
 Faceplate renderer (lite/face): GNU GPL, version 2 or later. lite/third_party/stb/: Sean Barrett's stb_truetype,
 public domain or MIT, as its file says.
 Fonts (hp30b/faces/*.ttf): derived from Jost, SIL Open Font License 1.1 (hp30b/faces/OFL.txt, FONTS.md).
