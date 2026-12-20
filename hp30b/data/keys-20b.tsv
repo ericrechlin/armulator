@@ -1,0 +1,44 @@
+# HP 20b keys: matrix position, place on the keyboard, and the three legends.
+# column and row are what Machine::set_key takes. visual_row counts down from the first row of keys under the display (the
+# rows of the keyboard are the matrix columns); visual_slot counts across a row of six slots, left to right. Keys in the
+# lower four rows are five wide keys, not six slots; their slots 0-4 are evenly spread over the keyboard's width.
+# shifted: press shift, then the key; tertiary (30b only): hold shift while pressing the key. Blank: none.
+# ON/CE is also the force-wake-up input (Machine::set_on); shift has no legends of its own.
+column	row	visual_row	visual_slot	width	primary	shifted	tertiary
+0	0	0	0	1	N	xP/YR	
+0	1	0	1	1	I/YR	IConv	
+0	2	0	2	1	PV	Beg	
+0	3	0	3	1	PMT	P/YR	
+0	4	0	4	1	FV	End	
+0	5	0	5	1	Amort	Depr	
+1	0	1	0	1	CshFl	Data	
+1	1	1	1	1	IRR	Stats	
+1	2	1	2	1	NPV	BrkEv	
+1	3	1	3	1	Bond	Date	
+1	4	1	4	1	%	% calc	
+1	5	1	5	1	RCL	STO	
+2	0	2	0	2	INPUT	Memory	
+2	1	2	2	1	(	Mode	
+2	2	2	3	1	)x		
+2	3	2	4	1	+/-	EEX	
+2	4	2	5	1	<-	Reset	
+3	0	3	0	1	up	INS	
+3	1	3	1	1	7	SIN	
+3	2	3	2	1	8	COS	
+3	3	3	3	1	9	TAN	
+3	4	3	4	1	/	Math	
+4	0	4	0	1	down	DEL	
+4	1	4	1	1	4	LN	
+4	2	4	2	1	5	e^x	
+4	3	4	3	1	6	x^2	
+4	4	4	4	1	*	sqrt	
+5	0	5	0	1	shift		
+5	1	5	1	1	1	RAND	
+5	2	5	2	1	2	!	
+5	3	5	3	1	3	y^x	
+5	4	5	4	1	-	1/x	
+6	0	6	0	1	ON/CE	OFF	
+6	1	6	1	1	0	nPr	
+6	2	6	2	1	.	nCr	
+6	3	6	3	1	=	ANS	
+6	4	6	4	1	+	RND	

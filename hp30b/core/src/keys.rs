@@ -24,15 +24,40 @@ pub fn inputs(b: &Bus) -> [u32; 3] {
     [b.pins[0], b.pins[1], c]
 }
 
-/// The keys found so far, as (column, row), by pressing each one on the emulated calculator and reading the display.
+/// The keys as (column, row), named by their primary legend (the full legends are in data/keys-30b.tsv and
+/// data/keys-20b.tsv).  The matrix column is the row of keys on the keyboard, counted from the one under the display.
 pub mod key {
-    pub const DIGITS: [(usize, usize); 10] = [(6, 1), (5, 1), (5, 2), (5, 3), (4, 1), (4, 2), (4, 3), (3, 1), (3, 2), (3, 3)];
-    pub const POINT: (usize, usize) = (6, 2);
-    pub const SHIFT: (usize, usize) = (5, 0);
-    /// ENTER in RPN, the equals key in algebraic entry.
-    pub const ENTER: (usize, usize) = (6, 3);
-    pub const PLUS: (usize, usize) = (6, 4);
-    pub const MINUS: (usize, usize) = (5, 4);
-    pub const TIMES: (usize, usize) = (4, 4);
-    pub const DIVIDE: (usize, usize) = (3, 4);
+    pub type Key = (usize, usize);
+    pub const N: Key = (0, 0);
+    pub const I_YR: Key = (0, 1);
+    pub const PV: Key = (0, 2);
+    pub const PMT: Key = (0, 3);
+    pub const FV: Key = (0, 4);
+    pub const AMORT: Key = (0, 5);
+    pub const CSHFL: Key = (1, 0);
+    pub const IRR: Key = (1, 1);
+    pub const NPV: Key = (1, 2);
+    pub const BOND: Key = (1, 3);
+    pub const PERCENT: Key = (1, 4);
+    pub const RCL: Key = (1, 5);
+    pub const INPUT: Key = (2, 0);
+    pub const OPEN_PAREN: Key = (2, 1);
+    pub const CLOSE_PAREN: Key = (2, 2);
+    pub const CHANGE_SIGN: Key = (2, 3);
+    pub const BACKSPACE: Key = (2, 4);
+    pub const UP: Key = (3, 0);
+    pub const DOWN: Key = (4, 0);
+    pub const SHIFT: Key = (5, 0);
+    /// ON/CE; the force-wake-up input is separate (`Machine::set_on`).
+    pub const CLEAR: Key = (6, 0);
+    pub const DIGITS: [Key; 10] = [(6, 1), (5, 1), (5, 2), (5, 3), (4, 1), (4, 2), (4, 3), (3, 1), (3, 2), (3, 3)];
+    pub const POINT: Key = (6, 2);
+    /// The equals key in algebraic and chain entry, ENTER in RPN (the same key).
+    pub const ENTER: Key = (6, 3);
+    pub const PLUS: Key = (6, 4);
+    pub const MINUS: Key = (5, 4);
+    pub const TIMES: Key = (4, 4);
+    pub const DIVIDE: Key = (3, 4);
+    /// Shift then this key opens the mode menu.
+    pub const MODE: Key = OPEN_PAREN;
 }
