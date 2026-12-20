@@ -33,6 +33,10 @@ impl Pio {
 #[derive(Clone, Default)]
 pub struct Tc { pub ccr: u32, pub cmr: u32, pub cv: u32, pub ra: u32, pub rb: u32, pub rc: u32, pub sr: u32, pub imr: u32, pub on: bool, pub frac: u64 }
 
+/// The on-chip main oscillator. The firmware's own base processor speed constant is 1,850,000 Hz, which is what it
+/// believes this clock runs at, so the emulation uses the same figure.
+pub const MAIN_RC_HZ: u64 = 1_850_000;
+
 pub struct Bus {
     pub flash: Vec<u8>,
     pub ram: Vec<u8>,
@@ -119,7 +123,7 @@ impl Bus {
     /// The master clock in hertz as the program has set it up.
     pub fn mck(&self) -> u64 {
         let slow = 32768u64;
-        let main = if self.pmc_mor & 1 != 0 { 2_000_000 } else { 0 };
+        let main = MAIN_RC_HZ; // the on-chip main oscillator is running from reset; nothing ever stops it
         let pll = {
             let mul = ((self.pmc_pllr >> 16) & 0x7FF) as u64; let div = (self.pmc_pllr & 0xFF) as u64;
             if div == 0 { 0 } else { slow * (mul + 1) / div }
@@ -419,10 +423,12 @@ impl Bus {
     /// After a processor reset: take over what the reset does not touch (flash, backup RAM, supply controller,
     /// real-time clock, the clock count and the keys) from the bus as it was before.
     pub fn adopt_always_on(&mut self, old: Bus) {
+        let slow_now = old.slck();
         self.flash = old.flash; self.backup = old.backup; self.trace_io = old.trace_io;
         self.keys = old.keys; self.on_key = old.on_key; self.supc_sr_wk = old.supc_sr_wk; self.cycles = old.cycles;
         self.supc_mr = old.supc_mr; self.supc_wumr = old.supc_wumr; self.supc_wuir = old.supc_wuir; self.regs = old.regs;
-        self.rtc = old.rtc; self.slck_base = old.slck_base; self.slck_cyc = old.slck_cyc; self.slck_prev_sec = old.slck_prev_sec;
+        // the slow clock keeps counting through a reset, but the processor clock setting does not survive it
+        self.rtc = old.rtc; self.slck_base = slow_now; self.slck_cyc = old.cycles; self.slck_prev_sec = old.slck_prev_sec;
         self.tc_scale = old.tc_scale; self.watch = old.watch;
     }
     /// Whether the LCD controller is switched on.

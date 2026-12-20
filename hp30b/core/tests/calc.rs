@@ -3,9 +3,9 @@
 use core30b::keys::key;
 use core30b::Machine;
 
-/// A tap: held for less than the firmware's auto-repeat delay (about 450,000 cycles), then a pause to let it settle.
-const HOLD: u64 = 200_000;
-const SETTLE: u64 = 2_500_000;
+/// A tap is a finger down for about 120 ms; the pause after it lets the firmware finish.
+const HOLD_MS: u64 = 120;
+const SETTLE_MS: u64 = 1500;
 
 /// The model under test: the environment variable naming its ROM image, and where its calculation mode is kept in
 /// the backup RAM (0 algebraic, 2 RPN).
@@ -19,16 +19,16 @@ fn boot(model: &Model) -> Option<Machine> {
     m.load_rom(&std::fs::read(path).ok()?).ok()?;
     // switch on: hold ON until the display is up, then let go (the calculator then sleeps until a key is pressed)
     m.set_on(true);
-    m.run(1_500_000);
+    m.run_ms(800);
     m.set_on(false);
-    m.run(SETTLE);
+    m.run_ms(SETTLE_MS);
     Some(m)
 }
 fn tap(m: &mut Machine, k: (usize, usize)) {
     m.set_key(k.0, k.1, true);
-    m.run(HOLD);
+    m.run_ms(HOLD_MS);
     m.set_key(k.0, k.1, false);
-    m.run(SETTLE);
+    m.run_ms(SETTLE_MS);
 }
 fn type_keys(m: &mut Machine, keys: &[(usize, usize)]) { for &k in keys { tap(m, k); } }
 fn d(n: usize) -> (usize, usize) { key::DIGITS[n] }
@@ -104,3 +104,48 @@ fn hp20b_rpn_mode_adds_with_enter() { rpn_mode_adds_with_enter(&HP20B); }
 fn hp30b_rpn_mode_by_keys() { rpn_mode_by_keys(&HP30B); }
 #[test]
 fn hp20b_rpn_mode_by_keys() { rpn_mode_by_keys(&HP20B); }
+
+/// The firmware's own timing: how long a key must stay down before the arrow keys repeat, and how fast they repeat.
+/// Returns the times (ms after key-down) at which the menu cursor moved while the key stayed down for 3 s.
+fn cursor_moves_while_held(model: &Model) -> Option<Vec<u64>> {
+    let mut m = boot(model)?;
+    type_keys(&mut m, &[key::SHIFT, key::MODE]);
+    let mut last = m.bus.backup[0x0f];
+    let t0 = m.elapsed_ms();
+    m.set_key(key::DOWN.0, key::DOWN.1, true);
+    let mut moves = Vec::new();
+    while m.elapsed_ms() - t0 < 3000 {
+        m.run(1000);
+        let c = m.bus.backup[0x0f];
+        if c != last { last = c; moves.push(m.elapsed_ms() - t0); }
+    }
+    Some(moves)
+}
+/// On the real calculator a tap (about 120 ms) moves a menu one item, a key held down starts repeating after about half
+/// a second and then steps every 150 to 400 ms. The emulated timing has to be in that range or every tap on a page would
+/// run through a whole menu.
+fn repeat_timing(model: &Model) {
+    let Some(moves) = cursor_moves_while_held(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    assert!(moves.len() >= 4, "a key held for 3 s repeats: {moves:?}");
+    let first_repeat = moves[1] - moves[0];
+    assert!((350..=1000).contains(&first_repeat), "repeat starts after about half a second, not {first_repeat} ms: {moves:?}");
+    let interval = moves[3] - moves[2];
+    assert!((100..=450).contains(&interval), "repeat steps every 100 to 450 ms, not {interval} ms: {moves:?}");
+}
+
+/// A 120 ms tap moves the cursor exactly one item.
+fn tap_is_one_step(model: &Model) {
+    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    type_keys(&mut m, &[key::SHIFT, key::MODE]);
+    let before = m.bus.backup[0x0f];
+    tap(&mut m, key::DOWN);
+    assert_eq!(m.bus.backup[0x0f], before + 1);
+}
+#[test]
+fn hp30b_repeat_timing() { repeat_timing(&HP30B); }
+#[test]
+fn hp20b_repeat_timing() { repeat_timing(&HP20B); }
+#[test]
+fn hp30b_tap_is_one_step() { tap_is_one_step(&HP30B); }
+#[test]
+fn hp20b_tap_is_one_step() { tap_is_one_step(&HP20B); }

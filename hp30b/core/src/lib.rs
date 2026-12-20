@@ -51,6 +51,14 @@ impl Machine {
         self.bus.adopt_always_on(old);
         self.bus.supc_sr_wk = status;
     }
+    /// Emulated milliseconds since power-up. The 32,768 Hz slow clock counts real time whatever the processor clock is
+    /// doing (the firmware changes that between 1.85 MHz and tens of MHz), so this is the time base for a page.
+    pub fn elapsed_ms(&self) -> u64 { self.bus.slck() * 1000 / 32768 }
+    /// Run for `ms` milliseconds of emulated time.
+    pub fn run_ms(&mut self, ms: u64) {
+        let end = self.elapsed_ms() + ms;
+        while self.elapsed_ms() < end { self.run(1000); }
+    }
     /// What the glass shows now.
     pub fn display(&self) -> display::Display { display::Display::decode(&self.bus.slcd, self.bus.slcd_enabled()) }
     /// Press or release the ON key.  Pressing it while the calculator sleeps wakes it.
@@ -92,7 +100,11 @@ impl Machine {
                     self.bus.idle = false;
                 }
                 self.bus.cur_pc = self.cpu.pc;
+                let from_pc = self.cpu.pc;
                 self.cpu.step(&mut self.bus);
+                // A taken branch refills the pipeline: about two more clocks than a straight-line instruction.
+                let step = if self.cpu.thumb() { 2 } else { 4 };
+                let extra = if self.cpu.pc.wrapping_sub(from_pc) != step { 2 } else { 0 };
                 if self.bus.reset_request {
                     // a processor reset leaves the supply controller, the clock and the keys as they are
                     let old = std::mem::replace(&mut self.bus, Bus::new());
@@ -101,7 +113,7 @@ impl Machine {
                     self.bus.adopt_always_on(old);
                     break;
                 }
-                self.bus.cycles += 1;
+                self.bus.cycles += 1 + extra;
                 self.executed += 1;
                 if self.bus.idle || self.bus.off { break; }
             }
