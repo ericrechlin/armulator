@@ -169,6 +169,24 @@
     else render();
   }
 
+  /** The tab's icon, drawn from the face: its top, with the screen, as a square (all of a wide face). */
+  function setIcon() {
+    for (const size of [16, 32, 64]) {
+      const art = document.createElement("canvas"), c = art.getContext("2d");
+      art.width = art.height = size;
+      c.imageSmoothingQuality = "high";
+      const high = Math.min(face.height, face.width), tall = size * high / face.width;
+      const at = size / face.width, top = (size - tall) / 2;
+      c.drawImage(face, 0, 0, face.width, high, 0, top, size, tall);
+      // The screen is a canvas of its own, still blank at load: its blank color, or a pale one, is the lit glass.
+      c.fillStyle = model.blank?.() ?? "#cfd8e3";
+      c.fillRect(glass.x * at, top + glass.y * at, glass.w * at, glass.h * at);
+      const link = document.head.appendChild(document.createElement("link"));
+      Object.assign(link, { rel: "icon", type: "image/png", sizes: `${size}x${size}`, href: art.toDataURL() });
+    }
+    document.querySelector("link[rel=icon]:not([sizes])")?.remove();
+  }
+
   function render() {
     clearTimeout(renderTimer);
     const ratio = devicePixelRatio || 1;
@@ -209,6 +227,7 @@
       lcd.height = SCREEN_H * multiple;
     }
     model.placed?.(width, height, glass);
+    if (!document.querySelector("link[rel=icon][sizes]")) setIcon();
     drawScreen();
     for (const code of pressed.keys()) drawKey(code, true);
     drawLabels();

@@ -18,6 +18,22 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 failures = []
 
+# The page's icons, each loaded and looked at: its size, and how much of it is drawn.
+ICONS = """() => Promise.all([...document.querySelectorAll("link[rel=icon]")].map(link => new Promise(done => {
+        const image = new Image();
+        image.onload = () => {
+          const c = document.createElement("canvas"), x = c.getContext("2d");
+          c.width = c.height = image.width; x.drawImage(image, 0, 0);
+          const pixels = x.getImageData(0, 0, c.width, c.height).data;
+          done({ size: link.sizes.value, width: image.width, bytes: link.href.length,
+                 png: link.href.startsWith("data:image/png;base64,"),
+                 drawn: pixels.filter((_, i) => i % 4 === 3 && pixels[i] > 0).length,
+                 colors: new Set(Array.from(pixels.filter((_, i) => i % 4 < 3 && pixels[i - i % 4 + 3] > 0)).map(v => v >> 5)).size });
+        };
+        image.onerror = () => done({ size: link.sizes.value, width: 0, png: false, drawn: 0, colors: 0 });
+        image.src = link.href;
+      })))"""
+
 
 def check(name, good, detail=""):
     print(f"{'ok  ' if good else 'FAIL'}  {name}" + (f" — {detail}" if detail else ""), flush=True)
@@ -82,6 +98,10 @@ async def run(engine, arguments, work):
     await page.set_input_files("#rom-file", arguments.rom)
     await page.wait_for_selector("#stage[data-running]")
     check("the calculator starts from the chosen ROM", await calc.number() == "0.00", await calc.number())
+
+    icons = await page.evaluate(ICONS)
+    check("the page sets its icon at load: 16, 32 and 64 px pictures with something drawn",
+          [i["width"] for i in icons] == [16, 32, 64] and all(i["png"] and i["drawn"] > i["width"] and i["colors"] > 2 for i in icons), str(icons))
 
     await calc.type("12+30=")
     check("adds", await calc.number() == "42.00", await calc.number())

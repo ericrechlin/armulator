@@ -166,6 +166,10 @@ async def without_firmware(browser, page_path, work):
         calc = await Page(context, page_path).open()
         await calc.page.wait_for_selector("#loader", state="visible")
         check("asks for a firmware", "firmware.sb" in await calc.page.inner_text("#loader"))
+        await calc.page.wait_for_selector("#stage[data-ready]")
+        icons = await calc.js(ICONS)
+        check("the page sets its icon at load: 16, 32 and 64 px pictures with something drawn",
+              [i["width"] for i in icons] == [16, 32, 64] and all(i["png"] and i["drawn"] > i["width"] and i["colors"] > 2 for i in icons), str(icons))
         async with await browser.new_context(viewport={"width": 1100, "height": 1300}, device_scale_factor=2) as large:
             shown = await Page(large, page_path).open()
             await shown.page.wait_for_selector("#stage[data-ready]")
@@ -396,6 +400,22 @@ async def included(browser, page_path):
         check("a page with the firmware inside starts by itself", not await calc.page.is_visible("#loader"))
         check("no page error", not calc.errors, str(calc.errors))
 
+
+# The page's icons, each loaded and looked at: its size, and how much of it is drawn.
+ICONS = """() => Promise.all([...document.querySelectorAll("link[rel=icon]")].map(link => new Promise(done => {
+        const image = new Image();
+        image.onload = () => {
+          const c = document.createElement("canvas"), x = c.getContext("2d");
+          c.width = c.height = image.width; x.drawImage(image, 0, 0);
+          const pixels = x.getImageData(0, 0, c.width, c.height).data;
+          done({ size: link.sizes.value, width: image.width, bytes: link.href.length,
+                 png: link.href.startsWith("data:image/png;base64,"),
+                 drawn: pixels.filter((_, i) => i % 4 === 3 && pixels[i] > 0).length,
+                 colors: new Set(Array.from(pixels.filter((_, i) => i % 4 < 3 && pixels[i - i % 4 + 3] > 0)).map(v => v >> 5)).size });
+        };
+        image.onerror = () => done({ size: link.sizes.value, width: 0, png: false, drawn: 0, colors: 0 });
+        image.src = link.href;
+      })))"""
 
 # the bottom line of Home's history, the half where a result is shown
 RESULT = "() => lite.pixels().slice(84 * 256, 97 * 256).filter((_, i) => i % 256 >= 96)"

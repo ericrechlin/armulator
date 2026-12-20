@@ -26,6 +26,22 @@ PAGE = Path(__file__).resolve().parents[2] / "build" / "prime.html"
 APPS, HOME, ESC, PLOT, CAS, XTTN, SHIFT, ON = 0, 5, 4, 6, 10, 17, 41, 46
 FAILURES = []
 
+# The page's icons, each loaded and looked at: its size, and how much of it is drawn.
+ICONS = """() => Promise.all([...document.querySelectorAll("link[rel=icon]")].map(link => new Promise(done => {
+        const image = new Image();
+        image.onload = () => {
+          const c = document.createElement("canvas"), x = c.getContext("2d");
+          c.width = c.height = image.width; x.drawImage(image, 0, 0);
+          const pixels = x.getImageData(0, 0, c.width, c.height).data;
+          done({ size: link.sizes.value, width: image.width, bytes: link.href.length,
+                 png: link.href.startsWith("data:image/png;base64,"),
+                 drawn: pixels.filter((_, i) => i % 4 === 3 && pixels[i] > 0).length,
+                 colors: new Set(Array.from(pixels.filter((_, i) => i % 4 < 3 && pixels[i - i % 4 + 3] > 0)).map(v => v >> 5)).size });
+        };
+        image.onerror = () => done({ size: link.sizes.value, width: 0, png: false, drawn: 0, colors: 0 });
+        image.src = link.href;
+      })))"""
+
 
 def check(name, good, detail=""):
     print(f"{'ok  ' if good else 'FAIL'}  {name}{f' — {detail}' if detail else ''}", flush=True)
@@ -178,6 +194,9 @@ async def session(playwright, name, shots):
                                         accept_downloads=True)
     seconds = await calc.open(context)
     check("starts offline from file://", True, f"{seconds:.1f} s to the first screen")
+    icons = await calc.js(f"({ICONS})()")
+    check("the page sets its icon at load: 16, 32 and 64 px pictures with something drawn",
+          [i["width"] for i in icons] == [16, 32, 64] and all(i["png"] and i["drawn"] > i["width"] and i["colors"] > 2 for i in icons), str(icons))
     await calc.shot("first")
 
     # The firmware's own first run: unlock, language, formats, time, welcome.
