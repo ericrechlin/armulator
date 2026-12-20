@@ -42,11 +42,11 @@ the order a, f, b, g, e, c, d, decimal point, comma tail; the sign is one bar.  
 mask per cell and the other lit segments as (COM line, bit) pairs; `Machine::text()` reads them as text
 (`1,234,567,890_`, `-599.55`, `ALL CLEAr`).  The firmware fills the cells from the left; it does not right-align.
 
-The indicators found so far (COM line, bit; found by pressing keys and watching which bit appears):
-(0,1) blue shift, (0,0) orange shift, (0,5) INV, (0,9) RAD, (0,22) SEMI, (0,29) INPUT, (0,12) and (0,15) (shown by
-orange MAR and blue INPUT, the Beg/End and D.MY keys).  The firmware addresses the other indicators with the ids
-0x43, 0x73, 0x83, 0xa3, 0xb3, 0xd3, 0xe3 (COM 3, bits 4, 7, 8, 10, 11, 13, 14) and 0xf0, 0x120, 0x1a0 (COM 0, bits
-15, 18, 26); their names are not settled.
+The indicators (`display::INDICATORS`, `Display::lit()`, and `data/indicators.tsv` with what lights each): the two shifts,
+INV, RAD, BEG, D.MY, 360, SEMI, PEND, INPUT; the AMORT frame with PER, PRIN, INT, BAL; CFLO with CF and N; X and Y;
+and the ERROR frame with TVM, FULL, STAT and FUNC.  Not found: the battery symbol (the firmware's low-battery path
+lights nothing in this model; the ADC reading only decides whether it runs) and the STAT frame title above X and Y
+(never lit, in HP's calculator either).
 
 ## The keyboard
 
@@ -101,7 +101,27 @@ returns false, leaving the machine alone, for anything else.  A restored machine
 tests compare the two byte for byte after the same keys).  The wasm interface has `core10b_save`, `core10b_saved_len`
 and, with the snapshot in the buffer from `core10b_input`, `core10b_load` (call it after `core10b_start`).
 
+## Compared with HP's virtual calculator
+
+HP's Virtual Calculator for the 10bII+ (Windows program; given by the issue's author, never part of this repository)
+was run only under Wine in a Docker container with no network, and its glass was read from screenshots.  Both machines
+were started afresh (C ALL) before each sequence and compared by what the glass shows:
+
+* Boot: 0.00 after the start-up messages (the messages "C0Pr HP 2010" and "ALL CLEAr" were seen only in this core; HP's
+  program was captured after them).
+* Alignment: HP's glass shows 5.00 at the left, like this core (the firmware fills the cells from the left).
+* 2 + 3 = 5.00, 6 x 7 = 42.00, 360 N, 6 I/YR, 100000 PV, PMT = -599.55, typing 1234567890 (`1,234,567,890_`), 5 +/-
+  (`-5_`), 5 + (PEND).  All the same.
+* Indicators, lit one by one and compared: blue and orange shift, INV, RAD, BEG, D.MY, 360, SEMI, PEND, INPUT, AMORT
+  with PER / PRIN / INT / BAL (the screens read `1-12`, then 0.00), CFLO with CF and N (`CF 0`, `CFn 0`), X, Y, STAT,
+  ERROR with STAT / TVM / FUNC / FULL.  All the same bits, listed in `data/indicators.tsv`.
+* Messages: `no Solution` for PMT with everything zero and `Error J0` (HP's `Error JO` with a cut-off letter) for
+  1 / 0, with ERROR FUNC and PEND; this core reads the S as a 5 and the other glyphs as in `display::glyph`.
+* Chain and Algebraic: 2 + 3 x 4 = gives 20.00 in Chain and 14.00 in Algebraic (blue ON switches), in both.
+* Not compared: RPN steps (HP's calculator has Chain and Algebraic only; RPN exists only in the modified firmware
+  used here, so it is checked by the core's own tests), the battery symbol, the statistics and cash-flow numbers beyond the ones above, dates, bonds.
+* Differences seen: none in the cases above.
+
 ## Not done yet
 
 * The payment timing (Begin/End), the statistics, cash-flow lists and bond/depreciation values are not in the report.
-* Names for some indicators (see above).

@@ -140,3 +140,41 @@ fn orange_on_switches_off_and_on_wakes() {
     keys(&mut m, &[key::CLEAR, d(3), key::PLUS, d(4), key::EQUALS]);
     assert_eq!(m.text(), "7.00");
 }
+
+fn lit(m: &Machine) -> Vec<&'static str> { let mut v = m.display().lit(); v.sort(); v }
+
+#[test]
+fn names_the_indicators_the_way_the_glass_prints_them() {
+    // each of these was compared with HP's virtual calculator; settings stay lit, so every case starts afresh
+    let mut m = machine!();
+    blue(&mut m, key::MU);
+    assert_eq!(lit(&m), vec!["360"]);
+    blue(&mut m, key::PLUS);
+    assert_eq!(lit(&m), vec!["360", "RAD"]);
+    let mut m = machine!();
+    orange(&mut m, key::FV);
+    assert_eq!(lit(&m), vec!["AMORT", "PER"]);
+    for part in ["PRIN", "INT", "BAL"] {
+        tap(&mut m, key::EQUALS);
+        assert_eq!(lit(&m), vec!["AMORT", part]);
+    }
+    let mut m = machine!();
+    tap(&mut m, key::CFJ);
+    assert_eq!(lit(&m), vec!["CF", "CFLO"]);
+    let mut m = machine!();
+    orange(&mut m, d(7)); // statistics with no data: ERROR STAT
+    assert_eq!(lit(&m), vec!["ERROR", "STAT"]);
+    let mut m = machine!();
+    orange(&mut m, key::PMT);
+    assert_eq!(lit(&m), vec!["ERROR", "TVM"]);
+}
+
+#[test]
+fn reads_the_error_messages() {
+    // HP's virtual calculator prints "no Solution" (an S looks like a 5 on seven segments) and "Error J0" for 1 / 0
+    let mut m = machine!();
+    orange(&mut m, key::PMT);
+    tap(&mut m, key::CLEAR);
+    for k in [key::N, key::PMT] { tap(&mut m, k); }
+    assert!(m.text().starts_with("no 5oluti"), "{}", m.text());
+}

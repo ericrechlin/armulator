@@ -10,6 +10,7 @@ fn main() {
     if let Some(w) = std::env::var("WATCH").ok() { let (a, b) = w.split_once('-').unwrap(); m.bus.watch = Some((u32::from_str_radix(a, 16).unwrap(), u32::from_str_radix(b, 16).unwrap())); }
     if let Some(k) = std::env::var("IOLOG").ok().and_then(|s| s.parse::<usize>().ok()) { m.bus.io_log_max = k; }
     if let Some(ms) = std::env::var("IOFROM").ok().and_then(|s| s.parse::<u64>().ok()) { m.bus.io_log_from = ms * 4000; }
+    if let Some(v) = std::env::var("LCV").ok().and_then(|s| u32::from_str_radix(&s, 16).ok()) { m.bus.adc.lcv = v; }
     let n: u64 = args.get(1).map_or(2_000_000, |s| s.parse().unwrap());
     if let Some(ms) = std::env::var("TRACE_ON").ok().and_then(|s| s.parse::<u64>().ok()) { while m.bus.cycles / 4000 < ms { m.run(1000); } m.set_on(true); }
     if let Some(at) = std::env::var("TRACE_AT").ok().and_then(|s| u32::from_str_radix(&s, 16).ok()) { for _ in 0..n { if m.cpu.pc == at { break; } m.run(1); } }

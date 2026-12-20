@@ -64,7 +64,7 @@ pub fn glyph(mask: u16) -> char {
         0x08 => '-',
         0x3F => 'A', 0x53 => 'C', 0x5B => 'E', 0x1B => 'F', 0x3E => 'H', 0x52 => 'L', 0x37 => 'N', 0x1F => 'P', 0x18 => 'r', 0x7C => 'U',
         0x73 => 'G', 0x6C => 'd', 0x78 => 'o', 0x38 => 'n', 0x7A => 'b', 
-        0x0A => '=', 0x40 => '_',
+        0x0A => '=', 0x40 => '_', 0x12 => 'l', 0x70 => 'u', 0x5A => 't', 0x10 => 'i', 0x60 => 'J',
         _ => '?',
     }
 }
@@ -106,7 +106,20 @@ pub struct Display {
     pub indicators: Vec<(u8, u8)>,
 }
 
+/// The indicators by (COM line, bit), with the name printed on the glass; data/indicators.tsv says what lights each.
+pub const INDICATORS: [((u8, u8), &str); 25] = [
+    ((0, 0), "orange"), ((0, 1), "blue"), ((0, 5), "INV"), ((0, 9), "RAD"), ((0, 12), "BEG"), ((0, 15), "D.MY"), ((0, 18), "360"),
+    ((0, 22), "SEMI"), ((0, 26), "PEND"), ((0, 29), "INPUT"), ((3, 4), "PER"), ((3, 7), "AMORT"), ((3, 8), "BAL"), ((3, 10), "INT"),
+    ((3, 11), "PRIN"), ((3, 13), "CFLO"), ((3, 14), "N"), ((3, 16), "CF"), ((3, 19), "X"), ((3, 24), "Y"), ((3, 25), "TVM"),
+    ((3, 27), "ERROR"), ((3, 30), "FUNC"), ((3, 31), "STAT"), ((3, 33), "FULL"),
+];
+
+/// The name of an indicator, if it is a known one.
+pub fn indicator_name(com: u8, bit: u8) -> Option<&'static str> { INDICATORS.iter().find(|i| i.0 == (com, bit) && i.1 != "-").map(|i| i.1) }
+
 impl Display {
+    /// The names of the lit indicators (an unknown one is left out).
+    pub fn lit(&self) -> Vec<&'static str> { self.indicators.iter().filter_map(|&(c, b)| indicator_name(c, b)).collect() }
     pub fn read(bus: &Bus) -> Display { Display { cells: cells(bus), indicators: indicators(bus) } }
     pub fn text(&self) -> String { text_of(&self.cells) }
 }

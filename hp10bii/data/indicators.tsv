@@ -1,0 +1,30 @@
+# The glass's indicators: the LCD data register bit that lights each (COM line 0 to 3, bit 0 to 39), the name printed on
+# the glass, and what lights it. Found by lighting them in the firmware and in HP's virtual calculator and comparing.
+# Not found: the battery symbol (the firmware's low-battery path lights nothing in this model) and the frame titled STAT
+# above X and Y (never lit in any state tried, in HP's calculator too).
+com	bit	name	lit_by
+0	0	orange	the orange shift key was pressed (arrow pointing down)
+0	1	blue	the blue shift key was pressed (arrow pointing up)
+0	5	INV	blue M+ (INV)
+0	9	RAD	blue + (Rad/Deg): angles in radians
+0	12	BEG	orange MAR (Beg/End): payments at the beginning
+0	15	D.MY	blue INPUT (D.MY/M.DY): dates day-month-year
+0	18	360	blue MU (360/Act): 360-day year
+0	22	SEMI	blue CST (Semi/Ann): semi-annual coupons
+0	26	PEND	an operation is pending (5 +)
+0	29	INPUT	INPUT: a number is being entered
+3	4	PER	AMORT (orange FV): the period range
+3	7	AMORT	AMORT, whichever of PER, PRIN, INT, BAL is shown
+3	8	BAL	AMORT: the balance
+3	10	INT	AMORT: the interest
+3	11	PRIN	AMORT: the principal
+3	13	CFLO	cash-flow entry (CFj), with CF or N
+3	14	N	cash flow count (orange CFj, Nj)
+3	16	CF	cash flow amount (CFj)
+3	19	X	statistics: the mean of x (orange 7)
+3	24	Y	statistics: the mean of y (orange 7, then orange K)
+3	25	TVM	error: no TVM solution (frame ERROR with TVM)
+3	27	ERROR	the frame of ERROR with TVM, FULL, STAT or FUNC, lit only with an error
+3	30	FUNC	error in a function (1 / 0 =)
+3	31	STAT	the STAT label of the lower row: statistics values shown (X or Y), or a statistics error with ERROR
+3	33	FULL	error: the cash-flow list is full
