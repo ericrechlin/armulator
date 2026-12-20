@@ -22,14 +22,28 @@ const PASTE_KEYS = {
 /** Typed as something else that means the same to the calculator. */
 const PASTE_AS = {
   "≤": "<=", "≥": ">=", "≠": "<>", "“": '"', "”": '"', "‘": "'", "’": "'",
-  "−": "-", "–": "-", "×": "*", "÷": "/", "→": "▸", "\t": " ", "\u00a0": " ",
+  "−": "-", "–": "-", "×": "*", "÷": "/", "\t": " ", "\u00a0": " ",
+  // The arrows people write for STO.
+  "►": "▸", "▶": "▸", "→": "▸",
 };
+
+/**
+ * Where the table has a character, or -1: ASCII on its first two pages, then
+ * Latin and, after a page of odds that holds the Greek capitals, Greek and
+ * Cyrillic, each in the order of their codes.
+ */
+function tableIndex(code) {
+  if (code >= 33 && code <= 126) return code - 32;
+  if (code >= 161 && code <= 592) return 2 * 48 + code - 161;
+  if (code >= 913 && code <= 929) return 11 * 48 + code - 883;  // Α to Ρ
+  if (code === 931) return 11 * 48 + 47;                         // Σ
+  if (code >= 932 && code <= 1279) return 12 * 48 + code - 932;
+  return -1;
+}
 
 /** The keys that pick `character` from the table, or null when it is not in the part used here. */
 function pasteFromTable(character) {
-  const code = character.codePointAt(0);
-  // ASCII from 32 on the first two pages, Latin-1 from 161 on the next two.
-  const index = code >= 33 && code <= 126 ? code - 32 : code >= 161 && code <= 255 ? 96 + code - 161 : -1;
+  const index = tableIndex(character.codePointAt(0));
   if (index < 0) return null;
   return [SHIFT_KEY, PASTE_TABLE,
     ...Array(Math.floor(index / 48)).fill(PASTE_F4),
@@ -43,7 +57,8 @@ function pasteFromTable(character) {
  */
 function planPaste(text) {
   const keys = [], left = [];
-  const characters = [...text.replace(/\r\n?/g, "\n")].flatMap(c => [...PASTE_AS[c] ?? c]);
+  // A byte order mark, as at the start of a UTF-16 file, is no character of the text.
+  const characters = [...text.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n")].flatMap(c => [...PASTE_AS[c] ?? c]);
   const letter = /^[a-zA-Z]$/, capital = c => c === c.toUpperCase();
   for (let i = 0; i < characters.length; i++) {
     const c = characters[i];

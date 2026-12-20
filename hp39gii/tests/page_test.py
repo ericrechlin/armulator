@@ -462,6 +462,20 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         pasted = await calc.js(RESULT)
         check("Ctrl+V types the clipboard", pasted == await result("144"))
 
+        # As a program file from the web comes: a byte order mark, CRLF, the arrow people write for STO,
+        # the minus sign.
+        await paste("\ufeff7►A\r\n", 2)
+        got = await result("A−2")
+        check("► stores and − subtracts", got == await result("5") and got != await result("6"))
+        await paste("τυηει39ǤΣΩαω")
+        seen = await command_line()
+        check("Greek and other letters come from the character table", seen == "784ca22e9a435a80", seen)
+        if shots:
+            await calc.page.screenshot(path=shots / f"paste-greek-{engine}.png")
+        status = await calc.page.inner_text("#status")
+        check("and none is left out", "could not" not in status.lower(), status)
+        await calc.press(ON, wait=1)
+
         await paste("7€∫7", 2)
         status = await calc.page.inner_text("#status")
         check("says what has no way in", "€" in status and "∫" in status, status)
