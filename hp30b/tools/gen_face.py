@@ -371,7 +371,7 @@ def case_30b(f):
     # a thick one above and below it: the paper begins where the glass does, square as the glass is.
     gx = display_box(MODELS['30b']['window'])[0]
     f.fill(gx - 3, 150, 577 - gx + 3, 174, '#1b191a', 13)
-    f.fill(gx, 156, 574 - gx, 165, PAPER, 2)
+    f.fill(gx, 156, 574 - gx, 165, PAPER, 7)
     f.shade(gx, 156, 574 - gx, 9, '#00000050', '#00000000', 4)
 
 
@@ -404,7 +404,7 @@ def case_20b(f):
     f.fill(103, 281, 916, 313, '#2b2d36', 18)
     gx = display_box(WINDOW_20B)[0]
     f.fill(gx - 6, 286, 1015 - gx + 6, 303, '#050507', 14)
-    f.fill(gx, 292, 1007 - gx, 291, PAPER, 2)
+    f.fill(gx, 292, 1007 - gx, 291, PAPER, 12)
     f.shade(gx, 292, 1007 - gx, 14, '#00000058', '#00000000', 6)
 
 
@@ -453,9 +453,9 @@ def draw_key(f, m, model, key):
         c = m['keys']['down' if state else 'up']
         f.when = 'when key %d %d ' % (code, state)
         f.fill(x, y, w, h + state * travel, c['cap'], 7 * u)
-        f.fill(x + u, y + 2 * u, w - 2 * u, 5 * u, c['high'], 3 * u)
-        f.fill(x + u, y + 3 * u, 2.3 * u, h - 6 * u, c['left'], u)
-        f.fill(x + w - 3.3 * u, y + 3 * u, 2.3 * u, h - 6 * u, c['right'], u)
+        f.fill(x + u, y + 2 * u, w - 2 * u, 2.5 * u, c['high'], 1.5 * u)
+        f.fill(x + u, y + 3 * u, 1.53 * u, h - 6 * u, c['left'], .7 * u)
+        f.fill(x + w - 2.53 * u, y + 3 * u, 1.53 * u, h - 6 * u, c['right'], .7 * u)
         f.fill(x + u, y + h - band, w - 2 * u, band + state * travel, c['front'], 4 * u)
         size = h * .39
         f.yscale = 1.095 if state else None                  # the front's type stretches with it

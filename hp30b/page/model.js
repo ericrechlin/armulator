@@ -388,6 +388,11 @@ function createModel(host) {
     },
     paint,
     blank: () => PAPER,
+    // The glass has rounded corners, as the paper under it.
+    placed() {
+      const lcd = $("lcd");
+      lcd.style.clipPath = `inset(0 round ${(lcd.getBoundingClientRect().height * .042).toFixed(2)}px)`;
+    },
     off: calc => calc.off,
     // Also while off: the firmware has to run to wake up.
     frame(calc) {
