@@ -279,13 +279,13 @@ fn the_entry_line_shows_a_flashing_vertical_line() {
         v
     };
     let d = changed(&a, &b);
-    assert_eq!(d.len(), 12, "half a second later the cursor (one column, twelve rows) has switched: {:?}", d);
+    assert_eq!(d.len(), 16, "half a second later the cursor (one column, sixteen rows) has switched: {:?}", d);
     assert!(d.iter().all(|&(x, _)| x == d[0].0), "a vertical line");
     assert_eq!(changed(&a, &c).len(), 0, "and it is back one second later");
     // the same on an empty line after a backspace
     m.press(20, 1900); m.run_to_tick(2010);
     let e = m.frame().unwrap(); m.run_to_tick(2060); let f = m.frame().unwrap();
-    assert_eq!(changed(&e, &f).len(), 12);
+    assert_eq!(changed(&e, &f).len(), 16);
 }
 
 /// Statistics 1Var after `extra` more keys: the softkey row of the frame.
@@ -375,4 +375,21 @@ fn the_plot_trace_line_has_its_separators() {
     let mut right = 0;
     for y in 112..127 { for x in 0..120 { if f[y * 258 + x] == 3 { right = right.max(x); } } }
     assert!(right >= 36, "the trace line ends at column {right}: the ' (', ',' and ')' separators are missing");
+}
+
+#[test]
+fn the_entry_line_is_as_tall_as_its_font() {
+    // The Home entry line is 17 rows tall (16 for the large font plus the separator): the separator sits at row 94, the digits end on row 107
+    // and the soft-key bar starts at row 112. It was 13 rows tall (separator at 98), which clipped the bottom row of the digits.
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000);
+    for (n, c) in [42u8, 30, 32, 50, 32, 33, 34].iter().enumerate() { m.press(*c, 1300 + 120 * n as u64); }
+    m.run_to_tick(2600);
+    let f = m.frame().unwrap();
+    let wide = |y: usize| (0..256).filter(|&x| f[y * 258 + x] == 3).count() >= 200;
+    let sep = (60..112).rev().find(|&y| wide(y)).unwrap();
+    assert_eq!(sep, 94, "the separator above the entry line is at row {sep}");
+    let ink = |y: usize| (0..30).any(|x| f[y * 258 + x] == 3);
+    assert!(ink(107), "the bottom row of the digits is missing");
+    assert!(!ink(111), "the digits run into the soft-key bar");
 }

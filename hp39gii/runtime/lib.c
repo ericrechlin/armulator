@@ -252,7 +252,7 @@ u32 hp_lcd_write(u32 rs, const u32 *buf, u32 count)
 void font_index(u32 *p)
 {
     /* the original: a zero index takes the interface mode field (+0x580) as its default; every index is stored one less */
-    if (*p == 0) { u32 ui = *(volatile u32 *)0x91A4; u32 mode = ui ? *(volatile u32 *)(ui + 0x1B4 + 0x3CC) : 0; *p = mode ? mode - 1 : 0; }
+    if (*p == 0) { u32 ui = *(volatile u32 *)0x91A4; u32 mode = ui ? *(volatile u32 *)(ui + 0x1B4 + 0x3CC) : 0; *p = mode ? mode - 1 : 1; }   /* mode 0 = not set yet: the large font, as in a fresh calculator */
     else *p = *p - 1;
 }
 
