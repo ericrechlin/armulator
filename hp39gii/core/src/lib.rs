@@ -185,7 +185,13 @@ impl Machine {
         self.bus.mmio.insert(0x8004_40B0, if on { 2 } else { 0 });
         while let Some(&(at, c)) = self.sched.first() { if at <= t { self.bus.keyq.push_back(c); self.sched.remove(0); } else { break; } }
         // A key is about to be taken while the firmware waits for input: this is the state a reset goes back to.
-        if !self.bus.keyq.is_empty() && t.saturating_sub(self.bus.last_idle) <= 1 && t >= self.checkpoint_tick + CHECKPOINT_EVERY && !self.image.is_empty() {
+        if !self.bus.keyq.is_empty() { self.checkpoint_before_key(); }
+    }
+    /// Take the checkpoint if the firmware is waiting for input and the last one is old enough. A key that arrives from outside
+    /// (core39_key) is taken by the firmware before the next tick, so it is called for those as well, before the key is queued.
+    fn checkpoint_before_key(&mut self) {
+        let t = self.bus.ticks;
+        if t.saturating_sub(self.bus.last_idle) <= 1 && t >= self.checkpoint_tick + CHECKPOINT_EVERY && !self.image.is_empty() {
             let waiting = std::mem::take(&mut self.bus.keyq);      // the key press itself is not part of the state to go back to
             self.checkpoint = Some(self.save_state()); self.checkpoint_tick = t;
             self.bus.keyq = waiting;
@@ -309,7 +315,7 @@ pub mod ffi {
     /// Press a key (logical key code, see data/keys.tsv); delivered at the next tick.
     /// Which annunciators the firmware has lit: bit 0 left arrow (SHIFT), 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 9 battery bars.
     #[no_mangle] pub extern "C" fn core39_annunciators() -> u32 { m().bus.annunciators() }
-    #[no_mangle] pub extern "C" fn core39_key(code: u32) { let mc = m(); mc.bus.keyq.push_back(code as u8); }
+    #[no_mangle] pub extern "C" fn core39_key(code: u32) { let mc = m(); mc.checkpoint_before_key(); mc.bus.keyq.push_back(code as u8); }
     /// Save the whole machine; returns the address of the bytes, their count is core39_saved_len().
     #[no_mangle] #[allow(static_mut_refs)]
     pub extern "C" fn core39_save() -> *const u8 { unsafe { SAVED = m().save_state(); SAVED.as_ptr() } }
