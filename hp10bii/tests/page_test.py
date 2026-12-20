@@ -243,6 +243,7 @@ async def with_firmware(engine, arguments, work):
              if line and not line.startswith("#")][1:]
     keys = [f"{com},{bit}" for com, bit, *_ in names]
     check("there are 25 indicators on the glass", len(keys) == 25, str(len(keys)))
+    keys.append("battery")   # the page can draw it; no bit of the core lights it
     cells = [0, 0x77] + [0] * 11
     await page.evaluate("cells => lite.glass(cells, [])", cells)
     blank = await page.evaluate("lite.screen()")
@@ -252,11 +253,19 @@ async def with_firmware(engine, arguments, work):
         drawn[key] = await page.evaluate("lite.screen()")
     check("each indicator draws something", all(shown != blank for shown in drawn.values()), str([k for k, v in drawn.items() if v == blank]))
     check("and no two draw the same", len(set(drawn.values())) == len(keys), str(len(set(drawn.values()))))
-    await page.evaluate("([cells, keys]) => lite.glass(cells, keys)", [[0x08] + [0x7F | 0x80] * 12, keys])
+    await page.evaluate("([cells, keys]) => lite.glass(cells, keys)", [[0x08] + [0x7F | 0x180] * 12, keys])
     if arguments.shots:
         await page.screenshot(path=arguments.shots / f"10b-glass-{engine.name}.png", clip={"x": 40, "y": 100, "width": 620, "height": 190})
     await page.evaluate("lite.glass(null, [])")
     await calc.settled()
+    # the commas: 1,234,567,890 has a comma bit (and its point) in the cells after the 1, 4 and 7
+    await calc.type("c1234567890")
+    cells = (await page.evaluate("lite.display()"))["cells"]
+    commas = [n for n, mask in enumerate(cells) if mask & 0x180 == 0x180]
+    check("1,234,567,890 has three commas, after the 1, 4 and 7", commas == [1, 4, 7], str(commas))
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"10b-commas-{engine.name}.png", clip={"x": 40, "y": 100, "width": 620, "height": 190})
+    await calc.type("c")
     # the calculator is kept between visits, and a state file keeps it too
     await calc.type("c")
     await calc.type("77")

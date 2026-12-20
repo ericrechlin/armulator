@@ -14,18 +14,20 @@ function createModel(host) {
   // ------------------------------------------------------------ the glass
 
   // The indicators, by the core's (COM line, bit) (hp10bii/data/indicators.tsv), where they are on the
-  // glass. The numbers are the positions in a picture of the whole glass, 1316 by 351, which this
-  // glass draws at X and Y times that.
-  const X = value => value * WIDTH / 1316, Y = value => value * HEIGHT / 351;
-  const text = (words, x, y, align = "left") => c => {
-    c.font = `bold ${Math.round(Y(38))}px Arial, Helvetica, sans-serif`;
-    c.textAlign = align;
-    c.fillText(words, X(x), Y(y));
+  // glass. The numbers are positions in a picture of the whole glass, 1400 by 373, which this glass
+  // draws at X and Y times that.
+  const X = value => value * WIDTH / 1400, Y = value => value * HEIGHT / 373;
+  const SIZE = () => Math.round(Y(44));
+  const text = (words, x, y) => c => {
+    c.font = `bold ${SIZE() - 3}px "Arial Narrow", Arial, Helvetica, sans-serif`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(words, X(x), Y(y), X(words.length * 29));
   };
-  /** A bracket round a group of words, open at the top between two x where its title is. */
+  /** A rounded bracket, open at the top between two x where its title is. */
   const frame = (left, right, from, to) => c => {
-    const top = Y(27), bottom = Y(100), r = X(16);
-    c.lineWidth = Y(8);
+    const top = Y(12), bottom = Y(112), r = X(22);
+    c.lineWidth = Y(6);
     c.beginPath();
     c.moveTo(X(from), top); c.lineTo(X(left) + r, top);
     c.arcTo(X(left), top, X(left), top + r, r); c.lineTo(X(left), bottom - r);
@@ -34,36 +36,44 @@ function createModel(host) {
     c.arcTo(X(right), top, X(right) - r, top, r); c.lineTo(X(to), top);
     c.stroke();
   };
+  /** A dark box with the arrow cut out of it: down for the orange shift, up for the blue one. */
   const shiftMark = (x, down) => c => {
-    const left = X(x), top = Y(298), w = X(52), h = Y(44);
-    c.lineWidth = Y(8);
-    c.strokeRect(left, top, w, h);
-    c.beginPath();                                       // the arrow: a line bent at its end, and its head
-    const tip = down ? top + h * .78 : top + h * .22, back = down ? top + h * .22 : top + h * .78;
-    c.moveTo(left + w * .28, back); c.lineTo(left + w * .72, back); c.lineTo(left + w * .72, tip);
-    c.stroke();
-    c.beginPath();
-    c.moveTo(left + w * .72, tip + (down ? h * .18 : -h * .18));
-    c.lineTo(left + w * .52, tip - (down ? h * .02 : -h * .02)); c.lineTo(left + w * .92, tip - (down ? h * .02 : -h * .02));
-    c.fill();
+    const left = X(x), top = Y(322), w = X(50), h = Y(40);
+    c.beginPath(); c.roundRect(left, top, w, h, X(6)); c.fill();
+    c.save();
+    c.strokeStyle = c.fillStyle = PAPER;
+    c.lineWidth = Y(5);
+    const at = (u, v) => [left + w * u, top + h * (down ? v : 1 - v)];
+    c.beginPath(); c.moveTo(...at(.22, .26)); c.lineTo(...at(.68, .26)); c.lineTo(...at(.68, .56)); c.stroke();
+    c.beginPath(); c.moveTo(...at(.68, .84)); c.lineTo(...at(.5, .54)); c.lineTo(...at(.86, .54)); c.closePath(); c.fill();
+    c.restore();
   };
+  const battery = c => {
+    c.lineWidth = Y(4);
+    c.strokeRect(X(1280), Y(26), X(66), Y(24));
+    c.fillRect(X(1346), Y(32), X(5), Y(12));
+    c.beginPath(); c.moveTo(X(1340), Y(30)); c.lineTo(X(1340), Y(46)); c.lineTo(X(1322), Y(46)); c.closePath(); c.fill();
+  };
+  const bracket = (left, right, from, to, title) => c => { frame(left, right, from, to)(c); if (title) text(title, (from + to) / 2, 28)(c); };
   const INDICATORS = {
-    "0,0": shiftMark(40, true), "0,1": shiftMark(130, false),
-    "0,5": text("INV", 225, 346), "0,9": text("RAD", 345, 346), "0,12": text("BEG", 470, 346), "0,15": text("D.MY", 600, 346),
-    "0,18": text("360", 750, 346), "0,22": text("SEMI", 860, 346), "0,26": text("PEND", 995, 346), "0,29": text("INPUT", 1160, 346),
-    "3,4": text("PER", 45, 88), "3,11": text("PRIN", 140, 88), "3,10": text("INT", 255, 88), "3,8": text("BAL", 350, 88),
-    "3,7": c => { frame(25, 440, 70, 255)(c); text("AMORT", 85, 48)(c); },
-    "3,13": c => { frame(462, 625, 480, 598)(c); text("CFLO", 490, 48)(c); },
-    "3,16": text("CF", 490, 88), "3,14": text("N", 570, 88),
-    "3,19": text("X", 680, 88), "3,24": text("Y", 745, 88),
-    "3,27": c => { frame(820, 1295, 865, 1030)(c); text("ERROR", 875, 48)(c); },
-    "3,25": text("TVM", 845, 88), "3,33": text("FULL", 950, 88), "3,31": text("STAT", 1060, 88), "3,30": text("FUNC", 1175, 88),
+    "0,0": shiftMark(42, true), "0,1": shiftMark(142, false),
+    "0,5": text("INV", 278, 345), "0,9": text("RAD", 410, 345), "0,12": text("BEG", 538, 345), "0,15": text("D.MY", 690, 345),
+    "0,18": text("360", 833, 345), "0,22": text("SEMI", 960, 345), "0,26": text("PEND", 1115, 345), "0,29": text("INPUT", 1295, 345),
+    "3,4": text("PER", 85, 88), "3,11": text("PRIN", 195, 88), "3,10": text("INT", 305, 88), "3,8": text("BAL", 410, 88),
+    "3,7": bracket(25, 470, 75, 285, "AMORT"),
+    "3,13": bracket(490, 665, 505, 650, "CFLO"),
+    "3,16": text("CF", 548, 88), "3,14": text("N", 622, 88),
+    "3,19": c => { frame(688, 850, 700, 835)(c); text("X", 738, 88)(c); },    // the STAT frame comes with X and Y
+    "3,24": c => { frame(688, 850, 700, 835)(c); text("Y", 800, 88)(c); },
+    "3,27": bracket(872, 1385, 905, 1100, "ERROR"),
+    "3,25": text("TVM", 935, 88), "3,33": text("FULL", 1065, 88), "3,31": text("STAT", 1185, 88), "3,30": text("FUNC", 1305, 88),
+    "battery": battery,
   };
 
   /** A seven-bar digit in a box w by h, leaning as the glass's digits do. */
   function digit(c, bars, x, y, w, h) {
     if (!bars) return;
-    const t = w * .21, lean = w * .12, half = h / 2;
+    const t = w * .235, lean = w * .22, half = h / 2;
     const at = (u, v) => [x + u + lean * (1 - v / h), y + v];
     const shape = (...points) => {
       c.beginPath();
@@ -91,14 +101,15 @@ function createModel(host) {
     c.fillStyle = PAPER;
     c.fillRect(0, 0, WIDTH, HEIGHT);
     c.fillStyle = INK;
-    if (shown.cells[0] & 8) c.fillRect(6, 168, 58, 16);               // the sign
+    if (shown.cells[0] & 8) c.fillRect(X(22), Y(206), X(50), Y(20));      // the sign
     for (let n = 1; n < 13; n++) {
-      const mask = shown.cells[n], x = 80 + (n - 1) * 92;
-      digit(c, bars(mask), x, 100, 76, 152);
-      if (mask & 0x80) { c.beginPath(); c.arc(x + 84, 244, 9, 0, 2 * Math.PI); c.fill(); }
-      if (mask & 0x100) {                                               // the comma's tail
-        c.beginPath(); c.arc(x + 84, 244, 9, 0, 2 * Math.PI); c.fill();
-        c.beginPath(); c.moveTo(x + 90, 248); c.lineTo(x + 80, 274); c.lineTo(x + 72, 274); c.lineTo(x + 78, 248); c.fill();
+      const mask = shown.cells[n], x = X(85 + (n - 1) * 109), w = X(84);
+      digit(c, bars(mask), x, Y(130), w, Y(175));
+      const dotX = x + w + X(6), dotY = Y(288), r = X(10);
+      if (mask & 0x80) { c.beginPath(); c.arc(dotX, dotY, r, 0, 2 * Math.PI); c.fill(); }
+      if (mask & 0x100) {                                               // the comma: a tail under the point
+        c.beginPath(); c.moveTo(dotX + r, dotY); c.lineTo(dotX + r * .5, dotY + Y(18)); c.lineTo(dotX - r * 1.6, dotY + Y(22));
+        c.lineTo(dotX - r * .3, dotY + Y(4)); c.lineTo(dotX - r, dotY); c.fill();
       }
     }
     c.strokeStyle = INK;
