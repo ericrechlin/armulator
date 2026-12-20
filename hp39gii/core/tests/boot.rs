@@ -465,3 +465,13 @@ fn memory_the_firmware_reserves_beyond_ram_is_there_when_it_writes() {
     assert_eq!(n.bus.read32(0xEE70_001C), 0x1234_5678, "kept in a saved state");
     assert_eq!(n.bus.read32(0xEEFF_FFFC), 0x9ABC_DEF0);
 }
+
+#[test]
+fn a_list_of_five_hundred_twelve_elements_can_be_filled_and_the_calculator_goes_on() {
+    // the page pool behind long lists once ran past the end of its window and overwrote firmware code
+    let mut keys = vec![47, 0, 36, 28, 42, 28, 38, 42, 43, 29, 50];     // 0▸L1(512) ENTER
+    keys.extend(typed("6*7"));
+    let Some(got) = result_after(&keys, 1500) else { return; };
+    let want = result_after(&[37, 43, 50], 500).unwrap();
+    assert_eq!(got, want, "6*7 shows 42 after the long list was filled");
+}

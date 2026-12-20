@@ -146,6 +146,9 @@ void host_init(void)
        firmware's app-name table, "Statistics 2Var"). Left 0, the key looks up an app named by whatever is at address 0,
        finds none, and the next string lookup walks memory forever. */
     *(volatile u32 *)0x4880 = 0x3e9de0;
+    /* the engine's small-object pool (256 objects of 16 bytes at 0x933C): one bit per object in the eight words at
+       0x414C, set while the object is free. All zero would send every object to the general heap. */
+    for (int i = 0; i < 8; i++) ((volatile u32 *)0x414C)[i] = 0xFFFFFFFFu;
     run_static_constructors();
     /* long-integer multiplication thresholds (the multiply function switches algorithm by operand size; zero made it
        recurse forever); results do not depend on them, so use the plain algorithm */
@@ -210,16 +213,68 @@ u32 hp_int_control(u32 enable)
     return old;
 }
 
-/* 0x29E64(&index, count, class, mode): find `count` free entries in the class's page bitmap.
- * mode 0 = virtual address window, 1 = physical frames. Entries are only handed out here
- * (never reused) for now. */
-static u32 bm_next[8][2];
+/* 0x29E64(&index, count, class, mode): find `count` free consecutive entries in a class's page bitmap and take
+ * them. mode 0 = virtual address window (classes 2 and 3: the first window of region 0 and 1; 4 and 5: the second),
+ * mode 1 = physical frames (regions 0 and 1).
+ * The first window runs from its base up to the start of the firmware image, so that is how many entries it has;
+ * the second window is not used. Entries come back through 0x2B846 (one) and 0x2B850 (several); frames are not
+ * counted, there are always enough. */
+#define WINDOW_PAGES 128
+#define WINDOW2_PAGES 512
+static u32 bm_bits[6][WINDOW2_PAGES / 32];
+static u32 window_pages(u32 cls) { return cls >= 4 ? WINDOW2_PAGES : WINDOW_PAGES; }
+/* The firmware's second window of region 0 sits at 0x80000, on top of the first window and the firmware image, which
+   a flat address space cannot honour; move it to free RAM (the firmware reads the row each time it uses the window). */
+static void place_second_window(void)
+{
+    volatile u32 *row = (volatile u32 *)0x1D0B4;
+    if (row[4] != 0x1800000u) { row[4] = 0x1800000u; row[5] = WINDOW2_PAGES; row[6] = 0; }
+}
+static u32 bm_next_frame[2];
+
 u32 hp_bitmap_alloc(u32 *idx, u32 count, u32 cls, u32 mode)
 {
-    if (cls > 7 || mode > 1) return 1;
-    *idx = bm_next[cls][mode];
-    bm_next[cls][mode] += count;
-    return 0;
+    if (mode == 1) { if (cls > 1) return 1; *idx = bm_next_frame[cls]; bm_next_frame[cls] += count; return 0; }
+    if (cls < 2 || cls > 5 || count == 0 || count > window_pages(cls)) return 1;
+    if (cls == 4) place_second_window();
+    u32 *bm = bm_bits[cls];
+    for (u32 start = 0; start + count <= window_pages(cls); start++) {
+        u32 n = 0;
+        while (n < count && !(bm[(start + n) >> 5] & (1u << ((start + n) & 31)))) n++;
+        if (n == count) {
+            for (n = 0; n < count; n++) bm[(start + n) >> 5] |= 1u << ((start + n) & 31);
+            *idx = start;
+            return 0;
+        }
+        start += n;                  /* skip past the taken entry that stopped the run */
+    }
+    return 1;
+}
+/* 0x2B850(class, index, count): give entries back; 0x2B846(class, index): one entry */
+void hp_bitmap_free(u32 cls, u32 idx, u32 count)
+{
+    if (cls < 2 || cls > 5) return;
+    for (u32 i = idx; i < idx + count && i < window_pages(cls); i++) bm_bits[cls][i >> 5] &= ~(1u << (i & 31));
+}
+void hp_bitmap_free1(u32 cls, u32 idx) { hp_bitmap_free(cls, idx, 1); }
+
+/* 0x2A15C(va, window, 1, bytes, &row, &region, &index): which window page a virtual address is. The firmware keeps
+ * one 28-byte row per region at 0x1D0B4: the first window starts at row[1] + row[2], the second at row[4] + row[6].
+ * Returns 0 and fills in the row, the region and the page's index in the window; 1 when the address is in neither. */
+u32 hp_window_page(u32 va, u32 window, u32 one, u32 bytes, u32 *row_out, u32 *region_out, u32 *index_out)
+{
+    (void)one; (void)bytes;
+    if (window != 1 && window != 3) return 1;
+    for (u32 region = 0; region < 2; region++) {
+        const u32 *row = (const u32 *)(0x1D0B4 + region * 28);
+        u32 base = window == 1 ? row[1] + row[2] : row[4] + row[6];
+        u32 pages = window == 1 ? WINDOW_PAGES : (region == 0 ? WINDOW2_PAGES : 0);
+        if (va >= base && va - base < pages * 4096u) {
+            *row_out = (u32)row; *region_out = region; *index_out = (va - base) >> 12;
+            return 0;
+        }
+    }
+    return 1;
 }
 u32 hp_frame_pool(u32 kind) { (void)kind; return 1000; }   /* 0x2BA6E: free frames left in the class */
 u32 hp_frame_count(u32 kind, u32 n) { (void)kind; (void)n; return 0; }  /* 0x2B962, 0x2B846 */

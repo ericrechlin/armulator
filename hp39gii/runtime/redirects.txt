@@ -52,7 +52,8 @@
 29e64 hp_bitmap_alloc
 2ba6e hp_frame_pool
 2b962 hp_frame_count
-2b846 hp_frame_count
+2b850 hp_bitmap_free
+2b846 hp_bitmap_free1
 29f9a hp_va_to_pa
 2a0a6 hp_nop0
 2e89c hp_time_us
@@ -131,7 +132,7 @@ f4a70 hp_nop0         # media start-up step: the media and the data drive are se
 25400 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
 24340 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
 24320 hp_ret0         # CP15 cache/TLB maintenance: nothing to do without a cache
-2a15c hp_ret0         # mmu page-attribute call: 0 = success (the caller skips its error path on 0)
+2a15c hp_window_page
 2cd3c hp_ret0         # semaphore get(WAIT_FOREVER)/put: threads are replaced by deferrals, so it returns at once
 286ce hp_ret0         # returns an error code to be ORed in; 0 = no error
 2cdc8 hp_ret0         # semaphore get(WAIT_FOREVER)/put: threads are replaced by deferrals, so it returns at once
