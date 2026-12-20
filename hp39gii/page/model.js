@@ -171,6 +171,15 @@ function createModel(host) {
     calc.sum = sum;
     const image = sourcePaint.createImageData(WIDTH, HEIGHT);
     for (let i = 0; i < pixels.length; i++) image.data.set([...palette[pixels[i]], 255], 4 * i);
+    // The firmware draws its gray bars (the title bar of every screen) as three pixels per
+    // byte at levels 1, 0, 2. The glass does not resolve them: the three look like one solid
+    // gray of their average, as on the calculator and in HP's emulator.
+    const gray = palette[0].map((c, i) => Math.round((c + palette[1][i] + palette[2][i]) / 3));
+    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x + 2 < WIDTH; x += 3) {
+      const i = y * WIDTH + x;
+      if (pixels[i] === 1 && pixels[i + 1] === 0 && pixels[i + 2] === 2)
+        for (let k = 0; k < 3; k++) image.data.set(gray, 4 * (i + k));
+    }
     sourcePaint.putImageData(image, 0, 0);
     return true;
   }
@@ -334,6 +343,19 @@ function createModel(host) {
     holdsFiles: () => false,
 
     repeats: code => REPEATING_CODES.includes(code),
+    types: character => Object.hasOwn(CHARS, character),
+    /** ALPHA and SHIFT as the character needs them, then its key. */
+    typeChar(character) {
+      const [code, alpha, shift] = CHARS[character], { core } = host.calc();
+      // The annunciators once the keys so far have reached the firmware: bit 0 SHIFT, 2 and 3 ALPHA.
+      const state = () => { core.core39_run_ticks(5); return core.core39_annunciators(); };
+      if (state() & 1) page.tap(SHIFT_KEY);  // take back a pending SHIFT
+      if (alpha) { if (!(state() & 12)) page.tap(ALPHA_KEY); }
+      // Off from "next letter" takes two: locked, then off.
+      else for (let i = 0; i < 2 && state() & 12; i++) page.tap(ALPHA_KEY);
+      if (shift) page.tap(SHIFT_KEY);
+      page.tap(code);
+    },
     mayRepeat: () => true,
 
     setup(given) {
@@ -352,6 +374,7 @@ function createModel(host) {
     },
     hooks: () => ({
       press: code => page.tap(code),
+      calc: () => host.calc(),
       pixels: () => Array.from(host.calc()?.pixels() ?? []),
       // As if the calculator had been left alone for ten minutes.
       idle: () => host.calc()?.powerOff(),

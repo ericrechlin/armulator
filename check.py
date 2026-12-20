@@ -86,6 +86,8 @@ def main():
         step("39gii core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "hp39gii/core", env=env)
         given = ["--firmware", firmware] if firmware else []
         step("39gii page", sys.executable, "hp39gii/tests/page_test.py", *given)
+        if firmware:
+            step("39gii keyboard", sys.executable, "hp39gii/tests/keyboard_test.py", "build/39gii.html", firmware)
     fresh_clone(models, firmware)
 
     print(f"\nFAILED: {', '.join(failed)}" if failed else "\nAll checks passed.")

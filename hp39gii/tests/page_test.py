@@ -27,6 +27,12 @@ def check(what, good, detail=""):
         failures.append(what)
 
 
+def without_icon(pixels):
+    """The screen but for the icon that blinks in the middle of a new calculator's
+    first screen (the core draws it)."""
+    return [value for i, value in enumerate(pixels) if not (110 <= i % 256 < 146 and 46 <= i // 256 < 82)]
+
+
 class Page:
     def __init__(self, context, page_path):
         self.context, self.path, self.errors = context, page_path, []
@@ -80,6 +86,20 @@ class Page:
         await self.page.mouse.click(*await self.spot(code), delay=hold)
         await self.wait(wait)
 
+    async def settle(self):
+        """A new calculator shows an icon over the language list until a key is
+        pressed, and that press goes with it (the core does this): press one."""
+        await self.press(DOWN, wait=1)
+
+    async def shows(self, expected):
+        """Whether the screen comes to be the expected one: a cursor blinks, and an
+        icon blinks over the middle of the first screen."""
+        for _ in range(30):
+            if without_icon(await self.screen()) == without_icon(expected):
+                return True
+            await self.wait(.07)
+        return False
+
     async def saved(self):
         await self.wait(.2)
         await self.page.wait_for_function("() => !lite.unsaved()", timeout=15000)
@@ -124,6 +144,8 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
         for kind in ("dragover", "drop"):
             await calc.page.dispatch_event("body", kind, {"dataTransfer": transfer})
         await calc.running()
+        fresh = await calc.screen()
+        await calc.settle()
         first = await calc.screen()
         check("a dropped firmware starts the calculator", sum(1 for v in first if v) > 1000)
 
@@ -131,8 +153,24 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
         await calc.click(DOWN, .8)
         below = await calc.screen()
         await calc.click(UP, .8)
-        check("the pad's Down and Up move the highlight", below != first and await calc.screen() == first)
+        check("the pad's Down and Up move the highlight", without_icon(below) != without_icon(first) and await calc.shows(first))
         await calc.press(ENTER, wait=1.5)
+
+        # The gray title bar (three pixels per byte at levels 1, 0, 2) is one solid gray.
+        await calc.press(12, wait=1.5)
+        row = await calc.js("""async () => {
+            const image = new Image();
+            image.src = lite.screen();
+            await image.decode();
+            const canvas = document.createElement('canvas');
+            canvas.width = image.width; canvas.height = image.height;
+            const paint = canvas.getContext('2d');
+            paint.drawImage(image, 0, 0);
+            const d = paint.getImageData(0, 4, 60, 1).data;
+            return Array.from({ length: 60 }, (_, x) => d[4 * x] + ',' + d[4 * x + 1] + ',' + d[4 * x + 2]);
+        }""")
+        check("the title bar is solid gray", len(set(row)) == 1 and row[0] != "255,255,255", str(sorted(set(row))))
+        await calc.press(11, wait=1)
 
         for key in ("7", "+", "8", "Enter"):
             await calc.page.keyboard.press(key)
@@ -149,7 +187,7 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
 
         await calc.saved()
         await calc.reload()
-        check("saves by itself and comes back after a reload", await calc.screen() == both)
+        check("saves by itself and comes back after a reload", await calc.shows(both))
 
         # Annunciators: SHIFT the left arrow (bit 0), ALPHA A..Z (bit 2).
         async def lit(want):
@@ -195,7 +233,7 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
         await calc.press(42)
         check("another key leaves it off", await calc.js("() => lite.off()"))
         await calc.click(ON, 1)
-        check("ON/C brings the same screen back", not await calc.js("() => lite.off()") and await calc.screen() == before)
+        check("ON/C brings the same screen back", not await calc.js("() => lite.off()") and await calc.shows(before))
         await calc.js("() => lite.idle()")
         await calc.wait(.3)
         off = await calc.js("() => lite.off()")
@@ -215,14 +253,16 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
         await calc.page.click("#settings-link")
         await calc.page.set_input_files("#state-file", str(state))
         await calc.wait(1.5)
-        check("Save State As and Open State", await calc.screen() == kept)
+        check("Save State As and Open State", await calc.shows(kept))
 
         await calc.page.click("#settings-link")
         await calc.page.click("#reset")
         await calc.wait(1)
         await calc.running()
         check("New Calculator starts over and keeps the firmware",
-              not await calc.page.is_visible("#loader") and await calc.screen() == first)
+              not await calc.page.is_visible("#loader")
+              and await calc.shows(fresh))
+        await calc.settle()
         # A held arrow repeats, and nothing goes on after it is let go.
         await calc.page.mouse.move(*await calc.spot(DOWN))
         await calc.page.mouse.down()
@@ -231,9 +271,9 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
         await calc.wait(.8)
         held = await calc.screen()
         await calc.wait(.8)
-        stopped = await calc.screen() == held
+        stopped = await calc.shows(held)
         await calc.click(UP, .8)
-        check("a held arrow repeats and stops", stopped and held != first and await calc.screen() != first)
+        check("a held arrow repeats and stops", stopped and without_icon(held) != without_icon(first) and without_icon(await calc.screen()) != without_icon(first))
         check("no page error", not calc.errors, str(calc.errors))
 
 

@@ -695,6 +695,12 @@
     if (event.metaKey || (!altGraph && (event.ctrlKey || event.altKey))) return;
     if (event.target.closest?.("header, #expand-header")) return;
     if (event.code === "Tab" && event.shiftKey) return;
+    // A character the model types its own way, with whatever it needs first.
+    if (model.types?.(event.key)) {
+      event.preventDefault();
+      if (!event.repeat && calc?.alive && !booting && !isOff()) model.typeChar(event.key);
+      return;
+    }
     const source = `key ${event.code}`;
     let code = Object.hasOwn(PC_CODES, event.code) ? PC_CODES[event.code] : undefined;
     const character = event.key.length === 1 ? event.key : "";

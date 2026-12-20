@@ -17,6 +17,14 @@ The page saves the calculator's memory by itself and keeps it, and the firmware 
 Settings has Save State As, Open State, New Calculator and Load Another firmware. The contrast (hold ON/C and
 press + or -, or Ctrl with + or -) is kept too.
 
+## Keyboard
+
+Digits, `+ - * /`, `.`, `( )`, `,`, Enter, Backspace and the arrow keys work as printed. A to Z press the keys
+that carry those letters (press ALPHA first to type them). Space and `=` are +, `^` is x^y. F1 to F6 are the
+soft keys; F7 to F12 are Symb, Plot, Num, Home, Apps and Views, as are Insert (Symb), Home (Plot), Page Up (Num),
+Delete (Home), End (Apps) and Page Down (Views). Tab is SHIFT, the backtick is ALPHA, the backslash is (-), Esc
+or Ctrl+Z is ON/C. `; : [ ] { } !` type those characters. Holding an arrow or Backspace repeats it.
+
 ## How it works
 
 `firmware.sb` has three sections; one of them (the low-level C library, the ThreadX kernel entry code and the
