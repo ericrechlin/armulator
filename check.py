@@ -71,7 +71,7 @@ def fresh_clone(models, firmware):
         copy = Path(work) / "armulator"
         if not step("clone", "git", "clone", "-q", ROOT, copy):
             return
-        for model in [m for m in models if m != "30b"]:    # the 30b's page and build come later
+        for model in models:
             if model == "prime":
                 for name in HP_FILES:
                     copying = shutil.copytree if (ROOT / name).is_dir() else shutil.copy
@@ -94,10 +94,14 @@ def check_39gii(firmware, given):
     step("39gii keyboard", sys.executable, "hp39gii/tests/keyboard_test.py", "build/39gii-nofw.html", firmware)
 
 
-def check_30b(rom, rom20):
+def check_30b(rom, rom20, given):
+    built = step("build 30b without the ROM", sys.executable, "build.py", "30b", "--no-rom")
+    built &= step("build 30b", sys.executable, "build.py", "30b", *(["--rom", rom] if given else []))
     env = dict(os.environ, **({"FIRMWARE30B": str(rom)} if rom else {}), **({"FIRMWARE20B": str(rom20)} if rom20 else {}))
     step("30b and 20b core tests" + ("" if rom and rom20 else " (a ROM image is missing: its calculation tests skip)"),
          "cargo", "test", "--offline", "--release", cwd=ROOT / "hp30b/core", env=env)
+    if built:
+        step("30b page", sys.executable, "hp30b/tests/page_test.py", "--rom", rom, "--included", "build/30b.html")
 
 
 def main():
@@ -116,9 +120,13 @@ def main():
         step("prime core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "prime")
         for name in PRIME_TESTS:
             step(f"prime {name}", sys.executable, f"prime/page/{name}.py")
-    if "30b" in models:
-        check_30b(arguments.rom30b and arguments.rom30b.resolve(), arguments.rom20b and arguments.rom20b.resolve())
     with tempfile.TemporaryDirectory() as work:
+        if "30b" in models:
+            rom = arguments.rom30b and arguments.rom30b.resolve()
+            if not rom:
+                rom = Path(work) / "HP30B.bin"
+                step("get HP's 30b ROM", sys.executable, "hp30b/tools/fetch_rom.py", "30b", rom)
+            check_30b(rom, arguments.rom20b and arguments.rom20b.resolve(), arguments.rom30b)
         if "39gii" in models:
             if not firmware:
                 firmware = Path(work) / "firmware.sb"
