@@ -39,6 +39,9 @@ fn main() {
             "--pokegen" => { i += 1; pokes = a[i].split(',').map(|x| { let (s, v) = x.split_once(':').unwrap(); (u32::from_str_radix(s, 16).unwrap(), v.parse::<i32>().unwrap()) }).collect(); }
             "--peek" => { i += 1; let (a, b) = a[i].split_once(',').unwrap(); peeks.push((u32::from_str_radix(a, 16).unwrap(), b.parse::<u32>().unwrap())); }
             "--watch" => { i += 1; for x in a[i].split(',') { m.watch.push(u32::from_str_radix(x, 16).unwrap()); } }
+            "--callstats" => { m.track_calls = true; }
+            "--uninit-const" => { m.bus.uninit_fw_only = true; m.bus.uninit = Some((vec![0u8; 0xE8000 / 8 + 1], Default::default())); }
+            "--uninit-fw" => { m.bus.uninit_fw_only = true; m.bus.uninit = Some((vec![0u8; 0xE8000 / 8 + 1], Default::default())); }
             "--uninit" => { m.bus.uninit = Some((vec![0u8; 0xE8000 / 8 + 1], Default::default())); }
             "--trace-chunks" => trace = true,
             "--itrace" => { itrace = a[i + 1].parse().unwrap(); i += 1; }
@@ -67,9 +70,14 @@ fn main() {
     eprintln!("hi38 {:x} lo20 {:x} {:x} {:x} {:x}", m.bus.read32(0xFFFF0038), m.bus.read32(0x20), m.bus.read32(0x24), m.bus.read32(0x38), m.bus.read32(0xFFFF0020));
     eprintln!("pc {:x} cpsr {:x} vec38 {:x} tick_pending {} sp {:x} lr {:x}", m.cpu.pc, m.cpu.cpsr, m.bus.read32(0x38), m.bus.tick_pending, m.cpu.r[13], m.cpu.r[14]);
     if a.iter().any(|x| x == "--settings") { for i in 0..64u32 { let v = m.bus.read32(0x01E80000 + 4 + 4 * i); if v != 0 { println!("setting {:#x} = {:#x}", i, v); } } }
+    if a.iter().any(|x| x == "--callstats") {
+        for (k, n) in &m.redirect_hits { println!("redir {:x} {}", k, n); }
+        for ((pc, lr), n) in &m.stub_callers { println!("stubcall {:x} {:x} {}", pc, lr, n); }
+    }
     if a.iter().any(|x| x == "--stubs") { let mut v: Vec<_> = m.stubbed.iter().collect(); v.sort_by_key(|k| std::cmp::Reverse(*k.1)); for (k, n) in v { eprintln!("stub {:x} {}", k, n); } }
-    if let Some((_, mp)) = &m.bus.uninit {
-        let mut v: Vec<_> = mp.iter().collect(); v.sort();
+    let const_only = a.iter().any(|x| x == "--uninit-const");   // only words never written by the end of the run
+    if let Some((wr, mp)) = &m.bus.uninit {
+        let mut v: Vec<_> = mp.iter().filter(|(k, _)| !const_only || wr[(**k >> 3) as usize] & (1 << (**k & 7)) == 0).collect(); v.sort();
         let mut run: Option<(u32, u32, u32, u32)> = None;
         for (a, (n, pc)) in v {
             match run {

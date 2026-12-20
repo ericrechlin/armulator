@@ -21,6 +21,7 @@ pub struct Bus {
     pub keyq: VecDeque<u8>,
     pub faults: u32,
     pub first_fault: Option<(u32, bool)>,
+    pub uninit_fw_only: bool,   // debug: with --uninit-fw, reads made by our own runtime (pc >= 0x700000) are not counted
     pub uninit: Option<(Vec<u8>, HashMap<u32, (u32, u32)>)>,   // debug: bytes of low RAM never written, and reads of them: address -> (count, pc)
     pub cur_pc: u32,
     pub wwatch: Option<(u32, u32)>,   // debug: report writes in this range
@@ -50,7 +51,7 @@ impl Bus {
         let mut b = Bus {
             ram: vec![0; RAM_SIZE], sdram: HashMap::new(), pt: vec![0; 0x10000], mmio,
             tick_pending: false, force: false, ticks: 0, keyq: VecDeque::new(), faults: 0, first_fault: None,
-            uninit: None, cur_pc: 0, rwatch: None, wwatch: None, nand: Nand::new(), gpmi: HashMap::new(), sema: [0; 8], disk: HashMap::new(), disk_regs: [0; 4], log: false, disk_reads: 0, disk_writes: 0, ann: [0; 10], ann_seen_battery: false, lcd_cmd: 0, lcd_args: Vec::new(), lcd_x: 0, lcd_y: 0,
+            uninit: None, uninit_fw_only: false, cur_pc: 0, rwatch: None, wwatch: None, nand: Nand::new(), gpmi: HashMap::new(), sema: [0; 8], disk: HashMap::new(), disk_regs: [0; 4], log: false, disk_reads: 0, disk_writes: 0, ann: [0; 10], ann_seen_battery: false, lcd_cmd: 0, lcd_args: Vec::new(), lcd_x: 0, lcd_y: 0,
         };
         for (sec, d) in crate::fat::format(DISK_SECTORS) { let pg = b.disk.entry(sec >> 3).or_insert_with(|| Box::new([0; 4096])); let o = ((sec & 7) * 512) as usize; pg[o..o + 512].copy_from_slice(&d); }
         b
@@ -138,6 +139,7 @@ impl Bus {
     #[inline] fn track_r(&mut self, a: u32, n: u32) {
         if a >= 0xE8000 { return; }
         let pc = self.cur_pc;
+        if self.uninit_fw_only && pc >= 0x700000 { return; }
         if let Some((w, m)) = self.uninit.as_mut() { for k in 0..n { let x = (a + k) as usize; if w[x >> 3] & (1 << (x & 7)) == 0 { let e = m.entry(a + k).or_insert((0, pc)); e.0 += 1; } } }
     }
     #[inline] fn track_w(&mut self, a: u32, n: u32) {

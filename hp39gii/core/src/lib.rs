@@ -34,6 +34,9 @@ pub struct Machine {
     pub chunk: u64,
     pub fast_idle: bool,
     pub count_hooks: bool,
+    pub track_calls: bool,                          // debug: count redirect hits and stubbed calls with their callers
+    pub redirect_hits: HashMap<u32, u32>,
+    pub stub_callers: HashMap<(u32, u32), u32>,
     pub stubbed: HashMap<u32, u32>,
     sched: Vec<(u64, u8)>,
     on_at: u64,
@@ -82,7 +85,7 @@ impl Machine {
         }
         let mut m = Machine {
             cpu: Cpu::new(), bus: Bus::new(), redirects, inside, executed: 0, since_tick: 0, chunk: 20000,
-            fast_idle: false, count_hooks: false, stubbed: HashMap::new(), sched: vec![], on_at: 30, on_for: 350, irqs: 0, stublog: None, watch: vec![], pctrace: None, halt_fault: false, halted: false, image: vec![],
+            fast_idle: false, count_hooks: false, track_calls: false, redirect_hits: HashMap::new(), stub_callers: HashMap::new(), stubbed: HashMap::new(), sched: vec![], on_at: 30, on_for: 350, irqs: 0, stublog: None, watch: vec![], pctrace: None, halt_fault: false, halted: false, image: vec![],
         };
         m.bus.load(RUNTIME_BASE, RUNTIME);
         m
@@ -151,7 +154,7 @@ impl Machine {
         let pc = self.cpu.pc;
         if pc >= IMAGE_BASE {
             if pc < IMAGE_BASE + 0x80_0000 && self.inside.get(((pc - IMAGE_BASE) >> 1) as usize).copied().unwrap_or(false) {
-                if let Some(&t) = self.redirects.get(&pc) { self.cpu.branch_ex(t); return true; }
+                if let Some(&t) = self.redirects.get(&pc) { if self.track_calls { *self.redirect_hits.entry(pc).or_insert(0) += 1; } self.cpu.branch_ex(t); return true; }
             }
             return false;
         }
@@ -160,9 +163,10 @@ impl Machine {
             let ptr = self.cpu.r[0]; self.bus.start_chain(0, ptr); self.cpu.r[0] = 0;
             let lr = self.cpu.r[14]; self.cpu.branch_ex(lr); return true;
         }
-        if let Some(&t) = self.redirects.get(&pc) { self.cpu.branch_ex(t); return true; }
+        if let Some(&t) = self.redirects.get(&pc) { if self.track_calls { *self.redirect_hits.entry(pc).or_insert(0) += 1; } self.cpu.branch_ex(t); return true; }
         if let Some(t0) = self.stublog { if self.bus.ticks >= t0 && pc != 0x2eab0 { eprintln!("stub {:x} lr={:x} r0-3={:x} {:x} {:x} {:x}", pc, self.cpu.r[14], self.cpu.r[0], self.cpu.r[1], self.cpu.r[2], self.cpu.r[3]); } }
         *self.stubbed.entry(pc).or_insert(0) += 1;     // unknown library call: return 0
+        if self.track_calls { let lr = self.cpu.r[14]; *self.stub_callers.entry((pc, lr)).or_insert(0) += 1; }
         self.cpu.r[0] = 0; let lr = self.cpu.r[14]; self.cpu.branch_ex(lr);
         true
     }
