@@ -146,7 +146,7 @@ async def page_without_rom(engine, arguments, work):
 
 
 DIGITS = {0x77: "0", 0x24: "1", 0x5D: "2", 0x6D: "3", 0x2E: "4", 0x6B: "5", 0x7B: "6", 0x25: "7", 0x7F: "8", 0x6F: "9",
-          0x08: "-", 0x40: "_", 0x00: " "}   # "_": the cursor after what is being typed, which blinks
+          0x08: "-", 0x40: "_", 0x00: " ", 0x58: "c", 0x18: "r", 0x5B: "E", 0x38: "n", 0x53: "C", 0x3A: "h", 0x1A: "k", 0x70: "u"}   # "_": the cursor after what is being typed, which blinks
 
 
 async def glass(page):
@@ -302,6 +302,37 @@ async def with_firmware(engine, arguments, work):
     check("a right click holds a key", await held() == [25], str(await held()))
     await page.mouse.click(*at(25), button="right")
     check("and another lets it go", await held() == [], str(await held()))
+    # the self-test: hold ON, press PMT, release both ("1 ScrEEn"); + twice and = show the version; C twice leaves
+    PMT, ON = 3, 35
+    for how in ("keyboard", "mouse"):
+        await calc.type("c")
+        if how == "keyboard":
+            await page.keyboard.down("o")
+            await page.wait_for_timeout(300)
+            await page.keyboard.press("m", delay=250)
+            await page.wait_for_timeout(300)
+            await page.keyboard.up("o")
+        else:
+            await page.mouse.click(*at(ON), button="right")
+            await page.wait_for_timeout(300)
+            await page.mouse.click(*at(PMT), delay=250)
+            await page.wait_for_timeout(300)
+            check("ON is held with the right mouse button", await held() == [ON], str(await held()))
+            await page.mouse.click(*at(ON), button="right")
+        await calc.until("lite.waiting()")
+        for _ in range(60):
+            if (await glass(page) or "").endswith("5crEEn"):
+                break
+            await page.wait_for_timeout(100)
+        check(f"ON held and PMT pressed opens the self-test ({how})", await glass(page) == "1 5crEEn", str(await glass(page)))
+        if arguments.shots:
+            await page.screenshot(path=arguments.shots / f"10b-selftest-{how}-{engine.name}.png")
+        await calc.type("++")
+        check(f"+ twice reaches the checksum ({how})", (await glass(page) or "").startswith("3 Ch"), str(await glass(page)))
+        await calc.type("=")
+        check(f"= shows the firmware version ({how})", await glass(page) == "237.237", str(await glass(page)))
+        await calc.type("cc")
+        check(f"C twice leaves it ({how})", await calc.text() in ("0.00", "0"), str(await calc.text()))
     icons = await page.evaluate("""() => Promise.all([...document.querySelectorAll("link[rel=icon]")].map(link => new Promise(done => {
         const image = new Image(); image.onload = () => done(image.width); image.onerror = () => done(0); image.src = link.href; })))""")
     check("the page sets its icon: 16, 32 and 64 px", icons == [16, 32, 64], str(icons))
