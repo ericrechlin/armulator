@@ -286,7 +286,8 @@ function createModel(host) {
   // ------------------------------------------------------- stack and registers
 
   let open = false, readAt = 0, drawn = null, given = null;   // given: a report in place of the core's, for the tests
-  const SECTIONS = [["stack", "Stack"], ["state", "State"], ["register", "Memory registers"], ["financial", "Financial"]];
+  const SECTIONS = [["stack", "Stack"], ["state", "State"], ["setting", "Settings"], ["register", "Memory registers"],
+    ["financial", "Financial"], ["statistics", "Statistics"], ["cashflow", "Cash flows"]];
 
   function report(calc) {
     if (given !== null) return given;

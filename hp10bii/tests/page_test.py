@@ -220,6 +220,21 @@ async def with_firmware(engine, arguments, work):
     panel = await page.inner_text("#memory-panel")
     check("Stack and registers shows the payment", "PMT" in panel and "-599.55" in panel and "360" in panel, panel[:300])
     check("and the memory registers", "Memory registers" in panel or "register" in panel.lower(), panel[:300])
+    check("the settings", all(word in panel for word in ("Settings", "Payments", "End", "Angle", "Date format", "Days", "Coupons")), panel[:600])
+    check("the statistics, empty", "Statistics" in panel and "Σx²" in panel and "Σxy" in panel, panel[:900])
+    check("and no cash flows yet", "Cash flows" not in panel)
+    # a cash flow, and two points of statistics, each seen in the panel while it stays open
+    await page.keyboard.press("Escape")
+    await calc.until("document.activeElement.id === 'face'")
+    await calc.type("1000j")
+    await calc.type("5h7h")
+    await page.wait_for_timeout(500)
+    panel = await page.inner_text("#memory-panel")
+    check("a cash flow shows as CF0", "Cash flows" in panel and re.search(r"CF0\s+1000", panel), panel[-300:])
+    rows = dict(line.split("\t")[:2] for line in panel.splitlines() if "\t" in line)
+    check("two points make n = 2 and Σx = 12", rows.get("n") == "2" and rows.get("Σx") == "12", str([(k, v) for k, v in rows.items() if k in ("n", "Σx")]))
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"10b-memory-all-{engine.name}.png")
     if arguments.shots:
         await page.screenshot(path=arguments.shots / f"10b-memory-{engine.name}.png")
     await page.click("#memory-close")
