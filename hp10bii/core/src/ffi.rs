@@ -7,6 +7,7 @@ static mut MACHINE: Option<Machine> = None;
 static mut INBUF: Vec<u8> = Vec::new();
 static mut SHOWN: Vec<u32> = Vec::new();
 static mut REPORT: String = String::new();
+static mut SAVED: Vec<u8> = Vec::new();
 
 #[allow(static_mut_refs)]
 fn m() -> &'static mut Machine { unsafe { MACHINE.as_mut().expect("core10b_start not called") } }
@@ -29,7 +30,7 @@ pub extern "C" fn core10b_start() -> i32 {
     }
 }
 
-/// Run `n` instructions, or the same time where the processor sleeps.
+/// Run `n` processor cycles of emulated time (`core10b_clock` of them make a second), asleep or not.
 #[no_mangle]
 pub extern "C" fn core10b_run(n: u32) { m().run(n as u64); }
 
@@ -72,3 +73,22 @@ pub extern "C" fn core10b_memory_len() -> usize { unsafe { REPORT.len() } }
 /// 1 while the processor sleeps waiting for an interrupt, else 0.
 #[no_mangle]
 pub extern "C" fn core10b_waiting() -> u32 { m().cpu.sleeping as u32 }
+
+/// A snapshot of the calculator (processor, RAM, peripherals): the page keeps it between visits and in state files.
+/// Returns its address; the length is core10b_saved_len().
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub extern "C" fn core10b_save() -> *const u8 { unsafe { SAVED = m().save(); SAVED.as_ptr() } }
+
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub extern "C" fn core10b_saved_len() -> usize { unsafe { SAVED.len() } }
+
+/// Put back the snapshot in the input buffer (after core10b_start with the same firmware image): 0 = ok, 1 = refused.
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub extern "C" fn core10b_load() -> i32 {
+    let ok = unsafe { m().load(&INBUF) };
+    unsafe { INBUF = Vec::new(); }
+    if ok { 0 } else { 1 }
+}

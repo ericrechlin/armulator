@@ -76,10 +76,32 @@ places were found by typing known values and watching what changed:
 
 Only in RPN mode is the stack a stack.  The number being typed is kept elsewhere until it is entered.
 
+## Time
+
+`Machine::run(n)` runs n processor cycles (`core10b_clock()` = 4,000,000 of them make a second) whether the processor
+runs or waits for an interrupt; while it waits, time passes up to the timer's next event or the end of the budget.
+`run_ms(ms)` is the same in milliseconds, and `elapsed_ms()` counts them since the power-up.
+
+## Off and on
+
+Orange shift, then ON, is OFF.  The firmware then stops the timer (so there is no more key scan), parks every pin, writes
+4 to the LCD controller's configuration register (it holds 0x22000000 while the calculator is on), waits for ON to be
+released and goes to sleep (wait for interrupt).  The LCD data registers keep their contents, so the model calls the glass
+dark when the configuration's high byte is zero: `display()` then has no lit cell and no indicator and `text()` is
+empty.  What the page treats as "0.5 s of dark glass is off" is exactly that.  Nothing but ON wakes it: keys are not
+looked at while the timer is stopped.  The ON pin (`Machine::set_on(true)`) ends the wait; the firmware then checks the
+pin, brings the glass and the timer back and carries on with what the display held (a number typed before OFF is
+still there).  The firmware starts powered on, so a fresh machine needs no ON.
+
+## State
+
+`Machine::save()` is a snapshot of the processor, the SRAM and the peripherals (not the firmware image, which is
+checked by a checksum stored in it); `Machine::load(&state)` puts one back into a machine started from the same image and
+returns false, leaving the machine alone, for anything else.  A restored machine goes on exactly as the saved one (the
+tests compare the two byte for byte after the same keys).  The wasm interface has `core10b_save`, `core10b_saved_len`
+and, with the snapshot in the buffer from `core10b_input`, `core10b_load` (call it after `core10b_start`).
+
 ## Not done yet
 
 * The payment timing (Begin/End), the statistics, cash-flow lists and bond/depreciation values are not in the report.
-* Saving and restoring the calculator's contents between visits (the 30b saves its backup RAM): the 10bII+ keeps
-  everything in the SRAM together with the processor's state, so a snapshot of both would be needed.
-* OFF: the firmware's power-off (orange ON) is not modelled further than what it does to the display.
 * Names for some indicators (see above).

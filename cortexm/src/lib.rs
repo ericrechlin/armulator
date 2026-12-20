@@ -1077,3 +1077,57 @@ impl Cpu {
         }
     }
 }
+
+/// A little-endian writer and reader for saving a machine's state.
+pub struct Out(pub Vec<u8>);
+impl Out {
+    pub fn u8(&mut self, v: u8) { self.0.push(v); }
+    pub fn u32(&mut self, v: u32) { self.0.extend(v.to_le_bytes()); }
+    pub fn u64(&mut self, v: u64) { self.0.extend(v.to_le_bytes()); }
+    pub fn bool(&mut self, v: bool) { self.0.push(v as u8); }
+    pub fn bytes(&mut self, v: &[u8]) { self.u32(v.len() as u32); self.0.extend(v); }
+}
+pub struct In<'a>(pub &'a [u8]);
+impl In<'_> {
+    pub fn bytes_n(&mut self, n: usize) -> Option<&[u8]> { if self.0.len() < n { return None; } let (a, b) = self.0.split_at(n); self.0 = b; Some(a) }
+    pub fn u8(&mut self) -> Option<u8> { Some(self.bytes_n(1)?[0]) }
+    pub fn u32(&mut self) -> Option<u32> { Some(u32::from_le_bytes(self.bytes_n(4)?.try_into().ok()?)) }
+    pub fn u64(&mut self) -> Option<u64> { Some(u64::from_le_bytes(self.bytes_n(8)?.try_into().ok()?)) }
+    pub fn bool(&mut self) -> Option<bool> { Some(self.u8()? != 0) }
+    pub fn bytes(&mut self) -> Option<&[u8]> { let n = self.u32()? as usize; self.bytes_n(n) }
+}
+
+impl Cpu {
+    /// The processor's state for a snapshot (not a processor that has stopped on something unimplemented).
+    pub fn save(&self, o: &mut Out) {
+        for &x in &self.r { o.u32(x); }
+        o.u32(self.pc);
+        for b in [self.n, self.z, self.c, self.v, self.q, self.primask, self.faultmask, self.sleeping, self.pendsv, self.systick_pending, self.nmi_pending, self.svc_pending] { o.bool(b); }
+        o.u8(self.ge); o.u8(self.itstate); o.u32(self.ipsr); o.u32(self.msp); o.u32(self.psp); o.u32(self.control); o.u32(self.basepri); o.u64(self.cycles);
+        for w in self.nvic_enable.iter().chain(&self.nvic_pending).chain(&self.nvic_level) { o.u32(*w); }
+        for &p in &self.nvic_prio { o.u8(p); }
+        o.u64(self.active as u64); o.u64((self.active >> 64) as u64);
+        o.u32(self.exc_stack.len() as u32); for &x in &self.exc_stack { o.u32(x); }
+        o.u32(self.cur); o.u32(self.excl.map_or(0, |a| a | 1));
+        for v in [self.vtor, self.aircr_group, self.ccr, self.scr, self.shcsr, self.cfsr, self.hfsr, self.mmfar, self.bfar, self.cpacr, self.st_ctrl, self.st_load, self.st_val] { o.u32(v); }
+        o.bytes(&self.shpr);
+    }
+    pub fn load(&mut self, i: &mut In) -> Option<()> {
+        let mut c = Cpu::new();
+        for x in c.r.iter_mut() { *x = i.u32()?; }
+        c.pc = i.u32()?;
+        c.n = i.bool()?; c.z = i.bool()?; c.c = i.bool()?; c.v = i.bool()?; c.q = i.bool()?; c.primask = i.bool()?; c.faultmask = i.bool()?; c.sleeping = i.bool()?;
+        c.pendsv = i.bool()?; c.systick_pending = i.bool()?; c.nmi_pending = i.bool()?; c.svc_pending = i.bool()?;
+        c.ge = i.u8()?; c.itstate = i.u8()?; c.ipsr = i.u32()?; c.msp = i.u32()?; c.psp = i.u32()?; c.control = i.u32()?; c.basepri = i.u32()?; c.cycles = i.u64()?;
+        for w in c.nvic_enable.iter_mut().chain(c.nvic_pending.iter_mut()).chain(c.nvic_level.iter_mut()) { *w = i.u32()?; }
+        for p in c.nvic_prio.iter_mut() { *p = i.u8()?; }
+        let (lo, hi) = (i.u64()?, i.u64()?); c.active = lo as u128 | (hi as u128) << 64;
+        let n = i.u32()? as usize; if n > 64 { return None; } for _ in 0..n { c.exc_stack.push(i.u32()?); }
+        c.cur = i.u32()?; let e = i.u32()?; c.excl = if e == 0 { None } else { Some(e & !1) };
+        c.vtor = i.u32()?; c.aircr_group = i.u32()?; c.ccr = i.u32()?; c.scr = i.u32()?; c.shcsr = i.u32()?; c.cfsr = i.u32()?; c.hfsr = i.u32()?;
+        c.mmfar = i.u32()?; c.bfar = i.u32()?; c.cpacr = i.u32()?; c.st_ctrl = i.u32()?; c.st_load = i.u32()?; c.st_val = i.u32()?;
+        let s = i.bytes()?; if s.len() != 12 { return None; } c.shpr.copy_from_slice(s);
+        *self = c;
+        Some(())
+    }
+}

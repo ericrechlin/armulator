@@ -115,3 +115,28 @@ fn shows_its_messages_while_starting() {
     assert_eq!(m.text(), "ALL CLEAr");
     let _ = orange;
 }
+
+#[test]
+fn orange_on_switches_off_and_on_wakes() {
+    let mut m = machine!();
+    number(&mut m, "5");
+    assert_eq!(m.text(), "5_");
+    // orange shift, then ON: the glass goes dark and the timer stops, so the processor sleeps until ON
+    tap(&mut m, key::ORANGE);
+    tap(&mut m, key::ON);
+    m.run_ms(500);
+    assert_eq!(m.text(), "");
+    assert!(m.display().indicators.is_empty());
+    assert!(m.cpu.sleeping);
+    // time passing and keys do nothing while it is off
+    m.run_ms(3000);
+    tap(&mut m, d(7));
+    assert_eq!(m.text(), "");
+    // ON wakes it: the glass comes back, and the calculator works again
+    tap(&mut m, key::ON);
+    m.run_ms(500);
+    // what was on the display is kept
+    assert_eq!(m.text(), "5");
+    keys(&mut m, &[key::CLEAR, d(3), key::PLUS, d(4), key::EQUALS]);
+    assert_eq!(m.text(), "7.00");
+}

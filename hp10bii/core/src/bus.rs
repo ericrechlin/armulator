@@ -20,6 +20,7 @@ pub struct Bus {
     pub pc: u32,
     pub io_log: Vec<String>,
     pub io_log_max: usize,
+    pub io_log_from: u64,
     pub ast: Ast,
     pub gpio: Gpio,
     pub adc: Adc,
@@ -42,7 +43,7 @@ pub struct Gpio {
     pub reg: [[u32; 0x80]; 3],
     pub keys: [[bool; 5]; 8],
     pub on: bool,
-    level: [u32; 3],
+    pub level: [u32; 3],
 }
 
 impl Gpio {
@@ -166,12 +167,12 @@ impl Bus {
         // the stack pointer.  (The firmware waits for a bit of the word at address 0 to clear after it stops the
         // watchdog, a read of what it believes is a register.)
         flash[..4].copy_from_slice(&0x2000_8000u32.to_le_bytes());
-        Bus { flash, ram: vec![0; RAM_SIZE], cycles: 0, touched: BTreeMap::new(), regs: BTreeMap::new(), log_io: false, watch: None, pc: 0, io_log: Vec::new(), io_log_max: 0, ast: Ast::default(), gpio: Gpio::new(), adc: Adc { lcv: 0xC00, ..Adc::default() } }
+        Bus { flash, ram: vec![0; RAM_SIZE], cycles: 0, touched: BTreeMap::new(), regs: BTreeMap::new(), log_io: false, watch: None, pc: 0, io_log: Vec::new(), io_log_max: 0, io_log_from: 0, ast: Ast::default(), gpio: Gpio::new(), adc: Adc { lcv: 0xC00, ..Adc::default() } }
     }
     pub fn advance(&mut self, cycles: u32) { self.cycles += cycles as u64; self.ast.advance(cycles); }
     fn io_read(&mut self, a: u32) -> u32 {
         let v = self.io_read_value(a);
-        if self.io_log.len() < self.io_log_max { self.io_log.push(format!("{:8} R {:08x} = {:08x}   pc {:08x}", self.cycles, a, v, self.pc)); }
+        if self.cycles >= self.io_log_from && self.io_log.len() < self.io_log_max { self.io_log.push(format!("{:8} R {:08x} = {:08x}   pc {:08x}", self.cycles, a, v, self.pc)); }
         v
     }
     fn io_read_value(&mut self, a: u32) -> u32 {
@@ -189,7 +190,7 @@ impl Bus {
         v
     }
     fn io_write(&mut self, a: u32, v: u32) {
-        if self.io_log.len() < self.io_log_max { self.io_log.push(format!("{:8} W {:08x} = {:08x}   pc {:08x}", self.cycles, a, v, self.pc)); }
+        if self.cycles >= self.io_log_from && self.io_log.len() < self.io_log_max { self.io_log.push(format!("{:8} W {:08x} = {:08x}   pc {:08x}", self.cycles, a, v, self.pc)); }
         let e = self.touched.entry(a & !3).or_insert((0, 0, 0)); e.1 += 1; e.2 = v;
         self.regs.insert(a & !3, v);
         if (0x400F_0800..=0x400F_08FF).contains(&a) { self.ast.write(a & 0xFC, v); }
@@ -222,5 +223,41 @@ impl cortexm::Bus for Bus {
             4 => self.io_write(a, v),
             _ => {}
         }
+    }
+}
+
+use cortexm::{In, Out};
+
+impl Bus {
+    /// Everything that is not the firmware image: the state a snapshot keeps.
+    pub fn save(&self, o: &mut Out) {
+        o.bytes(&self.ram);
+        o.u32(self.regs.len() as u32);
+        for (&a, &v) in &self.regs { o.u32(a); o.u32(v); }
+        o.u64(self.cycles); o.u32(self.pc);
+        for p in 0..3 { for &w in &self.gpio.reg[p] { o.u32(w); } o.u32(self.gpio.level[p]); }
+        for c in 0..8 { for r in 0..5 { o.bool(self.gpio.keys[c][r]); } }
+        o.bool(self.gpio.on);
+        let a = &self.ast;
+        for v in [a.cr, a.cv, a.sr, a.imr, a.wer, a.ar0, a.ar1, a.pir0, a.pir1, a.clock] { o.u32(v); }
+        o.u64(a.acc.to_bits());
+        for v in [self.adc.cr, self.adc.sr, self.adc.imr, self.adc.lcv] { o.u32(v); }
+    }
+    pub fn load(&mut self, i: &mut In) -> Option<()> {
+        let ram = i.bytes()?; if ram.len() != self.ram.len() { return None; }
+        self.ram.copy_from_slice(ram);
+        let n = i.u32()? as usize; if n > 100_000 { return None; }
+        self.regs.clear();
+        for _ in 0..n { let (a, v) = (i.u32()?, i.u32()?); self.regs.insert(a, v); }
+        self.cycles = i.u64()?; self.pc = i.u32()?;
+        for p in 0..3 { for w in self.gpio.reg[p].iter_mut() { *w = i.u32()?; } self.gpio.level[p] = i.u32()?; }
+        for c in 0..8 { for r in 0..5 { self.gpio.keys[c][r] = i.bool()?; } }
+        self.gpio.on = i.bool()?;
+        let a = &mut self.ast;
+        for v in [&mut a.cr, &mut a.cv, &mut a.sr, &mut a.imr, &mut a.wer, &mut a.ar0, &mut a.ar1, &mut a.pir0, &mut a.pir1, &mut a.clock] { *v = i.u32()?; }
+        a.acc = f64::from_bits(i.u64()?);
+        for v in [&mut self.adc.cr, &mut self.adc.sr, &mut self.adc.imr, &mut self.adc.lcv] { *v = i.u32()?; }
+        self.touched.clear();
+        Some(())
     }
 }

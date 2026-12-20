@@ -31,7 +31,15 @@ pub const CELLS: [[(i8, u8); 9]; 13] = [
 pub const LCD_DATA: u32 = 0x4008_0014;
 
 /// One mask of nine segment bits per cell (bit n is `SEGMENT_NAMES[n]`).
+/// Whether the glass is driven.  The firmware writes 0x22000000 to the LCD controller's configuration register when it
+/// brings the glass up and 4 when it switches the calculator off (orange shift, ON); the data registers keep what they
+/// held, so a page that shows them as they are would show an "off" calculator lit.  Dark means the configuration's
+/// high byte is zero.
+pub fn glass_on(bus: &Bus) -> bool { bus.regs.get(&LCD_CONFIG).copied().unwrap_or(0) >> 24 != 0 }
+pub const LCD_CONFIG: u32 = 0x4008_0004;
+
 pub fn cells(bus: &Bus) -> [u16; 13] {
+    if !glass_on(bus) { return [0; 13]; }
     let word = |com: u8| -> u64 {
         let lo = bus.regs.get(&(LCD_DATA + 8 * com as u32)).copied().unwrap_or(0) as u64;
         let hi = bus.regs.get(&(LCD_DATA + 8 * com as u32 + 4)).copied().unwrap_or(0) as u64;
@@ -78,6 +86,7 @@ fn text_of(c: &[u16; 13]) -> String {
 /// Every lit segment that is not part of a character cell, as (COM line, bit): the indicators on the glass.
 pub fn indicators(bus: &Bus) -> Vec<(u8, u8)> {
     let mut v = Vec::new();
+    if !glass_on(bus) { return v; }
     for com in 0..4u8 {
         let lo = bus.regs.get(&(LCD_DATA + 8 * com as u32)).copied().unwrap_or(0) as u64;
         let hi = bus.regs.get(&(LCD_DATA + 8 * com as u32 + 4)).copied().unwrap_or(0) as u64;

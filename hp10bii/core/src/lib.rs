@@ -16,6 +16,8 @@ pub struct Machine {
     pub bus: Bus,
 }
 
+const STATE_MAGIC: &[u8] = b"10S1";
+
 impl Default for Machine { fn default() -> Self { Machine::new() } }
 
 impl Machine {
@@ -38,27 +40,64 @@ impl Machine {
     /// Press or release the key at a column and row of the matrix (`keys::key` names them).
     pub fn set_key(&mut self, col: usize, row: usize, down: bool) { self.bus.gpio.keys[col][row] = down; self.bus.gpio.refresh(); }
     /// Press or release the ON key.
-    pub fn set_on(&mut self, down: bool) { self.bus.gpio.on = down; self.bus.gpio.refresh(); }
+    pub fn set_on(&mut self, down: bool) {
+        self.bus.gpio.on = down;
+        self.bus.gpio.refresh();
+        // the ON pin is a wake-up source: it ends a wait for interrupt even where nothing is enabled to be taken
+        if down { self.cpu.sleeping = false; }
+    }
     /// What the glass shows now.
     pub fn display(&self) -> display::Display { display::Display::read(&self.bus) }
     /// The display as text.
     pub fn text(&self) -> String { display::text(&self.bus) }
-    /// Run `n` instructions, or the equivalent time while the processor sleeps.
-    pub fn run(&mut self, n: u64) {
-        for _ in 0..n {
+    /// A snapshot of the calculator: the processor, the RAM and the peripherals (not the firmware image, which the page
+    /// loads first).  The calculator keeps its contents (numbers, registers, mode, whether it is off) across a restore.
+    pub fn save(&self) -> Vec<u8> {
+        let mut o = cortexm::Out(Vec::new());
+        o.0.extend(STATE_MAGIC);
+        o.u64(self.image_sum());
+        self.cpu.save(&mut o);
+        self.bus.save(&mut o);
+        o.0
+    }
+    /// Put a snapshot back: false (and the machine untouched) when it is not one of this model's, or was taken with
+    /// another firmware image.
+    pub fn load(&mut self, state: &[u8]) -> bool {
+        let mut i = cortexm::In(state);
+        if i.bytes_n(4) != Some(STATE_MAGIC) || i.u64() != Some(self.image_sum()) { return false; }
+        let (mut cpu, mut bus) = (Cpu::new(), Bus::new());
+        bus.flash.copy_from_slice(&self.bus.flash);
+        if cpu.load(&mut i).is_none() || bus.load(&mut i).is_none() || !i.0.is_empty() { return false; }
+        self.cpu = cpu;
+        self.bus = bus;
+        true
+    }
+    /// A checksum of the firmware image in the flash.
+    fn image_sum(&self) -> u64 {
+        self.bus.flash.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01b3))
+    }
+    /// Run for `cycles` processor cycles of emulated time.  While the processor waits for an interrupt, time passes
+    /// up to the next event of the timer (or the end of the budget): the calculator sleeps most of the time.
+    pub fn run(&mut self, cycles: u64) {
+        let mut left = cycles as i64;
+        while left > 0 {
             if self.cpu.sleeping && self.cpu.fault.is_none() && self.bus.irq_lines().iter().all(|&w| w == 0) {
-                // asleep with nothing pending: let time pass until the timer's next event
-                match self.bus.ast.next_event() { Some(c) => { self.bus.advance(c.min(u32::MAX as u64) as u32); self.cpu.cycles += c; } None => { self.bus.advance(10_000); } }
+                let skip = self.bus.ast.next_event().unwrap_or(left as u64).min(left as u64).max(1);
+                self.bus.advance(skip.min(u32::MAX as u64) as u32);
+                self.cpu.cycles += skip;
+                left -= skip as i64;
+                continue;
             }
             self.bus.pc = self.cpu.pc;
             let c = self.cpu.step(&mut self.bus);
             self.bus.advance(c);
+            left -= c.max(1) as i64;
             if self.cpu.fault.is_some() { break; }
         }
     }
     /// Run for `ms` milliseconds of emulated time.
     pub fn run_ms(&mut self, ms: u64) {
         let end = self.elapsed_ms() + ms;
-        while self.elapsed_ms() < end && self.cpu.fault.is_none() { self.run(1000); }
+        while self.elapsed_ms() < end && self.cpu.fault.is_none() { self.run(4000); }
     }
 }

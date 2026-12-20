@@ -9,6 +9,7 @@ fn main() {
     m.load_rom(&std::fs::read(&args[0]).expect("cannot read the ROM image")).unwrap();
     if let Some(w) = std::env::var("WATCH").ok() { let (a, b) = w.split_once('-').unwrap(); m.bus.watch = Some((u32::from_str_radix(a, 16).unwrap(), u32::from_str_radix(b, 16).unwrap())); }
     if let Some(k) = std::env::var("IOLOG").ok().and_then(|s| s.parse::<usize>().ok()) { m.bus.io_log_max = k; }
+    if let Some(ms) = std::env::var("IOFROM").ok().and_then(|s| s.parse::<u64>().ok()) { m.bus.io_log_from = ms * 4000; }
     let n: u64 = args.get(1).map_or(2_000_000, |s| s.parse().unwrap());
     if let Some(ms) = std::env::var("TRACE_ON").ok().and_then(|s| s.parse::<u64>().ok()) { while m.bus.cycles / 4000 < ms { m.run(1000); } m.set_on(true); }
     if let Some(at) = std::env::var("TRACE_AT").ok().and_then(|s| u32::from_str_radix(&s, 16).ok()) { for _ in 0..n { if m.cpu.pc == at { break; } m.run(1); } }
@@ -34,6 +35,9 @@ fn main() {
         }
         let end = end_ms.unwrap_or(0);
         while ms(&m) < end && m.cpu.fault.is_none() { m.run(1000); }
+    }
+    if let Some(k) = std::env::var("TRACE_AFTER").ok().and_then(|s| s.parse::<u64>().ok()) {
+        for _ in 0..k { let pc = m.cpu.pc; print!("{pc:08x} "); m.run(1); println!("r0={:08x} r1={:08x} r2={:08x} r3={:08x} sp={:08x} lr={:08x} nzcv={}{}{}{}", m.cpu.r[0], m.cpu.r[1], m.cpu.r[2], m.cpu.r[3], m.cpu.r[13], m.cpu.r[14], m.cpu.n as u8, m.cpu.z as u8, m.cpu.c as u8, m.cpu.v as u8); if m.cpu.fault.is_some() { break; } }
     }
     if std::env::var("HOT").is_ok() {
         let mut h: std::collections::BTreeMap<u32, u64> = Default::default();
