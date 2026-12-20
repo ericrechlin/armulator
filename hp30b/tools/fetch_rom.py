@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Get HP's 30b or 20b ROM from hpcalc.org.
+"""Get HP's 30b or 20b ROM, or the 10bII+ firmware, from hpcalc.org.
 
-    python3 hp30b/tools/fetch_rom.py 30b|20b OUT.bin
+    python3 hp30b/tools/fetch_rom.py 30b|20b|10b OUT.bin
 
 The repository holds no ROM. The 30b's is HP's firmware download
 (https://www.hpcalc.org/details/9898); the 20b's is in HP's development kit
-(https://www.hpcalc.org/details/9553). Each is downloaded once and kept in
+(https://www.hpcalc.org/details/9553); the 10bII+ firmware is the one on
+https://www.hpcalc.org/details/9880, which adds RPN to HP's. Each is downloaded once and kept in
 ~/.cache/armulator. Only a download and a ROM with the expected SHA-256 are
 accepted, and only the ROM is read out of the ZIP: nothing in it is run.
 """
@@ -31,6 +32,11 @@ ROMS = {  # page on hpcalc.org, download, its SHA-256, the ROM's name in it, the
             "595182a1e6638215b43cf59ddbaccffa3643ebd02a6eed4f997fae24b9beffbf",
             "Developers/HP20b original ROM.bin",
             "449422257abf7226838ae7a31210fb701ecdd6ad8f3c16be03d2d5616aef0d36"),
+    "10b": ("https://www.hpcalc.org/details/9880",
+            "https://www.hpcalc.org/other/pc/HP10bII-RPN-Mode-EDED.zip",
+            "b6ff685d226f18e6e4be6de5fa0865eec54fd2f1d0207c01437f22533b932b90",
+            "HP10bII-RPN-proto-EDED.bin",
+            "a0d901f674f63f2c2b33e0e82a4bfa2dd9504640d49201450ec28501eadee153"),
 }
 
 
