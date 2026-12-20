@@ -347,3 +347,17 @@ fn form_numbers_use_the_font_of_the_interface_mode() {
     let right = (19..28).flat_map(|y| (122..192).filter(move |&x| x < 192).map(move |x| (x, y))).filter(|&(x, y)| raw[y * 258 + x] != 3).map(|(x, _)| x).max().unwrap();
     assert!(right < 175, "the alpha text ends at column {right}: too many digits");
 }
+
+#[test]
+fn the_plot_trace_line_has_its_separators() {
+    // "T: 0 (0,0)": the separators between the parameter and the point come from static data the firmware expects to be filled at start-up
+    let Some(mut m) = boot() else { return; };
+    let keys: [(u64, u8); 16] = [(1000, 4), (1300, 12), (1420, 15), (1540, 15), (1660, 15), (1780, 15), (1900, 15), (2020, 50),
+        (2140, 6), (2260, 19), (2380, 50), (2500, 19), (2620, 27), (2740, 43), (2860, 50), (2980, 7)];
+    for (t, c) in keys { m.press(c, t); }
+    m.run_to_tick(3800);
+    let f = m.frame().unwrap();
+    let mut right = 0;
+    for y in 112..127 { for x in 0..120 { if f[y * 258 + x] == 3 { right = right.max(x); } } }
+    assert!(right >= 36, "the trace line ends at column {right}: the ' (', ',' and ')' separators are missing");
+}

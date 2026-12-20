@@ -163,6 +163,13 @@ void host_init(void)
       double p = 1.0; for (int i = 0; i < 8; i++) { t1[i] = p; p *= 10.0; }
       t2[0] = 1e8; t2[1] = 1e16; t2[2] = 1e32; t2[3] = 1e64; t2[4] = 1e128; }
     *(volatile u32 *)0x5de0 = 0xFFFFFFFFu;   /* std::string::npos */
+    /* the three separators of the plot's coordinate readout (the table at 0x4610: before the first number, between the two, after the
+       second), pointers to wide strings the firmware keeps in static data: " (", ",", ")" as in "T: 0 (0,0)" */
+    {
+        static const unsigned short sep0[] = { ' ', '(', 0 }, sep1[] = { ',', 0 }, sep2[] = { ')', 0 };
+        volatile u32 *t = (volatile u32 *)0x4610;
+        t[0] = (u32)sep0; t[1] = (u32)sep1; t[2] = (u32)sep2;
+    }
     /* the reference-count cell of the C++ locale registry (0x22894); statically initialised data in the real machine */
     *(volatile u32 *)0x228bc = (u32)hp_malloc(16);
 }
