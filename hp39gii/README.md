@@ -11,11 +11,11 @@ ARM926EJ-S with the few STMP3770 devices the firmware needs, in Rust compiled to
 Boots HP's firmware to the language list and Home and runs the calculator: calculations, the Function, Solve and other apps,
 graphing, programs, lists, derivatives and integrals, the integer functions (`isprime`, `ifactor`, `igcd`, ...), a data drive for
 programs and variables, and settings and memory that survive a reload. It was checked against HP's own Windows simulator.
-Not done yet: sound (it is not known where the firmware drives a beeper), the real-time clock, the backlight.
-See `docs/DESIGN.md`.
+Not done yet: sound (it is not known where the firmware drives a beeper). See `docs/DESIGN.md`.
 
-The page keeps the firmware and the calculator's memory on your device only if you tick the box; the contrast
-(hold ON/C and press + or -) is kept on the device too.
+The page saves the calculator's memory by itself and keeps it, and the firmware you gave it, on your device.
+Settings has Save State As, Open State, New Calculator and Load Another firmware. The contrast (hold ON/C and
+press + or -, or Ctrl with + or -) is kept too.
 
 ## How it works
 
@@ -23,20 +23,20 @@ The page keeps the firmware and the calculator's memory on your device only if y
 driver helpers) is encrypted and is not used. `runtime/` is our own open-source replacement for that part, written
 from the firmware's observed behavior, the i.MX23/STMP37xx documentation and open-source ThreadX; it is built
 with `arm-linux-gnueabi-gcc` and the binary is checked in (`core/runtime/`). `core/` is the CPU and device
-emulator. `page/` is the web page. `tools/harness/` is a slower Python reference (Unicorn) used to check the Rust core
+emulator. `page/` is what the shared page (`../lite`) needs to know about this model. `tools/harness/` is a slower Python reference (Unicorn) used to check the Rust core
 instruction by instruction.
 
-## Build
+## Build and test
 
-    make runtime   # only if you change runtime/
-    make page      # dist/39gii.html; needs Emscripten for the faceplate renderer (emcc on PATH, or EMCC=...)
-    FIRMWARE=/path/to/firmware.sb make test
+At the top of the repository:
 
-`make page EMBED_FIRMWARE=/path/to/firmware.sb` puts a firmware into the built page, which then starts on its own
-("Load another firmware" under the calculator still takes a different one). The firmware is HP's: build such a page only
-if you may pass it on, and never commit it.
+    python3 build.py 39gii                                  # build/39gii.html; asks for the firmware
+    python3 build.py 39gii --firmware /path/to/firmware.sb  # the firmware inside
+    python3 hp39gii/tests/page_test.py --firmware /path/to/firmware.sb
+
+The firmware is HP's: build a page with it inside only if you may pass it on, and never commit it.
+Here, `make runtime` (only after changing `runtime/`) and `FIRMWARE=/path/to/firmware.sb make test`.
 
 ## Licenses
 
-Core, runtime, faceplate and tools: GPL 2 or later (`licenses/GPL-2.0.txt`). Page: MIT (`licenses/MIT.txt`). Fonts:
-SIL OFL 1.1. See `NOTICE`.
+GPL 2 or later (`licenses/GPL-2.0.txt`). Fonts: SIL OFL 1.1. See `NOTICE`.

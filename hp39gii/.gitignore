@@ -1,10 +1,5 @@
 target/
-build/
-out/
-dist/
 .venv/
 __pycache__/
 *.sb
 *.pyc
-/page/*.html
-!/page/index.template.html

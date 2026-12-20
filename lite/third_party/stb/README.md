@@ -1,7 +1,7 @@
 # stb_truetype
 
 `stb_truetype.h` v1.28 by Sean Barrett is used by the adaptive face
-rasterizer (`page/face/face_raster.c`) to read TrueType fonts and rasterize glyphs.
+rasterizer (`lite/face/face_raster.c`) to read TrueType fonts and rasterize glyphs.
 
 - Source: https://github.com/nothings/stb, commit
   `9f755b604db3492df2cbeb39bf84b81e3e3932e3` ("update version numbers",
@@ -20,10 +20,10 @@ rasterizer (`page/face/face_raster.c`) to read TrueType fonts and rasterize glyp
   the edge's x, times its slope in the thousands, is more than the 0.01 that
   `STBTT_assert(sy1 > y_final-0.01f)` allows, and the last pixel's coverage came
   out slightly wrong.
-- `STBTT_assert` is `page/face/strict_assert.h`'s: live in every test run, also in
+- `STBTT_assert` is `lite/face/strict_assert.h`'s: live in every test run, also in
   release-configured trees.
 - Licence: public domain (Unlicense) or MIT, at the user's choice; the text is
   at the end of the header. We use it under MIT.
 
-The face rasterizer validates font data with `page/face/face_font_validate.h` before
+The face rasterizer validates font data with `lite/face/face_font_validate.h` before
 initializing stb_truetype.

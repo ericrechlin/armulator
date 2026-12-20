@@ -21,7 +21,7 @@ from pathlib import Path
 from PIL import Image, ImageChops
 from playwright.async_api import async_playwright
 
-PAGE = Path(__file__).resolve().parent.parent / "build" / "prime.html"
+PAGE = Path(__file__).resolve().parents[2] / "build" / "prime.html"
 # Calculator keys, by the numbers of keys.tsv.
 APPS, HOME, ESC, PLOT, CAS, XTTN, SHIFT, ON = 0, 5, 4, 6, 10, 17, 41, 46
 FAILURES = []

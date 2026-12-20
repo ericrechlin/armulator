@@ -1,18 +1,25 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The HP Prime page: faceplate, screen, input and saved calculator. The
-// emulator itself is web/machine.js and web/calculator-runtime.js.
+// The page every model shares: faceplate, screen, input and saved calculator.
+// The model (its model.js) supplies the machine; see createModel there.
 (async () => {
   "use strict";
   const $ = id => document.getElementById(id);
   const payload = JSON.parse($("payload").textContent);
-  const namespace = `prime-lite:${location.pathname}`;
   const stage = $("stage"), face = $("face"), lcd = $("lcd"), labels = $("labels");
   const area = $("stage-area"), toolbar = $("toolbar"), settings = $("settings");
   const facePaint = face.getContext("2d"), lcdPaint = lcd.getContext("2d");
   const screenSource = document.createElement("canvas");
-  screenSource.width = 320;
-  screenSource.height = 240;
   const sourcePaint = screenSource.getContext("2d");
+  // What the model may use of the page.
+  const host = {
+    $, payload, screen: { canvas: screenSource, paint: sourcePaint },
+    calc: () => calc, booting: () => booting, isOff: () => isOff(), readOnly: () => readOnly,
+  };
+  const model = createModel(host);
+  const SCREEN_W = model.screen[0], SCREEN_H = model.screen[1];
+  screenSource.width = SCREEN_W;
+  screenSource.height = SCREEN_H;
+  const namespace = `${model.namespace}:${location.pathname}`;
 
   // ------------------------------------------------------------ preferences
 
@@ -33,7 +40,7 @@
     $("status-live").textContent = message;
     if (message && !keep) noticeTimer = setTimeout(() => notice(""), 5000);
   }
-  $("status").onclick = () => { if (pasting) pasting.stopped = true; else notice(""); };
+  $("status").onclick = () => { if (model.driving?.()) model.stopDriving(); else notice(""); };
 
   // ------------------------------------------------------------ assets
 
@@ -49,6 +56,12 @@
   const inflate = async data => new Uint8Array(await new Response(
     new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
   const asset = path => inflate(packed(path));
+
+  host.asset = asset;
+  host.preference = preference;
+  host.store = (mode, action) => store(mode, action);
+  // What a screen with nothing on it looks like.
+  const blank = () => model.blank?.() ?? "#000";
 
   // ------------------------------------------------------------ theme, header
 
@@ -97,13 +110,14 @@
   for (const path of Object.keys(payload.files))
     if (path.startsWith("faces/")) faces.FS.writeFile(`/${path}`, await asset(path));
 
+  $("rotate").hidden = !model.faces.landscape;
   let orientation = preference("orientation", "portrait");
   let loaded = null, design = null, keys = [], full = null, hasCompact = false;
-  let glass = { x: 0, y: 0, w: 320, h: 240 };
+  let glass = { x: 0, y: 0, w: SCREEN_W, h: SCREEN_H };
   let renderTimer = 0;
 
   function loadFace() {
-    const name = orientation === "landscape" ? "prime-landscape" : "prime";
+    const name = model.faces[orientation] ?? model.faces.portrait;
     if (!faces.ccall("pf_load", "number", ["string"], [`/faces/${name}.face`]))
       throw new Error(`The faceplate did not load: ${faces.UTF8ToString(faces._pf_error())}`);
     hasCompact = !!faces._pf_has_compact();
@@ -155,9 +169,9 @@
     facePaint.putImageData(full, 0, 0);
     keys = Array.from({ length: faces._pf_key_count() }, (_, i) =>
       ({ i, code: faces._pf_key_code(i), ...box(0, i), cover: box(1, i), tile: undefined }));
-    // The screen stays 4:3 inside the face's glass.
+    // The screen keeps its shape inside the face's glass.
     const d = box(2, 0);
-    const w = Math.min(d.w, d.h * 4 / 3), h = w * 3 / 4;
+    const w = Math.min(d.w, d.h * SCREEN_W / SCREEN_H), h = w * SCREEN_H / SCREEN_W;
     glass = { x: Math.round(d.x + (d.w - w) / 2), y: Math.round(d.y + (d.h - h) / 2),
               w: Math.round(w), h: Math.round(h) };
     Object.assign(lcd.style, {
@@ -165,9 +179,10 @@
       width: `${100 * glass.w / width}%`, height: `${100 * glass.h / height}%`,
     });
     // Whole multiples with hard edges, then a smooth reduction to the glass.
-    const multiple = Math.max(1, Math.ceil(glass.w / 320 - .01));
-    lcd.width = 320 * multiple;
-    lcd.height = 240 * multiple;
+    const multiple = Math.max(1, Math.ceil(glass.w / SCREEN_W - .01));
+    lcd.width = SCREEN_W * multiple;
+    lcd.height = SCREEN_H * multiple;
+    model.placed?.(width, height, glass);
     drawScreen();
     for (const code of pressed.keys()) drawKey(code, true);
     drawLabels();
@@ -201,7 +216,6 @@
 
   // The cursor pad is one round button: the four arrows' boxes each cover all of it,
   // so their labels would sit on each other. Each gets its own side of the button.
-  const PAD_SIDES = { 2: "up", 12: "down", 7: "left", 8: "right" };
   function padArea(side) {
     const pad = keys.filter(key => Object.hasOwn(PAD_SIDES, key.code));
     const x = Math.min(...pad.map(key => key.x)), y = Math.min(...pad.map(key => key.y));
@@ -292,71 +306,39 @@
 
   // ------------------------------------------------------------ calculator
 
-  let calc = null, coreModule = null, transfer = null;
-  let crashed = false, booting = false, lastDiskVersion = 0n;
+  let calc = null;
+  let crashed = false, booting = false, lastDiskVersion = null;
   let inputAt = 0, unsaved = false, screenChanged = false, savedAt = performance.now();
-  const stats = new Statistics();
-
-  // The firmware and the files it starts from are unpacked for each start and not
-  // kept: together they are 17 MB that nothing needs between starts.
-  async function createMachine(userDisk) {
-    const engine = { module: coreModule, firmware: await asset("firmware.elf"), disk: await asset("disk.bin") };
-    const instance = await WebAssembly.instantiate(engine.module, {});
-    const machine = new PrimeMachine(instance.exports);
-    machine.attachDisk(engine.disk);
-    if (userDisk && !machine.restoreDisk(userDisk))
-      throw new Error("The saved files are damaged.");
-    const made = new Calculator(machine, engine.firmware);
-    made.firmware = machine.image = null;
-    return made;
-  }
-
-  const setClock = () => {
-    const now = new Date();
-    calc?.machine.ex.prime_set_clock(Math.floor(now.getTime() / 1000) - now.getTimezoneOffset() * 60);
-  };
-
-  function chooseSpeed() {
-    const chosen = $("speed").value;
-    calc?.chooseSpeed(chosen === "auto" ? null : Number(chosen));
-  }
 
   function install(next) {
-    transfer?.cancel("The calculator was restarted.");
+    model.cancel?.("The calculator was restarted.");
     releaseAll();
     calc = next;
     crashed = false;
     armed = false;
     dark = false;
     released = [];
-    lastDiskVersion = calc.machine.ex.prime_disk_version();
-    stats.clear();
-    chooseSpeed();
-    setClock();
+    lastDiskVersion = model.version(calc);
+    model.installed?.(calc);
   }
 
   /** Put the firmware's screen on the face. `force` after a restore. */
   function paintScreen(force = false) {
-    const { machine } = calc;
-    if (dark || !machine.syncActiveLcd()) return false;
-    const frame = machine.blit();
-    if (!(frame.changed || (force && frame.status === 0))) return false;
-    sourcePaint.putImageData(new ImageData(machine.framebufferView().slice(), frame.w, frame.h), 0, 0);
+    if (dark || !model.paint(calc, force)) return false;
     drawScreen();
     return true;
   }
 
-  // Shift+On powers the calculator off: its screen is dark and only On, which
-  // turns it on again, gets through.
-  const ON_KEY = 46;
+  // A calculator that is off has a dark screen, and only On, which turns it on
+  // again, gets through.
   let dark = false, released = [];
-  const isOff = () => !!calc.machine.ex.prime_powered_off();
+  const isOff = () => !!calc && model.off(calc);
   function checkPower() {
     if (isOff() === dark) return;
     dark = !dark;
     if (dark) {
-      sourcePaint.fillStyle = "#000";
-      sourcePaint.fillRect(0, 0, 320, 240);
+      sourcePaint.fillStyle = blank();
+      sourcePaint.fillRect(0, 0, SCREEN_W, SCREEN_H);
       drawScreen();
     } else {
       // Keys let go while it was off.
@@ -364,30 +346,15 @@
       released = [];
       paintScreen(true);
     }
+    model.powered?.(!dark);
   }
 
   /** From reset to the first screen as fast as the computer can. */
   function hurry() {
-    const start = performance.now();
-    let executed = 0, steps = 0;
-    while (performance.now() - start < 40 && calc.alive) {
-      const before = calc.executed();
-      // Idle time passes almost for free here, minutes of it in one go. Set the
-      // clock each time round, or the firmware would paint a time that is ahead.
-      setClock();
-      calc.advance(20);
-      executed += calc.executed() - before;
-      steps += 20 * calc.stepsPerMs;
-    }
-    calc.translator.poll();
-    const shown = paintScreen();
-    if (shown) booting = "shown";
-    // Done when the screen is up and the firmware mostly waits.
-    if ((booting === "shown" && executed < steps * .5) || calc.machine.ex.prime_clock_ms() > 20000n) {
+    const state = model.boot(calc);
+    if (state.shown) drawScreen();
+    if (state.done) {
       booting = false;
-      calc.last = null;
-      calc.debt = 0;
-      setClock();
       notice("");
     }
   }
@@ -397,15 +364,15 @@
     if (!calc || !calc.alive) return;
     try {
       if (booting) hurry();
-      else if (pasting) {
-        // The paste runs the calculator itself, as far as it needs for each key
-        // (settled); running it here too would only change what it measures.
+      else if (model.driving?.()) {
+        // A paste runs the calculator itself; running it here too would only
+        // change what it measures.
         checkPower();
         if (paintScreen()) screenChanged = true;
       } else {
-        const frame = calc.frame();
+        const ran = model.frame(calc);
         checkPower();
-        if (frame.executed > 0 && paintScreen()) screenChanged = true;
+        if (ran && paintScreen()) screenChanged = true;
       }
     } catch (error) {
       calc.alive = false;
@@ -413,119 +380,11 @@
     }
     if (!calc.alive && !crashed) {
       crashed = true;
-      notice("The calculator stopped with an error. Use Restart in Settings; your files are kept.", true);
+      notice(model.crashMessage ?? "The calculator stopped with an error. Use Restart in Settings; your files are kept.", true);
     }
   }
 
   // ------------------------------------------------------------ saved state
-
-  // A saved machine is the pages of its memory that differ from a fresh one. The
-  // pages are compared in place: copying all of memory for every save was the
-  // largest thing this page did to a phone.
-  const PAGE = 4096;
-  function hash(words, at, end) {
-    let a = 0x811c9dc5 | 0, b = 0x2545f491 | 0;
-    for (let i = at; i < end; i++) {
-      a = Math.imul(a ^ words[i], 0x01000193);
-      b = Math.imul(b + words[i] | 0, 0x85ebca6b) ^ (b >>> 13);
-    }
-    return [a, b];
-  }
-  function hashes(buffer) {
-    const words = new Int32Array(buffer), n = words.length / 1024, out = new Int32Array(2 * n);
-    for (let p = 0; p < n; p++) out.set(hash(words, p * 1024, p * 1024 + 1024), 2 * p);
-    return out;
-  }
-  const zero = hash(new Int32Array(1024), 0, 1024);
-  let baseHashes = null, baseDigest = null;
-  const digestOf = made => {
-    const [a, b] = hash(made, 0, made.length);
-    return (a >>> 0).toString(16) + "-" + (b >>> 0).toString(16);
-  };
-  const compress = async bytes => await new Response(new Blob([bytes]).stream()
-    .pipeThrough(new CompressionStream("gzip"))).blob();
-
-  /** The whole machine as it is now, plus the user's files on their own. */
-  async function snapshot() {
-    const { machine } = calc;
-    // All of this happens before the first await, so the files and the memory agree.
-    const disk = machine.saveDisk();
-    const memory = machine.ex.memory.buffer;
-    const size = memory.byteLength, held = [...pressed.keys()];
-    const now = hashes(memory), changed = [];
-    for (let p = 0; p < now.length / 2; p++) {
-      const [a, b] = 2 * p < baseHashes.length ? [baseHashes[2 * p], baseHashes[2 * p + 1]] : zero;
-      if (now[2 * p] !== a || now[2 * p + 1] !== b) changed.push(p);
-    }
-    // The pages go in blocks, each compressed on its own, and a block whose pages
-    // have not changed since the last save is not compressed again.
-    const bytes = new Uint8Array(memory), blocks = new Map();
-    for (const p of changed) {
-      const block = Math.floor(p / BLOCK);
-      if (!blocks.has(block)) blocks.set(block, []);
-      blocks.get(block).push(p);
-    }
-    const parts = await Promise.all([...blocks].map(async ([block, list]) => {
-      const key = list.map(p => `${p}:${now[2 * p]}:${now[2 * p + 1]}`).join(",");
-      const kept = packedBlocks.get(block);
-      if (kept?.key === key) return kept;
-      const raw = new Uint8Array(list.length * PAGE);
-      list.forEach((p, i) => raw.set(bytes.subarray(p * PAGE, (p + 1) * PAGE), i * PAGE));
-      const made = { key, count: list.length, blob: await compress(raw) };
-      packedBlocks.set(block, made);
-      return made;
-    }));
-    for (const block of [...packedBlocks.keys()]) if (!blocks.has(block)) packedBlocks.delete(block);
-    return { format: 1, build: payload.build, base: baseDigest, size, held, disk,
-             indexes: Uint32Array.from(changed), pages: new Blob(parts.map(part => part.blob)),
-             chunks: parts.map(part => [part.count, part.blob.size]), saved: Date.now() };
-  }
-  const BLOCK = 64; // pages
-  const packedBlocks = new Map();
-  const gunzip = async blob => new Uint8Array(await new Response(
-    blob.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-  /** The saved pages, one after the other. */
-  async function unpackPages(record) {
-    if (!(Array.isArray(record.chunks) && record.chunks.every(c => Array.isArray(c) &&
-          Number.isInteger(c[0]) && Number.isInteger(c[1]) && c[0] >= 0 && c[1] >= 0)))
-      throw new Error("The saved calculator is damaged.");
-    const out = new Uint8Array(record.indexes.length * PAGE);
-    let at = 0, from = 0;
-    for (const [count, length] of record.chunks) {
-      if (at + count * PAGE > out.length || from + length > record.pages.size)
-        throw new Error("The saved calculator is damaged.");
-      out.set(await gunzip(record.pages.slice(from, from + length)), at);
-      at += count * PAGE;
-      from += length;
-    }
-    return out;
-  }
-
-  const digest = machine => digestOf(hashes(machine.ex.memory.buffer));
-
-  /** A calculator that continues where `record` was taken, on `next`, fresh. */
-  async function revive(record, next) {
-    const { machine } = next;
-    const pages = await unpackPages(record);
-    const { size, indexes } = record;
-    if (!(size % 65536 === 0 && size <= 1024 * 1048576 && pages.length === indexes.length * 4096 &&
-          indexes.every(p => (p + 1) * 4096 <= size)))
-      throw new Error("The saved calculator is damaged.");
-    const grow = size - machine.ex.memory.buffer.byteLength;
-    if (grow > 0) machine.ex.memory.grow(grow / 65536);
-    const memory = new Uint8Array(machine.ex.memory.buffer);
-    indexes.forEach((p, i) => memory.set(pages.subarray(i * 4096, (i + 1) * 4096), p * 4096));
-    // Translated code lived in the old page's function table.
-    next.translator = new Translator(machine);
-    next.pending = [];
-    next.debt = 0;
-    next.last = null;
-    next.alive = true;
-    for (const code of record.held) next.key(code, false);
-    return next;
-  }
-
-  const usable = record => record.build === payload.build && record.base === baseDigest;
 
   function database() {
     return new Promise((resolve, reject) => {
@@ -562,10 +421,10 @@
     saving = (async () => {
       try {
         const began = performance.now();
-        const record = await snapshot();
+        const record = await model.snapshot(calc, [...pressed.keys()]);
         const hashed = performance.now();
         await store("readwrite", s => s.put(record, "current"));
-        timing.push([Math.round(hashed - began), Math.round(performance.now() - hashed), record.pages.size, Math.round(began)]);
+        timing.push([Math.round(hashed - began), Math.round(performance.now() - hashed), model.size(record), Math.round(began)]);
         if (timing.length > 50) timing.shift();
         stage.dataset.saved = String(record.saved);
         if (saveFailed) notice("Saved.");
@@ -584,8 +443,8 @@
 
   setInterval(() => {
     if (!calc?.alive || booting) return;
-    setClock();
-    const version = calc.machine.ex.prime_disk_version();
+    model.tick?.(calc);
+    const version = model.version(calc);
     if (version !== lastDiskVersion) { lastDiskVersion = version; unsaved = true; }
     const now = performance.now();
     if (pressed.size || finger !== null) return;
@@ -598,20 +457,17 @@
   // Save as soon as the firmware has finished with what was typed: about 300 ms after
   // the last key, when it is waiting again. A program that keeps it busy is saved by
   // the slower rules above.
-  let sampled = [0n, 0n];
   setInterval(() => {
     if (!calc?.alive || booting) return;
-    const { ex } = calc.machine, total = ex.prime_instructions(), waiting = ex.prime_idle_steps();
-    const worked = Number(total - sampled[0] - (waiting - sampled[1])), span = Number(total - sampled[0]);
-    sampled = [total, waiting];
+    const waiting = model.waiting?.(calc);
     if (!unsaved || saving || pressed.size || finger !== null) return;
-    if (performance.now() - inputAt > 300 && worked < span * .2) save();
+    if (performance.now() - inputAt > 300 && waiting) save();
   }, 100);
   addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       releaseAll();
       if (unsaved || screenChanged && inputAt) save();
-    } else setClock();
+    } else if (calc) model.tick?.(calc);
   });
   addEventListener("pagehide", () => { if (unsaved || screenChanged && inputAt) save(); });
   addEventListener("beforeunload", event => {
@@ -671,7 +527,6 @@
 
   const typed = new Map(); // physical key -> calculator key
   const repeating = new Map(); // physical key -> how it repeats, for those that do
-  const REPEATING_CODES = [BACKSPACE_KEY, 2, 7, 8, 12];  // and the arrows
 
   // The calculator starts repeating a held key itself after about half a second, which
   // is when the computer's repeat usually starts too. A key that repeats is let go on
@@ -686,18 +541,6 @@
     }
   }
 
-  // Only where one types: the program editor, Home and CAS, with nothing running. A
-  // program reads the keys itself (ISKEYDOWN, GETKEY), and for it a held key has to be
-  // one press that lasts until the key on the computer goes up.
-  const editing = () => !programRunning() && (inProgramEditor() || HOME_SOFT_KEYS.includes(softKeys()));
-  /** The orange hourglass over the battery mark. */
-  function programRunning() {
-    const { data } = sourcePaint.getImageData(312, 0, 8, 17);
-    for (let i = 0; i < data.length; i += 4)
-      if (data[i] > 150 && data[i + 1] > 80 && data[i + 1] < 170 && data[i + 2] < 110) return true;
-    return false;
-  }
-
   /**
    * A key held on the computer repeats as the computer repeats it, each time as a new
    * press of the calculator key. A repeat that comes before the calculator has taken
@@ -705,12 +548,8 @@
    */
   function repeatKey(entry) {
     const { code, modifier, was } = entry;
-    if (pasting || !calc?.alive || isOff() || !pressed.has(code)) return;
-    if (calc.pending.length || calc.machine.ex.prime_queued_input()) return;
-    // A Shift or Alpha meant for one key only went with the first press: the same
-    // key without it would be something else.
-    const now = modifiers();
-    if ((was.shift && !now.shift) || (was.alpha && !now.alpha)) return;
+    if (model.driving?.() || !calc?.alive || isOff() || !pressed.has(code)) return;
+    if (!model.mayRepeat(calc, was)) return;
     lift(code);
     if (modifier !== undefined) {
       send(modifier, true);
@@ -844,7 +683,7 @@
   face.addEventListener("blur", () => face.classList.remove("pointer-focus"));
 
   addEventListener("keydown", event => {
-    if (pasting && event.code === "Escape") { event.preventDefault(); pasting.stopped = true; return; }
+    if (model.driving?.() && event.code === "Escape") { event.preventDefault(); model.stopDriving(); return; }
     if (document.querySelector("dialog[open]")) return;
     if (event.ctrlKey && event.shiftKey && event.code === "ArrowLeft") {
       event.preventDefault();
@@ -866,14 +705,15 @@
       if (Object.hasOwn(PC_CHARS, lower)) code = PC_CHARS[lower];
       else if (Object.hasOwn(PC_PAIRS, character)) pair = PC_PAIRS[character];
     }
-    const remove = event.code === "Delete" || (event.code === "NumpadDecimal" && event.key === "Delete");
+    const remove = DELETE_IS_SHIFT_BACKSPACE &&
+      (event.code === "Delete" || (event.code === "NumpadDecimal" && event.key === "Delete"));
     if (code === undefined && !pair && !remove) return;
     event.preventDefault();
     if (event.repeat) {
       if (repeating.has(event.code)) repeatKey(repeating.get(event.code));
       return;
     }
-    const was = modifiers();
+    const was = model.modifiers?.();
     let modifier;
     if (remove) {
       // [Shift][Backspace]; a Shift already pressed counts as that Shift.
@@ -887,7 +727,7 @@
     }
     if (typed.has(event.code)) return;
     typed.set(event.code, code);
-    const repeats = (character || remove || REPEATING_CODES.includes(code)) && editing();
+    const repeats = !!model.repeats?.(code, !!character || remove);
     press(code, source);
     if (repeats)
       repeating.set(event.code, { code, modifier, was, timer: setTimeout(() => lift(code), LIFT_AFTER) });
@@ -902,203 +742,6 @@
   });
   addEventListener("blur", releaseAll);
 
-  // ------------------------------------------------------------ paste
-
-  // Text goes in as the keys that produce it (see paste.js), at a speed the
-  // calculator keeps up with, and can be stopped.
-  let pasting = null;
-  /** A fingerprint of the soft-key row at the bottom of the screen. */
-  function softKeys() {
-    const { data } = sourcePaint.getImageData(0, 228, 106, 12);
-    let hash = 2166136261;
-    for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data[i], 16777619) >>> 0;
-    return hash;
-  }
-  // The program editor ("Cmds", "Tmplt" ...) starts every new line with the spaces of
-  // the line before. Its soft keys look like this.
-  const PROGRAM_EDITOR_SOFT_KEYS = 4006615334;
-  const inProgramEditor = () => softKeys() === PROGRAM_EDITOR_SOFT_KEYS;
-  // CAS marks itself with a white "CAS" at the left of the title bar.
-  const CAS_MARK = 2067205153;
-  function inCas() {
-    const { data } = sourcePaint.getImageData(0, 8, 44, 12);
-    let hash = 2166136261;
-    for (let i = 0; i < data.length; i += 4) {
-      const white = data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200 ? 1 : 0;
-      hash = Math.imul(hash ^ white, 16777619) >>> 0;
-    }
-    return hash === CAS_MARK;
-  }
-  // Home and CAS ("Sto" and "Save", "Sto" and "Simplif"): in Textbook entry they build
-  // matrices out of templates, so [[1,2],[3,4]] does not come out as written.
-  const HOME_SOFT_KEYS = [2970051386, 1298498790];
-  const frame = () => new Promise(resume => {
-    const timer = setTimeout(resume, 100);  // a hidden page gets no frames
-    requestAnimationFrame(() => { clearTimeout(timer); resume(); });
-  });
-  /**
-   * Gives the page its turn (drawing, events, Esc, clicks) every 15 ms of work. The
-   * time of the last turn belongs to the whole paste, not to one wait: a key that
-   * settles in a millisecond would otherwise never let the page breathe.
-   */
-  async function breathe() {
-    if (performance.now() - pasting.breathed < 15) return;
-    if (paintScreen()) screenChanged = true;
-    await frame();
-    pasting.breathed = performance.now();
-  }
-  /**
-   * Until everything sent so far has been read by the firmware (nothing waits in
-   * our queue or the firmware's) and it is waiting for input again, `slices` short
-   * stretches of its time in a row. This follows the calculator, not the clock: the
-   * calculator is run ahead for as long as it takes, so a slow computer only takes
-   * longer and a fast one is quick.
-   */
-  async function settled(slices = 3) {
-    const { ex } = calc.machine;
-    let quiet = 0;
-    for (let tries = 0; tries < 20000 && quiet < slices && !pasting.stopped && calc.alive; tries++) {
-      await breathe();
-      const total = ex.prime_instructions(), waiting = ex.prime_idle_steps();
-      setClock();
-      calc.advance(2);
-      const span = Number(ex.prime_instructions() - total), worked = span - Number(ex.prime_idle_steps() - waiting);
-      quiet = !calc.pending.length && ex.prime_queued_input() === 0 && span > 0 && worked < span * .15 ? quiet + 1 : 0;
-    }
-    if (paintScreen()) screenChanged = true;
-  }
-  /**
-   * What the title bar says about [Shift] and [Alpha]: a cyan mark for Shift and an
-   * orange one for Alpha, in either case, once or locked.
-   */
-  function modifiers() {
-    const { data } = sourcePaint.getImageData(0, 0, 64, 20);
-    let shift = 0, alpha = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-      if (b > 180 && g > 180 && r < 110) shift++;
-      else if (r > 200 && g > 110 && g < 210 && b < 90) alpha++;
-    }
-    return { shift: shift > 8, alpha: alpha > 8 };
-  }
-  /**
-   * Leaves [Shift] and [Alpha] off, with the keys that are meant for it: Shift
-   * switches itself off when pressed again, Alpha moves from one letter to a lock
-   * to off. Nothing else is pressed, so nothing else happens.
-   */
-  async function clearModifiers() {
-    for (let tries = 0; tries < 6 && !pasting.stopped; tries++) {
-      await settled();
-      const now = modifiers();
-      if (!now.shift && !now.alpha) return true;
-      const key = now.shift ? SHIFT_KEY : ALPHA_KEY;
-      send(key, true);
-      await frame();
-      send(key, false);
-    }
-    return false;
-  }
-  const bodyPixels = () => sourcePaint.getImageData(0, 22, 320, 200).data;
-  function pixelsApart(a, b) {
-    let apart = 0;
-    for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) apart++;
-    return apart;
-  }
-  const EDITING_KEYS = [KEY_RIGHT, KEY_LEFT, KEY_DELETE];
-  async function pasteText(text) {
-    if (pasting) return;
-    if (!calc?.alive || booting || isOff()) { notice("The calculator is off or still starting; nothing was typed."); return; }
-    if (![...text].length) { notice("There is no text on the clipboard."); return; }
-    const state = pasting = { stopped: false, breathed: performance.now() };
-    $("paste").setAttribute("aria-pressed", "true");
-    releaseAll();
-    let plan = { ops: [], left: [], tabs: false };
-    try {
-      if (!await clearModifiers() && !state.stopped) notice("Shift or Alpha would not switch off; the text may come out wrong.", true);
-      // after this: the soft keys are those of the plain screen
-      plan = planPaste(text, { autoIndent: inProgramEditor(), cas: inCas() });
-    } catch (error) {
-      pasting = null;
-      $("paste").setAttribute("aria-pressed", "false");
-      throw error;
-    }
-    const typed = plan.ops.filter(op => op.key !== undefined).length;
-    let done = 0, shown = 0, again = 0;
-    const editor = inProgramEditor();
-    try {
-      for (const op of plan.ops) {
-        if (state.stopped || !calc.alive) break;
-        // a menu or table opening: a while, not just a moment; after a bracket: longer
-        if (op.settle) await settled(op.settle === true ? 30 : op.settle);
-        else if (op.touch) {
-          calc.touch(...op.touch, TOUCH.begin);
-          calc.touch(...op.touch, TOUCH.end);
-          changed();
-        } else {
-          // Press, wait until the firmware has read it and waits again, release, wait
-          // the same: no key is let go before it was seen, and none is sent while
-          // the editor is still busy with the one before.
-          // In the program editor a line break is also checked by its effect: the
-          // text must have moved. The editor finishes a line break on a timer of its
-          // own, and a waiting firmware looks the same as one that dropped the key.
-          const watch = editor && op.key === KEY_ENTER;
-          // A key that moves or deletes, sent while the editor is still busy with what was
-          // typed before, can act twice: a Right Arrow moved past text that was already
-          // there, and a line break was lost, seemingly to a Backspace.
-          if (EDITING_KEYS.includes(op.key)) await settled(150);
-          for (let attempt = 0; attempt < 4; attempt++) {
-            const before = watch ? bodyPixels() : null;
-            send(op.key, true);
-            await settled(1);
-            send(op.key, false);
-            await settled(op.key === KEY_ENTER ? 150 : 1);  // 300 ms of calculator time after a line break
-            if (!watch) break;
-            let moved = false;
-            for (let slice = 0; slice < 250 && !moved && !state.stopped; slice++) {  // up to half a second
-              await breathe();
-              paintScreen();
-              moved = pixelsApart(before, bodyPixels()) > 60;  // more than the blinking cursor
-              if (!moved) { setClock(); calc.advance(2); }
-            }
-            if (moved || state.stopped) break;
-            again++;
-          }
-          done++;
-        }
-        if (performance.now() - shown > 250) {
-          shown = performance.now();
-          notice(`Typing: ${Math.floor(100 * done / typed)}% of ${typed.toLocaleString()} keys. Esc, or a click here, stops.`, true);
-        }
-      }
-      if (!state.stopped) await clearModifiers();
-    } finally {
-      pasting = null;
-      $("paste").setAttribute("aria-pressed", "false");
-    }
-    const home = text.includes("[") && HOME_SOFT_KEYS.includes(softKeys()) ?
-      " In Home, brackets make matrices from templates unless Entry is Algebraic (Shift+Home)." : "";
-    const left = plan.left.length ? ` Left out, no way to type them: ${plan.left.join(" ")}.` : "";
-    const tabs = (plan.tabs ? " Tabs became spaces." : "") + (again ? ` ${again} line break${again > 1 ? "s were" : " was"} sent again.` : "");
-    notice(state.stopped ? `Stopped after ${Math.floor(100 * done / typed)}%.${left}${tabs}${home}`
-                         : `Typed ${[...text].length.toLocaleString()} characters.${left}${tabs}${home}`,
-           state.stopped || !!(left || tabs || home));
-  }
-  $("paste").onclick = async () => {
-    if (pasting) { pasting.stopped = true; return; }
-    try {
-      await pasteText(await navigator.clipboard.readText());
-    } catch (error) {
-      $("paste-text").value = "";
-      $("paste-dialog").showModal();
-    }
-  };
-  $("paste-type").onclick = () => { const text = $("paste-text").value; $("paste-dialog").close(); pasteText(text); };
-  addEventListener("paste", event => {
-    if (document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
-    event.preventDefault();
-    pasteText(event.clipboardData?.getData("text/plain") ?? "");
-  });
-
   // ------------------------------------------------------------ touch screen
 
   let waitingMoves = [];
@@ -1106,8 +749,8 @@
   function locate(event) {
     const bounds = lcd.getBoundingClientRect();
     const scale = (value, size, limit) => Math.max(0, Math.min(limit - 1, Math.floor(value / size * limit)));
-    at = [scale(event.clientX - bounds.left, bounds.width, 320),
-          scale(event.clientY - bounds.top, bounds.height, 240)];
+    at = [scale(event.clientX - bounds.left, bounds.width, SCREEN_W),
+          scale(event.clientY - bounds.top, bounds.height, SCREEN_H)];
     lcd.dataset.touch = at.join(",");
   }
   function endTouch() {
@@ -1115,11 +758,11 @@
     finger = null;
     if (!touching) return;
     touching = false;
-    calc?.touch(...at, TOUCH.end);
+    calc?.touch(...at, 2);
     changed();
   }
   lcd.addEventListener("pointerdown", event => {
-    if (!calc || isOff() || finger !== null || event.button !== 0) return;
+    if (!calc?.touch || isOff() || finger !== null || event.button !== 0) return;
     event.preventDefault();
     face.classList.add("pointer-focus");
     face.focus({ preventScroll: true });
@@ -1129,8 +772,8 @@
     const start = [...at], moves = waitingMoves = [];
     soon(event, () => {   // with the moves made while it waited, or a quick swipe would be lost
       touching = true;
-      calc.touch(...start, TOUCH.begin);
-      for (const to of moves) calc.touch(...to, TOUCH.move);
+      calc.touch(...start, 0);
+      for (const to of moves) calc.touch(...to, 1);
       changed();
     });
   });
@@ -1140,7 +783,7 @@
     if (!touching && !waiting.has(finger)) return;  // a gesture
     locate(event);
     if (!touching) { waitingMoves.push([...at]); return; }
-    calc.touch(...at, TOUCH.move);
+    calc.touch(...at, 1);
     changed();
   });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
@@ -1152,37 +795,18 @@
     });
   lcd.addEventListener("contextmenu", event => event.preventDefault());
 
-  // ------------------------------------------------------------ files in and out
-
-  // Loading and saving files (transfer.js) talk to the calculator over its USB port
-  // only while someone asks; the rest of the time nothing of it is plugged in.
-  transfer = setupTransfer({
-    $, calc: () => calc, drive: () => calc?.machine.saveDisk(), starting: () => !!booting, isOff, notice, releaseAll, changed,
-    readOnly: () => readOnly === "tab" ?
-      "This calculator is open in another tab, so files loaded here would not be saved. Load them in the other tab." : "",
-    afterDialog: () => { face.classList.add("pointer-focus"); face.focus({ preventScroll: true }); },
-    /** Press On and wait for the calculator to come back. */
-    async wake() {
-      tap(ON_KEY);
-      for (let i = 0; i < 80 && isOff(); i++) await new Promise(resume => setTimeout(resume, 100));
-      await new Promise(resume => setTimeout(resume, 1500));
-    },
-  });
-
   // ------------------------------------------------------------ settings
 
   const status = text => { $("settings-status").textContent = text; };
-  $("speed").value = preference("speed", "auto");
-  if (!$("speed").value) $("speed").value = "auto";
-  $("speed").onchange = () => { remember("speed", $("speed").value); chooseSpeed(); };
 
   function startBoot() {
     booting = true;
-    sourcePaint.fillStyle = "#000";
-    sourcePaint.fillRect(0, 0, 320, 240);
+    sourcePaint.fillStyle = blank();
+    sourcePaint.fillRect(0, 0, SCREEN_W, SCREEN_H);
     drawScreen();
     notice("Starting the calculator…", true);
   }
+
 
   /** A notice that is still there when the calculator has started. */
   function afterStart(message, keep) {
@@ -1193,8 +817,8 @@
 
   $("restart").onclick = async () => {
     settings.close();
-    const disk = calc.machine.saveDisk();
-    install(await createMachine(disk));
+    const files = model.files(calc);
+    install(await model.create(files));
     startBoot();
     changed();
   };
@@ -1204,29 +828,24 @@
     await saving;
     unsaved = false;
     inputAt = 0;
-    try { await store("readwrite", s => s.clear()); }
+    try { await store("readwrite", s => s.delete("current")); }
     catch (error) { console.warn("Could not erase the saved calculator", error); }
     readOnly = readOnly === "tab" ? readOnly : "";
     delete stage.dataset.saved;
-    install(await createMachine(null));
+    install(await model.create(null));
     startBoot();
     unsaved = false;
     inputAt = 0;
   };
 
-  // A state file: a line of JSON, the changed page numbers, the files, the pages.
-  const MAGIC = "PRIMESTATE1\n";
   $("state-save").onclick = async () => {
     try {
       status("Saving…");
-      const record = await snapshot();
-      const header = { build: record.build, base: record.base, size: record.size, held: record.held,
-        pages: record.indexes.length, disk: record.disk.length, chunks: record.chunks, saved: record.saved };
-      const file = new Blob([MAGIC, JSON.stringify(header), "\n", record.indexes, record.disk, record.pages]);
+      const file = model.writeState(await model.snapshot(calc, [...pressed.keys()]));
       const link = document.createElement("a");
       const day = new Date().toLocaleDateString("sv-SE");
       link.href = URL.createObjectURL(file);
-      link.download = `hp-prime-${day}.primestate`;
+      link.download = `${model.stateName}-${day}.${model.stateExtension}`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
       status("");
@@ -1235,22 +854,6 @@
     }
   };
 
-  async function readState(file) {
-    const head = new Uint8Array(await file.slice(0, 65536).arrayBuffer());
-    const text = new TextDecoder().decode(head);
-    const end = text.indexOf("\n", MAGIC.length);
-    if (!text.startsWith(MAGIC) || end < 0) throw new Error("This is not an HP Prime state file.");
-    const header = JSON.parse(text.slice(MAGIC.length, end));
-    let offset = end + 1; // the header is plain ASCII
-    const { pages, disk } = header;
-    if (!(Number.isInteger(pages) && pages >= 0 && pages <= 262144 &&
-          Number.isInteger(disk) && disk >= 0 && offset + 4 * pages + disk <= file.size))
-      throw new Error("The state file is damaged.");
-    const indexes = new Uint32Array(await file.slice(offset, offset += 4 * pages).arrayBuffer());
-    const userDisk = new Uint8Array(await file.slice(offset, offset += disk).arrayBuffer());
-    return { ...header, indexes, disk: userDisk, pages: file.slice(offset) };
-  }
-
   $("state-open").onclick = () => $("state-file").click();
   $("state-file").onchange = async () => {
     const file = $("state-file").files[0];
@@ -1258,9 +861,9 @@
     if (!file) return;
     try {
       status("Opening…");
-      const record = await readState(file);
-      if (!usable(record)) throw new Error("it was saved by another version of this page");
-      const next = await revive(record, await createMachine(null));
+      const record = await model.readState(file);
+      if (!model.usable(record)) throw new Error("it was saved by another version of this page");
+      const next = await model.revive(record, await model.create(null));
       install(next);
       settings.close();
       status("");
@@ -1279,36 +882,34 @@
   orientation = orientation === "landscape" ? "landscape" : "portrait";
   loadFace();
   layout();
-  sourcePaint.fillStyle = "#000";
-  sourcePaint.fillRect(0, 0, 320, 240);
+  sourcePaint.fillStyle = blank();
+  sourcePaint.fillRect(0, 0, SCREEN_W, SCREEN_H);
   drawScreen();
   new ResizeObserver(layout).observe(area);
   const watchResolution = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`)
     .addEventListener("change", () => { layout(); watchResolution(); }, { once: true });
   watchResolution();
 
-  globalThis.primeLite = {
+  $("restart").hidden = model.restartable === false;
+  $("state-file").accept = `.${model.stateExtension}`;
+  model.setup?.({ notice, preference, remember, send, tap, releaseAll, changed, paintScreen,
+    drewScreen: () => { screenChanged = true; }, checkPower });
+
+  globalThis[model.hooksName ?? "lite"] = {
     /** For the page's tests: where the keys are, in face pixels, and what is on the screen. */
     keys: () => keys.map(({ code, x, y, w, h }) => ({ code, x, y, w, h })),
     screen: () => screenSource.toDataURL(),
     held: () => [...pressed.keys()],
     booting: () => !!booting,
     build: payload.build,
-    base: () => baseDigest,
     unsaved: () => unsaved || !!saving,
     timing: () => timing,
-    machine: () => calc?.machine,
-    disk: () => calc?.machine.saveDisk(),
-    softKeys,
-    paste: pasteText,
-    files: () => transfer,
+    ...model.hooks?.(),
   };
 
   try {
-    coreModule = await WebAssembly.compile(await asset("core.wasm"));
-    let next = await createMachine(null);
-    baseHashes = hashes(next.machine.ex.memory.buffer);
-    baseDigest = digestOf(baseHashes);
+    await model.load();
+    let next = await model.create(null);
 
     // One calculator per file: a second tab must not overwrite the first.
     if (navigator.locks) await new Promise(granted => {
@@ -1330,7 +931,7 @@
     let restored = false;
     if (record) {
       try {
-        if (usable(record)) { next = await revive(record, next); restored = true; }
+        if (model.usable(record)) { next = await model.revive(record, next); restored = true; }
       } catch (error) {
         console.error(error);
       }
@@ -1338,17 +939,18 @@
       // fresh and the first save replaces it. The files on its drive are a plain
       // archive that any build reads, so they come along.
       if (!restored) {
+        if (model.lost) { message = model.lost(record); passing = true; }
+        const kept = model.carried?.(record);
         try {
-          next = await createMachine(record.disk);
-          // An archive this short holds the drive and no file.
-          if (record.disk.length > 18) {
-            message = (usable(record) ? "The saved calculator was damaged, so it restarted."
+          next = await model.create(kept ?? null);
+          if (kept && model.holdsFiles(kept)) {
+            message = (model.usable(record) ? "The saved calculator was damaged, so it restarted."
               : "New version: the calculator restarted.") + " The files on its drive were kept.";
-            passing = !usable(record); // good news need not stay over the keys
+            passing = !model.usable(record); // good news need not stay over the keys
           }
         } catch (error) {
           console.error(error);
-          next = await createMachine(null);
+          next = await model.create(null);
           message = "The calculator was restarted, and its saved files could not be read.";
         }
       }

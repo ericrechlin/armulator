@@ -2,7 +2,7 @@
 
 `machine.js` loads the WebAssembly build and translates hot ARM code;
 `calculator-runtime.js` is the calculator around it: keys, touch, speed, clock
-and USB. `page/build.py` puts both into `prime.html`.
+and USB. `build.py` puts both into `prime.html`.
 
 The checks run in Node after `tools/build-web.sh`:
 

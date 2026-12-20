@@ -29,19 +29,18 @@ You load HP's `firmware.sb`. The core:
 
 ## Page
 
-`page/index.template.html` plus `tools/build-page.py` produce one offline HTML file with the WebAssembly core
-embedded. The page asks for `firmware.sb` (optionally remembered in the browser's own storage), runs the core
-in step with real time, draws the bitmap and sends key presses.
+The page is `../../lite` (faceplate, scaling, input, saving) with `page/model.js` and `page/keys.js` for this
+calculator, put into one offline HTML file by `build.py`. The core runs in step with real time; the page reads
+its bitmap and annunciators and sends key presses. The saved memory is the core's whole state, so it includes
+the runtime that was running: after a change to `runtime/`, New Calculator starts on the new one.
 
 ## Checks
 
 - `core/tests/boot.rs`: boots the user's firmware to the language list, presses OK, types a digit; deterministic re-run.
 - `tests/compare.sh`: compares the Rust core with a Unicorn reference run instruction by instruction.
-- `tests/page_test.py`: the same in Chromium and Firefox through the real page.
+- `tests/page_test.py`: the page in Chromium and Firefox.
 
 ## Open points
 
-- Storage: the NAND media driver needs per-chip tables from the encrypted section; it is bypassed, so there is no
-  file system yet (programs, variables and notes cannot be saved), and settings do not survive a reload.
-- Not yet checked: graphing, the CAS, sound, contrast and backlight, the real-time clock, key repeat.
+- Sound.
 - About 280 library entry points in the encrypted section are not identified; the ones that matter are found by running.

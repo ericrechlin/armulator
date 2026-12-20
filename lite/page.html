@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data:; worker-src blob:; connect-src 'none'">
 <link rel="icon" href="data:,">
-<title>HP Prime</title>
+<title>@TITLE@</title>
 <style>
   :root {
     color-scheme: light dark; font: 15px system-ui, sans-serif;
@@ -152,12 +152,13 @@
   #load-result ul, #load-skipped { padding-inline-start: 1.2rem; overflow-wrap: anywhere }
   #save-all-label { display: flex; align-items: center; gap: .5rem; margin: .6rem 0 }
   @media (pointer: coarse) { :is(dialog) button { min-height: 40px } }
+@STYLE@
 </style>
 </head>
 <body>
 <header id="toolbar">
   <button type="button" id="collapse-header" aria-label="Collapse header" title="Collapse header"></button>
-  <strong>HP Prime</strong>
+  <strong>@TITLE@</strong>
   <div class="toolbar">
     <button type="button" class="toolbar-button" id="rotate" aria-pressed="false" aria-label="Rotate" title="Rotate">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="10" height="12" rx="1.5"/><path d="M9 4h5a6 6 0 0 1 6 6v3m-2.5-2.5L20 13l2.500-2.5"/></svg>
@@ -175,19 +176,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/>
         <path d="M6.5 9.5h1m4 0h1m4 0h1m-11 4h1m3.5 0h6.5"/></svg>
     </button>
-    <button type="button" class="toolbar-button" id="paste" aria-pressed="false" aria-label="Paste"
-      title="Paste: type the text on the clipboard into the calculator (Ctrl+V). Press again to stop.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/>
-        <path d="M9 5V3.5h6V5M8.500 11h7M8.500 15h7"/></svg>
-    </button>
-    <button type="button" class="toolbar-button" id="load-link" data-needs-idle aria-label="Load files" aria-haspopup="dialog"
-      title="Load files into the calculator: programs, notes, apps, lists and matrices. You can also drop them on the calculator.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 4 4-4 4 4M4.500 14v5.500h15V14"/></svg>
-    </button>
-    <button type="button" class="toolbar-button" id="save-link" data-needs-idle aria-label="Save files" aria-haspopup="dialog"
-      title="Save files from the calculator: programs, notes, apps, lists and matrices.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M4.500 14v5.500h15V14"/></svg>
-    </button>
+@BUTTONS@
     <button type="button" class="toolbar-button" id="settings-link" aria-label="Settings" title="Settings" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.6 2.5 1.7 1 2.5-.8 2 3.5-1.9 1.7v2.1l1.9 1.8-2 3.5-2.5-.8-1.7 1-.6 2.5h-4l-.6-2.5-1.7-1-2.5.8-2-3.5 1.9-1.8v-2.1L3.2 9.2l2-3.5 2.5.8 1.7-1z"/>
         <circle cx="12" cy="12" r="3"/></svg>
@@ -201,16 +190,17 @@
 <button type="button" id="expand-header" aria-label="Restore header" aria-controls="toolbar" title="Restore header" hidden></button>
 <main id="stage-area">
   <div id="stage">
-    <canvas id="face" tabindex="0" aria-label="HP Prime keypad. Ctrl+Shift+Left Arrow leaves the keypad."></canvas>
+    <canvas id="face" tabindex="0" aria-label="@TITLE@ keypad. Ctrl+Shift+Left Arrow leaves the keypad."></canvas>
     <canvas id="lcd" width="320" height="240" role="img" aria-label="Calculator screen"></canvas>
     <div class="key-labels" id="labels" aria-hidden="true" hidden></div>
+@STAGE@
   </div>
 </main>
 <script>
   // Apply the saved appearance before the calculator is unpacked.
   (() => {
     try {
-      const get = key => localStorage.getItem(`prime-lite:${location.pathname}:${key}`);
+      const get = key => localStorage.getItem(`@NAMESPACE@:${location.pathname}:${key}`);
       const theme = get("theme");
       if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
       document.getElementById("toolbar").hidden = get("hide-header") === "1";
@@ -223,11 +213,7 @@
   <div class="title"><h2 id="settings-title">Settings</h2><form method="dialog"><button>Close</button></form></div>
   <fieldset class="fields">
     <legend>Calculator</legend>
-    <label>Speed <select id="speed">
-      <option value="auto">Automatic</option><option value="25">25 MIPS</option>
-      <option value="50">50 MIPS</option><option value="100">100 MIPS</option>
-      <option value="200">200 MIPS</option><option value="400">400 MIPS</option>
-    </select></label>
+@FIELDS@
     <label id="compact-row" hidden>Compact <input type="checkbox" id="compact"></label>
   </fieldset>
   <p id="settings-status" class="a11y-message" role="status"></p>
@@ -237,45 +223,11 @@
     <button type="button" id="restart" disabled>Restart</button>
     <button type="button" id="reset" disabled>New Calculator</button>
   </div>
-  <input type="file" id="state-file" accept=".primestate" hidden>
+  <input type="file" id="state-file" hidden>
 </dialog>
-<dialog id="load-dialog" aria-labelledby="load-title">
-  <div class="title"><h2 id="load-title">Load files</h2><form method="dialog"><button>Close</button></form></div>
-  <div id="load-choose">
-    <p>Drop files here or on the calculator, or choose them. It takes programs (.hpprgm, or text as .txt or .ppl), notes,
-    apps, lists and matrices, and ZIP archives of these.</p>
-    <div class="actions"><button type="button" id="load-pick">Choose files…</button>
-      <button type="button" id="load-pick-folder">Choose a folder…</button></div>
-  </div>
-  <p id="load-status" class="a11y-message" role="status"></p>
-  <p id="load-refused" class="load-bad" role="alert" hidden></p>
-  <div id="load-review" hidden>
-    <ul id="load-rows" class="file-list"></ul>
-    <h3 id="load-skipped-title" hidden>Left out</h3><ul id="load-skipped"></ul>
-    <div class="actions"><button type="button" id="load-send">Send</button></div>
-  </div>
-  <div id="load-result" role="status" hidden></div>
-  <input type="file" id="load-input" multiple hidden>
-  <input type="file" id="load-folder" webkitdirectory hidden>
-</dialog>
-<dialog id="save-dialog" aria-labelledby="save-title">
-  <div class="title"><h2 id="save-title">Save files</h2><form method="dialog"><button id="save-close">Close</button></form></div>
-  <p id="save-status" class="a11y-message" role="status"></p>
-  <div class="actions"><button type="button" id="save-zip" disabled>Save all as one ZIP</button>
-    <button type="button" id="save-refresh">Read the calculator again</button></div>
-  <label id="save-all-label"><input type="checkbox" id="save-all-items"> Also show the built-in apps and the empty lists and matrices</label>
-  <p id="save-empty" hidden>Nothing of yours is on the calculator yet.</p>
-  <div id="save-list"></div>
-  <p class="load-source">Programs, notes and apps are saved in the calculator&rsquo;s own file format, the same as the files found on the web, and programs also as plain UTF-8 text.</p>
-</dialog>
-<dialog id="paste-dialog" aria-labelledby="paste-title">
-  <div class="title"><h2 id="paste-title">Paste</h2><form method="dialog"><button>Cancel</button></form></div>
-  <p>This browser did not give the page the clipboard. Paste the text here, then press Type.</p>
-  <textarea id="paste-text" rows="8" style="width: 100%; box-sizing: border-box" aria-label="Text to type"></textarea>
-  <div class="actions"><button type="button" id="paste-type">Type</button></div>
-</dialog>
+@DIALOGS@
 <dialog id="about" aria-labelledby="about-title">
-  <div class="title"><h2 id="about-title">About HP Prime</h2><form method="dialog"><button>Close</button></form></div>
+  <div class="title"><h2 id="about-title">About @TITLE@</h2><form method="dialog"><button>Close</button></form></div>
   <p>This emulator is a single self-contained file. Save it to a .html file and use it anywhere, offline or online, and it will remember the calculator's state as long as you always access it from the same path.</p>
   @CREDITS@
   @NOTICES@

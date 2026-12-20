@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Refresh page/face from a Nonpareil+ checkout.
+"""Refresh lite/face from a Nonpareil+ checkout.
 
-    python3 page/tools/vendor_face.py /path/to/nonpareil-plus
+    python3 lite/tools/vendor_face.py /path/to/nonpareil-plus
 
 Only the self-contained renderer is taken: the app integration (NP_FACE_EMBED
 not defined) and the computer-keys overlay, which need other parts of that

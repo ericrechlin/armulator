@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Build build/39gii.html: the whole HP 39gII in one file.
+
+    python3 build.py 39gii [--firmware firmware.sb]
+
+Needs cargo with the wasm32-unknown-unknown target and Emscripten (emcc on PATH,
+or EMSDK pointing at an SDK). Nothing is downloaded. With --firmware the page
+carries that firmware and starts without being given one. It is HP's and not in
+the repository: such a page is only for whoever may pass the firmware on.
+"""
+import argparse
+import hashlib
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "lite"))
+import build as lite  # noqa: E402
+
+FACES = HERE / "faces"
+WORK = lite.OUT / "39gii"
+
+CREDITS = """<h3>Credits</h3>
+<ul>
+<li>The calculator runs HP's own 39gII firmware, which is not part of this emulator.</li>
+<li>Hardware behavior follows the public descriptions listed in the notice below.</li>
+</ul>
+<p>Copyright (C) 2026 The armulator authors. Licensed under the GNU General Public License,
+version 2 or (at your option) any later version; it comes with no warranty.</p>
+<p>Not affiliated with or endorsed by HP Inc. HP and 39gII are trademarks of HP Inc.</p>"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--firmware", type=Path, help="HP's firmware.sb, to put into the page")
+    arguments = parser.parse_args()
+    files = {}
+    if arguments.firmware:
+        data = arguments.firmware.read_bytes()
+        if data[20:24] != b"STMP":
+            sys.exit(f"{arguments.firmware} is not a firmware.sb (no STMP header)")
+        files["firmware.sb"] = data
+    WORK.mkdir(parents=True, exist_ok=True)
+    compiler = lite.emcc()
+    manifest, target = HERE / "core/Cargo.toml", HERE / "target/page"
+    sysroot = lite.cargo(manifest, target, "build", "--target", "wasm32-unknown-unknown", "--lib")
+    lite.compile_face(compiler, WORK)
+    core = (target / "wasm32-unknown-unknown/release/core39.wasm").read_bytes()
+
+    notices = [
+        ("This calculator (GNU General Public License, version 2 or later)", lite.read(lite.ROOT / "LICENSE")),
+        ("Emulator core, runtime and faceplate", lite.read(HERE / "NOTICE")),
+    ] + lite.toolchain_notices(compiler, sysroot, FACES, HERE / "licenses/MIT.txt")
+
+    page = HERE / "page"
+    lite.assemble(
+        name="39gii", title="HP 39gII", namespace="39gii-lite", parts=lite.fragments(page / "model.html"),
+        scripts=[lite.read(page / "keys.js"), lite.read(page / "model.js")], faces=FACES,
+        files={"core.wasm": core, **files}, credits=CREDITS, notices=notices,
+        build=hashlib.sha256(core).hexdigest()[:24], unchecked=("firmware.sb",))
+
+
+if __name__ == "__main__":
+    main()

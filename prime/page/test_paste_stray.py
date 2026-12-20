@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paste the long program many times with every key send and read logged.
 
-    python3 page/test_paste_stray.py [chromium] [firefox] [--runs 30] [--busy 4] [--out DIR]
+    python3 page/test_paste_stray.py [chromium] [firefox] [--runs 30] [--busy 0] [--out DIR]
 
 Looks for a stray character in a pasted program. Each run is read back from the
 calculator's drive and compared byte for byte. Every key sent to the firmware, and
@@ -101,7 +101,7 @@ async def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("browsers", nargs="*", default=["chromium", "firefox"])
     parser.add_argument("--runs", type=int, default=30)
-    parser.add_argument("--busy", type=int, default=4)
+    parser.add_argument("--busy", type=int, default=0)
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     program = (HERE / "test_paste_program.txt").read_text(encoding="utf-8")

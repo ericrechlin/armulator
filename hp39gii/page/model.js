@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The HP 39gII for the shared page (lite/app.js): the machine, its firmware,
+// annunciators, contrast and power.
+function createModel(host) {
+  "use strict";
+  const { $, payload } = host;
+  const sourcePaint = host.screen.paint;
+  const WIDTH = 256, HEIGHT = 127;
+  const IDLE_OFF = 10 * 60 * 1000;
+  let page = null, coreModule = null, firmware = null, firmwareId = "";
+  let glass = null;  // the glass around the screen, in screens: [x, y, width, height]
+
+  // The first painting of the face can come before or after load() reads it.
+  let drawn = null;
+  function placeGlass() {
+    if (!glass || !drawn) return;
+    const { width, height, screen } = drawn, [x, y, w, h] = glass;
+    for (const id of ["glass", "ann"]) Object.assign($(id).style, {
+      left: `${100 * (screen.x + x * screen.w) / width}%`, top: `${100 * (screen.y + y * screen.h) / height}%`,
+      width: `${100 * w * screen.w / width}%`, height: `${100 * h * screen.h / height}%`,
+    });
+  }
+
+  // ------------------------------------------------------------ contrast
+
+  // 0..8; ON/C held with + or - changes it, or Ctrl and + or - on a keyboard.
+  let contrast = 4, palette = [[196, 203, 196]];  // until setup() reads the setting
+  function makePalette() {
+    const f = contrast / 8, mix = (a, b, t) => a + (b - a) * t;
+    const back = [mix(222, 170, f), mix(228, 178, f), mix(224, 168, f)], ink = [8, 10, 8];
+    palette = [0, .45, .8, 1].map(x => x * (.7 + .3 * f))
+      .map(depth => back.map((c, i) => Math.round(mix(c, ink[i], depth))));
+    for (const id of ["glass", "lcd"]) $(id).style.background = `rgb(${palette[0]})`;
+    $("ann").style.color = `rgb(${palette[3]})`;
+  }
+  function setContrast(value) {
+    contrast = Math.min(8, Math.max(0, value));
+    page.remember("contrast", String(contrast));
+    makePalette();
+    const calc = host.calc();
+    if (calc && !calc.off) page.paintScreen(true);
+    page.notice(`Contrast ${contrast}`);
+  }
+
+  // ------------------------------------------------------------ annunciators
+
+  let lit = 0;
+  /** Bit n lights the shapes with data-ann="n". */
+  function annunciate(mask) {
+    if (mask === lit) return;
+    lit = mask;
+    for (const g of $("ann").querySelectorAll("g")) g.classList.toggle("on", (mask >> g.dataset.ann & 1) === 1);
+  }
+
+  // ------------------------------------------------------------ the machine
+
+  /** A core with the firmware loaded, or an Error saying what is wrong with it. */
+  async function start(bytes) {
+    const core = (await WebAssembly.instantiate(coreModule, {})).exports;
+    fill(core, bytes);
+    const result = core.core39_start();
+    if (result === 1) throw new Error("This is not a firmware.sb file (no STMP header).");
+    if (result) throw new Error("This firmware has no readable application section.");
+    return core;
+  }
+  function fill(core, bytes) {
+    const at = core.core39_input(bytes.length);
+    new Uint8Array(core.memory.buffer, at, bytes.length).set(bytes);
+  }
+
+  class Calculator39 {
+    constructor(core) {
+      Object.assign(this, { core, alive: true, off: false, last: null, debt: 0, sum: null,
+        lastKey: -1, onHeld: false, onUsed: false, idle: 0, booted: 0, still: 0, bootSum: null });
+      this.timers = new Map();
+    }
+    /** The core takes presses only; releases matter for ON/C and for repeating. */
+    key(code, down) {
+      if (!down) this.stopRepeat(code);
+      if (this.off) {
+        if (code === ON_KEY && down) this.powerOn();
+        return;
+      }
+      if (down) this.touched();
+      if (code === ON_KEY) {
+        // Sent on release, unless + or - were used meanwhile for the contrast.
+        if (down) { this.onHeld = true; this.onUsed = false; }
+        else if (this.onHeld) { this.onHeld = false; if (!this.onUsed) this.fire(ON_KEY); }
+        return;
+      }
+      if (!down) return;
+      if (this.onHeld && (code === 45 || code === 40)) {
+        this.onUsed = true;
+        setContrast(contrast + (code === 45 ? 1 : -1));
+        return;
+      }
+      this.fire(code);
+      if (REPEATING_CODES.includes(code)) {
+        this.stopRepeat(code);
+        const timer = { delay: setTimeout(() => { timer.every = setInterval(() => this.fire(code), 90); }, 420) };
+        this.timers.set(code, timer);
+      }
+    }
+    fire(code) {
+      if (this.off) return;
+      this.touched();
+      // OFF is Shift then ON/C: the Shift is taken back and the screen goes dark.
+      if (code === ON_KEY && this.lastKey === SHIFT_KEY) {
+        this.lastKey = -1;
+        this.core.core39_key(SHIFT_KEY);
+        this.powerOff();
+        return;
+      }
+      this.lastKey = code;
+      this.core.core39_key(code);
+    }
+    stopRepeat(code) {
+      const timer = this.timers.get(code);
+      if (!timer) return;
+      clearTimeout(timer.delay);
+      clearInterval(timer.every);
+      this.timers.delete(code);
+    }
+    touched() {
+      clearTimeout(this.idle);
+      this.idle = setTimeout(() => this.powerOff(), IDLE_OFF);
+    }
+    powerOff() {
+      clearTimeout(this.idle);
+      for (const code of [...this.timers.keys()]) this.stopRepeat(code);
+      this.off = true;
+    }
+    powerOn() {
+      this.off = false;
+      this.last = null;
+      this.debt = 0;
+      this.touched();
+    }
+    /** Run as much as has passed on the clock; ticks are 10 ms each. */
+    frame() {
+      const now = performance.now();
+      this.debt += Math.min(now - (this.last ?? now), 100) / 10;
+      this.last = now;
+      const ticks = Math.floor(this.debt);
+      this.debt -= ticks;
+      if (ticks > 0) this.core.core39_run_ticks(ticks);
+      annunciate(this.core.core39_annunciators());
+      return ticks > 0;
+    }
+    pixels() {
+      const at = this.core.core39_frame();
+      return at ? new Uint8Array(this.core.memory.buffer, at, WIDTH * HEIGHT) : null;
+    }
+    dispose() {
+      clearTimeout(this.idle);
+      for (const code of [...this.timers.keys()]) this.stopRepeat(code);
+    }
+  }
+
+  const checksum = pixels => {
+    let sum = 0;
+    for (let i = 0; i < pixels.length; i++) sum = (Math.imul(sum, 31) + pixels[i]) | 0;
+    return sum;
+  };
+
+  function paint(calc, force = false) {
+    const pixels = calc.pixels();
+    if (!pixels) return false;
+    const sum = `${contrast} ${checksum(pixels)}`;
+    if (!force && sum === calc.sum) return false;
+    calc.sum = sum;
+    const image = sourcePaint.createImageData(WIDTH, HEIGHT);
+    for (let i = 0; i < pixels.length; i++) image.data.set([...palette[pixels[i]], 255], 4 * i);
+    sourcePaint.putImageData(image, 0, 0);
+    return true;
+  }
+
+  // ------------------------------------------------------------ firmware
+
+  /** FNV-1a: enough to tell one firmware file from another. */
+  function identify(bytes) {
+    let hash = 2166136261;
+    for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 16777619) >>> 0;
+    return `${bytes.length}-${hash.toString(16)}`;
+  }
+  const storedFirmware = () => host.store("readonly", s => s.get("firmware")).catch(() => null);
+  const keepFirmware = bytes => host.store("readwrite", s => s.put(bytes, "firmware"));
+  const included = () => payload.files["firmware.sb"] ? host.asset("firmware.sb") : null;
+
+  let chosen = null;  // resolves load() when it waits for a file
+  async function take(file) {
+    if (!file) return;
+    const say = text => { $("loader-status").textContent = text; if (firmware) page.notice(text, !!text); };
+    try {
+      say(`Reading ${file.name}…`);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      await start(bytes);
+      say("");
+      if (!firmware) {
+        await keepFirmware(bytes).catch(() => page.notice(
+          "This browser would not keep the firmware: it will ask for it again next time."));
+        chosen?.(bytes);
+      } else if (identify(bytes) !== firmwareId &&
+          confirm("Start over with this firmware? The calculator's memory will be erased.")) {
+        await keepFirmware(bytes);
+        location.reload();
+      }
+    } catch (error) {
+      say(error.message);
+    }
+  }
+
+  function listen() {
+    const carriesFiles = event => [...event.dataTransfer?.types ?? []].includes("Files");
+    addEventListener("dragover", event => { if (carriesFiles(event)) event.preventDefault(); });
+    addEventListener("drop", event => {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      take(event.dataTransfer.files[0]);
+    });
+    for (const id of ["firmware-choose", "firmware-load"]) $(id).onclick = () => $("firmware-file").click();
+    $("firmware-file").onchange = () => {
+      const file = $("firmware-file").files[0];
+      $("firmware-file").value = "";
+      $("settings").close();
+      take(file);
+    };
+    $("firmware-included").onclick = async () => {
+      if (!confirm("Go back to the firmware that came with this page? The calculator's memory will be erased.")) return;
+      await host.store("readwrite", s => s.delete("firmware"));
+      location.reload();
+    };
+  }
+
+  // A state file: a line of JSON and the core's saved bytes.
+  const MAGIC = "39GIISTATE1\n";
+  async function readState(file) {
+    const data = new Uint8Array(await file.arrayBuffer()), decoder = new TextDecoder();
+    const end = data.indexOf(10, MAGIC.length);
+    if (decoder.decode(data.subarray(0, MAGIC.length)) !== MAGIC || end < 0)
+      throw new Error("this is not a saved state of this calculator");
+    const header = JSON.parse(decoder.decode(data.subarray(MAGIC.length, end)));
+    return { format: 1, firmware: header.firmware, saved: header.saved, state: data.slice(end + 1) };
+  }
+
+  // ------------------------------------------------------------ the model
+
+  return {
+    namespace: "39gii-lite",
+    screen: [WIDTH, HEIGHT],
+    faces: { portrait: "39gii" },
+    stateName: "hp-39gii",
+    stateExtension: "39giistate",
+    // The core cannot reboot and keep the calculator's memory.
+    restartable: false,
+    crashMessage: "The calculator stopped with an error. Reload the page to go back to the last saved memory.",
+
+    async load() {
+      listen();
+      coreModule = await WebAssembly.compile(await host.asset("core.wasm"));
+      // The glass and the screen as the face's source picture has them.
+      const face = new TextDecoder().decode(await host.asset("faces/39gii.face"));
+      const rect = name => face.match(new RegExp(`^# ${name} (.*)$`, "m"))[1].split(" ").map(Number);
+      const [gx, gy, gw, gh] = rect("glass"), [x, y, w, h] = rect("screen");
+      glass = [(gx - x) / w, (gy - y) / h, gw / w, gh / h];
+      placeGlass();
+
+      let bytes = await storedFirmware() ?? await included();
+      if (!bytes) {
+        page.notice("");
+        $("loader").hidden = false;
+        bytes = await new Promise(resolve => { chosen = resolve; });
+      }
+      $("loader").hidden = true;
+      firmware = bytes;
+      firmwareId = identify(bytes);
+      $("firmware-included").hidden = !payload.files["firmware.sb"];
+    },
+    create: async () => new Calculator39(await start(firmware)),
+    installed() { annunciate(0); },
+    boot(calc) {
+      const began = performance.now();
+      while (performance.now() - began < 40) {
+        calc.core.core39_run_ticks(10);
+        calc.booted += 10;
+        const pixels = calc.pixels();
+        const sum = pixels?.some(p => p) ? checksum(pixels) : null;
+        calc.still = sum !== null && sum === calc.bootSum ? calc.still + 10 : 0;
+        calc.bootSum = sum;
+        if (calc.still >= 100 || calc.booted >= 6000) break;
+      }
+      annunciate(calc.core.core39_annunciators());
+      const done = calc.still >= 100 || calc.booted >= 6000;
+      if (done) calc.touched();
+      return { shown: paint(calc), done };
+    },
+    paint,
+    blank: () => `rgb(${palette[0]})`,
+    off: calc => calc.off,
+    frame: calc => !calc.off && calc.frame(),
+    powered(on) {
+      if (!on) annunciate(0);
+      page.notice(on ? "" : "The calculator is off. Press ON/C.", !on);
+    },
+    placed(width, height, screen) {
+      drawn = { width, height, screen };
+      placeGlass();
+    },
+    // The core does not say when its memory changes: the keys and the screen do.
+    version: () => 0,
+
+    async snapshot(calc) {
+      const at = calc.core.core39_save(), length = calc.core.core39_saved_len();
+      const state = new Uint8Array(calc.core.memory.buffer, at, length).slice();
+      return { format: 1, build: payload.build, firmware: firmwareId, saved: Date.now(), state };
+    },
+    // Any build of this page reads it, as long as the firmware is the same; the core
+    // refuses a state whose format it does not know.
+    usable: record => record.format === 1 && record.firmware === firmwareId && !!record.state,
+    async revive(record, calc) {
+      fill(calc.core, record.state);
+      if (calc.core.core39_load() !== 0) throw new Error("the saved memory does not fit this calculator");
+      calc.touched();
+      return calc;
+    },
+    lost: record => record.firmware === firmwareId ?
+      "The saved memory could not be read, so the calculator started fresh." :
+      "Another firmware: the calculator started fresh.",
+    writeState: record => new Blob([MAGIC,
+      JSON.stringify({ firmware: record.firmware, saved: record.saved }), "\n", record.state]),
+    readState,
+    size: record => record.state.length,
+    files: () => null,
+    holdsFiles: () => false,
+
+    repeats: code => REPEATING_CODES.includes(code),
+    mayRepeat: () => true,
+
+    setup(given) {
+      page = given;
+      contrast = Number(page.preference("contrast", "4"));
+      if (!(contrast >= 0 && contrast <= 8)) contrast = 4;
+      $("stage").insertBefore($("glass"), $("lcd"));
+      makePalette();
+      addEventListener("keydown", event => {
+        if (!event.ctrlKey || event.altKey || event.metaKey || document.querySelector("dialog[open]")) return;
+        if (["+", "=", "-"].includes(event.key)) setContrast(contrast + (event.key === "-" ? -1 : 1));
+        else if (event.key.toLowerCase() === "z") { if (!event.repeat) page.tap(ON_KEY); }
+        else return;
+        event.preventDefault();
+      });
+    },
+    hooks: () => ({
+      press: code => page.tap(code),
+      pixels: () => Array.from(host.calc()?.pixels() ?? []),
+      // As if the calculator had been left alone for ten minutes.
+      idle: () => host.calc()?.powerOff(),
+      off: () => !!host.calc()?.off,
+      ticks: () => host.calc()?.core.core39_ticks() ?? 0,
+      faults: () => host.calc()?.core.core39_faults() ?? 0,
+      contrast: () => contrast,
+      annunciators: () => lit,
+    }),
+  };
+}

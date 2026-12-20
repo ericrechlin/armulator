@@ -4,6 +4,13 @@
 const SHIFT_KEY = 41;
 const ALPHA_KEY = 36;
 const BACKSPACE_KEY = 19;
+const ON_KEY = 46;
+/** The computer's Delete key is Shift and Backspace. */
+const DELETE_IS_SHIFT_BACKSPACE = true;
+/** Keys that repeat when held on the computer, besides those that type. */
+const REPEATING_CODES = [BACKSPACE_KEY, 2, 7, 8, 12];  // and the arrows
+/** The cursor pad's codes: each gets its own side of the round button. */
+const PAD_SIDES = { 2: "up", 12: "down", 7: "left", 8: "right" };
 
 /** By event.code, for keys whose character does not matter. */
 const PC_CODES = {

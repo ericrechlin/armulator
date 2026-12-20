@@ -1,77 +1,276 @@
 #!/usr/bin/env python3
-"""Browser test of the single-file page with the user's own firmware.sb (skipped when it is absent).
-usage: page_test.py PAGE.HTML FIRMWARE.SB OUTDIR   (Chromium and Firefox)"""
-import sys, os, time
-from playwright.sync_api import sync_playwright
-page_html, fw, out = sys.argv[1:4]
-os.makedirs(out, exist_ok=True)
-def screen_hash(pg):
-    return pg.evaluate("""() => { const d = document.getElementById('lcd').getContext('2d').getImageData(0,0,256,127).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i]) | 0; return h; }""")
-def dark_rows(pg):
-    return pg.evaluate("""() => { const d = document.getElementById('lcd').getContext('2d').getImageData(0,0,256,127).data; let n = 0; for (let y = 0; y < 127; y++) { let c = 0; for (let x = 0; x < 256; x++) if (d[(y*256+x)*4+3] > 0 && d[(y*256+x)*4] < 90) c++; if (c > 200) n++; } return n; }""")
-ok = True
-with sync_playwright() as p:
-    for name in ("chromium", "firefox"):
-        br = getattr(p, name).launch()
-        pg = br.new_page(viewport={"width": 480, "height": 900})
-        errs = []
-        pg.on("pageerror", lambda e: errs.append(str(e)))
-        pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
-        pg.goto("file://" + os.path.abspath(page_html))
-        pg.set_input_files("#file", fw)
-        t0 = time.time()
-        while time.time() - t0 < 30 and dark_rows(pg) < 8:
-            time.sleep(0.2)
-        h0 = screen_hash(pg); boot_s = time.time() - t0
-        pg.screenshot(path=f"{out}/{name}-language.png")
-        pg.keyboard.press("Enter")                    # OK on the language list? (Enter = ENTER key)
-        time.sleep(1.5)
-        h1 = screen_hash(pg)
-        pg.screenshot(path=f"{out}/{name}-after-enter.png")
-        for k in "7", "8", "+", "9":
-            pg.keyboard.press(k); time.sleep(0.15)
-        time.sleep(1.0)
-        pg.click('#keys button[data-code="16"]')    # first keypad key
-        time.sleep(0.8)
-        pg.screenshot(path=f"{out}/{name}-typed.png")
-        h2 = screen_hash(pg)
-        print(name, "boot %.1fs" % boot_s, "language screen" if h0 else "?", "changed after Enter:", h1 != h0, "changed after typing:", h2 != h1, "errors:", errs)
-        if h1 == h0 or h2 == h1 or errs: ok = False
-        br.close()
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Browser tests of build/39gii.html, with your own firmware.sb (Chromium and Firefox).
 
-# remembered memory: type a calculation, wait for the autosave, reload, and the same screen must come back
-with sync_playwright() as p:
-    for name in ("chromium", "firefox"):
-        br = getattr(p, name).launch()
-        ctx = br.new_context(viewport={"width": 480, "height": 900})
-        pg = ctx.new_page()
-        errs = []
-        pg.on("pageerror", lambda e: errs.append(str(e)))
-        url = "file://" + os.path.abspath(page_html)
-        pg.goto(url)
-        pg.check("#remember")
-        pg.set_input_files("#file", fw)
-        t0 = time.time()
-        while time.time() - t0 < 30 and dark_rows(pg) < 8:
-            time.sleep(0.2)
-        pg.keyboard.press("Enter"); time.sleep(1.5)
-        for k in "7", "+", "8":
-            pg.keyboard.press(k); time.sleep(0.2)
-        pg.keyboard.press("Enter"); time.sleep(1.5)
-        time.sleep(6)                                   # the page saves every 5 seconds
-        h_before = screen_hash(pg)
-        pg.reload()
-        t0 = time.time()
-        while time.time() - t0 < 30 and not pg.evaluate("() => !document.getElementById('calc').classList.contains('hide')"):
-            time.sleep(0.2)
-        time.sleep(0.5)
-        h_after = screen_hash(pg)
-        pg.screenshot(path=f"{out}/{name}-restored.png")
-        same = h_before == h_after
-        # Reset erases the memory
-        pg.click("#reset"); time.sleep(3)
-        pg.keyboard.press("Enter"); time.sleep(0.5)
-        print(name, "memory restored after reload:", same, "errors:", errs)
-        if not same or errs: ok = False
-        br.close()
-sys.exit(0 if ok else 1)
+    python3 hp39gii/tests/page_test.py [chromium] [firefox] --firmware firmware.sb [--page PAGE] [--shots DIR]
+
+PAGE is a page built without a firmware (by default build/39gii.html). Without
+--firmware only what needs none is tested. --included PAGE also tests a page
+built with the firmware inside.
+"""
+import argparse
+import asyncio
+import json
+import tempfile
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+ON, SHIFT, ALPHA, ENTER, UP, RIGHT, LEFT, DOWN = 46, 41, 36, 50, 9, 10, 14, 15
+failures = []
+
+
+def check(what, good, detail=""):
+    print(f"{'ok   ' if good else 'FAIL '} {what}" + (f" — {detail}" if detail else ""), flush=True)
+    if not good:
+        failures.append(what)
+
+
+class Page:
+    def __init__(self, context, page_path):
+        self.context, self.path, self.errors = context, page_path, []
+
+    async def open(self):
+        self.page = await self.context.new_page()
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.page.on("console", lambda m: self.errors.append(m.text) if m.type == "error" else None)
+        self.page.on("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
+        await self.page.goto(self.path.resolve().as_uri())
+        await self.page.wait_for_function("() => window.lite")
+        return self
+
+    async def js(self, expression, argument=None):
+        return await self.page.evaluate(expression, argument)
+
+    async def wait(self, seconds):
+        await self.page.wait_for_timeout(seconds * 1000)
+
+    async def running(self):
+        await self.page.wait_for_function(
+            "() => document.querySelector('#stage').dataset.running !== undefined && !lite.booting()", timeout=90000)
+        await self.wait(.5)
+
+    async def start(self, firmware):
+        await self.page.set_input_files("#firmware-file", str(firmware))
+        await self.running()
+
+    async def reload(self):
+        await self.page.reload()
+        await self.page.wait_for_function("() => window.lite")
+        await self.running()
+
+    async def screen(self):
+        return await self.js("() => lite.pixels()")
+
+    async def press(self, *codes, wait=.35):
+        for code in codes:
+            await self.js("code => lite.press(code)", code)
+            await self.wait(wait)
+
+    async def spot(self, code):
+        """Where a key is on the window: the middle of its box."""
+        return await self.js("""code => {
+            const face = document.querySelector('#face'), r = face.getBoundingClientRect();
+            const k = lite.keys().find(k => k.code === code);
+            return [r.left + (k.x + k.w / 2) * r.width / face.width, r.top + (k.y + k.h / 2) * r.height / face.height];
+        }""", code)
+
+    async def click(self, code, wait=.35, hold=60):
+        await self.page.mouse.click(*await self.spot(code), delay=hold)
+        await self.wait(wait)
+
+    async def saved(self):
+        await self.wait(.2)
+        await self.page.wait_for_function("() => !lite.unsaved()", timeout=15000)
+
+
+async def without_firmware(browser, page_path, work):
+    async with await browser.new_context(viewport={"width": 480, "height": 900}) as context:
+        calc = await Page(context, page_path).open()
+        await calc.page.wait_for_selector("#loader", state="visible")
+        check("asks for a firmware", "firmware.sb" in await calc.page.inner_text("#loader"))
+        check("has no Rotate button with one face", not await calc.page.is_visible("#rotate"))
+        junk = work / "junk.sb"
+        junk.write_bytes(b"not a firmware" * 100)
+        await calc.page.set_input_files("#firmware-file", str(junk))
+        await calc.wait(1)
+        message = await calc.page.inner_text("#loader-status")
+        check("refuses a file that is not a firmware", "not a firmware" in message, message)
+        codes = [int(line.split("\t")[0]) for line in
+                 (ROOT / "hp39gii/data/keys.tsv").read_text().splitlines() if line[:1].isdigit()]
+        boxes = await calc.js("() => lite.keys()")
+        check("has every key of data/keys.tsv once", sorted(k["code"] for k in boxes) == codes)
+        wrong = await calc.js("""() => lite.keys().filter(k => {
+            const x = k.x + k.w / 2, y = k.y + k.h / 2;
+            const hits = lite.keys().filter(o => x >= o.x && y >= o.y && x < o.x + o.w && y < o.y + o.h);
+            const away = o => Math.hypot((x - o.x - o.w / 2) / o.w, (y - o.y - o.h / 2) / o.h);
+            return hits.sort((a, b) => away(a) - away(b))[0].code !== k.code;
+        }).map(k => k.code)""")
+        check("the middle of every key is that key's", not wrong, str(wrong))
+        check("no page error", not calc.errors, str(calc.errors))
+
+
+async def with_firmware(browser, page_path, firmware, work, shots, name):
+    async with await browser.new_context(viewport={"width": 480, "height": 900}, accept_downloads=True) as context:
+        calc = await Page(context, page_path).open()
+        await calc.page.wait_for_selector("#loader", state="visible")
+        # Dropped on the page, as from a file manager.
+        transfer = await calc.page.evaluate_handle("""data => {
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], 'firmware.sb'));
+            return transfer;
+        }""", __import__("base64").b64encode(firmware.read_bytes()).decode())
+        for kind in ("dragover", "drop"):
+            await calc.page.dispatch_event("body", kind, {"dataTransfer": transfer})
+        await calc.running()
+        first = await calc.screen()
+        check("a dropped firmware starts the calculator", sum(1 for v in first if v) > 1000)
+
+        # The language list: the cursor pad moves the highlight, by mouse on the face.
+        await calc.click(DOWN, .8)
+        below = await calc.screen()
+        await calc.click(UP, .8)
+        check("the pad's Down and Up move the highlight", below != first and await calc.screen() == first)
+        await calc.press(ENTER, wait=1.5)
+
+        for key in ("7", "+", "8", "Enter"):
+            await calc.page.keyboard.press(key)
+            await calc.wait(.3)
+        await calc.wait(1)
+        typed = await calc.screen()
+        for code in (32, 45, 33, ENTER):
+            await calc.click(code)
+        await calc.wait(1)
+        both = await calc.screen()
+        check("computer keys and clicks both type", typed != first and both != typed)
+        if shots:
+            await calc.page.screenshot(path=str(shots / f"{name}-typed.png"))
+
+        await calc.saved()
+        await calc.reload()
+        check("saves by itself and comes back after a reload", await calc.screen() == both)
+
+        # Annunciators: SHIFT the left arrow (bit 0), ALPHA A..Z (bit 2).
+        async def lit(want):
+            for _ in range(40):
+                value = await calc.js("() => lite.annunciators()") & 15
+                if value == want:
+                    break
+                await calc.wait(.1)
+            return value
+        await calc.press(SHIFT, wait=.1)
+        shift = await lit(1)
+        await calc.press(SHIFT, wait=.1)
+        await lit(0)
+        await calc.press(ALPHA, wait=.1)
+        alpha = await lit(4)
+        shown = await calc.js("() => document.querySelectorAll('#ann g.on').length")
+        await calc.press(ALPHA, wait=.3)
+        await calc.press(ALPHA, wait=.3)
+        check("annunciators follow SHIFT and ALPHA", shift == 1 and alpha == 4 and shown > 0 and await lit(0) == 0,
+              f"{shift} {alpha} {shown}")
+
+        # Contrast: Ctrl and - on the computer.
+        glass = "() => getComputedStyle(document.querySelector('#glass')).backgroundColor"
+        light = await calc.js(glass)
+        await calc.page.keyboard.press("Control+-")
+        await calc.page.keyboard.press("Control+-")
+        await calc.wait(.3)
+        check("Ctrl and - change the contrast", await calc.js("() => lite.contrast()") == 2
+              and await calc.js(glass) != light)
+        await calc.reload()
+        check("the contrast is kept", await calc.js("() => lite.contrast()") == 2)
+
+        # OFF and ON.
+        before = await calc.screen()
+        image = await calc.js("() => lite.screen()")
+        await calc.press(SHIFT)
+        await calc.press(ON, wait=1)
+        ticks = await calc.js("() => lite.ticks()")
+        await calc.wait(1)
+        check("SHIFT ON/C switches off and stops the clock",
+              await calc.js("() => lite.off()") and await calc.js("() => lite.ticks()") == ticks
+              and await calc.js("() => lite.screen()") != image and await calc.js("() => lite.annunciators()") == 0)
+        await calc.press(42)
+        check("another key leaves it off", await calc.js("() => lite.off()"))
+        await calc.click(ON, 1)
+        check("ON/C brings the same screen back", not await calc.js("() => lite.off()") and await calc.screen() == before)
+        await calc.js("() => lite.idle()")
+        await calc.wait(.3)
+        off = await calc.js("() => lite.off()")
+        await calc.press(ON, wait=1)
+        check("idle off, and ON/C again", off and not await calc.js("() => lite.off()"))
+
+
+        # State files.
+        await calc.page.click("#settings-link")
+        async with calc.page.expect_download() as download:
+            await calc.page.click("#state-save")
+        state = work / "state.39giistate"
+        await (await download.value).save_as(str(state))
+        await calc.page.click("#settings button:has-text('Close')")
+        kept = await calc.screen()
+        await calc.press(32, 33, wait=.5)
+        await calc.page.click("#settings-link")
+        await calc.page.set_input_files("#state-file", str(state))
+        await calc.wait(1.5)
+        check("Save State As and Open State", await calc.screen() == kept)
+
+        await calc.page.click("#settings-link")
+        await calc.page.click("#reset")
+        await calc.wait(1)
+        await calc.running()
+        check("New Calculator starts over and keeps the firmware",
+              not await calc.page.is_visible("#loader") and await calc.screen() == first)
+        # A held arrow repeats, and nothing goes on after it is let go.
+        await calc.page.mouse.move(*await calc.spot(DOWN))
+        await calc.page.mouse.down()
+        await calc.wait(1.2)
+        await calc.page.mouse.up()
+        await calc.wait(.8)
+        held = await calc.screen()
+        await calc.wait(.8)
+        stopped = await calc.screen() == held
+        await calc.click(UP, .8)
+        check("a held arrow repeats and stops", stopped and held != first and await calc.screen() != first)
+        check("no page error", not calc.errors, str(calc.errors))
+
+
+async def included(browser, page_path):
+    async with await browser.new_context(viewport={"width": 390, "height": 760}) as context:
+        calc = await Page(context, page_path).open()
+        await calc.running()
+        check("a page with the firmware inside starts by itself", not await calc.page.is_visible("#loader"))
+        check("no page error", not calc.errors, str(calc.errors))
+
+
+async def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("browsers", nargs="*")
+    parser.add_argument("--firmware", type=Path)
+    parser.add_argument("--page", type=Path, default=ROOT / "build/39gii.html")
+    parser.add_argument("--included", type=Path)
+    parser.add_argument("--shots", type=Path)
+    arguments = parser.parse_args()
+    if arguments.shots:
+        arguments.shots.mkdir(parents=True, exist_ok=True)
+    async with async_playwright() as playwright:
+        for name in arguments.browsers or ["chromium", "firefox"]:
+            print(f"== {name}", flush=True)
+            browser = await getattr(playwright, name).launch()
+            with tempfile.TemporaryDirectory() as work:
+                await without_firmware(browser, arguments.page, Path(work))
+                if arguments.firmware:
+                    await with_firmware(browser, arguments.page, arguments.firmware, Path(work), arguments.shots, name)
+                if arguments.included:
+                    await included(browser, arguments.included)
+            await browser.close()
+    if not arguments.firmware:
+        print("skipped: everything that needs a firmware (--firmware)")
+    print(f"{len(failures)} failed" if failures else "all passed")
+    raise SystemExit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

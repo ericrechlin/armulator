@@ -22,8 +22,9 @@ from test_drop import drop  # noqa: E402
 from test_files import Files2  # noqa: E402
 from test_lastcalc import attach  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
-HP_FILES = ("firmware/armfir.elf", "workspace/A/dummy.DAT", "workspace/A/WINDOW/SYSTEM/SDKLIB.DLL")
+ROOT = Path(__file__).resolve().parents[2]
+HP_FILES = tuple("prime/" + name for name in
+                 ("firmware/armfir.elf", "workspace/A/dummy.DAT", "workspace/A/WINDOW/SYSTEM/SDKLIB.DLL"))
 
 
 def export(target):
@@ -62,8 +63,8 @@ async def main():
         work = Path(temporary)
         copy = work / "export"
         export(copy)
-        check("the export has no C folder", not (copy / "workspace/C").exists())
-        subprocess.run([sys.executable, str(copy / "page/build.py")], cwd=copy, check=True)
+        check("the export has no C folder", not (copy / "prime/workspace/C").exists())
+        subprocess.run([sys.executable, str(copy / "build.py"), "prime"], cwd=copy, check=True)
         async with async_playwright() as playwright:
             for name in sys.argv[1:] or ["chromium", "firefox"]:
                 await session(playwright, name, copy / "build/prime.html", work)

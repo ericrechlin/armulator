@@ -11,7 +11,7 @@ HP Prime firmware in WebAssembly. Not affiliated with HP.
 crates/prime-core   bus, CPU, SoC, HLE service layer, loader
 crates/prime-cli    prime-run: headless runs, wall reports, evidence
 crates/prime-wasm   the WebAssembly ABI the page uses
-page/               prime.html: the page, its builder and its tests
+page/               what the shared page (../lite) needs for this model, and the page tests
 faces/              the two faceplates and their lettering
 web/                the emulator's JavaScript and headless checks
 firmware/           where HP's firmware goes (see firmware/README.md)
@@ -39,9 +39,9 @@ stop and say so.
 ## Build
 
     python3 tools/fetch-hp-files.py      # once
-    python3 page/build.py
+    python3 ../build.py prime
 
-writes `build/prime.html`. It needs Rust with the `wasm32-unknown-unknown`
+writes `../build/prime.html`. It needs Rust with the `wasm32-unknown-unknown`
 target and Emscripten (`emcc` on PATH, or `EMSDK`). The only download is HP's zip above.
 
 ## What runs today
@@ -52,6 +52,8 @@ real time. In the browser hot ARM code is translated to WebAssembly, which on th
 development machine gives an estimated 60 to 80% of the real CPU's power.
 
 ## Develop
+
+In this folder:
 
 ```sh
 cargo test --offline --release           # needs HP's files; includes the firmware regressions
@@ -97,7 +99,7 @@ Parts that are not ours keep their own terms and their full notices:
 - `web/link.js` (the calculator's USB messages) follows libhpcalcs of the hplp project,
   GPL-2.0-or-later, copyright (C) 2013 Lionel Debroux, with code patterns by Romain Lievin,
   Benjamin Moody and the other libti* authors; see `third_party/libhpcalcs/`.
-- stb_truetype (`page/third_party/stb`): public domain or MIT, used here under MIT.
+- stb_truetype (`../lite/third_party/stb`): public domain or MIT, used here under MIT.
 - Jost, the faceplates' lettering (`faces/PrimeJost-*.ttf`): SIL Open Font
   License 1.1, `faces/OFL.txt`.
 - Built into `prime.html`: the Rust standard library (MIT or Apache-2.0), the
