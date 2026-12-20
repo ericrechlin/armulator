@@ -1,0 +1,21 @@
+[package]
+name = "core10b"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-or-later"
+description = "HP 10bII+ (Atmel SAM4L, Cortex-M4) emulator core"
+
+[dependencies]
+cortexm = { path = "../../cortexm" }
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "run10b"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -1,0 +1,47 @@
+# HP 10bII+ keys: matrix position, place on the keyboard, and the legends.
+# column and row are what Machine::set_key takes. visual_row counts down from the first row of keys under the display (the
+# rows of the keyboard are the matrix columns); visual_slot counts across the row, left to right (five keys in every row).
+# blue: press the blue shift key (visual row 4, slot 0), then the key; orange: press the orange shift key (visual row 5,
+# slot 0), then the key. Blank: none. ON is the key at column 7, row 0 (it is also a pin of its own, Machine::set_on).
+# The firmware EDED (RPN added) uses the same keys; in RPN mode INPUT and = both enter.
+column	row	visual_row	visual_slot	primary	blue	orange
+0	0	0	0	N	AccInt	xP/YR
+0	1	0	1	I/YR	YTM	NOM%
+0	2	0	2	PV	PRICE	EFF%
+0	3	0	3	PMT	CPN%	P/YR
+0	4	0	4	FV	CALL	AMORT
+1	0	1	0	INPUT	D.MY/M.DY	DATE
+1	1	1	1	MU	360/Act	ΔDAYS
+1	2	1	2	CST	Semi/Ann	IRR/YR
+1	3	1	3	PRC	SetDate	NPV
+1	4	1	4	MAR	MatDate	Beg/End
+2	0	2	0	K	UNITS	SWAP
+2	1	2	1	%	SP	%CHG
+2	2	2	2	CFj	VC	Nj
+2	3	2	3	Σ+	FC	Σ−
+2	4	2	4	←	PROFIT	RND
+3	0	3	0	+/−	SL	E
+3	1	3	1	RCL	SOYD	STO
+3	2	3	2	→M	DB	C STAT
+3	3	3	3	RM	HYP	(
+3	4	3	4	M+	INV	)
+4	0	4	0	blue shift
+4	1	4	1	7	Σx²	x̄,ȳ
+4	2	4	2	8	Σy²	Sx,Sy
+4	3	4	3	9	Σxy	σx,σy
+4	4	4	4	÷	SIN	1/x
+5	0	5	0	orange shift
+5	1	5	1	4	n	x̂,r
+5	2	5	2	5	Σx	ŷ,m
+5	3	5	3	6	Σy	x̄w,b
+5	4	5	4	×	COS	y^x
+6	0	6	0	C	C MEM	C ALL
+6	1	6	1	1	REGR	e^x
+6	2	6	2	2	df,t⇄P	LN
+6	3	6	3	3	Z⇄P	n!
+6	4	6	4	−	TAN	√x
+7	0	7	0	ON	Alg/Chain	OFF
+7	1	7	1	0	nPr	π
+7	2	7	2	.	nCr	,/.
+7	3	7	3	=	RAND	DISP
+7	4	7	4	+	Rad/Deg	x²

@@ -1,0 +1,9 @@
+[package]
+name = "cortexm"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-or-later"
+description = "ARMv7-M (Cortex-M3/M4, Thumb-2, no floating point) interpreter shared by the armulator calculators"
+
+[lib]
+path = "src/lib.rs"

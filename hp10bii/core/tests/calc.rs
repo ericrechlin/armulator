@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+//! Calculation tests with the user's own firmware image: set FIRMWARE10B to its path (the 114,688-byte application
+//! image); without it the tests are skipped.
+use core10b::keys::key;
+use core10b::Machine;
+
+/// A tap is a finger down for about 120 ms; the pause after it lets the firmware finish.
+const HOLD_MS: u64 = 120;
+const SETTLE_MS: u64 = 180;
+
+fn boot() -> Option<Machine> {
+    let path = std::env::var("FIRMWARE10B").ok()?;
+    let mut m = Machine::new();
+    m.load_rom(&std::fs::read(path).ok()?).ok()?;
+    // the calculator shows "ALL CLEAr" for a while after a power-up, then 0.00
+    m.run_ms(2500);
+    Some(m)
+}
+fn tap(m: &mut Machine, k: (usize, usize)) {
+    if k == key::ON { m.set_on(true); } else { m.set_key(k.0, k.1, true); }
+    m.run_ms(HOLD_MS);
+    if k == key::ON { m.set_on(false); } else { m.set_key(k.0, k.1, false); }
+    m.run_ms(SETTLE_MS);
+}
+fn keys(m: &mut Machine, ks: &[(usize, usize)]) { for &k in ks { tap(m, k); } }
+fn d(n: usize) -> (usize, usize) { key::DIGITS[n] }
+fn number(m: &mut Machine, digits: &str) { for c in digits.chars() { tap(m, if c == '.' { key::POINT } else { d(c as usize - '0' as usize) }); } }
+/// The blue shift, then a key.
+fn blue(m: &mut Machine, k: (usize, usize)) { tap(m, key::BLUE); tap(m, k); }
+/// The orange shift, then a key.
+fn orange(m: &mut Machine, k: (usize, usize)) { tap(m, key::ORANGE); tap(m, k); }
+
+macro_rules! machine { () => { match boot() { Some(m) => m, None => { eprintln!("FIRMWARE10B not set: skipped"); return; } } }; }
+
+#[test]
+fn shows_zero_after_switching_on() {
+    let m = machine!();
+    assert_eq!(m.text(), "0.00");
+    assert!(m.display().indicators.is_empty());
+}
+
+#[test]
+fn adds_subtracts_multiplies_and_divides() {
+    let mut m = machine!();
+    keys(&mut m, &[d(2), key::PLUS, d(3), key::EQUALS]);
+    assert_eq!(m.text(), "5.00");
+    keys(&mut m, &[key::CLEAR, d(9), key::MINUS, d(4), key::EQUALS]);
+    assert_eq!(m.text(), "5.00");
+    keys(&mut m, &[key::CLEAR, d(6), key::TIMES, d(7), key::EQUALS]);
+    assert_eq!(m.text(), "42.00");
+    keys(&mut m, &[key::CLEAR, d(8), d(4), key::DIVIDE, d(4), key::EQUALS]);
+    assert_eq!(m.text(), "21.00");
+}
+
+#[test]
+fn types_numbers_with_separators_and_a_sign() {
+    let mut m = machine!();
+    number(&mut m, "1234567890");
+    // the underscore after the last digit shows the number is still being typed
+    assert_eq!(m.text(), "1,234,567,890_");
+    keys(&mut m, &[key::CLEAR]);
+    number(&mut m, "5");
+    tap(&mut m, key::CHANGE_SIGN);
+    assert_eq!(m.text(), "-5_");
+}
+
+#[test]
+fn solves_a_mortgage_payment() {
+    // 30 years of monthly payments on 100,000 at 6 percent a year: a payment of 599.55
+    let mut m = machine!();
+    number(&mut m, "360"); tap(&mut m, key::N);
+    number(&mut m, "6"); tap(&mut m, key::I_YR);
+    number(&mut m, "100000"); tap(&mut m, key::PV);
+    tap(&mut m, key::PMT);
+    assert_eq!(m.text(), "-599.55");
+}
+
+#[test]
+fn shows_the_indicators_of_the_shift_keys() {
+    let mut m = machine!();
+    tap(&mut m, key::BLUE);
+    assert_eq!(m.display().indicators, vec![(0, 1)]);
+    tap(&mut m, key::CLEAR);
+    tap(&mut m, key::ORANGE);
+    assert_eq!(m.display().indicators, vec![(0, 0)]);
+    tap(&mut m, key::CLEAR);
+    // INPUT lights its own indicator
+    tap(&mut m, key::INPUT);
+    assert_eq!(m.display().indicators, vec![(0, 29)]);
+    // blue Rad/Deg switches RAD on
+    keys(&mut m, &[key::CLEAR]);
+    blue(&mut m, key::PLUS);
+    assert!(m.display().indicators.contains(&(0, 9)));
+}
+
+#[test]
+fn rpn_mode_has_a_stack() {
+    let mut m = machine!();
+    blue(&mut m, key::ON);
+    blue(&mut m, key::ON);
+    keys(&mut m, &[d(2), key::INPUT, d(3), key::PLUS]);
+    assert_eq!(m.text(), "5.00");
+    keys(&mut m, &[d(4), key::TIMES]);
+    assert_eq!(m.text(), "20.00");
+}
+
+#[test]
+fn shows_its_messages_while_starting() {
+    let Some(path) = std::env::var("FIRMWARE10B").ok() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let mut m = Machine::new();
+    m.load_rom(&std::fs::read(path).unwrap()).unwrap();
+    m.run_ms(300);
+    assert_eq!(m.text(), "C0Pr HP 2010");
+    m.run_ms(900);
+    assert_eq!(m.text(), "ALL CLEAr");
+    let _ = orange;
+}
