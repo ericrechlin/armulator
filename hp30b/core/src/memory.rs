@@ -2,11 +2,13 @@
 //! What the calculator holds, for the page's panels.
 //!
 //! One line per item, three fields separated by tabs: section, name, value.
-//! - `stack`: name is the level (X, Y, ...), listed top of the display first;
-//! - `state`: how it calculates and what is pending, e.g. `state  Mode  RPN`;
+//! - `stack`: the RPN stack, name is the level (X, Y, Z, T); only in RPN mode, where it is a stack;
+//! - `state`: how it calculates, e.g. `state  Mode  RPN`; outside RPN also `Last result`, the answer the last
+//!   calculation gave (what the stack's X slot holds then; the other three slots are not used in those modes);
 //! - `register`: a memory register;
 //! - `financial`: N, I/YR, PV, PMT, FV, P/YR and the others the model has;
-//! - `program` (30b): name is the program, `0` to `9`, value one step; a program's lines are its steps in order.
+//! - `program` (30b): name is the program, `0` to `9`, value one step; a program's lines are its steps in order,
+//!   and a program with no steps has no lines. A key assigned to the program (its "step 0") comes first, as `Key <legend>`.
 //!
 //! Names and values are shown as they are. An empty report means nothing can be read yet.
 //!
@@ -25,9 +27,11 @@ struct Layout {
     financial: usize,
     /// The calculation mode: 0 Chain, 1 Algebraic, 2 RPN.
     mode: usize,
+    /// Whether the model has programs (the 30b).
+    programs: bool,
 }
-const HP30B: Layout = Layout { stack: 0x460, registers: 0x480, financial: 0x4d8, mode: 0x92 };
-const HP20B: Layout = Layout { stack: 0x1b0, registers: 0x1d0, financial: 0x548, mode: 0x9a };
+const HP30B: Layout = Layout { stack: 0x460, registers: 0x480, financial: 0x4d8, mode: 0x92, programs: true };
+const HP20B: Layout = Layout { stack: 0x1b0, registers: 0x1d0, financial: 0x548, mode: 0x9a, programs: false };
 const FINANCIAL: [&str; 6] = ["N", "I/YR", "PV", "PMT", "FV", "P/YR"];
 const STACK: [&str; 4] = ["X", "Y", "Z", "T"];
 /// The payment timing is a bit of the flags in the first bytes of the backup RAM (set: payments at the beginning).
@@ -79,11 +83,84 @@ pub fn report(machine: &Machine) -> String {
     let object = |at: usize| number(&backup[at..at + 8]).unwrap_or_else(|| "?".into());
     let mut out = String::new();
     let mut line = |section: &str, name: &str, value: &str| { out.push_str(&format!("{section}\t{name}\t{value}\n")); };
-    for (n, name) in STACK.iter().enumerate() { line("stack", name, &object(l.stack + 8 * n)); }
+    let rpn = backup[l.mode] == 2;
+    if rpn { for (n, name) in STACK.iter().enumerate() { line("stack", name, &object(l.stack + 8 * n)); } }
     line("state", "Mode", ["Chain", "Algebraic", "RPN"].get(backup[l.mode] as usize).copied().unwrap_or("?"));
+    if !rpn { line("state", "Last result", &object(l.stack)); }
     line("state", "Payments", if backup[FLAGS] & BEGIN != 0 { "Begin" } else { "End" });
     for n in 0..10 { line("register", &n.to_string(), &object(l.registers + 8 * n)); }
     for (n, name) in FINANCIAL.iter().enumerate() { line("financial", name, &object(l.financial + 8 * n)); }
+    if l.programs {
+        for (n, steps) in programs(backup).iter().enumerate() { for step in steps { line("program", &n.to_string(), step); } }
+    }
+    out
+}
+
+/// The legends of the keys, in the order the programs number them: a key's code is its matrix column times six plus
+/// its row, and a program step is that code (a key pressed on its own), or that code plus 42 (pressed after shift),
+/// or plus 84 (pressed while shift is held: the programming instructions).
+const KEYS: &str = include_str!("../../data/keys-30b.tsv");
+fn legends(code: usize) -> Option<(String, String)> {
+    KEYS.lines().filter(|l| !l.starts_with('#')).skip(1).find_map(|l| {
+        let f: Vec<&str> = l.split('\t').collect();
+        let (c, r): (usize, usize) = (f.first()?.parse().ok()?, f.get(1)?.parse().ok()?);
+        (c * 6 + r == code).then(|| (f.get(5).unwrap_or(&"").to_string(), f.get(6).unwrap_or(&"").to_string()))
+    })
+}
+/// The programming instructions, by code minus 84. `None` for a code no instruction was seen on.
+fn instruction(n: usize) -> Option<&'static str> {
+    Some(match n {
+        0 => "=", 1 => "<>", 2 => "<", 3 => "<=", 4 => ">=", 5 => ">",
+        6 => "Gto", 7 => "Gto if true", 8 => "Gto if false", 10 => "Lbl", 11 => "Stop",
+        12 => "Disp", 13 => "Run/Stop", 14 => "DSE", 15 => "ISG",
+        18 => "Debug", 19 => "Call", 20 => "Return", 21 => "Message", 22 => "Solve",
+        _ => return None,
+    })
+}
+/// One program step as text, and how many operand bytes follow it: a register number for DSE and ISG, a text ending
+/// in a zero byte for Message.
+fn step(code: u8, rest: &[u8]) -> (String, usize) {
+    let code = code as usize;
+    let key = |c: usize, shifted: bool| legends(c).map(|(p, s)| if shifted { s } else { p }).filter(|t| !t.is_empty());
+    match code {
+        0..=41 => (key(code, false).unwrap_or_else(|| format!("?{code:02X}")), 0),
+        42..=83 => (key(code - 42, true).unwrap_or_else(|| format!("?{code:02X}")), 0),
+        _ => {
+            let name = instruction(code - 84).map(str::to_string).unwrap_or_else(|| format!("?{code:02X}"));
+            match code - 84 {
+                14 | 15 => match rest.first() { Some(r) => (format!("{name} {r}"), 1), None => (name, 0) },
+                21 => {
+                    let n = rest.iter().position(|&b| b == 0).unwrap_or(rest.len());
+                    (format!("{name} {}", String::from_utf8_lossy(&rest[..n])), (n + 1).min(rest.len()))
+                }
+                _ => (name, 0),
+            }
+        }
+    }
+}
+/// The ten programs' steps. The backup RAM keeps ten end positions (two bytes each, counted from the start of the
+/// program area), and the programs one after another from there; a program that has been opened starts with a byte
+/// for the key assigned to it (0x9D: none).
+fn programs(backup: &[u8]) -> Vec<Vec<String>> {
+    const ENDS: usize = 0x6c8;
+    const AREA: usize = 0x6dd;
+    const NONE: u8 = 0x9d;
+    let mut out = vec![Vec::new(); 10];
+    if backup.len() < AREA { return out; }
+    let mut start = 0usize;
+    for (n, steps) in out.iter_mut().enumerate() {
+        let end = u16::from_le_bytes([backup[ENDS + 2 * n], backup[ENDS + 2 * n + 1]]) as usize;
+        if end < start || AREA + end > backup.len() { break; }
+        let bytes = &backup[AREA + start..AREA + end];
+        start = end;
+        let Some((&assigned, mut rest)) = bytes.split_first() else { continue };
+        if assigned != NONE { steps.push(format!("Key {}", step(assigned, &[]).0)); }
+        while let Some((&code, tail)) = rest.split_first() {
+            let (text, operands) = step(code, tail);
+            steps.push(text);
+            rest = &tail[operands.min(tail.len())..];
+        }
+    }
     out
 }
 

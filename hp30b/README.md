@@ -37,7 +37,20 @@ values and watching what changed, on each model:
 | payments at the beginning | bit 0x20 of byte 9 | the same |
 
 The report finds the model by the payments per year (12 after a power-up), which each model stores at its own place.
-The 30b's programs are not read yet: the program menu could not be reached with the keys on the emulated ROM.
+Only in RPN mode is the stack a stack: in Chain and Algebraic modes the first of its four slots holds the last result
+and the others are unused, so the report gives `Last result` there instead. (While a calculation is pending the
+operands are kept elsewhere, from 0x3F0 on; the report does not read them.)
+
+The 30b's programs sit in the backup RAM too. Ten end positions of two bytes each (little-endian, counted from the
+program area) start at 0x6C8, and the program area starts at 0x6DD, the programs one after another. A program that has
+been opened begins with a byte for the key assigned to it (0x9D: none), then one byte per step. A step byte is a key
+code, the key's column times six plus its row: the key pressed on its own is that code, after shift it is the code plus
+42, and while shift is held (the programming instructions) the code plus 84. DSE and ISG are followed by the register
+number, Message by its text and a zero byte. The names of the instructions Gto, Lbl and Call, which ask for a label, are
+read, but how the label itself is kept is not known yet, so those steps show the name alone.
+
+The programming keys only work when the firmware finds pin 9 of port C following pin 8 (it drives one and reads the
+other, a wire on the board), which the core models.
 
 ## Licensing
 

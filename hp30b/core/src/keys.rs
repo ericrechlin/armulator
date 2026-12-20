@@ -21,6 +21,9 @@ pub fn inputs(b: &Bus) -> [u32; 3] {
     // Each bit of the key state is a port C pin number; a pin is low while a key joins it to a driven column.
     let rows = ROW_PIN.iter().fold(0u32, |m, p| m | 1 << p) | b.probe_pins;
     c = (c | rows) & !(rows_low & rows);
+    // Port C pin 9 is wired to pin 8 on the board: the firmware drives pin 8 and reads pin 9 back, and only
+    // switches the programming keys on when it follows.
+    if port.osr >> 8 & 1 != 0 { c = c & !(1 << 9) | (port.ods >> 8 & 1) << 9; }
     [b.pins[0], b.pins[1], c]
 }
 

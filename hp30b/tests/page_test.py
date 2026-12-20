@@ -103,8 +103,8 @@ async def panels(page, calc, arguments, engine):
     row = lambda name: page.locator(f'#memory-panel tr:has(th:text-is("{name}")) td').first.inner_text()
     shown = await text()
     check("Stack and registers shows the calculator's own numbers: N is 42",
-          await row("N") == "42" and await row("P/YR") == "12" and await row("X") is not None
-          and all(word in shown for word in ("Stack", "State", "Mode", "Memory registers", "Financial")), shown.replace("\n", " | "))
+          await row("N") == "42" and await row("P/YR") == "12" and await row("Last result") is not None
+          and all(word in shown for word in ("State", "Mode", "Memory registers", "Financial")), shown.replace("\n", " | "))
     await page.evaluate("lite.memory('')")
     check("an empty report says it cannot be read", "cannot be read here yet" in await text(), await text())
     await page.evaluate("lite.memory(null)")

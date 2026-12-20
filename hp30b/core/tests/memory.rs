@@ -22,6 +22,21 @@ fn tap(m: &mut Machine, k: (usize, usize)) {
     m.set_key(k.0, k.1, false);
     m.run_ms(1500);
 }
+/// A key pressed while shift is held down: the programming instructions.
+fn hold(m: &mut Machine, k: (usize, usize)) {
+    m.set_key(key::SHIFT.0, key::SHIFT.1, true);
+    m.run_ms(900);
+    m.set_key(k.0, k.1, true);
+    m.run_ms(400);
+    m.set_key(k.0, k.1, false);
+    m.run_ms(300);
+    m.set_key(key::SHIFT.0, key::SHIFT.1, false);
+    m.run_ms(1500);
+}
+fn shifted(m: &mut Machine, k: (usize, usize)) { tap(m, key::SHIFT); tap(m, k); }
+fn lines(report: &str, section: &str, name: &str) -> Vec<String> {
+    report.lines().filter_map(|l| { let f: Vec<&str> = l.split('\t').collect(); (f.len() == 3 && f[0] == section && f[1] == name).then(|| f[2].to_string()) }).collect()
+}
 fn type_number(m: &mut Machine, digits: &str) {
     for c in digits.chars() { tap(m, if c == '.' { key::POINT } else { key::DIGITS[c as usize - '0' as usize] }); }
 }
@@ -73,3 +88,43 @@ fn before_the_first_power_up_there_is_nothing_to_read() {
 #[test] fn hp30b_payment_timing() { payments_at_the_beginning_show_as_begin(&HP30B); }
 #[test] fn hp20b_payment_timing() { payments_at_the_beginning_show_as_begin(&HP20B); }
 #[test] fn nothing_before_power_up() { before_the_first_power_up_there_is_nothing_to_read(); }
+
+#[test]
+fn outside_rpn_only_the_last_result_is_reported() {
+    for (model, mode) in [(&HP30B, 0u8), (&HP30B, 1), (&HP20B, 0), (&HP20B, 1)] {
+        let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+        m.bus.backup[model.mode_byte] = mode;
+        type_number(&mut m, "2"); tap(&mut m, key::PLUS); type_number(&mut m, "3"); tap(&mut m, key::ENTER);
+        let r = core30b::memory::report(&m);
+        assert!(!r.lines().any(|l| l.starts_with("stack\t")), "no stack outside RPN\n{r}");
+        assert_eq!(value(&r, "state", "Last result"), "5");
+        assert_eq!(value(&r, "state", "Mode"), if mode == 0 { "Chain" } else { "Algebraic" });
+    }
+}
+
+#[test]
+fn hp30b_programs_are_read_step_by_step() {
+    let Some(mut m) = boot(&HP30B) else { eprintln!("FIRMWARE30B not set: skipped"); return; };
+    assert!(lines(&core30b::memory::report(&m), "program", "0").is_empty(), "no steps before any is entered");
+    shifted(&mut m, key::CLOSE_PAREN);                       // PRGM: the program menu, program 0
+    tap(&mut m, key::INPUT);                                 // edit it
+    type_number(&mut m, "12"); tap(&mut m, key::PLUS); type_number(&mut m, "3."); tap(&mut m, key::ENTER);
+    shifted(&mut m, key::TIMES);                             // shift and the key: its shifted function (square root)
+    hold(&mut m, key::RCL);                                  // the Stop instruction
+    shifted(&mut m, key::CLOSE_PAREN);                       // leave the editor
+    tap(&mut m, key::DOWN);                                  // program 1
+    tap(&mut m, key::INPUT);
+    hold(&mut m, key::CHANGE_SIGN); type_number(&mut m, "3"); // ISG 3
+    type_number(&mut m, "9");
+    shifted(&mut m, key::CLOSE_PAREN);
+    let r = core30b::memory::report(&m);
+    assert_eq!(lines(&r, "program", "0"), ["1", "2", "+", "3", ".", "=", "sqrt", "Stop"]);
+    assert_eq!(lines(&r, "program", "1"), ["ISG 3", "9"]);
+    assert!(lines(&r, "program", "2").is_empty());
+}
+
+#[test]
+fn hp20b_has_no_programs() {
+    let Some(m) = boot(&HP20B) else { eprintln!("FIRMWARE20B not set: skipped"); return; };
+    assert!(!core30b::memory::report(&m).lines().any(|l| l.starts_with("program\t")));
+}
