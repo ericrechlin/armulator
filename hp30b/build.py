@@ -62,7 +62,8 @@ def main():
     # the page takes every face in the directory it is given: this model's only
     faces = work / "faces"
     faces.mkdir(parents=True, exist_ok=True)
-    for path in [FACES / f"{model}.face", *FACES.glob("*.ttf")]:
+    own = [FACES / f"{model}.face", *([FACES / "30b-overlay.face"] if model == "30b" else [])]
+    for path in [*own, *FACES.glob("*.ttf")]:
         shutil.copyfile(path, faces / path.name)
     compiler = lite.emcc()
     manifest, target = HERE / "core/Cargo.toml", HERE / "target/page"

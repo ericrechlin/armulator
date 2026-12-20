@@ -1073,7 +1073,9 @@
   $("restart").hidden = model.restartable === false;
   $("state-file").accept = `.${model.stateExtension}`;
   model.setup?.({ notice, preference, remember, send, tap, releaseAll, changed, paintScreen,
-    drewScreen: () => { screenChanged = true; }, checkPower });
+    drewScreen: () => { screenChanged = true; }, checkPower,
+    // After the model has changed which face `faces` names.
+    reloadFace: () => { releaseAll(); loadFace(); layout(); } });
 
   globalThis[model.hooksName ?? "lite"] = {
     /** For the page's tests: where the keys are, in face pixels, and what is on the screen. */

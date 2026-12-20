@@ -23,7 +23,8 @@ give your own copy: `python3 build.py 39gii --firmware firmware.sb`.
 
 The 30b and 20b builds do the same with HP's ROM images, the 30b's from HP's 30b firmware
 download on hpcalc.org; `python3 build.py 30b --rom HP30B.bin` takes your copy.
-The 30b's and 20b's faces are plain ones for now.
+Their faces are our own drawings of the calculators (`hp30b/tools/gen_face.py`); the 30b's page
+can also show the programming-key overlay (Settings, off at first).
 
 ## Build
 

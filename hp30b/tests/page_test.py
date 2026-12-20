@@ -149,6 +149,32 @@ async def panels(page, calc, arguments, engine):
     await page.evaluate("lite.memory(null)")
 
 
+async def overlay(page, calc, arguments, engine):
+    """The stick-on programming-key labels: a choice on the 30b only, off at first."""
+    face = "document.getElementById('face').toDataURL()"
+    await page.click("#settings-link")
+    if arguments.model != "30b":
+        check("no programming overlay to offer", not await page.is_visible("#overlay"))
+        await page.keyboard.press("Escape")
+        return
+    check("the programming overlay is off at first", not await page.is_checked("#overlay"))
+    plain = await page.evaluate(face)
+    await page.check("#overlay")
+    await page.keyboard.press("Escape")
+    labelled = await page.evaluate(face)
+    check("ticking it draws the labels", labelled != plain)
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"30b-overlay-{engine}.png")
+    await calc.until("!lite.unsaved()")
+    await page.reload()
+    await page.wait_for_selector("#stage[data-running]")
+    check("and the choice is kept", await page.is_checked("#overlay") and await page.evaluate(face) == labelled)
+    await page.click("#settings-link")
+    await page.uncheck("#overlay")
+    await page.keyboard.press("Escape")
+    check("unticking takes them off", await page.evaluate(face) == plain)
+
+
 async def run(engine, arguments, work):
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 700, "height": 900}, accept_downloads=True)
@@ -265,6 +291,8 @@ async def run(engine, arguments, work):
     check("a saved state opens", await calc.number() == "4.567", await calc.number())
 
     await panels(page, calc, arguments, engine.name)
+
+    await overlay(page, calc, arguments, engine.name)
 
     await page.click("#keyboard")
     check("Keyboard labels marks the keys", await page.locator(".mapped-key").count() > 30)

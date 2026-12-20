@@ -11,6 +11,7 @@ function createModel(host) {
   const ROM_SIZE = 128 * 1024;
   const NAME = CALCULATOR, PROGRAMMABLE = NAME === "30b";
   let page = null, coreModule = null, rom = null, romId = "";
+  let overlay = false;  // the stick-on programming-key labels, on the 30b only
 
   // ------------------------------------------------------------ the glass
 
@@ -356,7 +357,7 @@ function createModel(host) {
   return {
     namespace: `${NAME}-lite`,
     screen: [WIDTH, HEIGHT],
-    faces: { portrait: NAME },
+    get faces() { return { portrait: overlay ? `${NAME}-overlay` : NAME }; },
     stateName: `hp-${NAME}`,
     stateExtension: `${NAME}state`,
     restartable: false,
@@ -426,7 +427,20 @@ function createModel(host) {
     repeats: code => REPEATING_CODES.includes(code),
     mayRepeat: calc => !calc.events.length,
 
-    setup(given) { page = given; },
+    setup(given) {
+      page = given;
+      if (!PROGRAMMABLE) return;
+      $("overlay-row").hidden = false;
+      const show = on => {
+        overlay = $("overlay").checked = on;
+        page.reloadFace();
+      };
+      $("overlay").onchange = () => {
+        page.remember("overlay", $("overlay").checked ? "1" : "0");
+        show($("overlay").checked);
+      };
+      if (page.preference("overlay", "0") === "1") show(true);
+    },
     hooks: () => ({
       press: code => page.tap(code),
       /** For the page's tests: a report to show instead of the calculator's (null: the calculator's). */
