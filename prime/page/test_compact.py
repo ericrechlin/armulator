@@ -39,6 +39,13 @@ async def key_size(calc):
         return k.w * face.getBoundingClientRect().width / face.width; })()""")
 
 
+async def stored(calc, **wanted):
+    """Wait until the page has the preferences written, as a reload would read them."""
+    script = "(() => { const get = k => localStorage.getItem(Object.keys(localStorage).find(n => n.endsWith(':' + k)) ?? ''); return %s; })()"
+    check_ = " && ".join(f"get({key!r}) === {value!r}" for key, value in wanted.items())
+    return await calc.until(script % check_, 10)
+
+
 async def settle(calc):
     await asyncio.sleep(.8)
     await calc.until("stage.hasAttribute('data-ready')", 10)
@@ -175,6 +182,7 @@ async def session(playwright, name, shots):
     await settle(calc)
 
     # The choice is kept over a reload, in both ways round.
+    check("the choice is written before the reload", await stored(calc, orientation="landscape", compact="1"))
     await page.reload()
     await calc.ready()
     await settle(calc)
@@ -189,6 +197,7 @@ async def session(playwright, name, shots):
     check("turning it off again gives the whole face back", whole_again["pressed"] == "false"
           and abs(whole_again["ratio"] - 1156 / 2461) < .005, str(whole_again))
     await every_key(calc, "whole face again")
+    check("the choice is written before the second reload", await stored(calc, orientation="portrait", compact="0"))
     await page.reload()
     await calc.ready()
     await settle(calc)
