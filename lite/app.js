@@ -449,7 +449,7 @@
     }
     if (!calc.alive && !crashed) {
       crashed = true;
-      notice(model.crashMessage ?? "The calculator stopped with an error. Use Restart in Settings; your files are kept.", true);
+      notice(model.crashMessage ?? "The calculator stopped with an error. Use Reset calculator in Settings; your files are kept.", true);
     }
   }
 
@@ -975,6 +975,8 @@
   }
 
   $("restart").onclick = async () => {
+    // What the reset button on the calculator's back does: a new processor on the same files.
+    if (!confirm("Reset the calculator, like the reset button on its back? What it has stored is kept.")) return;
     settings.close();
     const files = model.files(calc);
     install(await model.create(files));

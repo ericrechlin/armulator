@@ -327,6 +327,21 @@ async def session(playwright, name, shots):
         check("a file goes in while the Apps menu is open", "MENUPRG: stored" in result, result.replace("\n", " | ")[:200])
         await calc.keys(ESC, HOME, wait=1)
 
+        # 8b. The reset button: with the endless program running again, Reset calculator asks,
+        # restarts, and the program is still on the drive.
+        await calc.keys(SHIFT, ONE, wait=2)
+        await calc.touch(293, 228, 3)
+        asked = []
+        calc.page.on("dialog", lambda dialog: asked.append(dialog.message))
+        await calc.page.locator("#settings-link").click()
+        await calc.page.locator("#restart").click()
+        await asyncio.sleep(2)
+        await calc.ready()
+        await calc.shot("after-reset")
+        check("Reset asks first", len(asked) == 1 and "Reset" in asked[0], str(asked))
+        listing = await calc.listing()
+        check("after Reset the programs are still there", "AASPIN" in listing and "HELLO" in listing, listing.replace("\n", " | ")[:200])
+
         # 9. During a paste.
         await calc.page.evaluate("text => navigator.clipboard.writeText(text)", "+".join(str(n) for n in range(1, 120)))
         await calc.page.locator("#face").focus()
