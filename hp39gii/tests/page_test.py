@@ -33,6 +33,60 @@ def without_icon(pixels):
     return [value for i, value in enumerate(pixels) if not (110 <= i % 256 < 146 and 46 <= i // 256 < 82)]
 
 
+# every row of keys has one baseline for its black legends and one for its blue and orange ones, measured in the
+# painted pixels under each word's first letter (the face file says where that is)
+LOWEST = """(marks) => {
+  const c = document.getElementById('face'), g = c.getContext('2d'), s = c.width / marks.width;
+  const is = [(r, g_, b) => r < 80 && g_ < 80 && b < 80, (r, g_, b) => b > r + 45, (r, g_, b) => r > b + 55];
+  return marks.list.map(([code, color, x0, x1, top, base]) => {
+    const x = Math.round(x0 * s), y = Math.round((top - 10) * s), w = Math.max(1, Math.round((x1 - x0) * s)), h = Math.round((base + 13) * s) - y;
+    const d = g.getImageData(x, y, w, h).data;
+    for (let row = h - 1; row >= 0; --row)
+      for (let i = 0; i < w; ++i) { const k = 4 * (row * w + i); if (is[color](d[k], d[k + 1], d[k + 2])) return [(y + row + 1) / s, lite.keys().find((k) => k.code === code).y]; }
+    return null;
+  });
+}"""
+# where the black ink of an operator sign is, top and bottom: around the middle of the capitals, not on their line
+SIGN = """(marks) => {
+  const c = document.getElementById('face'), g = c.getContext('2d'), s = c.width / marks.width;
+  return marks.list.map(([code, x0, x1, middle]) => {
+    const x = Math.round(x0 * s), y = Math.round((middle - 28) * s), w = Math.max(1, Math.round((x1 - x0) * s)), h = Math.round(56 * s);
+    const d = g.getImageData(x, y, w, h).data, rows = [];
+    for (let row = 0; row < h; ++row)
+      for (let i = 0; i < w; ++i) { const k = 4 * (row * w + i); if (d[k] < 80 && d[k + 1] < 80 && d[k + 2] < 80) { rows.push((y + row + .5) / s); break; } }
+    return [(rows[0] + rows[rows.length - 1]) / 2, lite.keys().find((k) => k.code === code).y];
+  });
+}"""
+
+
+async def baselines(calc, face):
+    """What is wrong with the rows of legends on the face now painted, or nothing."""
+    lines = (ROOT / "hp39gii/faces" / face).read_text(encoding="utf-8").split("\n")
+    width = next(float(line.split()[1]) for line in lines if line.startswith("size "))
+    marks = [line.split(" ", 9)[2:] for line in lines if line.startswith("# legend ")]
+    got = await calc.js(LOWEST, {"width": width, "list": [[int(m[0]), int(m[2]), *map(float, m[3:7])] for m in marks]})
+    rows = {}
+    for m, at in zip(marks, got):
+        if at is None:
+            return f"no ink for {m[7]} on key {m[0]}"
+        rows.setdefault((at[1], int(m[0]) < 16, m[1]), []).append((at[0], m[7]))
+    # design units: rounded letters reach a little below the line
+    bad = [f"{line}: " + ", ".join(f"{word} {y:.1f}" for y, word in row) for (_, _, line), row in rows.items()
+           if max(row)[0] - min(row)[0] > 3.5]
+    signs = [line.split(" ", 7)[2:] for line in lines if line.startswith("# sign ")]
+    where = await calc.js(SIGN, {"width": width, "list": [[int(m[0]), *map(float, m[1:4])] for m in signs]})
+    checked = 0
+    for m, (center, row) in zip(signs, where):
+        line = [y for y, _ in rows.get((row, int(m[0]) < 16, "black"), [])]
+        if line:
+            checked += 1
+            if not center < min(line) - 8:
+                bad.append(f"sign {m[5]} sits low: {center:.1f}, line {min(line):.1f}")
+    if len(marks) < 60 or checked < 4:
+        bad.append(f"only {len(marks)} legends and {checked} signs checked")
+    return "; ".join(bad)
+
+
 class Page:
     def __init__(self, context, page_path):
         self.context, self.path, self.errors = context, page_path, []
@@ -110,7 +164,17 @@ async def without_firmware(browser, page_path, work):
         calc = await Page(context, page_path).open()
         await calc.page.wait_for_selector("#loader", state="visible")
         check("asks for a firmware", "firmware.sb" in await calc.page.inner_text("#loader"))
-        check("has no Rotate button with one face", not await calc.page.is_visible("#rotate"))
+        async with await browser.new_context(viewport={"width": 1100, "height": 1300}, device_scale_factor=2) as large:
+            shown = await Page(large, page_path).open()
+            await shown.page.wait_for_selector("#stage[data-ready]")
+            for face in ("39gii.face", "39gii-wide.face"):
+                if face == "39gii-wide.face":
+                    await shown.page.click("#rotate")
+                    await shown.wait(.5)
+                    size = await shown.js("() => [document.querySelector('#face').width, document.querySelector('#face').height]")
+                    check("Rotate shows the landscape face", size[0] > size[1], str(size))
+                wrong = await baselines(shown, face)
+                check(f"{face}: each row of legends on one line", not wrong, wrong)
         junk = work / "junk.sb"
         junk.write_bytes(b"not a firmware" * 100)
         await calc.page.set_input_files("#firmware-file", str(junk))
@@ -274,6 +338,29 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
         stopped = await calc.shows(held)
         await calc.click(UP, .8)
         check("a held arrow repeats and stops", stopped and without_icon(held) != without_icon(first) and without_icon(await calc.screen()) != without_icon(first))
+        # A held key rises; a held arrow moves the pad's button its way; both come back.
+        picture = """code => {
+            const k = lite.keys().find(k => k.code === code), c = document.querySelector('#face');
+            // the middle of the cap, where only the legend is dark
+            const d = c.getContext('2d').getImageData(k.x + k.w * .4, k.y + k.h * .22, k.w * .2, k.h * .56);
+            let top = 0;
+            while (top < d.height && !Array.from({ length: d.width }, (_, x) => 4 * (top * d.width + x))
+                   .some(i => d.data[i] < 60 && d.data[i + 1] < 60 && d.data[i + 2] < 60)) top++;
+            return [top, c.toDataURL()];
+        }"""
+        for code, what in ((32, "a held key rises"), (RIGHT, "the pad leans while an arrow is held")):
+            at_rest = await calc.js(picture, code)
+            await calc.page.mouse.move(*await calc.spot(code))
+            await calc.page.mouse.down()
+            await calc.wait(.3)
+            down = await calc.js(picture, code)
+            await calc.page.mouse.up()
+            await calc.wait(.5)
+            back = await calc.js(picture, code)
+            good = down[1] != at_rest[1] and back[1] == at_rest[1] and (code != 32 or down[0] < at_rest[0])
+            check(what, good, f"top of the ink {at_rest[0]} -> {down[0]}")
+        await calc.page.mouse.move(0, 0)
+
         check("no page error", not calc.errors, str(calc.errors))
 
 

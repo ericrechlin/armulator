@@ -21,6 +21,50 @@ function createModel(host) {
     });
   }
 
+  // ------------------------------------------------------------ the cursor pad
+
+  // Its button moves toward a pressed arrow and tips that way, as on the HP Prime: the
+  // button is cut out of the resting picture and drawn shifted. With two arrows held,
+  // the one pressed last wins.
+  const LEAN = { 10: 0, 15: 90, 14: 180, 9: 270 };  // the direction of each, in degrees
+  let padShape = null;  // the button's radius and travel, in widths of the pad's cover
+  let held = [], restOf = null, rest = null;
+
+  function drawPad(key, down, paint, full) {
+    if (!Object.hasOwn(LEAN, key.code) || !padShape) return false;
+    if (!down) held = held.filter(code => code !== key.code);
+    else if (!held.includes(key.code)) held.push(key.code);
+    const { x, y, w, h } = key.cover;
+    paint.putImageData(full, 0, 0, x, y, w, h);
+    if (!held.length) return true;
+    if (restOf !== full) {
+      restOf = full;
+      rest = Object.assign(document.createElement("canvas"), { width: full.width, height: full.height });
+      rest.getContext("2d").putImageData(full, 0, 0);
+    }
+    const cx = x + w / 2, cy = y + h / 2, r = padShape[0] * w;
+    const turn = LEAN[held[held.length - 1]] * Math.PI / 180;
+    const ox = padShape[1] * w * Math.cos(turn), oy = padShape[1] * w * Math.sin(turn);
+    paint.save();
+    const gap = paint.createLinearGradient(0, cy - r, 0, cy + r);
+    gap.addColorStop(0, "#24221f");
+    gap.addColorStop(1, "#4a4743");
+    paint.fillStyle = gap;
+    paint.beginPath();
+    paint.arc(cx, cy, r + .5, 0, 2 * Math.PI);
+    paint.fill();
+    paint.beginPath();
+    paint.arc(cx + ox, cy + oy, r, 0, 2 * Math.PI);
+    paint.clip();
+    paint.drawImage(rest, ox, oy);
+    paint.translate(cx + ox, cy + oy);
+    paint.rotate(turn);
+    paint.fillStyle = "rgba(0,0,0,.035)";  // veils ever nearer the middle: the tip
+    for (let i = 1; i <= 8; i++) paint.fillRect(r * (1 - i / 9.5), -r, r, 2 * r);
+    paint.restore();
+    return true;
+  }
+
   // ------------------------------------------------------------ contrast
 
   // 0..8; ON/C held with + or - changes it, or Ctrl and + or - on a keyboard.
@@ -257,7 +301,7 @@ function createModel(host) {
   return {
     namespace: "39gii-lite",
     screen: [WIDTH, HEIGHT],
-    faces: { portrait: "39gii" },
+    faces: { portrait: "39gii", landscape: "39gii-wide" },
     stateName: "hp-39gii",
     stateExtension: "39giistate",
     // The core cannot reboot and keep the calculator's memory.
@@ -272,6 +316,10 @@ function createModel(host) {
       const rect = name => face.match(new RegExp(`^# ${name} (.*)$`, "m"))[1].split(" ").map(Number);
       const [gx, gy, gw, gh] = rect("glass"), [x, y, w, h] = rect("screen");
       glass = [(gx - x) / w, (gy - y) / h, gw / w, gh / h];
+      // The pad is the same on both faces: its button against the box it is repainted in.
+      const [, , radius, travel] = rect("pad");
+      const cover = Number(face.match(/^key 9 .* cover \S+ \S+ (\S+)/m)[1]);
+      padShape = [radius / cover, travel / cover];
       placeGlass();
 
       let bytes = await storedFirmware() ?? await included();
@@ -342,6 +390,7 @@ function createModel(host) {
     files: () => null,
     holdsFiles: () => false,
 
+    drawKey: drawPad,
     repeats: code => REPEATING_CODES.includes(code),
     types: character => Object.hasOwn(CHARS, character),
     /** ALPHA and SHIFT as the character needs them, then its key. */

@@ -197,6 +197,8 @@
   function drawKey(code, down) {
     const key = keys.find(k => k.code === code);
     if (!key || !full) return;
+    // A model may draw a key itself (a cursor pad that leans, say).
+    if (model.drawKey?.(key, down, facePaint, full)) return;
     const { x, y, w, h } = key.cover;
     if (!down) {
       facePaint.putImageData(full, 0, 0, x, y, w, h);

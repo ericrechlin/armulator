@@ -47,6 +47,8 @@ for _r, (_y, _h) in enumerate(ROWS):
         WELLS[16 + _r * 5 + _c] = (_x, _y, 104, _h)
 
 PAD = (916.5, 980.5, 98.5)    # the cursor pad's center and the radius of its well
+PAD_PUSH = 3.6                # how far its button moves when pressed (the page draws that)
+TRAVEL = -4                   # a pressed key rises, as on our 39gs face
 ARROWS = {9: 'up', 10: 'right', 14: 'left', 15: 'down'}
 WHITE_KEYS = {30, 32, 33, 34, 35, 37, 38, 39, 40, 42, 43, 44, 45, 47, 48, 49, 50}
 
@@ -166,31 +168,34 @@ def dy(y):
 class Face:
     def __init__(self):
         self.lines = []
+        self.off = (0, 0)                       # move what follows, photo pixels
 
     def add(self, line, when=None):
         self.lines.append(('when key %d %d ' % when if when else '') + line)
 
     def rect(self, x, y, w, h, paint, r=0, when=None):
         radius = ' radius %s' % n(r * K) if r else ''
+        x, y = x + self.off[0], y + self.off[1]
         self.add('rect %s %s %s %s%s %s' % (dx(x), dy(y), n(w * K), n(h * K), radius, paint), when)
 
     def ellipse(self, cx, cy, rx, ry, paint, when=None):
+        cx, cy = cx + self.off[0], cy + self.off[1]
         self.add('ellipse %s %s %s %s %s' % (dx(cx - rx), dy(cy - ry), n(2 * rx * K), n(2 * ry * K), paint),
                  when)
 
     def path(self, color, contours, when=None, extra=''):
         """contours of points; a 3-tuple (cx, cy, (x, y)) is a quadratic curve, a 4-tuple
         ('C', c1, c2, end) a cubic one"""
-        words = []
+        words, (ox, oy) = [], self.off
         for c in contours:
-            words.append(['M', dx(c[0][0]), dy(c[0][1])])
+            words.append(['M', dx(c[0][0] + ox), dy(c[0][1] + oy)])
             for p in c[1:]:
                 if len(p) == 4:
-                    words.append(['C'] + [f(q[i]) for q in p[1:] for i, f in ((0, dx), (1, dy))])
+                    words.append(['C'] + [f(q[i] + o) for q in p[1:] for i, f, o in ((0, dx, ox), (1, dy, oy))])
                 elif len(p) == 3:
-                    words.append(['Q', dx(p[0]), dy(p[1]), dx(p[2][0]), dy(p[2][1])])
+                    words.append(['Q', dx(p[0] + ox), dy(p[1] + oy), dx(p[2][0] + ox), dy(p[2][1] + oy)])
                 else:
-                    words.append(['L', dx(p[0]), dy(p[1])])
+                    words.append(['L', dx(p[0] + ox), dy(p[1] + oy)])
         head, row = 'path %s%s' % (color, extra), []
         for w in words:
             if row and len(row) + len(w) > 44:
@@ -307,7 +312,15 @@ def symbol(name, box):
                 + [polygon((x0 + f * w, y0), (x0 + (f + .05) * w, y0), (x0 + (f + .02) * w, y0 + .55 * h),
                            (x0 + f * w - .01 * w, y0 + .55 * h)) for f in (.84, .94)])
     if name == 'xttn':
-        head, tail = word('X,T,', (x0, y0, x0 + .50 * w, y1), 500), word(',N', (x0 + .72 * w, y0 + 1, x1, y1))
+        head, tail = outlines('X,T,', 500), outlines(',N', 500)
+        scale = h * .86 / -extent(outlines('X', 500))[1]
+        line = y0 + h * .86
+
+        def stand(shapes, a, b):
+            left, _, right, _ = extent(shapes)
+            return S.mapped(shapes, lambda x: x0 + a * w + (x - left) * (b - a) * w / (right - left),
+                            lambda v: line + v * scale, scale)
+        head, tail = stand(head, 0, .50), stand(tail, .72, 1)
         return head + part(S.THETA, .54, 0, .69, .86) + tail
     if name == 'back':
         m = (y0 + y1) / 2
@@ -470,6 +483,49 @@ def case(f):
                'gradient #ffffff70 #ffffff00 horizontal' if near else 'gradient #ffffff00 #ffffff70 horizontal', 4)
     f.rect(1124.5, 792, 2, 930, 'gradient #ffffffd0 #ffffff40', 1)
     f.rect(375, 792, 2, 930, 'gradient #ffffffd0 #ffffff40', 1)
+
+
+# ---- the landscape face: the screen, F keys, mode keys and pad as upright, the other keys to their right ----
+
+WIDE_X1, WIDE_Y1 = 1907, 1150
+WIDE_DX, WIDE_TOP, WIDE_PITCH = 748, 282, 121      # the keys 16 to 50: moved right, rows from here at this pitch
+
+
+def wide_offset(code):
+    """how far a key moves from its upright place"""
+    if code < 16:
+        return (0, 0)
+    row = (code - 16) // 5
+    return (WIDE_DX, WIDE_TOP + row * WIDE_PITCH - ROWS[row][0])
+
+
+def panel(f, x0, y0, x1, y1):
+    """a raised glossy keyboard: its top edge casts a shade, a gloss streak runs down both sides"""
+    shade = ((0, '#dfdddf'), (5, '#d2d1d0'), (11, '#b6b4b2'), (15, '#aeadab'), (20, '#bbbab9'), (27, '#d0cfcf'),
+             (33, '#dbdadb'), (40, '#e1e0e1'))
+    for d in range(0, 40, 2):
+        y = y0 + d
+        f.path(blend(shade, d + 1), [[(x0, y + 30), (x0 + 2, y + 22), (x0 + 8, y + 11), (x0 + 18, y + 4), (x0 + 32, y),
+                                      (x1 - 32, y), (x1 - 18, y + 4), (x1 - 8, y + 11), (x1 - 2, y + 22), (x1, y + 30),
+                                      (x1, y + 34), (x0, y + 34)]])
+    f.path('#e4e3e4', [rounded(x0 + 1, y0 + 40, x1 - 1, y1, 26, 26)])
+    for x, w, near in ((x0 + 7, 17, 0), (x1 - 25, 19, 1)):
+        f.path('#ffffff%02x' % (0xb0 if near else 0x80), [rounded(x + 2, y0 + 36, x + w - 2, y1 - 24, 8, 8)])
+        f.path('#ffffff%02x' % (0x60 if near else 0x44), [rounded(x, y0 + 39, x + w, y1 - 27, 8, 8)])
+
+
+def case_wide(f):
+    x1, y1 = WIDE_X1 - 4, WIDE_Y1 - 8
+    for grow, alpha in ((7, '18'), (4, '2c'), (2, '44')):
+        f.path('#000000' + alpha, [body(349 - grow, 122, x1 + grow, y1 - 1 + grow, 52, 24, 90, 62)])
+    f.path('#6f6b63', [body(349, 118, x1, y1, 48, 18, 86, 52)])
+    f.path('#97938b', [body(350.5, 119.5, x1 - 1.5, y1 - 1.5, 46.5, 18, 85, 52)])
+    f.path('#aaa69f', [body(353, 122, x1 - 4, y1 - 3, 44, 18, 82, 52)])
+    f.path('#a5a29b', [body(362, 132, x1 - 13, y1 - 3.5, 36, 14, 76, 46)])
+    f.path('#57524a', [body(370, 142, x1 - 22, y1 - 4, 31.5, 13, 80, 42)])
+    f.path('#e1dfe0', [body(372, 144, x1 - 24, y1 - 6, 30, 13, 80, 42)])
+    panel(f, 374, 753, 1128, y1 - 24)
+    panel(f, 1152, 224, x1 - 30, y1 - 24)
 
 
 def screen(f):
@@ -694,13 +750,6 @@ def pad(f):
     f.ellipse(cx, cy, 8.5, 8.5, 'gradient #4a4845 #f4f4f2')
     f.ellipse(cx, cy, 6, 6, 'gradient #ffffff #45433f')
     f.ellipse(cx - 1.6, cy - 1.8, 2.2, 2.2, 'fill #ffffff')
-    # a pressed side tips down and darkens
-    for code, deg in {9: -90, 10: 0, 15: 90, 14: 180}.items():
-        def at_angle(d, radius):
-            return (cx + radius * math.cos(math.radians(deg + d)), cy + radius * math.sin(math.radians(deg + d)))
-        out = face / math.cos(math.radians(22.5))
-        f.path('#00000030', [[(cx, cy), at_angle(-45, face), (*at_angle(-22.5, out), at_angle(0, face)),
-                              (*at_angle(22.5, out), at_angle(45, face))]], (code, 1))
 
 
 # ---- the keys -----------------------------------------------------------
@@ -717,8 +766,6 @@ def key(f, code):
     for state in (0, 1):
         when = (code, state)
         top, low, lit, side = colors
-        if state:
-            top, low, lit = dim(top, .9), dim(low, .9), dim(lit, .88)
         f.rect(x + 3.5, y + 4.5, w - 7, h - 7, 'gradient %s %s' % (side, dim(side, .8)), 7, when)
         f.rect(x + 4, y + 4.5, w - 8, h - 10, 'fill ' + lit, 6.5, when)
         f.rect(x + 4.5, y + 6, w - 9, h - 9.8, 'gradient %s %s' % (top, low), 6, when)
@@ -729,22 +776,117 @@ def dim(color, k):
     return '#%02x%02x%02x' % tuple(min(255, round(int(color[i:i + 2], 16) * k)) for i in (1, 3, 5))
 
 
+def centered(code, legends):
+    """the legends moved sideways together so that they are centered on the key"""
+    if not legends:
+        return legends
+    x, _, w, _ = WELLS[code]
+    move = x + w / 2 - (min(l[2][0] for l in legends) + max(l[2][2] for l in legends)) / 2
+    return [(kind, value, (x0 + move, y0, x1 + move, y1), weight) for kind, value, (x0, y0, x1, y1), weight in legends]
+
+
+# ---- one baseline for every row ------------------------------------------
+# The boxes above were measured on a photograph whose perspective moves them up and down a little. Sizes and widths
+# are kept; vertically every row of keys gets one baseline for its black legends and one for the blue and orange ones.
+
+# signs that are not letters sit around the middle of the capitals, not on the baseline
+MIDDLE = {'back', 'divide', 'times', 'minus', 'plus', 'dot', 'equals', 'colon', 'semicolon', 'quote'}
+MIDDLE_TEXT = {'(−)'}
+BRACKETS = {'(', ')', '[', ']', '{', '}'}     # they stand on the line too, but their tails don't say where it is
+CAP = 700                     # a capital's height in the font's units
+
+
+def extent(shapes):
+    x0, y0, x1, y1 = S.box_of(shapes)
+    return x0, y0, x1, y1
+
+
+def text_fit(value, box, weight):
+    """the word's outlines (baseline at 0) and the scale that fits them to its box"""
+    shapes = outlines(value, weight)
+    _, top, _, bottom = extent(shapes)
+    scale = (box[3] - box[1]) / (bottom - top)
+    return shapes, scale, box[3] - bottom * scale        # and the baseline the box implies
+
+
+def median(values):
+    v = sorted(values)
+    return (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2
+
+
+def laid_out():
+    """code -> [(line, color, shapes)]; and for the face test, where each word's first letter is"""
+    rows = {}
+    for code in WELLS:
+        rows.setdefault(WELLS[code][1], []).append(code)
+    laid, marks = {code: [] for code in WELLS}, []
+    weights = {'medium': 500, 'bold': 640}
+    for codes in rows.values():
+        for line, colors in (('black', (0,)), ('shifted', (1, 2))):
+            items = []
+            for code in codes:
+                black, blue, orange = LEGENDS[code]
+                all_ = (centered(code, black), blue, orange)
+                items += [(code, c, l) for c in colors for l in all_[c]]
+            words = [(l[1], text_fit(l[1], l[2], weights[l[3]])) for _, _, l in items if l[0] == 't' and l[1] not in MIDDLE_TEXT | BRACKETS]
+            if words:
+                base = median([w[1][2] for w in words])
+                size = median([w[1][1] for w in words])
+            else:                                       # a row of signs alone
+                base = median([l[2][3] for _, _, l in items]) if items else 0
+                size = median([(l[2][3] - l[2][1]) / CAP for _, _, l in items]) if items else 0
+            middle = base - CAP * size / 2
+            for code, c, (kind, value, box, weight) in items:
+                color = (INK, BLUE, ORANGE)[c]
+                if kind == 't':
+                    shapes, scale, _ = text_fit(value, box, weights[weight])
+                    if abs(scale / size - 1) < .2:      # the same print size, but for the photograph
+                        scale = size
+                    left, top, right, bottom = extent(shapes)
+                    wide = (box[2] - box[0]) / (right - left)
+                    y = base
+                    if value in BRACKETS:
+                        y = base - bottom * scale
+                    if value in MIDDLE_TEXT:
+                        y = middle - (top + bottom) / 2 * scale
+                    shapes = S.mapped(shapes, lambda x: box[0] + (x - left) * wide, lambda v: y + v * scale, min(wide, scale))
+                    if value[0] not in 'ypgqjJQ,' and value not in MIDDLE_TEXT | BRACKETS:
+                        first = extent(outlines(value[0], weights[weight]))
+                        marks.append((code, line, c, value, box[0] + (first[0] - left) * wide,
+                                      box[0] + (first[2] - left) * wide, base - CAP * size, base))
+                else:
+                    shapes = symbol(value, box)
+                    _, top, _, bottom = extent(shapes)
+                    if value in MIDDLE:
+                        move = middle - (top + bottom) / 2
+                        if color == INK:
+                            x0, _, x1, _ = extent(shapes)
+                            marks.append((code, 'sign', c, value, x0, x1, middle, base))
+                    elif value == 'xy':                 # the x stands on the line, the y hangs higher
+                        move = base - (box[1] + .92 * (box[3] - box[1]))
+                    else:
+                        move = base - bottom
+                    shapes = S.moved(shapes, 0, move)
+                laid[code].append((color, shapes))
+    return laid, marks
+
+
+LAID = None
+
+
 def lettering(f, code, when, bg):
+    middle = WELLS[code][0] + WELLS[code][2] / 2
     if code == 36:
-        f.rect(442, 1483, 86, 27, 'fill ' + ORANGE, 1.5, when)
-        f.shapes(word('ALPHA', (449, 1488, 521, 1505), 450), LIGHT, ORANGE, when)
+        f.rect(middle - 43, 1483, 86, 27, 'fill ' + ORANGE, 1.5, when)
+        f.shapes(word('ALPHA', (middle - 36, 1488, middle + 36, 1505), 450), LIGHT, ORANGE, when)
     if code == 41:
-        f.rect(444, 1586, 85, 27, 'fill #0d6c8c', 1.5, when)
-        f.shapes(word('SHIFT', (454, 1591, 519, 1608), 450), LIGHT, '#0d6c8c', when)
-    for legends, color in zip(LEGENDS[code], (INK, BLUE, ORANGE)):
-        for kind, value, box, weight in legends:
-            if kind == 's':
-                f.shapes(symbol(value, box), color, bg, when)
-            else:
-                f.shapes(word(value, box, {'medium': 500, 'bold': 640}[weight]), color, bg, when)
+        f.rect(middle - 42.5, 1586, 85, 27, 'fill #0d6c8c', 1.5, when)
+        f.shapes(word('SHIFT', (middle - 32.5, 1591, middle + 32.5, 1608), 450), LIGHT, '#0d6c8c', when)
+    for color, shapes in LAID[code]:
+        f.shapes(shapes, color, bg, when)
 
 
-def hit_boxes():
+def hit_boxes(move):
     """each key's touch box: its well and half of the gap to its neighbors, photo pixels"""
     boxes = {}
     for code, (x, y, w, h) in WELLS.items():
@@ -754,23 +896,41 @@ def hit_boxes():
             boxes[code] = (x - 14, y - 19, w + 29, h + 41)
         else:
             boxes[code] = (x - 15, y - 16, w + 30, h + 31)
+    for code, (x, y, w, h) in list(boxes.items()):
+        boxes[code] = (x + move(code)[0], y + move(code)[1], w, h)
     cx, cy, r = PAD
     for code in ARROWS:
         boxes[code] = (cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12)
     return boxes
 
 
-def face():
+def compact(move):
+    """the part of the face around the screen's surround and every key"""
+    boxes = [(410.5, 251, 668, 420)] + list(hit_boxes(move).values())
+    x0, y0 = min(b[0] for b in boxes) - 6, min(b[1] for b in boxes) - 6
+    x1, y1 = max(b[0] + b[2] for b in boxes) + 6, max(b[1] + b[3] for b in boxes) + 6
+    return 'compact %s %s %s %s' % (dx(x0), dy(y0), n((x1 - x0) * K), n((y1 - y0) * K))
+
+
+def face(wide=False):
+    global LAID
+    LAID, marks = laid_out()
     f = Face()
-    case(f)
+    move = wide_offset if wide else (lambda code: (0, 0))
+    right, bottom = (WIDE_X1, WIDE_Y1) if wide else (X1, Y1)
+    (case_wide if wide else case)(f)
     screen(f)
+    f.off = (WIDE_DX + 2, 0) if wide else (0, 0)
     roundel(f)
+    f.off = (0, 0)
     brand(f)
     pad(f)
     for code in sorted(WELLS):
+        f.off = move(code)
         key(f, code)
+    f.off = (0, 0)
     keys = []
-    for code, (x, y, w, h) in sorted(hit_boxes().items()):
+    for code, (x, y, w, h) in sorted(hit_boxes(move).items()):
         if code in ARROWS:
             # The page finds a key by the nearest center, so each arrow's box leans to
             # its own side of the pad; pressed, the whole pad is one button.
@@ -779,16 +939,17 @@ def face():
             x, y, w, h = x + w * (.104 + .111 * sx), y + h * (.104 + .111 * sy), w * .792, h * .792
         else:
             wx, wy, ww, wh = WELLS[code]
-            cover, travel = (wx - 1, wy, ww + 2, wh + 4), 2
+            wx, wy = wx + move(code)[0], wy + move(code)[1]
+            cover, travel = (wx - 1, wy + TRAVEL, ww + 2, wh + 4 - TRAVEL), TRAVEL
         keys.append('key %d %s %s %s %s cover %s %s %s %s travel %s' % (
             code, dx(x), dy(y), n(w * K), n(h * K), dx(cover[0]), dy(cover[1]), n(cover[2] * K),
             n(cover[3] * K), n(travel * K)))
     x, y, w, h = SCREEN
-    head = ['face 1', '# HP 39gII, upright: drawn from measurements of a picture of the calculator.',
+    head = ['face 1', '# HP 39gII, %s: drawn from measurements of a picture of the calculator.' % ('landscape' if wide else 'upright'),
             '# Generated by tools/face/gen.py: edit that, not this file.',
-            'size %d %d' % (math.ceil((X1 - X0) * K), math.ceil((Y1 - Y0) * K)), 'aspect free',
+            'size %d %d' % (math.ceil((right - X0) * K), math.ceil((bottom - Y0) * K)), 'aspect free',
             # Compact: the screen and the keys without the case around them.
-            'compact 90 210 1040 2280',
+            compact(move),
             'background #00000000']
     head += ['font %s "PrimeJost-%s.ttf"' % (name, style) for name, (_, style) in FONTS.items()]
     # The engine wants a display of whole dots per dot, which the photographed screen is not: the page
@@ -796,9 +957,18 @@ def face():
     gx, gy, gw, gh = SCREEN_GLASS
     head.append('# glass %s %s %s %s' % (dx(gx), dy(gy), n(gw * K), n(gh * K)))
     head.append('# screen %s %s %s %s' % (dx(x), dy(y), n(w * K), n(h * K)))
+    # the cursor pad's button: center, radius, and how far it moves toward a pressed arrow
+    head.append('# pad %s %s %s %s' % (dx(PAD[0]), dy(PAD[1]), n((PAD[2] - 6) * K), n(PAD_PUSH * K)))
     ex, ey = (x + w / 2 - X0) * K - 384, (y + h / 2 - Y0) * K - 190
     head.append('display %d %d 768 381 #c4cbc6 #080a08' % (round(ex), round(ey)))
     head.append('matrix 256 127')
+    # for the face test: where each word's first letter is (its row's line, color, x from and to, capital top, baseline)
+    for code, line, color, value, a, b, top, base in marks:
+        ox, oy = move(code)
+        if line == 'sign':
+            head.append('# sign %d %s %s %s %s %s' % (code, dx(a + ox), dx(b + ox), dy(top + oy), dy(base + oy), value))
+            continue
+        head.append('# legend %d %s %d %s %s %s %s %s' % (code, line, color, dx(a + ox), dx(b + ox), dy(top + oy), dy(base + oy), value))
     return '\n'.join(head + keys + f.lines) + '\n'
 
 
@@ -836,8 +1006,9 @@ def main():
     ROUNDEL = path
     jost.SOURCE, out = sys.argv[1:3]
     write_fonts(out)
-    with open(os.path.join(out, '39gii.face'), 'w', encoding='utf-8', newline='\n') as file:
-        file.write(face())
+    for name, wide in (('39gii.face', False), ('39gii-wide.face', True)):
+        with open(os.path.join(out, name), 'w', encoding='utf-8', newline='\n') as file:
+            file.write(face(wide))
 
 
 if __name__ == '__main__':
