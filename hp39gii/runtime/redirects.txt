@@ -112,4 +112,3 @@ f4a70 hp_nop0         # media start-up step: the media and the data drive are se
 296fc __aeabi_i2f           # int to float (the result goes through the float to double helper)
 294b4 hp_srem             # remainder: (divisor, dividend) -> dividend % divisor (index wrap-around at the call sites)
 13a9c6 hp_nop0         # automatic power-off after ten idle minutes (and the OFF key): nothing to switch off in a web page, the calculator stays on
-1a72f2 hp_cursor_shape   # picture of the text cursor (default: the plain vertical line)

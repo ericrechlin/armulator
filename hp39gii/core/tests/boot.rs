@@ -272,3 +272,27 @@ fn the_entry_line_shows_a_flashing_vertical_line() {
     let e = m.frame().unwrap(); m.run_to_tick(2060); let f = m.frame().unwrap();
     assert_eq!(changed(&e, &f).len(), 12);
 }
+
+/// Statistics 1Var after `extra` more keys: the softkey row of the frame.
+fn stat1var_softkeys(extra: &[u8]) -> Option<Vec<u8>> {
+    let mut m = boot()?;
+    m.press(4, 1000); m.press(12, 1400);
+    let mut t = 1520;
+    for _ in 0..10 { m.press(9, t); t += 30; }
+    for _ in 0..12 { m.press(15, t); t += 30; }
+    m.press(50, t); t += 250;                                           // START: the list editor of Statistics 1Var
+    for &k in extra { m.press(k, t); t += 150; }
+    m.run_to_tick(t + 250);
+    let f = m.frame()?;
+    Some((118..127).flat_map(|y| f[y * 258 + 128..y * 258 + 170].to_vec()).collect())  // the BIG softkey
+}
+
+#[test]
+fn list_editors_start_with_big_on() {
+    let (Some(start), Some(once), Some(twice)) = (stat1var_softkeys(&[]), stat1var_softkeys(&[3]), stat1var_softkeys(&[3, 3])) else { return; };
+    let light = |v: &[u8]| v.iter().filter(|&&p| p <= 1).count();       // the softkey is white on black: the bullet adds white
+    assert_ne!(start, once, "the BIG key switches something");
+    assert_eq!(start, twice, "and back");
+    // "BIG" with the bullet (on) has more white than "BIG" alone (off): it starts on, as on HP's own simulator
+    assert!(light(&start) > light(&once), "BIG starts on: {} against {}", light(&start), light(&once));
+}

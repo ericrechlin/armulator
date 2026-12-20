@@ -276,7 +276,15 @@ u32 hp_key_get(u32 timeout)
 {
     static u32 calls;
     if (timeout == 500) *(volatile u32 *)0x01EFE0F0 = (u32)__builtin_return_address(0);
-    if (boot_key_pending) { boot_key_pending = 0; return 0x2E; }
+    if (boot_key_pending) {
+        boot_key_pending = 0;
+        /* The platform layer tells the interface which display it runs on; the firmware keeps that in a mode field of its interface
+           object (+0x580). Mode 2, the 256x127 panel, makes the list editors start with BIG on and gives the text cursor its shape;
+           left at 0 there is no cursor at all. */
+        u32 ui = *(volatile u32 *)0x91A4;
+        if (ui) *(volatile u32 *)(ui + 0x1B4 + 0x3CC) = 2;
+        return 0x2E;
+    }
     calls++;
     if (calls == *(volatile u32 *)0x1EFE004) return *(volatile u32 *)0x1EFE000;   /* harness-injected test key */
     /* wait in one-tick slices so that keys from the emulator's keypad (0x800F0020) are seen promptly */
@@ -288,20 +296,6 @@ u32 hp_key_get(u32 timeout)
         if (tx_queue_receive(0xA38C, (u32)&msg, 1) == 0) return msg & 0xFF;
         if (wait != 0xFFFFFFFFu && wait-- <= 1) return 0xFFFFFFFFu;       /* -1 = timeout, as the original returns (callers test for it; the editor blinks its cursor on it) */
     }
-}
-
-/* 0x1A72F2(mode): the picture of the text cursor for a cursor mode (1 = the plain vertical line, 2 = the other shape; 0 = the
-   mode the firmware keeps in the interface object at +0x580). The firmware leaves that field at 0 until something sets it, and
-   a mode that is still 0 would mean no cursor at all: the entry line would never show one. A fresh calculator shows the plain
-   line, so 0 means the plain line here. */
-u32 hp_cursor_shape(u32 mode)
-{
-    if (mode == 0) {
-        u32 ui = *(volatile u32 *)0x91A4;
-        mode = ui ? *(volatile u32 *)(ui + 0x1B4 + 0x3CC) : 0;
-        if (mode == 0) mode = 1;
-    }
-    return mode == 1 ? 0x54969C : mode == 2 ? 0x5496C8 : 0;
 }
 
 /* Persistent fields of the firmware (0x26CE6 get, 0x26D00 set): small numbered values that survive a restart on
