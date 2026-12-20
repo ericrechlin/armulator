@@ -123,7 +123,7 @@ def private_text():
 
 
 def assemble(*, name, title, namespace, parts, scripts, faces, files, credits, notices, build,
-             unchecked=(), extra=""):
+             unchecked=(), extra="", output=None):
     """Write build/<name>.html.
 
     parts: the model's page.html fragments, by name (buttons, fields, dialogs, stage, style).
@@ -173,11 +173,12 @@ def assemble(*, name, title, namespace, parts, scripts, faces, files, credits, n
         if found:
             sys.exit(f"Private text in {label}: {data[max(0, found.start() - 40):found.end() + 40]!r}")
 
-    (OUT / f"{name}.html").write_bytes(page)
+    output = output or name
+    (OUT / f"{output}.html").write_bytes(page)
     print(f"\n{'part':28}{'bytes':>12}{'gzip':>12}{'in page':>12}")
     for path, (raw, compressed, encoded) in sizes.items():
         print(f"{path:28}{raw:12,}{compressed:12,}{encoded:12,}")
-    print(f"build/{name}.html: {len(page):,} bytes, build {build}")
+    print(f"build/{output}.html: {len(page):,} bytes, build {build}")
 
 
 def fragments(path):

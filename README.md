@@ -6,13 +6,18 @@ emulated processor, in one HTML page that works offline.
 | Model | Folder | What it needs to build |
 | --- | --- | --- |
 | HP Prime | `prime/` | HP's files, fetched by `prime/tools/fetch-hp-files.py` |
-| HP 39gII | `hp39gii/` | nothing of HP's; the page asks for your `firmware.sb` |
+| HP 39gII | `hp39gii/` | HP's `firmware.sb`, which the build fetches from hpcalc.org |
 
 `lite/` is the page the models share: the faceplate and its scaling, the
 toolbar, keys and touch, and saving. A model supplies the machine, in
 `<model>/page/model.js`.
 
-No firmware or other file of HP's is in this repository.
+No firmware or other file of HP's is in this repository. The 39gII build takes
+HP's firmware out of HP's Connectivity Kit for the 39gII
+(<https://www.hpcalc.org/details/9896>): it downloads the kit once, keeps it in
+`~/.cache/armulator`, accepts it only with the expected SHA-256, and puts the
+firmware into the page without running anything of the kit. To build offline,
+give your own copy: `python3 build.py 39gii --firmware firmware.sb`.
 
 ## Build
 
@@ -29,8 +34,7 @@ PATH, or `EMSDK`).
 
 builds, runs the cores' tests and the pages' tests in Chromium and Firefox
 (Playwright), builds again from a fresh clone, and looks for names and paths of
-the person building. The 39gII tests that start the calculator need
-`--firmware`.
+the person building.
 
 ## License
 

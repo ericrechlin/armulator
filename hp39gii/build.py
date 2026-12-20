@@ -2,12 +2,16 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Build build/39gii.html: the whole HP 39gII in one file.
 
-    python3 build.py 39gii [--firmware firmware.sb]
+    python3 build.py 39gii [--firmware firmware.sb | --no-firmware]
 
 Needs cargo with the wasm32-unknown-unknown target and Emscripten (emcc on PATH,
-or EMSDK pointing at an SDK). Nothing is downloaded. With --firmware the page
-carries that firmware and starts without being given one. It is HP's and not in
-the repository: such a page is only for whoever may pass the firmware on.
+or EMSDK pointing at an SDK).
+
+The page carries HP's firmware, which the repository does not hold: the build
+gets it from HP's Connectivity Kit on hpcalc.org (tools/fetch_firmware.py; one
+download, kept in ~/.cache/armulator). --firmware takes a file you have instead,
+for building offline. --no-firmware writes build/39gii-nofw.html, a page that
+asks for the file; the page tests use it.
 """
 import argparse
 import hashlib
@@ -16,14 +20,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lite"))
+sys.path.insert(0, str(HERE / "tools"))
 import build as lite  # noqa: E402
+import fetch_firmware  # noqa: E402
 
 FACES = HERE / "faces"
 WORK = lite.OUT / "39gii"
 
 CREDITS = """<h3>Credits</h3>
 <ul>
-<li>The calculator runs HP's own 39gII firmware, which is not part of this emulator.</li>
+<li>The calculator runs HP's own 39gII firmware, which is HP's and not part of this emulator.</li>
 <li>Hardware behavior follows the public descriptions listed in the notice below.</li>
 </ul>
 <p>Copyright (C) 2026 The armulator authors. Licensed under the GNU General Public License,
@@ -33,7 +39,9 @@ version 2 or (at your option) any later version; it comes with no warranty.</p>
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--firmware", type=Path, help="HP's firmware.sb, to put into the page")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--firmware", type=Path, help="a firmware.sb you have, instead of fetching HP's")
+    source.add_argument("--no-firmware", action="store_true", help="a page that asks for the file")
     arguments = parser.parse_args()
     files = {}
     if arguments.firmware:
@@ -41,6 +49,12 @@ def main():
         if data[20:24] != b"STMP":
             sys.exit(f"{arguments.firmware} is not a firmware.sb (no STMP header)")
         files["firmware.sb"] = data
+    elif not arguments.no_firmware:
+        try:
+            files["firmware.sb"] = fetch_firmware.firmware()
+        except Exception as error:  # whatever it was, there is no page without the firmware
+            sys.exit(f"HP's firmware could not be had from {fetch_firmware.PAGE}: {error}\n"
+                     "To build offline, give your own copy: python3 build.py 39gii --firmware firmware.sb")
     WORK.mkdir(parents=True, exist_ok=True)
     compiler = lite.emcc()
     manifest, target = HERE / "core/Cargo.toml", HERE / "target/page"
@@ -58,7 +72,8 @@ def main():
         name="39gii", title="HP 39gII", namespace="39gii-lite", parts=lite.fragments(page / "model.html"),
         scripts=[lite.read(page / "keys.js"), lite.read(page / "model.js")], faces=FACES,
         files={"core.wasm": core, **files}, credits=CREDITS, notices=notices,
-        build=hashlib.sha256(core).hexdigest()[:24], unchecked=("firmware.sb",))
+        build=hashlib.sha256(core).hexdigest()[:24], unchecked=("firmware.sb",),
+        output="39gii-nofw" if arguments.no_firmware else None)
 
 
 if __name__ == "__main__":

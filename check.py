@@ -6,8 +6,8 @@
 
 Builds, runs the cores' tests and the pages' tests, builds again from a fresh
 clone, and looks through the sources for names and paths of the person building.
---firmware is the 39gII's; without it the tests that start that calculator are
-skipped. What is committed is what the fresh clone builds.
+The 39gII uses HP's firmware as the build fetches it, or --firmware. What is
+committed is what the fresh clone builds.
 """
 import argparse
 import os
@@ -21,6 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "lite"))
 import build as lite  # noqa: E402
+sys.path.insert(0, str(ROOT / "hp39gii/tools"))
+import fetch_firmware  # noqa: E402
 
 PRIME_TESTS = ("test", "test_dpad", "test_drop", "test_files", "test_labels", "test_compact", "test_touch",
                "test_held", "test_carry", "test_paste", "test_wheel", "test_fresh")
@@ -66,6 +68,21 @@ def fresh_clone(models, firmware):
                     copying = shutil.copytree if (ROOT / name).is_dir() else shutil.copy
                     copying(ROOT / name, copy / name, **({"dirs_exist_ok": True} if (ROOT / name).is_dir() else {}))
             step(f"build {model} from a fresh clone", sys.executable, copy / "build.py", model, cwd=copy)
+            if model == "39gii":
+                step("build 39gii from a fresh clone with --firmware", sys.executable, copy / "build.py", model,
+                     "--firmware", firmware, cwd=copy)
+
+
+def check_39gii(firmware, given):
+    built = step("build 39gii without firmware", sys.executable, "build.py", "39gii", "--no-firmware")
+    built &= step("build 39gii", sys.executable, "build.py", "39gii", *(["--firmware", firmware] if given else []))
+    if not built:
+        return
+    env = dict(os.environ, FIRMWARE=str(firmware))
+    step("39gii core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "hp39gii/core", env=env)
+    step("39gii page", sys.executable, "hp39gii/tests/page_test.py", "--firmware", firmware,
+         "--included", "build/39gii.html")
+    step("39gii keyboard", sys.executable, "hp39gii/tests/keyboard_test.py", "build/39gii-nofw.html", firmware)
 
 
 def main():
@@ -81,14 +98,13 @@ def main():
         step("prime core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "prime")
         for name in PRIME_TESTS:
             step(f"prime {name}", sys.executable, f"prime/page/{name}.py")
-    if "39gii" in models and step("build 39gii", sys.executable, "build.py", "39gii"):
-        env = dict(os.environ, **({"FIRMWARE": str(firmware)} if firmware else {}))
-        step("39gii core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "hp39gii/core", env=env)
-        given = ["--firmware", firmware] if firmware else []
-        step("39gii page", sys.executable, "hp39gii/tests/page_test.py", *given)
-        if firmware:
-            step("39gii keyboard", sys.executable, "hp39gii/tests/keyboard_test.py", "build/39gii.html", firmware)
-    fresh_clone(models, firmware)
+    with tempfile.TemporaryDirectory() as work:
+        if "39gii" in models:
+            if not firmware:
+                firmware = Path(work) / "firmware.sb"
+                step("get HP's 39gII firmware", sys.executable, "hp39gii/tools/fetch_firmware.py", firmware)
+            check_39gii(firmware, arguments.firmware)
+        fresh_clone(models, firmware)
 
     print(f"\nFAILED: {', '.join(failed)}" if failed else "\nAll checks passed.")
     sys.exit(1 if failed else 0)

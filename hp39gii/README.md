@@ -3,8 +3,8 @@
 A browser emulator for the HP 39gII graphing calculator. It runs HP's own firmware on an emulated
 ARM926EJ-S with the few STMP3770 devices the firmware needs, in Rust compiled to WebAssembly, in one offline HTML page.
 
-**HP's firmware is not part of this repository and never will be.** You load your own `firmware.sb`
-(the calculator's official update file); the page keeps it on your device only.
+**HP's firmware is not part of this repository and never will be.** The build fetches it from HP's Connectivity
+Kit on hpcalc.org and puts it into the page (see the top README). Another `firmware.sb` can be loaded in Settings.
 
 ## Status
 
@@ -38,11 +38,12 @@ instruction by instruction.
 
 At the top of the repository:
 
-    python3 build.py 39gii                                  # build/39gii.html; asks for the firmware
-    python3 build.py 39gii --firmware /path/to/firmware.sb  # the firmware inside
+    python3 build.py 39gii                                  # build/39gii.html, HP's firmware inside
+    python3 build.py 39gii --firmware /path/to/firmware.sb  # the same, offline
+    python3 build.py 39gii --no-firmware                    # build/39gii-nofw.html asks for it; for the tests
     python3 hp39gii/tests/page_test.py --firmware /path/to/firmware.sb
 
-The firmware is HP's: build a page with it inside only if you may pass it on, and never commit it.
+The firmware is HP's: pass a page with it on only if you may, and never commit the firmware.
 Here, `make runtime` (only after changing `runtime/`) and `FIRMWARE=/path/to/firmware.sb make test`.
 
 ## Licenses

@@ -4,7 +4,8 @@
 
     python3 hp39gii/tests/page_test.py [chromium] [firefox] --firmware firmware.sb [--page PAGE] [--shots DIR]
 
-PAGE is a page built without a firmware (by default build/39gii.html). Without
+PAGE is a page built without a firmware (by default build/39gii-nofw.html, from
+build.py 39gii --no-firmware). Without
 --firmware only what needs none is tested. --included PAGE also tests a page
 built with the firmware inside.
 """
@@ -376,7 +377,7 @@ async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("browsers", nargs="*")
     parser.add_argument("--firmware", type=Path)
-    parser.add_argument("--page", type=Path, default=ROOT / "build/39gii.html")
+    parser.add_argument("--page", type=Path, default=ROOT / "build/39gii-nofw.html")
     parser.add_argument("--included", type=Path)
     parser.add_argument("--shots", type=Path)
     arguments = parser.parse_args()

@@ -5,8 +5,8 @@
     python3 build.py prime
     python3 build.py 39gii [--firmware firmware.sb]
 
-With --firmware the 39gII page carries that firmware. The repository holds none;
-it is HP's: build such a page only if you may pass it on, and never commit it.
+The 39gII page carries HP's firmware, which the build fetches from hpcalc.org, or
+takes from --firmware. The repository holds none, and none may be committed.
 """
 import subprocess
 import sys
