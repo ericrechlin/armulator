@@ -56,6 +56,14 @@ async def press_and_read(calc, code):
     return held
 
 
+async def awake(calc):
+    """ON until the calculator is on: waking takes more than a second on a busy computer."""
+    for _ in range(8):
+        if not await calc.js("primeLite.machine().ex.prime_powered_off()"):
+            return
+        await calc.click(46, 2)
+
+
 async def every_key(calc, label):
     wrong = []
     for key in await calc.js("primeLite.keys()"):
@@ -67,10 +75,12 @@ async def every_key(calc, label):
     # The keys have been through every app and menu: back to Home, and awake.
     for code in (46, 4, 5):
         await calc.click(code, 1)
+    await awake(calc)
 
 
 async def touch_lands(calc, name, label):
     wrong = []
+    await awake(calc)
     screen = await calc.page.locator("#lcd").bounding_box()
     inset = slack = math.ceil(320 / screen["width"]) if name == "firefox" else 0
     for target in ((inset, inset), (319 - inset, inset), (inset, 239 - inset),
