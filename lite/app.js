@@ -575,7 +575,7 @@
 
   function send(code, down) {
     if (!calc) return;
-    if (isOff() && !(code === ON_KEY && down)) {
+    if (isOff() && !(code === ON_KEY && down) && !model.keysWhileOff) {
       if (!down) released.push(code);
       return;
     }
@@ -762,7 +762,7 @@
     if (!key) return;
     if (event.button === 2) {
       if (locked.has(key.code)) unlock(key.code);
-      else if (!isOff() || key.code === ON_KEY) { locked.add(key.code); press(key.code, "held"); }
+      else if (!isOff() || key.code === ON_KEY || model.keysWhileOff) { locked.add(key.code); press(key.code, "held"); }
       return;
     }
     face.setPointerCapture(event.pointerId);

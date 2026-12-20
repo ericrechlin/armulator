@@ -219,6 +219,64 @@ async def two_keys(page, calc, arguments, engine):
     check("no page error from the keys held", not calc.errors, str(calc.errors))
 
 
+async def chord(browser, arguments, how):
+    """Switched off, PMT held, ON/CE pressed and let go, then PMT let go: the 30b's test menu scrolls "Tst Screen".
+    `how` is "keyboard" or "mouse" (right click holds PMT)."""
+    PMT, ON = 3, 36
+    page = await browser.new_page(viewport={"width": 700, "height": 900})
+    calc = Calculator(page)
+    await page.goto(arguments.included.resolve().as_uri())
+    await page.wait_for_selector("#stage[data-running]")
+    await calc.settled()
+    await page.click("#face", position={"x": 2, "y": 2})
+    await calc.press("Tab")
+    await calc.settled()
+    await calc.press("Escape")
+    check(f"switched off for the test menu ({how})", await calc.off())
+    keys = {key["code"]: key for key in await page.evaluate("lite.keys()")}
+    box = await page.locator("#face").bounding_box()
+    scale = box["width"] / await page.evaluate("document.getElementById('face').width")
+    at = lambda code: (box["x"] + (keys[code]["x"] + keys[code]["w"] / 2) * scale,
+                       box["y"] + (keys[code]["y"] + keys[code]["h"] / 2) * scale)
+    if how == "keyboard":
+        await page.keyboard.down("m")
+        await page.wait_for_timeout(500)
+        await page.keyboard.down("Escape")
+        await page.wait_for_timeout(700)
+        await page.keyboard.up("Escape")
+        await page.wait_for_timeout(400)
+        await page.keyboard.up("m")
+    else:
+        await page.mouse.click(*at(PMT), button="right")
+        await page.wait_for_timeout(500)
+        await page.mouse.click(*at(ON), delay=700)
+        await page.wait_for_timeout(400)
+        await page.mouse.click(*at(PMT), button="right")
+    check("PMT and ON/CE do not leave a key down", await page.evaluate("lite.held()") == [])
+    if arguments.model == "30b":
+        async def dots():
+            shown = await calc.display()
+            return shown and sum(bin(word).count("1") for word in shown["dots"])
+        lit = False
+        for _ in range(100):
+            if not await calc.off() and (await dots() or 0) > 10:
+                lit = True
+                break
+            await page.wait_for_timeout(100)
+        check(f"the test menu's message is on the glass ({how})", lit, str(await calc.display()))
+        before = (await calc.display())["dots"]
+        await page.wait_for_timeout(1500)
+        check("and it scrolls", (await calc.display())["dots"] != before)
+        check("with no number shown", (await calc.display())["number"] == "", str((await calc.display())["number"]))
+        if arguments.shots:
+            await page.screenshot(path=arguments.shots / f"30b-test-menu-{how}.png")
+    else:
+        await calc.until("!lite.off()")
+        check(f"ON wakes the {arguments.model} also with PMT held ({how})", not await calc.off())
+    check("no page error from the chord", not calc.errors, str(calc.errors))
+    await page.close()
+
+
 async def overlay(page, calc, arguments, engine):
     """The stick-on programming-key labels: a choice on the 30b only, off at first."""
     face = "document.getElementById('face').toDataURL()"
@@ -413,6 +471,8 @@ async def run(engine, arguments, work):
     check("no page error", not calc.errors, str(calc.errors))
 
     if arguments.included:
+        for how in ("keyboard", "mouse"):
+            await chord(browser, arguments, how)
         second = await browser.new_page(viewport={"width": 700, "height": 900})
         other = Calculator(second)
         await second.goto(arguments.included.resolve().as_uri())

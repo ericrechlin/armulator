@@ -115,8 +115,10 @@ function createModel(host) {
     }
     key(code, down) {
       if (this.off) {
-        // Only ON gets here, and the display is not back before it is let go.
-        if (code === ON_KEY && down) this.events.push([code, true], [code, false]);
+        // ON wakes it, and the display is not back before it is let go. Any other key goes to the
+        // firmware too, without waking it: the test menu opens when PMT is already down as ON wakes it.
+        if (code !== ON_KEY) this.events.push([code, down]);
+        else if (down) this.events.push([code, true], [code, false]);
         return;
       }
       // A release without its press (after a switch off) does nothing.
@@ -361,6 +363,7 @@ function createModel(host) {
     stateName: `hp-${NAME}`,
     stateExtension: `${NAME}state`,
     restartable: false,
+    keysWhileOff: true,
     crashMessage: "The calculator stopped with an error. Reload the page to go back to the last saved memory.",
 
     async load() {
