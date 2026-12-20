@@ -34,7 +34,12 @@ pub extern "C" fn core30b_start() -> i32 {
 #[no_mangle]
 pub extern "C" fn core30b_run(n: u32) { m().run(n as u64); }
 
-/// The processor's clock in instructions a second, as the firmware has set it.
+/// Emulated seconds since power-up, by the 32,768 Hz slow clock: the time base of the page, whatever the
+/// processor's own clock is doing (`Machine::elapsed_ms`, to the slow clock's tick).
+#[no_mangle]
+pub extern "C" fn core30b_time() -> f64 { m().bus.slck() as f64 / 32768.0 }
+
+/// The processor's clock in cycles a second, as the firmware has set it.
 #[no_mangle]
 pub extern "C" fn core30b_clock() -> u32 { m().bus.mck() as u32 }
 

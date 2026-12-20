@@ -98,21 +98,18 @@ function createModel(host) {
     new Uint8Array(core.memory.buffer, at, bytes.length).set(bytes);
   }
 
-  // A press or release reaches the firmware only after the one before has had time
-  // to be seen: the calculator misses a key held for a thousandth of a second.
-  const HOLD = .06, BUSY_HOLD = .5;  // seconds of the calculator's time
-  const IDLE_HOLD = .15;
+  // Times in the calculator's own seconds. A key stays down at least HOLD: the
+  // firmware misses a shorter one. It repeats a key held for about 0.47 s, so a
+  // release is never held back longer than LET_GO.
+  const HOLD = .08, LET_GO = .3, GAP = .06, BUSY_GAP = .5;
   const WAKE_HOLD = .3;  // ON wakes a calculator that is off only if held this long
-  // After waking by ON the firmware ignores keys until it first sleeps (about
-  // 3.6 s as the core times it now): presses wait for that, at most this long.
-  const WOKEN_LIMIT = 5;
   // The display goes dark for a moment whenever the calculator wakes; only longer is off.
   const DARK = .5;
 
   class Calculator30 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, owed: 0, events: [],
-        since: 1, dark: 0, waking: false, woken: false, shown: null, restored: null, sum: "" });
+        since: 1, dark: 0, waking: false, shown: null, restored: null, sum: "" });
     }
     key(code, down) {
       if (this.off) {
@@ -127,49 +124,38 @@ function createModel(host) {
       // ON/CE is a key of the matrix; a calculator that is off hears only its ON line.
       if (code === ON_KEY && (down ? this.off : this.waking)) {
         this.waking = down;
-        this.woken = true;
         this.core.core30b_on(down ? 1 : 0);
       } else this.core.core30b_key(Math.floor(code / 6), code % 6, down ? 1 : 0);
     }
     /** Whether the next press (`down`) or release may reach the firmware now. */
     ready(down) {
       if (this.waking && !down) return this.since >= WAKE_HOLD;
-      if (this.since < HOLD) return false;
-      if (this.core.core30b_waiting() === 2) this.woken = false;
-      if (down && this.woken) return this.since >= WOKEN_LIMIT;
-      // A release waits until the display is lit again: let go sooner, some keys
-      // show nothing. A press waits until the firmware has gone to sleep, or has
-      // waited a while without going (it stays awake for a time after ON).
-      if (this.since >= BUSY_HOLD) return true;
-      if (!down) return this.dark === 0;
-      const state = this.core.core30b_waiting();
-      return state === 2 || state === 1 && this.since >= IDLE_HOLD;
+      // A release also waits until the display is lit again: let go sooner,
+      // some keys show nothing.
+      if (!down) return this.since >= HOLD && (this.dark === 0 || this.since >= LET_GO);
+      // A press waits until the firmware has gone to sleep, unless it stays busy.
+      return this.since >= GAP && (this.core.core30b_waiting() === 2 || this.since >= BUSY_GAP);
     }
-    waiting() {
-      const state = this.core.core30b_waiting();
-      if (state === 2) this.woken = false;
-      return !this.events.length && !this.woken && this.since >= IDLE_HOLD && !!state;
-    }
+    waiting() { return !this.events.length && this.since >= GAP && !!this.core.core30b_waiting(); }
     words() {
       const at = this.core.core30b_display();
       return new Uint32Array(this.core.memory.buffer, at, 31).slice();
     }
     /** Run `seconds` of the calculator's time at the clock its firmware has set. */
-    run(seconds, most = 3e6) {
+    run(seconds, most = 6e6) {
       let done = 0, unread = 0;
       for (let left = seconds; left > 0 && done < most;) {
         if (this.events.length && this.ready(this.events[0][1])) {
-          const [code, down] = this.events.shift();
-          if (down) this.woken = false;
-          this.apply(code, down);
+          this.apply(...this.events.shift());
           this.since = 0;
           this.dark = this.words()[0] ? 0 : Math.max(this.dark, 1e-9);
         }
-        // Small steps: the firmware changes its clock as it goes, and one step is
-        // counted at one clock. A long step loses keys.
-        const clock = this.core.core30b_clock(), step = clock > 1e6 ? 256 : 64;
+        // Short steps, so that keys and the display are looked at often. The time
+        // is the core's: the firmware changes its processor clock as it goes.
+        const step = this.core.core30b_clock() > 1e6 ? 1024 : 64;
+        const before = this.core.core30b_time();
         this.core.core30b_run(step);
-        const passed = step / clock;
+        const passed = Math.max(0, this.core.core30b_time() - before);
         left -= passed;
         done += step;
         this.since += passed;
@@ -184,9 +170,9 @@ function createModel(host) {
     /** As after putting a battery in, or with the memory just restored. */
     switchOn() {
       this.core.core30b_on(1);
-      this.run(.3);
+      this.run(.8);
       this.core.core30b_on(0);
-      this.run(.7);
+      this.run(1.2);
       this.since = 1;
       this.last = null;
     }

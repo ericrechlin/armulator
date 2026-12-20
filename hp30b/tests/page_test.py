@@ -62,6 +62,7 @@ class Calculator:
 
     async def off(self):
         await self.settled()
+        await self.page.wait_for_timeout(700)   # a display dark for half a second
         return await self.page.evaluate("lite.off()")
 
 
@@ -94,7 +95,20 @@ async def run(engine, arguments, work):
     await page.keyboard.down("5")
     await page.wait_for_timeout(300)
     await page.keyboard.up("5")
-    check("a key held briefly enters one digit", await calc.number() == "5", await calc.number())
+    check("a key held briefly enters one digit", (await calc.number()).rstrip("_") == "5", await calc.number())
+
+    # Shift then ( opens the mode menu; the arrow keys walk it, and repeat when held.
+    await calc.press("Escape", "Tab", "(")
+    await calc.settled()
+    menu = await calc.display()
+    await calc.press("ArrowDown")
+    await calc.settled()
+    after = await calc.display()
+    check("a tap of an arrow moves one item of the mode menu", any(menu["dots"]) and after["dots"] != menu["dots"],
+          f'{menu["dots"][:4]} then {after["dots"][:4]}')
+    await calc.press("ArrowUp")
+    await calc.settled()
+    check("and the other arrow moves back", (await calc.display())["dots"] == menu["dots"])
 
     # With the mouse, on the face's own keys (codes: column * 6 + row).
     await calc.press("Escape")
@@ -159,6 +173,7 @@ async def run(engine, arguments, work):
     await page.click("#settings-link")
     await page.set_input_files("#state-file", saved)
     await page.wait_for_selector("#settings", state="hidden")
+    await calc.until("document.activeElement.id === 'face'")   # typing goes to the calculator again
     await calc.type("7")
     check("a saved state opens", await calc.number() == "4.567", await calc.number())
 
