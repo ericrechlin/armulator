@@ -14,7 +14,13 @@ ROM image is not part of this repository: the tests and the host tool take the p
 How it behaves, as far as it matters to a page:
 
 * The processor sleeps when nothing is going on, with the display still lit; pressing a key (or ON) wakes it, and the
-  waking key counts as the first key.  `Machine::run` keeps time while it sleeps.
+  waking key counts as the first key.  `Machine::run` keeps time while it sleeps.  After a real switch-off (shift, then
+  ON/C) the display is blank and only ON wakes it: the firmware arms the keyboard rows as wake-up inputs only for the
+  sleep with the display lit.
+* The test menu (Tst Screen, Tst Keyboard, SW Version, ...) opens from the switched-off state: hold PMT, press and
+  release ON, then release PMT.  The firmware's key decoder takes PMT and ON as a chord only when both are new in the same
+  keyboard scan, which is the first scan after ON wakes it with PMT already down.  It then runs a memory test over 6 KB
+  from 0x2FF000, so the 4 KB of SRAM is mirrored through its whole 1 MB window and the backup RAM follows it.
 * `Machine::display()` gives the dot matrix, the fifteen seven-bar digits, the decimal points and separators and the
   annunciators; `Machine::set_key(column, row, down)` and `Machine::set_on(down)` are the input; `keys::key` names the
   keys found so far.

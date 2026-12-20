@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 pub const FLASH_BASE: u32 = 0x0010_0000;
 pub const FLASH_SIZE: usize = 0x2_0000;
 pub const RAM_BASE: u32 = 0x0020_0000;
+/// The internal SRAM is mirrored through its whole 1 MB window (the firmware's memory test reads it through the mirror).
 pub const RAM_SIZE: usize = 0x1000;
 pub const BACKUP_BASE: u32 = 0x0030_0000;
 pub const BACKUP_SIZE: usize = 0x800;
@@ -452,7 +453,7 @@ impl Bus {
             0x0000_0000..=0x0000_0FFF if self.remapped => u32::from_le_bytes(self.ram[a as usize..a as usize + 4].try_into().unwrap()),
             0x0000_0000..=0x0001_FFFF => u32::from_le_bytes(self.flash[a as usize..a as usize + 4].try_into().unwrap()),
             0x0010_0000..=0x0011_FFFF => { let o = (a - FLASH_BASE) as usize; u32::from_le_bytes(self.flash[o..o + 4].try_into().unwrap()) }
-            0x0020_0000..=0x0020_0FFF => { let o = (a - RAM_BASE) as usize; u32::from_le_bytes(self.ram[o..o + 4].try_into().unwrap()) }
+            0x0020_0000..=0x002F_FFFF => { let o = (a - RAM_BASE) as usize % RAM_SIZE; u32::from_le_bytes(self.ram[o..o + 4].try_into().unwrap()) }
             0x0030_0000..=0x0030_07FF => { let o = (a - BACKUP_BASE) as usize; u32::from_le_bytes(self.backup[o..o + 4].try_into().unwrap()) }
             0xFFFA_0000..=0xFFFF_FFFF => self.periph_read(a),
             _ => { self.fault(a, false); 0 }
@@ -463,7 +464,7 @@ impl Bus {
         match a {
             0x0000_0000..=0x0000_0FFF if self.remapped => { let o = a as usize; self.ram[o..o + 4].copy_from_slice(&v.to_le_bytes()); }
             0x0010_0000..=0x0011_FFFF => self.flash_latch.push(((a - FLASH_BASE) as usize & 0xFF, v)),
-            0x0020_0000..=0x0020_0FFF => { let o = (a - RAM_BASE) as usize; self.ram[o..o + 4].copy_from_slice(&v.to_le_bytes()); }
+            0x0020_0000..=0x002F_FFFF => { let o = (a - RAM_BASE) as usize % RAM_SIZE; self.ram[o..o + 4].copy_from_slice(&v.to_le_bytes()); }
             0x0030_0000..=0x0030_07FF => { let o = (a - BACKUP_BASE) as usize; self.backup[o..o + 4].copy_from_slice(&v.to_le_bytes()); }
             0xFFFA_0000..=0xFFFF_FFFF => self.periph_write(a, v),
             _ => self.fault(a, true),

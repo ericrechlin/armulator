@@ -75,12 +75,19 @@ impl Machine {
         }
         self.bus.pio_changed(2);
     }
-    /// Press or release the key at a column and row of the matrix; pressing one while the calculator sleeps wakes it
-    /// (the six row lines are wake-up inputs 7 to 12 of the supply controller).
+    /// Press or release the key at a column and row of the matrix.  Pressing one while the calculator sleeps wakes it only
+    /// if the firmware armed that row's wake-up input (inputs 7 to 12 of the supply controller) before it went to sleep:
+    /// it does for the sleep with the display still lit (wake-up input register 0x1F80), but not after a real switch-off
+    /// (register 0), when only ON wakes the processor.  A key held while switched off is then simply there when ON wakes
+    /// it, and the first keyboard scan sees both; that is how the test menu is entered (PMT held, then ON).
     pub fn set_key(&mut self, col: usize, row: usize, down: bool) {
+        // ON/CE is the key of the matrix and the force-wake-up line at once: pressing it wakes the calculator whatever the
+        // row inputs are set to.
+        if (col, row) == crate::keys::key::CLEAR { self.set_on(down); }
         let was_off = self.bus.off;
+        let armed = self.bus.supc_wuir >> (7 + row) & 1 != 0;
         self.set_pin_key(col, ROW_PIN[row] as usize, down);
-        if down && was_off { self.wake(1 << 1 | 1 << (16 + 7 + row)); self.set_pin_key(col, ROW_PIN[row] as usize, true); }
+        if down && was_off && armed { self.wake(1 << 1 | 1 << (16 + 7 + row)); self.set_pin_key(col, ROW_PIN[row] as usize, true); }
     }
     /// Press or release a key by the port C pin it pulls low (for finding out how a keyboard is wired).
     pub fn set_pin_key(&mut self, col: usize, pin: usize, down: bool) {
