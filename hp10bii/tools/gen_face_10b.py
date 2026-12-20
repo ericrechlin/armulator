@@ -1,140 +1,517 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Write a first face of the HP 10bII+: our own plain drawing of the calculator, until the finished one comes.
+"""Write the HP 10bII+'s face: our own drawing of the calculator, from the photograph's sizes and layout.
 
     python3 -B hp10bii/tools/gen_face_10b.py hp10bii/faces
 
-Positions are in the pixels of one photograph of the calculator (568 by 1011), times SCALE. The keys are
-numbered across the rows, 0 to 39 (code = row * 5 + column); page/keys.js and the core's matrix go by
-the same numbers (hp10bii/data/keys-10bii.tsv). The legends are the ones on the calculator, written in our own font.
+Positions are in the pixels of the photograph of the calculator (568 by 1011), times SCALE. The keys are
+numbered across the rows, 0 to 39 (code = row * 5 + column; ON is 35): page/keys-10b.js and the core's
+matrix go by the same numbers. Every legend is typed in our font (Jost, single-story a); the signs it lacks
+are drawn here from shapes; the emblem is the Emu48+ 50g face's, moved and scaled only.
+
+The keys press as the Voyager faces' do (the cap slides up while its front grows), but have the photograph's
+shape: a rounded cap in a black well, with the shifted legend printed on its lower part.
 """
+import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'hp30b', 'tools'))
-import gen_face as G  # noqa: E402   (the 30b's: the emblem and the drawn signs)
+import gen_face as G  # noqa: E402
+S = G.S
+import functools  # noqa: E402
+G.advance = functools.lru_cache(None)(G.advance)
 
 SCALE = 2
 SIZE = (568, 1011)
-WINDOW = (52, 94, 466, 116)          # the glass, in photo pixels
-WHITE, ORANGE, BLUE_SHIFT = '#f2f2ee', '#e0773a', '#5aa9d8'
-COLUMNS = (96, 196, 283, 376, 473)
-# centre of each row of keys, and the height of its keys
-ROWS = ((322, 42), (409, 40), (497, 40), (578, 40), (661, 52), (742, 52), (832, 52), (912, 52))
+# The glass the page paints (hp10bii/page/model.js: 1200 by 300 units, so four to one), in photo pixels: as wide
+# as the photograph's recess, centred in it, so the digits and words fall where the photograph's do.
+GLASS = (62, 117, 448, 112)
+WINDOW = (61, 95, 450, 138)          # the recess the glass sits in
 
-# (on the key, the orange legend under it, the label printed above it): rows of five keys, left to right.
+WHITE, ORANGE, LABEL = '#f1efef', '#e08c66', '#93a8b4'
+PANEL, CASE = '#313133', '#414144'
+RIM = '#181319'
+CAP = dict(up=dict(cap='#47464c', high='#5d5c63', left='#2b2a2f', right='#57565c', front='#434248'),
+           down=dict(cap='#434247', high='#58575e', left='#29282c', right='#515056', front='#3e3d42'))
+BLUE_KEY, ORANGE_KEY = ('#98c7d9', ''), ('#d3896a', '')
+BOX_BLUE, BOX_INK = '#7ca5b9', '#1f2f39'
+TRAVEL = 2.6                          # how far a key's cap slides up, in photo pixels
+INK = '#222225'
+
+COLUMNS = (96, 190, 284, 378, 472)
+# Per row and column: the cap's centre and its height (the wells in the photograph are 6 taller).
+CENTRES = (
+    (326, 326, 326, 326, 326), (414.5,) * 5, (497.5,) * 5, (576.5,) * 5,
+    (653, 661, 661, 661, 653), (742, 750, 750, 750, 740), (828, 838.5, 838.5, 838.5, 827), (914, 927.5, 927.5, 927.5, 914),
+)
+HEIGHTS = ((42,) * 5, (41,) * 5, (41,) * 5, (41,) * 5,
+           (41, 56, 56, 56, 40), (41, 56, 56, 56, 40), (41, 56, 56, 56, 40), (41, 56, 56, 56, 40))
+CAP_WIDTH = 66
+
+# (on the key, the orange legend on it, the legend printed above it), left to right, row by row.
 KEYS = (
     ('N', '×P/YR', 'AccInt'), ('I/YR', 'NOM%', 'YTM'), ('PV', 'EFF%', 'PRICE'), ('PMT', 'P/YR', 'CPN%'), ('FV', 'AMORT', 'CALL'),
-    ('INPUT', 'DATE', 'D.MY/M.DY'), ('MU', 'ΔDAYS', '360/Act'), ('CST', 'IRR/YR', 'Semi/Ann'), ('PRC', 'NPV', 'SetDate'), ('MAR', 'Beg/End', 'MatDate'),
-    ('K', 'SWAP', 'UNITS'), ('%', '%CHG', 'SP'), ('CFj', 'Nj', 'VC'), ('Σ+', 'Σ−', 'FC'), ('<-', 'RND', 'PROFIT'),
-    ('+/-', 'E', 'SL'), ('RCL', 'STO', 'SOYD'), ('→M', 'C STAT', 'DB'), ('RM', '(', 'HYP'), ('M+', ')', 'INV'),
-    ('up', '', ''), ('7', 'x̄,ȳ', 'Σx²'), ('8', 'Sx,Sy', 'Σy²'), ('9', 'σx,σy', 'Σxy'), ('÷', '1/x', 'SIN'),
-    ('down', '', ''), ('4', 'x̂,r', 'n'), ('5', 'ŷ,m', 'Σx'), ('6', 'x̄w,b', 'Σy'), ('×', 'yˣ', 'COS'),
-    ('C', 'C ALL', 'C MEM'), ('1', 'eˣ', 'REGR'), ('2', 'LN', 'df,t⇄P'), ('3', 'n!', 'Z⇄P'), ('−', '√x', 'TAN'),
-    ('ON', 'OFF', 'Alg/Chain'), ('0', 'π', 'ₙPᵣ'), ('.', ',/.', 'ₙCᵣ'), ('=', 'DISP', 'RAND'), ('+', 'x²', 'Rad/Deg'),
+    ('INPUT', 'DATE', 'D.MY/M.DY'), ('MU', '{D}DAYS', '360/Act'), ('CST', 'IRR/YR', 'Semi/Ann'), ('PRC', 'NPV', 'SetDate'), ('MAR', 'Beg/End', 'MatDate'),
+    ('K', 'SWAP', 'UNITS'), ('%', '%CHG', 'SP'), ('CF{_j}', 'N{_j}', 'VC'), ('{S}+', '{S}−', 'FC'), ('<-', 'RND', 'PROFIT'),
+    ('+/-', 'E', 'SL'), ('RCL', 'STO', 'SOYD'), ('{->}M', 'C STAT', 'DB'), ('RM', '(', '[HYP]'), ('M+', ')', '[INV]'),
+    ('up', '', ''), ('7', '~{xb},{yb}', '~{S}x{^2}'), ('8', '~Sx,Sy', '~{S}y{^2}'), ('9', '~{s}{_x},{s}{_y}', '~{S}xy'), ('/', '~{1x}', 'SIN'),
+    ('down', '', ''), ('4', '~{xh},r', '~n'), ('5', '~{yh},m', '~{S}x'), ('6', '~{xb}{_w},b', '~{S}y'), ('*', '~{yx}', 'COS'),
+    ('C', 'C ALL', '[C MEM]'), ('1', '~{ex}', 'REGR'), ('2', 'LN', '~df,t{<>}P'), ('3', '~n!', '~Z{<>}P'), ('-', '~{sq}x', 'TAN'),
+    ('ON', 'OFF', 'Alg/Chain'), ('0', '~{pi}', '~{_n}P{_r}'), ('.', '~,/.', '~{_n}C{_r}'), ('=', 'DISP', 'RAND'), ('+', '~{x2}', 'Rad/Deg'),
 )
-# Stand-ins for signs our font lacks, until the finished face draws them.
-PLAIN = {'Σ': 'Sum', 'Δ': 'd', 'σ': 's', 'π': 'pi', '√': 'sqrt ', '→': '->', '⇄': '<>', '²': '2', 'ˣ': '^x',
-         'ₙ': 'n', 'ᵣ': 'r', '\u0302': '', '\u0304': '', 'ŷ': 'y', 'ȳ': 'y', '−': '-', '×': '*', '÷': '/'}
+# Where the legend above each key sits (the photograph's rows are not all level), by row and column.
+LABEL_Y = ((291,) * 5, (379,) * 5, (462,) * 5, (543, 543, 543, 541, 541),
+           (614, 614, 614, 614, 615), (704, 704, 705, 704, 704), (793, 795, 795, 795, 791), (878, 885, 885, 882, 879))
+
+# ---- the case's outline and the keys' panel --------------------------------------------------------------
+
+# The right half of the case's outline from top to bottom (the left is its mirror about x = 283.5).
+OUTLINE = ((566, 24), (565, 120), (564, 180), (563, 240), (562, 300), (561, 360), (560, 420), (558, 480), (556, 540),
+           (554, 600), (553, 660), (550, 720), (548, 780), (546, 840), (544, 900), (542, 932), (541, 948), (539, 956),
+           (536, 964), (531, 972), (516, 980), (481, 988), (440, 996), (374, 1004), (283.5, 1008))
+PANEL_OUTLINE = ((538, 276), (537.5, 325), (536, 410), (535, 490), (533, 570), (531.5, 640), (528, 740), (524, 830),
+                 (521, 910), (520, 952), (515, 962), (492, 974), (457, 983), (417, 988), (347, 996), (283.5, 1001))
 
 
-def plain(value):
-    return ''.join(PLAIN.get(c, c) for c in value)
+def smooth(points):
+    """Cubic segments through the points (Catmull-Rom), after a first point already placed."""
+    out = []
+    padded = [points[0]] + list(points) + [points[-1]]
+    for i in range(1, len(padded) - 2):
+        p0, p1, p2, p3 = padded[i - 1], padded[i], padded[i + 1], padded[i + 2]
+        out.append(('C', p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+                    p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]))
+    return out
 
 
-BOXED = {'HYP', 'INV', 'C MEM'}       # printed in a blue box
-BODY = ('#4a4a4a', '#232323', '#161616', '#0b0b0b')
-TRAVEL = 3
+def mirror(points):
+    return [(567 - x, y) for x, y in points]
 
 
-def box(code):
-    row, column = divmod(code, 5)
-    y, h = ROWS[row]
-    w = 70 if row < 4 else 66
-    if KEYS[code][0] in ('up', 'down'):
-        w, h = 64, 34
-    x = COLUMNS[column] - (4 if column == 0 and row >= 4 else 0)
-    return x - w / 2, y - h / 2, w, h
+def outline_path(right, top, corner):
+    """A closed outline: the right half of the points down to the middle, its mirror back up, and the top."""
+    left = mirror(right)[::-1]
+    x0, y0 = right[0]
+    commands = [('M', x0, top[1]), ('L', x0, y0)]
+    commands += smooth(right)
+    commands += smooth([right[-1]] + left[1:])
+    commands += [('L', 567 - x0, top[1])]
+    return commands
 
 
-def draw_key(f, code):
-    x, y, w, h = box(code)
-    primary, shifted, _ = KEYS[code]
-    radius = h / 2 if h < 46 else 14
-    f.fill(x, y + TRAVEL, w, h, BODY[3], radius)
-    for state in (0, 1):
-        f.when = 'when key %d %d ' % (code, state)
-        t = y + state * TRAVEL
-        top = BLUE_SHIFT if primary == 'up' else ORANGE if primary == 'down' else BODY[0]
-        bottom = '#2d7bad' if primary == 'up' else '#b2531f' if primary == 'down' else BODY[1]
-        f.rect(x, t, w, h, radius, 'gradient %s %s' % (top, bottom), ' stroke %s 1' % BODY[3])
-        if state:
-            f.shade(x, t, w, h * .4, '#00000050', '#00000000', radius)
-        f.key_width, f.white = w, WHITE
-        cx = x + w / 2
-        if primary in ('up', 'down'):
-            G.legend(f, cx, t + h / 2, 17, '#101010', primary, top)
-        elif shifted:
-            G.legend(f, cx, t + h * .34, 17, WHITE, plain(primary), BODY[0])
-            f.text(cx, t + h * .76, 10.5 if len(shifted) < 7 else 9, ORANGE, plain(shifted))
+# ---- the signs and composed legends ----------------------------------------------------------------------
+
+TOKEN = re.compile(r'\{[^}]*\}|.')
+
+
+
+SERIF = {False: 'LiberationSerif-Italic.ttf', True: 'LiberationSerif-BoldItalic.ttf'}
+SERIF_CAP, SERIF_X = 1341 / 2048, 940 / 2048
+GLYPHS = os.path.join(HERE, 'data', 'serif-italic.json')
+_glyphs = {}
+
+
+def extract_glyphs(directory):
+    """Write data/serif-italic.json: the outlines of the letters the legends use, from Liberation Serif Italic
+    and Bold Italic (SIL Open Font License 1.1) found in `directory`:  python3 gen_face_10b.py --glyphs DIR"""
+    from fontTools.pens.basePen import BasePen
+    from fontTools.ttLib import TTFont
+    wanted = set('\u03a3\u03c3\u03c0')
+    for _, shifted, above in KEYS:
+        wanted |= {c for text in (shifted, above) if text[:1] == '~' for c in re.sub(r'\{[^}]*\}', '', text[1:])}
+        for text in (shifted, above):
+            for token in re.findall(r'\{([_^])(.)\}|\{([xy])[bh]\}', text):
+                wanted |= {c for c in token if c and c not in '_^'}
+    wanted |= set('xyn')
+    out = {}
+    for bold, name in SERIF.items():
+        font = TTFont(os.path.join(directory, name))
+        cmap, glyph_set = font.getBestCmap(), font.getGlyphSet()
+        for char in sorted(wanted):
+            class Pen(BasePen):
+                commands = None
+
+                def _moveTo(self, p):
+                    self.commands.append(['M', *p])
+
+                def _lineTo(self, p):
+                    self.commands.append(['L', *p])
+
+                def _qCurveToOne(self, a, b):
+                    self.commands.append(['Q', *a, *b])
+
+                def _curveToOne(self, a, b, c):
+                    self.commands.append(['C', *a, *b, *c])
+
+                def _closePath(self):
+                    pass
+            pen = Pen(glyph_set)
+            pen.commands = []
+            glyph_set[cmap[ord(char)]].draw(pen)
+            out['%d%s' % (bold, char)] = [pen.commands, font['hmtx'][cmap[ord(char)]][0]]
+    with open(GLYPHS, 'w', encoding='utf-8', newline='\n') as file:
+        json.dump(out, file, ensure_ascii=True, separators=(',', ':'), sort_keys=True)
+        file.write('\n')
+
+
+def glyph(char, bold):
+    """The outline of one letter as path commands in font units (y up), and its advance."""
+    if not _glyphs:
+        with open(GLYPHS, encoding='utf-8') as file:
+            _glyphs.update(json.load(file))
+    commands, advance = _glyphs['%d%s' % (bold, char)]
+    return [(c[0], *c[1:]) for c in commands], advance
+
+
+def draw_glyph(f, char, x, baseline, size, color, bold, double=False):
+    """One italic serif letter with its left origin at x. `double` is a weight between Italic and Bold
+    Italic: the Italic twice, a hair apart."""
+    if double:
+        draw_glyph(f, char, x - .22, baseline, size, color, bold)
+        x += .22
+    commands, _ = glyph(char, bold)
+    k = size / 2048
+    out = []
+    for c, *v in commands:
+        out.append((c, *[x + v[i] * k if i % 2 == 0 else baseline - v[i] * k for i in range(len(v))]))
+    if out:
+        f.path(color, out)
+
+
+def serif_advance(char, bold):
+    return glyph(char, bold)[1] / 2048
+
+
+class Run:
+    """A line of legend: pieces measured and drawn in turn, centred on a point. `size` is the type size."""
+
+    def __init__(self, f, size, color, bg, weight='Medium', bold=False):
+        self.f, self.size, self.color, self.bg, self.weight = f, size, color, bg, weight
+        self.bold, self.serif, self.double = bold, False, False
+
+    def pieces(self, markup):
+        for token in TOKEN.findall(markup):
+            yield ('{', token[1:-1]) if token[0] == '{' else ('', token)
+
+    def width(self, markup):
+        if markup.startswith('~'):
+            markup = markup[1:]
+        return sum(self.piece_width(p) for p in self.pieces(markup))
+
+    def piece_width(self, piece):
+        braced, p = piece
+        s = self.size
+        if self.serif:
+            glyphs = {'S': '\u03a3', 's': '\u03c3', 'pi': '\u03c0'}
+            if not braced:
+                return serif_advance(p, self.bold) * s
+            if p in glyphs:
+                return serif_advance(glyphs[p], self.bold) * s
+            if p[0] in '_^':
+                return serif_advance(p[1], self.bold) * s * .68
+            if p in ('xb', 'yb', 'xh', 'yh'):
+                return serif_advance(p[0], self.bold) * s
+        if not braced:
+            return G.advance(p, self.weight) * s
+        if p.startswith('_') or p.startswith('^'):
+            return G.advance(p[1:], self.weight) * s * .66
+        fixed = {'S': .62, 's': .6, 'D': .66, 'pi': .66, '->': .8, '<>': .9, 'sq': .78, 'xb': .56, 'yb': .56, 'xh': .56, 'yh': .56,
+                 'ex': 1.0, 'yx': 1.0, 'x2': 1.0, '1x': 1.45}
+        return fixed[p] * s if p in fixed else G.advance(p, self.weight) * s
+
+    def draw(self, cx, cy, markup, shrink_to=None):
+        self.serif = markup.startswith('~')
+        if self.serif:
+            markup = markup[1:]
+        total = self.width(markup)
+        k = min(1, shrink_to / total) if shrink_to else 1
+        if k < 1:
+            self.size *= k
+            total = self.width(markup)
+        x = cx - total / 2
+        for p in self.pieces(markup):
+            w = self.piece_width(p)
+            self.one(p, x, w, cy)
+            x += w
+        if k < 1:
+            self.size /= k
+
+    def italic(self, p, braced, x, w, cy):
+        f, s, color, bold = self.f, self.size, self.color, self.bold
+        base = cy + SERIF_CAP * s / 2
+        names = {'S': '\u03a3', 's': '\u03c3', 'pi': '\u03c0'}
+        if not braced:
+            draw_glyph(f, p, x, base, s, color, bold, self.double)
+        elif p in names:
+            draw_glyph(f, names[p], x, base, s, color, bold, self.double)
+        elif p[0] in '_^':
+            small = s * .68
+            draw_glyph(f, p[1], x, base + (s * .2 if p[0] == '_' else -s * .38), small, color, bold, self.double)
+        else:                   # a letter with a bar or a hat over it
+            draw_glyph(f, p[0], x, base, s, color, bold, self.double)
+            lw, top = s * .065, base - (SERIF_X + .17) * s
+            mid = x + w * .55
+            if p[1] == 'b':
+                f.line(mid - s * .2, top, mid + s * .2, top, lw, color)
+            else:
+                f.line(mid - s * .19, top + s * .09, mid, top - s * .03, lw, color)
+                f.line(mid, top - s * .03, mid + s * .19, top + s * .09, lw, color)
+
+    # one piece with its left edge at x, w wide, on the line whose capitals are centred at cy
+    def one(self, piece, x, w, cy):
+        braced, p = piece
+        if self.serif and (not braced or p in ('S', 's', 'pi', 'xb', 'yb', 'xh', 'yh') or p[0] in '_^'):
+            return self.italic(p if not braced else p, braced, x, w, cy)
+        if not braced:
+            self.f.text(x, cy, self.size, self.color, p, 'bold' if self.weight == 'Bold' else 'medium', 'left')
+            return
+        f, s, color = self.f, self.size, self.color
+        cap = s * .7
+        mid = x + w / 2
+        weight = 'bold' if self.weight == 'Bold' else 'medium'
+        if p.startswith('_') or p.startswith('^'):
+            f.text(x, cy + (cap * .33 if p[0] == '_' else -cap * .5), s * .66, color, p[1:], weight, 'left')
+        elif p == 'S':          # sigma capital
+            lw, l, r, t, b = s * .095, x + s * .04, x + s * .56, cy - cap / 2, cy + cap / 2
+            f.line(r, t + lw / 2, l, t + lw / 2, lw, color)
+            f.line(l, t + lw / 2, x + s * .32, cy, lw, color)
+            f.line(x + s * .32, cy, l, b - lw / 2, lw, color)
+            f.line(l, b - lw / 2, r, b - lw / 2, lw, color)
+            f.line(r, t, r, t + cap * .17, lw * .8, color)
+            f.line(r, b, r, b - cap * .17, lw * .8, color)
+        elif p == 's':          # sigma small
+            lw, ry = s * .09, cap * .3
+            f.ellipse(mid - s * .04, cy + cap * .2, s * .21, ry, color)
+            f.ellipse(mid - s * .04, cy + cap * .2, s * .21 - lw, ry - lw, self.bg)
+            f.line(mid - s * .04, cy + cap * .2 - ry + lw / 2, x + w, cy - cap * .1 + lw / 2, lw, color)
+        elif p == 'D':          # delta
+            lw = s * .09
+            a, b, c = (x + s * .04, cy + cap / 2), (x + w - s * .04, cy + cap / 2), (mid, cy - cap / 2)
+            f.polygon(color, a, b, c)
+            f.polygon(self.bg, (a[0] + lw * 1.7, b[1] - lw), (b[0] - lw * 1.7, b[1] - lw), (mid, c[1] + lw * 2.6))
+        elif p == 'pi':
+            G.symbol(f, S.PI, mid, cy + cap * .1, cap * .85, color, self.bg)
+        elif p == '->':         # a right arrow
+            lw = s * .09
+            f.line(x + s * .04, cy, x + w - s * .2, cy, lw, color)
+            f.polygon(color, (x + w - s * .02, cy), (x + w - s * .28, cy - cap * .26), (x + w - s * .28, cy + cap * .26))
+        elif p == '<>':         # two opposite arrows
+            lw, d = s * .08, cap * .2
+            f.line(x + s * .04, cy - d, x + w - s * .14, cy - d, lw, color)
+            f.polygon(color, (x + w - s * .02, cy - d), (x + w - s * .22, cy - d - cap * .17), (x + w - s * .22, cy - d + cap * .17))
+            f.line(x + s * .14, cy + d, x + w - s * .04, cy + d, lw, color)
+            f.polygon(color, (x + s * .02, cy + d), (x + s * .22, cy + d - cap * .17), (x + s * .22, cy + d + cap * .17))
+        elif p == 'sq':
+            G.symbol(f, S.SQRT, x + w / 2, cy + cap * .1, cap * 1.1, color, self.bg)
+        elif p in ('xb', 'yb', 'xh', 'yh'):
+            f.text(mid, cy, s, color, p[0], weight)
+            lw, top = s * .075, cy - cap * .62
+            if p[1] == 'b':
+                f.line(mid - s * .22, top, mid + s * .22, top, lw, color)
+            else:
+                f.line(mid - s * .2, top + cap * .14, mid, top - cap * .06, lw, color)
+                f.line(mid, top - cap * .06, mid + s * .2, top + cap * .14, lw, color)
+        elif p == 'ex':
+            G.symbol(f, S.E, x + s * .3, cy + cap * .12, cap * .82, color, self.bg)
+            G.symbol(f, S.X, x + s * .76, cy - cap * .28, cap * .5, color, self.bg)
+        elif p == 'yx':
+            G.symbol(f, S.Y, x + s * .28, cy + cap * .1, cap * 1.0, color, self.bg)
+            G.symbol(f, S.X, x + s * .76, cy - cap * .28, cap * .5, color, self.bg)
+        elif p == 'x2':
+            G.symbol(f, S.X, x + s * .3, cy + cap * .1, cap * .8, color, self.bg)
+            G.symbol(f, S.TWO, x + s * .76, cy - cap * .28, cap * .5, color, self.bg)
+        elif p == '1x':
+            G.symbol(f, S.ONE, x + s * .22, cy, cap * .85, color, self.bg)
+            G.symbol(f, S.SLASH, x + s * .68, cy, cap * 1.1, color, self.bg)
+            G.symbol(f, S.X, x + s * 1.15, cy + cap * .05, cap * .8, color, self.bg)
+        elif p == '−':
+            f.fill(x + s * .06, cy - s * .045, w - s * .12, s * .09, color, s * .02)
         else:
-            G.legend(f, cx, t + h * .5, 17, WHITE, plain(primary), BODY[0])
-    f.when = ''
-    pad = 6
-    return 'key %d %s cover %s travel %s' % (
-        code, f.box(x - pad / 2, y - pad / 2, w + pad, h + pad),
-        f.box(x - pad, y - pad - 4, w + 2 * pad, h + 2 * pad + TRAVEL + 8), f.n(TRAVEL))
+            f.text(x, cy, s, color, p, weight, 'left')
 
+
+# ---- the case ---------------------------------------------------------------------------------------------
 
 def case(f):
-    f.shade(0, 0, 568, 1011, '#3b3b3b', '#161616', 30)
-    f.shade(6, 6, 556, 999, '#202020', '#101010', 27)
-    # the silver top with the glass
-    f.shade(14, 8, 540, 240, '#d9d9d9', '#a9a9ab', 24)
-    f.fill(14, 120, 540, 128, '#b9b9bb')
-    f.across(14, 8, 540, 240, '#ffffff30', '#00000020', 24)
-    G.emblem(f, 430, 26, 84, 84 * 98 / 155, {
-        '#121215': '#262424', '#535355': '#4a4848', '#252527': '#141214', '#f3f0ed': '#fcfcfd',
-        '#a6a5a7': '#dedee0', '#f5f3f1': '#fdfdfe', '#77777a': '#8c8c90', '#262628': '#141214'})
-    f.text(58, 40, 25, '#26262a', 'HP 10bII+', 'regular', 'left')
-    f.text(58, 69, 25 * 1.0, '#26262a', 'Financial Calculator', 'regular', 'left')
+    # the shell: a rounded block for the top corners, the outline from there down, and a lighter skin inside it
+    f.fill(0, 1, 567, 140, '#303032', 15)
+    f.path('#303032', outline_path(OUTLINE, (400, 100), (0, 0)))
+    f.fill(1.6, 2.6, 563.8, 140, CASE, 13.5)
+    inner = [(x - 1.6, y if y < 1000 else y - 1.6) for x, y in OUTLINE]
+    f.path(CASE, outline_path(inner, (400, 100), (0, 0)))
+    # the silver top, brushed
+    f.shade(28, 2, 513, 252, '#bfbfc0', '#a1a1a3', 0, ' texture brushed 0 6 2 31')
+    f.fill(28, 2, 513, 1.5, '#d8d8d9')
+    f.fill(28, 252, 513, 2, '#6f6f72')
+    # the keys' panel, with a darker edge
+    f.path('#252527', panel(PANEL_OUTLINE, 258))
+    f.path(PANEL, panel([(x - 1.2, y) for x, y in PANEL_OUTLINE], 259.2, inset=1.2))
+    title = ('HP 10bII+', 'Financial Calculator')
+    for i, (text, y) in enumerate(zip(title, (36.5, 66))):
+        f.text(58, y, 17.5 / .7 if i == 0 else 17 / .7, INK, text, 'regular', 'left')
+    G.emblem(f, 429, 26, 82, 82 * 98 / 155, {
+        '#121215': '#202022', '#535355': '#5c5c60', '#252527': '#101012', '#f3f0ed': '#f1f1f3',
+        '#a6a5a7': '#b4b5bb', '#f5f3f1': '#f3f3f5', '#77777a': '#828288', '#262628': '#101012'})
     x, y, w, h = WINDOW
-    f.fill(x - 8, y - 8, w + 16, h + 16, '#6d6d70', 8)
-    f.fill(x - 4, y - 4, w + 8, h + 8, '#1b1b1c', 6)
-    f.fill(x, y, w, h, G.PAPER, 3)
-    f.shade(x, y, w, 8, '#00000050', '#00000000', 3)
+    f.shade(x - 3.2, y - 3.2, w + 6.4, h + 6.4, '#f3f3f4', '#cfcfd1', 9.5, ' texture sheen 1 1 61 signed 140')
+    f.fill(x - 1.7, y - 1.7, w + 3.4, h + 3.4, '#303133', 7.8)
+    f.fill(x, y, w, h, G.PAPER, 6.2)
+    # the page's glass lies over the face from GLASS's top down, so the shadow is the band above it
+    f.shade(x, y, w, GLASS[1] - y, '#0000007c', '#00000000', 5, ' texture sheen 1 1 62 signed 140')
+
+
+def panel(right, top, inset=0):
+    left = mirror(right)[::-1]
+    x0, y0 = right[0]
+    start = (x0 - 14 - inset, top)
+    commands = [('M', *start), ('C', x0 - 5 - inset, top, x0, y0 - 12, x0, y0)]
+    commands += smooth(right)
+    commands += smooth([right[-1]] + left[1:])
+    commands += [('C', 567 - x0, y0 - 12, 567 - x0 + 5 + inset, top, 567 - x0 + 14 + inset, top), ('L', *start)]
+    return commands
 
 
 def decoration(f):
+    label = Run(f, 14, LABEL, PANEL)
     for code, (_, _, above) in enumerate(KEYS):
         if not above:
             continue
-        x, y, w, h = box(code)
-        cx, cy = x + w / 2, y - 15
-        if above in BOXED:
-            f.fill(cx - 30, cy - 10, 60, 19, '#3f87c0' if above != 'INV' else '#3f87c0', 3)
-            f.text(cx, cy, 13, WHITE, plain(above))
+        row, column = divmod(code, 5)
+        cx, cy = COLUMNS[column] - (0 if column else -1 * (row > 3)), LABEL_Y[row][column]
+        if above[0] == '[':
+            text = above[1:-1]
+            w = Run(f, 12.5, BOX_INK, BOX_BLUE, 'Bold').width(text) + 12
+            f.fill(cx - w / 2, cy - 8.5, w, 17, BOX_BLUE, 4)
+            Run(f, 12.5, BOX_INK, BOX_BLUE, 'Bold').draw(cx, cy, text)
         else:
-            f.text(cx, cy, 13.5, ORANGE if code >= 20 else WHITE, plain(above))
+            (Run(f, 19, LABEL, PANEL, bold=True) if above[0] == '~' else label).draw(cx, cy, above, 86)
+    # the brackets over the middle keys, with their names
+    line = '#7f98a6'
+    for x0, x1, y, text, tx in ((58, 508, 447, 'BREAKEVEN', 284), (58, 320, 527, 'DEPRECIATION', 190)):
+        run = Run(f, 13, LABEL, PANEL)
+        half = run.width(text) / 2 + 5
+        f.line(x0, y, tx - half, y, 1.4, line)
+        f.line(tx + half, y, x1, y, 1.4, line)
+        f.line(x0, y, x0, y + 8, 1.4, line)
+        f.line(x1, y, x1, y + 8, 1.4, line)
+        run.draw(tx, y, text)
+    # the line down the left of the digit keys, with the names of its four ranges
+    f.line(150, 658, 150, 933, 1.4, line)
+    f.line(150, 658, 158, 658, 1.4, line)
+    f.line(150, 933, 158, 933, 1.4, line)
+    f.line(125, 783, 150, 783, 1.4, line)
+    for letters, y0 in (('BOND', 639), ('BRK', 726), ('TVM', 820), ('CFLO', 893)):
+        for i, c in enumerate(letters):
+            f.text(141, y0 + i * 12.5 + (4 if letters == 'BRK' and False else 0), 11, LABEL, c)
+
+
+# ---- the keys ----------------------------------------------------------------------------------------------
+
+def cap_box(code):
+    row, column = divmod(code, 5)
+    h = HEIGHTS[row][column]
+    cx = COLUMNS[column] + (1 if column == 0 and row > 3 else 0)
+    return cx - CAP_WIDTH / 2, CENTRES[row][column] - h / 2, CAP_WIDTH, h
+
+
+def draw_key(f, code):
+    x, y, w, h = cap_box(code)
+    primary, shifted, _ = KEYS[code]
+    radius = 13 if h < 50 else 15
+    ring = 3.2
+    f.fill(x - ring, y - ring, w + 2 * ring, h + 2 * ring + 1.2, RIM, radius + ring)
+    shift = primary in ('up', 'down')
+    for state in (0, 1):
+        c = CAP['down' if state else 'up']
+        f.when = 'when key %d %d ' % (code, state)
+        grow = state * TRAVEL
+        H = h + grow
+        f.fill(x, y, w, H, c['cap'], radius)
+        f.shade(x + 1.2, y + 1.1, w - 2.4, H * .5, c['high'], c['cap'], radius - 1.2, ' texture sheen 1 1 %d signed 140' % (code + 7))
+        if shift:
+            tint, deep = BLUE_KEY if primary == 'up' else ORANGE_KEY
+            x0, x1, y0, y1, r = x + 1.8, x + w - 1.8, y + 1.8, y + h * .55, radius - 3
+            f.path(tint, [('M', x0, y1), ('L', x0, y0 + r), ('C', x0, y0 + r * .45, x0 + r * .45, y0, x0 + r, y0),
+                          ('L', x1 - r, y0), ('C', x1 - r * .45, y0, x1, y0 + r * .45, x1, y0 + r), ('L', x1, y1)])
+            f.fill(x0, y1, x1 - x0, 1.2, '#1a1a1d')
+            arrow(f, x + w / 2, y + h * .3 + 1, primary)
+            continue
+        f.fill(x + 1.2, y + H * .56, w - 2.4, H * .44 - 1.2, c['front'], radius - 2)
+        f.fill(x + 1.2, y + H * .56, w - 2.4, 6, c['front'])
+        cx = x + w / 2
+        legend_primary(f, cx, y + h * (.34 if shifted else .5), primary, c['cap'], w, h)
+        if shifted:
+            f.yscale = 1.095 if state else None
+            if shifted[0] == '~':
+                # the statistics keys' legends are a little lighter and smaller than the others
+                light = code in (21, 22, 23, 26, 27, 28)
+                run = Run(f, 15.3 if light else 17, ORANGE, c['front'], bold=not light)
+                run.double = light
+                run.draw(cx, y + h * .75 + state * .8, shifted, w - 6)
+            else:
+                Run(f, 12, ORANGE, c['front']).draw(cx, y + h * .76 + state * .8, shifted, w - 8)
+            f.yscale = None
+    f.when = ''
+    pad = 4
+    return 'key %d %s cover %s travel %s' % (
+        code, f.box(x - pad, y - pad, w + 2 * pad, h + 2 * pad),
+        f.box(x - 10, y - 10, w + 20, h + 22), f.n(-TRAVEL))
+
+
+def legend_primary(f, cx, cy, value, bg, width, height):
+    size = 20 if height < 50 else 21
+    if value == '<-':
+        G.legend(f, cx, cy, size * 1.7, WHITE, value, bg)
+    elif value in ('+', '-', '=', '.', '/', '*', '+/-'):
+        G.legend(f, cx, cy, size * .95, WHITE, value, bg)
+    elif '{' in value:
+        Run(f, size, WHITE, bg, 'Medium').draw(cx, cy, value, width - 8)
+    else:
+        w = G.advance(value, 'Medium') * size
+        # the photograph's weight lies between our Medium and Bold: Medium, twice, a hair apart
+        for dx in (-.2, .2):
+            f.text(cx + dx, cy, size * min(1, (width - 8) / w), WHITE, value, 'medium')
+
+
+def arrow(f, cx, cy, kind):
+    """The shift keys' signs: a line and an arrowhead, dark on the colour, up or down at its right."""
+    ink = '#243845' if kind == 'up' else '#4a2c20'
+    lw = 1.9
+    x0, x1 = cx - 11, cx + 7
+    if kind == 'up':
+        f.line(x0, cy + 6, x1, cy + 6, lw, ink)
+        f.line(x1, cy + 6, x1, cy - 4, lw, ink)
+        f.polygon(ink, (x1, cy - 8), (x1 - 5, cy - 2), (x1 + 5, cy - 2))
+    else:
+        f.line(x0, cy - 6, x1, cy - 6, lw, ink)
+        f.line(x1, cy - 6, x1, cy + 3, lw, ink)
+        f.polygon(ink, (x1, cy + 8), (x1 - 5, cy + 2), (x1 + 5, cy + 2))
 
 
 def face():
     f = G.Face(SCALE)
-    head = ['face 1', '# HP 10bII+: our own plain drawing of the calculator.',
+    head = ['face 1', '# HP 10bII+: our own drawing of the calculator.',
             '# Generated by tools/gen_face_10b.py: edit that, not this file.',
             'size %d %d' % (SIZE[0] * SCALE, SIZE[1] * SCALE), 'aspect free', 'background #00000000']
     head += ['font %s "PrimeJost-%s.ttf"' % (name, style)
              for name, style in (('regular', 'Regular'), ('medium', 'Medium'), ('bold', 'Bold'))]
-    x, y, w, h = (v * SCALE for v in WINDOW)
+    x, y, w, h = (v * SCALE for v in GLASS)
     w, h = 2 * round(w / 2), 2 * round(h / 2)
     head += ['display %d %d %d %d %s %s' % (round(x), round(y), w, h, G.PAPER, G.LCD_INK), 'matrix %d %d' % (w // 2, h // 2)]
     case(f)
     decoration(f)
-    hot = [draw_key(f, code) for code in range(40)]
+    hot = []
+    for code in range(40):
+        hot.append(draw_key(f, code))
     return '\n'.join(head + hot + f.lines) + '\n'
 
 
 if __name__ == '__main__':
+    if sys.argv[1] == '--glyphs':
+        extract_glyphs(sys.argv[2])
+        sys.exit()
     with open(os.path.join(sys.argv[1], '10b.face'), 'w', encoding='utf-8', newline='\n') as file:
         file.write(face())

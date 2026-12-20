@@ -4,6 +4,9 @@ Core, tools, page (lite/, hp10bii/page/) and faceplate (hp10bii/faces/10b.face, 
 version 2 or (at your option) any later version. The faceplate renderer (lite/face) and stb_truetype (lite/third_party/stb/) are
 as their files say. The HP emblem (hp30b/tools/data/emblem.face) is drawn by Eric Rechlin for the Emu48+ 50g faceplate, moved and
 scaled only. Fonts (hp30b/faces/*.ttf): derived from Jost, SIL Open Font License 1.1 (hp30b/faces/OFL.txt).
+The math legends' italic letters on the face (hp10bii/tools/data/serif-italic.json, drawn into hp10bii/faces/10b.face as shapes):
+outlines of Liberation Serif Italic and Bold Italic, SIL Open Font License 1.1 (Copyright 2012 Red Hat, Inc.; Digitized data
+copyright 2010 Google Corporation), a few letters only.
 The Cortex-M processor core (cortexm/) is written from the ARMv7-M architecture's published instruction encodings,
 and the peripherals from the Atmel SAM4L datasheet's register layout and from watching the firmware run.
 
