@@ -369,7 +369,7 @@ def case_30b(f):
     # the window
     f.fill(58, 148, 522, 178, '#f2f1ee90', 14)
     f.fill(61, 150, 516, 174, '#1b191a', 13)
-    f.fill(64, 156, 510, 165, PAPER, 8)
+    f.fill(64, 156, 510, 165, PAPER, 2)     # square, as the page's glass over it is: round corners left slivers of the frame
     f.shade(64, 156, 510, 9, '#00000050', '#00000000', 4)
 
 
@@ -400,7 +400,7 @@ def case_20b(f):
     # the window
     f.fill(103, 281, 916, 313, '#2b2d36', 18)
     f.fill(107, 286, 908, 303, '#050507', 14)
-    f.fill(113, 292, 894, 291, PAPER, 9)
+    f.fill(113, 292, 894, 291, PAPER, 2)
     f.shade(113, 292, 894, 14, '#00000058', '#00000000', 6)
 
 

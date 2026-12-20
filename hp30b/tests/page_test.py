@@ -341,7 +341,7 @@ async def run(engine, arguments, work):
         middle = int(key["y"] + key["h"] * .3 - at)
         base = rows[middle]
         for i in range(middle, 0, -1):
-            if max(abs(rows[i][c] - base[c]) for c in range(3)) > 40:
+            if max(abs(rows[i][c] - base[c]) for c in range(3)) > 14:
                 return at + i
         return at
     rise = cap_top(at_rest) - cap_top(held)

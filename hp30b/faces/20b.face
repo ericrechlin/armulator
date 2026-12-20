@@ -127,7 +127,7 @@ path+ C 947.819 167.557 947.062 169.377 946.316 171.417 M 931.751 166.164 L 921.
 text 143 176 41.52 #f1f0ee left medium "HP 20b Business Consultant"
 rect 103 281 916 313 radius 18 fill #2b2d36
 rect 107 286 908 303 radius 14 fill #050507
-rect 113 292 894 291 radius 9 fill #bccbae
+rect 113 292 894 291 radius 2 fill #bccbae
 rect 113 292 894 14 radius 6 gradient #00000058 #00000000
 rect 113.83 707.83 124.33 123.33 radius 15.42 gradient #07070a #16171e stroke #06060a 2.3125
 when key 0 0 rect 120 714 112 111 radius 10.79 fill #2b2c37
