@@ -343,7 +343,7 @@ def case_30b(f):
              (600, '#90939d'), (720, '#bcbdc1'), (830, '#a9a9ab'), (935, '#e6e6e7'), (1040, '#eae9e9'),
              (1135, '#d3d1cc'))
     f.shade(27, 22, 583, 100, bands[0][1], bands[1][1], 32)
-    f.fill(27, 80, 583, 42, bands[1][1])     # its lower corners are square
+    f.shade(27, 80, 583, 42, _mix(bands[0][1], bands[1][1], (80 - 22) / 100), bands[1][1])     # its lower corners are square
     for i, ((top, color), (bottom, under)) in enumerate(zip(bands[1:], bands[2:])):
         f.shade(27, top - 40 if i == 0 else top, 583, bottom - top + (40 if i == 0 else 0), color, under,
                 clauses=' texture brushed 0 %d 2 %d' % (16 if 340 <= top < 935 else 9, 11 + i))
@@ -351,10 +351,8 @@ def case_30b(f):
     # The front's sides turn away from the light: along each edge a soft gradient, smooth to its end, rounded
     # at its ends as the front is.
     # (square-ended: what pokes past the front's rounded corners is dark on the black surround)
-    f.across(27, 22, 70, 1176, '#26242458', '#26242400')
-    f.across(27, 22, 30, 1176, '#26242430', '#26242400')
-    f.across(540, 22, 70, 1176, '#26242400', '#26242466')
-    f.across(580, 22, 30, 1176, '#26242400', '#26242433')
+    f.across(27, 22, 110, 1176, '#22202062', '#22202000')
+    f.across(500, 22, 110, 1176, '#22202000', '#22202070')
     f.shade(50, 27, 537, 24, '#f4f2ee', '#f4f2ee00', 12)     # the highlight along the top edge
     f.fill(57, 53, 524, 1.5, '#8a888650', 1)
     # the badge
@@ -379,20 +377,19 @@ def case_20b(f):
     f.shade(7, 7, 1109, 2161, '#5c6478', '#596074', 56)
     f.across(38, 62, 1046, 2066, '#8a8b9e', '#3a3d4a', 62)
     f.shade(47, 68, 1030, 2040, '#111215', '#121316', 53)      # 9 in from the case's edge: its corners run beside it
-    # The light down the left side. A rounded sheet takes the plate's corners (its radius), and a square one
-    # carries the same shading on from the middle of it, so nothing shows of the sheet's own corners.
-    light, plate = '#3c3d4b', '#111215'
-    f.across(47, 68, 106, 2040, light, _mix(light, plate, 106 / 106), 53)
-    f.across(100, 68, 53, 2040, _mix(light, plate, 53 / 106), plate)
-    f.shade(47, 68, 1030, 260, '#43454f', '#11121500', 53)   # the light on the top edge: long, so its lower corners do not show
-    # the light down the left side, smooth to its ends, which are the plate's corners
     # The reflection: soft slanting sheets, one over another, over the lower right.
     for step in range(30):
         d = step * 7
         f.path('#8a8ca408' if step < 22 else '#8a8ca40d', [
             ('M', 1077, 930 + d * 1.6), ('C', 860 + d * .4, 1180 + d, 600 + d, 1640 + d * .6, 390 + d * 1.5, 2050),
             ('L', 1077, 2050)])
-    f.shade(47, 1760, 1030, 290, '#11121500', '#111215b0')     # the reflection dims toward the foot, not ending in a block
+    f.shade(47, 1700, 1030, 354, '#12131600', '#121316ff')     # the reflection dims toward the foot, not ending in a block
+    # The light down the left side. A rounded sheet takes the plate's corners (its radius), and a square one
+    # carries the same shading on from the middle of it, so nothing shows of the sheet's own corners.
+    light, plate = '#3c3d4b', '#111215'
+    f.across(47, 68, 106, 2040, light, _mix(light, plate, 106 / 106), 53)
+    f.across(100, 68, 53, 2040, _mix(light, plate, 53 / 106), plate)
+    f.shade(47, 68, 1030, 260, '#43454f', '#11121500', 53)   # the light on the top edge: long, so its lower corners do not show
     # the badge
     emblem(f, 826, 126, 170, 170 * 98 / 155, {     # silver plate, black disc
         '#121215': '#34363f', '#535355': '#5a5c66', '#252527': '#101013', '#f3f0ed': '#f3f3f5',
