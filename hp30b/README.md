@@ -6,7 +6,7 @@ ROM image is not part of this repository: the tests and the host tool take the p
 
     cd core
     cargo build --release
-    FIRMWARE30B=/path/to/HP30B.bin cargo test --release
+    FIRMWARE30B=/path/to/HP30B.bin FIRMWARE20B=/path/to/20b.bin cargo test --release
     target/release/run30b /path/to/HP30B.bin --script=0:on,1500000:off,8000000:k.5.2,8900000:u.5.2
 
 `run30b` presses and releases keys at given processor cycles and prints what the display shows.

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check the pages before they are passed on.
 
-    python3 check.py [prime|39gii|30b] [--firmware firmware.sb] [--rom30b HP30B.bin] [--release]
+    python3 check.py [prime|39gii|30b] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--release]
 
 Builds, runs the cores' tests and the pages' tests, and looks through the
 sources for names and paths of the person building; it prints how long each
@@ -94,9 +94,9 @@ def check_39gii(firmware, given):
     step("39gii keyboard", sys.executable, "hp39gii/tests/keyboard_test.py", "build/39gii-nofw.html", firmware)
 
 
-def check_30b(rom):
-    env = dict(os.environ, **({"FIRMWARE30B": str(rom)} if rom else {}))
-    step("30b core tests" + ("" if rom else " (no ROM image given: the calculation tests skip)"),
+def check_30b(rom, rom20):
+    env = dict(os.environ, **({"FIRMWARE30B": str(rom)} if rom else {}), **({"FIRMWARE20B": str(rom20)} if rom20 else {}))
+    step("30b and 20b core tests" + ("" if rom and rom20 else " (a ROM image is missing: its calculation tests skip)"),
          "cargo", "test", "--offline", "--release", cwd=ROOT / "hp30b/core", env=env)
 
 
@@ -105,6 +105,7 @@ def main():
     parser.add_argument("model", nargs="?", choices=("prime", "39gii", "30b"))
     parser.add_argument("--firmware", type=Path)
     parser.add_argument("--rom30b", type=Path, help="the 30b ROM image, for the calculation tests")
+    parser.add_argument("--rom20b", type=Path, help="the 20b ROM image, for the calculation tests")
     parser.add_argument("--release", action="store_true", help="also build each model from a fresh clone")
     arguments = parser.parse_args()
     models = [arguments.model] if arguments.model else ["prime", "39gii", "30b"]
@@ -116,7 +117,7 @@ def main():
         for name in PRIME_TESTS:
             step(f"prime {name}", sys.executable, f"prime/page/{name}.py")
     if "30b" in models:
-        check_30b(arguments.rom30b and arguments.rom30b.resolve())
+        check_30b(arguments.rom30b and arguments.rom30b.resolve(), arguments.rom20b and arguments.rom20b.resolve())
     with tempfile.TemporaryDirectory() as work:
         if "39gii" in models:
             if not firmware:

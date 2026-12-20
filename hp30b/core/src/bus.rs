@@ -49,6 +49,8 @@ pub struct Bus {
     /// The supply controller has shut the calculator down: only a wake-up input restarts it.
     pub off: bool,
     pub off_cycle: u64,
+    /// After the memory controller's remap command the SRAM answers at address 0 instead of the flash.
+    pub remapped: bool,
     /// The program asked the reset controller for a processor reset.
     pub reset_request: bool,
     /// CPU cycles since power-up (one per instruction).
@@ -95,7 +97,7 @@ impl Bus {
         let mut b = Bus {
             flash: vec![0xFF; FLASH_SIZE], ram: vec![0; RAM_SIZE], backup: vec![0; BACKUP_SIZE],
             regs: HashMap::new(), trace_io: false, seen: Default::default(), faults: 0, first_fault: None, cur_pc: 0,
-            idle: false, off: false, off_cycle: 0, reset_request: false, cycles: 0,
+            idle: false, off: false, off_cycle: 0, remapped: false, reset_request: false, cycles: 0,
             aic_smr: [0; 32], aic_svr: [0; 32], aic_imr: 0, aic_ipr: 0, aic_stack: Vec::new(), aic_cur: 0, aic_isr: 0, aic_spu: 0,
             pmc_scsr: 1, pmc_pcsr: 0, pmc_mor: 0, pmc_pllr: 0, pmc_mckr: 0, pmc_imr: 0,
             supc_mr: 0, supc_wumr: 0, supc_wuir: 0, supc_sr_wk: 0, rstc_type: 0,
@@ -325,6 +327,7 @@ impl Bus {
             0xFFFF_FD20 => self.supc_wuir = v,
             0xFFFF_FD44 => { self.pit_mr = v; self.pit_next = 0; }
             0xFFFF_FD60..=0xFFFF_FD8C => { let i = reg_idx(a, 0xFFFF_FD60); if i < 12 { self.rtc_write(i, v); } }
+            0xFFFF_FF00 => { if v & 1 != 0 { self.remapped = !self.remapped; } }          // remap command: swap the SRAM and the flash at 0
             0xFFFF_FF60 => self.mc_fmr = v,
             0xFFFF_FF64 => self.flash_command(v),
             0xFFFA_0000..=0xFFFA_00BF => self.tc_write(a, v),
@@ -440,6 +443,7 @@ impl Bus {
     // ---- memory -------------------------------------------------------------------------------------------
     fn word(&mut self, a: u32) -> u32 {
         match a {
+            0x0000_0000..=0x0000_0FFF if self.remapped => u32::from_le_bytes(self.ram[a as usize..a as usize + 4].try_into().unwrap()),
             0x0000_0000..=0x0001_FFFF => u32::from_le_bytes(self.flash[a as usize..a as usize + 4].try_into().unwrap()),
             0x0010_0000..=0x0011_FFFF => { let o = (a - FLASH_BASE) as usize; u32::from_le_bytes(self.flash[o..o + 4].try_into().unwrap()) }
             0x0020_0000..=0x0020_0FFF => { let o = (a - RAM_BASE) as usize; u32::from_le_bytes(self.ram[o..o + 4].try_into().unwrap()) }
@@ -451,6 +455,7 @@ impl Bus {
     fn set_word(&mut self, a: u32, v: u32) {
         if !self.watch.is_empty() && self.watch.contains(&(a & !3)) { eprintln!("watch {:08x} <- {:08x} pc {:x} cyc {}", a, v, self.cur_pc, self.cycles); }
         match a {
+            0x0000_0000..=0x0000_0FFF if self.remapped => { let o = a as usize; self.ram[o..o + 4].copy_from_slice(&v.to_le_bytes()); }
             0x0010_0000..=0x0011_FFFF => self.flash_latch.push(((a - FLASH_BASE) as usize & 0xFF, v)),
             0x0020_0000..=0x0020_0FFF => { let o = (a - RAM_BASE) as usize; self.ram[o..o + 4].copy_from_slice(&v.to_le_bytes()); }
             0x0030_0000..=0x0030_07FF => { let o = (a - BACKUP_BASE) as usize; self.backup[o..o + 4].copy_from_slice(&v.to_le_bytes()); }

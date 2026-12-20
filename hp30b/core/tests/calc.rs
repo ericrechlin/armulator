@@ -1,12 +1,19 @@
-//! Calculation test with the user's own ROM image: set FIRMWARE30B=<path to the 128 KB image>; skipped when unset.
+//! Calculation tests with the user's own ROM images: set FIRMWARE30B and FIRMWARE20B to the paths of the 128 KB
+//! images; a model whose variable is unset is skipped.
 use core30b::keys::key;
 use core30b::Machine;
 
 const HOLD: u64 = 900_000;
 const SETTLE: u64 = 2_500_000;
 
-fn boot() -> Option<Machine> {
-    let path = std::env::var("FIRMWARE30B").ok()?;
+/// The model under test: the environment variable naming its ROM image, and where its calculation mode is kept in
+/// the backup RAM (0 algebraic, 2 RPN).
+struct Model { var: &'static str, mode_byte: usize }
+const HP30B: Model = Model { var: "FIRMWARE30B", mode_byte: 0x92 };
+const HP20B: Model = Model { var: "FIRMWARE20B", mode_byte: 0x9a };
+
+fn boot(model: &Model) -> Option<Machine> {
+    let path = std::env::var(model.var).ok()?;
     let mut m = Machine::new();
     m.load_rom(&std::fs::read(path).ok()?).ok()?;
     // switch on: hold ON until the display is up, then let go (the calculator then sleeps until a key is pressed)
@@ -25,17 +32,15 @@ fn tap(m: &mut Machine, k: (usize, usize)) {
 fn type_keys(m: &mut Machine, keys: &[(usize, usize)]) { for &k in keys { tap(m, k); } }
 fn d(n: usize) -> (usize, usize) { key::DIGITS[n] }
 
-#[test]
-fn shows_zero_after_switching_on() {
-    let Some(m) = boot() else { eprintln!("FIRMWARE30B not set: skipped"); return; };
+fn shows_zero_after_switching_on(model: &Model) {
+    let Some(m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
     let shown = m.display();
     assert!(shown.on);
     assert_eq!(shown.number(), "0.00");
 }
 
-#[test]
-fn adds_subtracts_multiplies_and_divides() {
-    let Some(mut m) = boot() else { eprintln!("FIRMWARE30B not set: skipped"); return; };
+fn adds_subtracts_multiplies_and_divides(model: &Model) {
+    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
     type_keys(&mut m, &[d(2), key::PLUS, d(3), key::ENTER]);
     assert_eq!(m.display().number(), "5.00");
     type_keys(&mut m, &[d(9), key::MINUS, d(4), key::ENTER]);
@@ -46,21 +51,39 @@ fn adds_subtracts_multiplies_and_divides() {
     assert_eq!(m.display().number(), "3.50");
 }
 
-#[test]
-fn digits_appear_as_typed() {
-    let Some(mut m) = boot() else { eprintln!("FIRMWARE30B not set: skipped"); return; };
+fn digits_appear_as_typed(model: &Model) {
+    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
     type_keys(&mut m, &[d(1), d(2), d(3)]);
     assert_eq!(m.display().number(), "123");
 }
 
-/// The calculation mode is a byte of the backup RAM (0 algebraic, 2 RPN); the key sequence that reaches it through
-/// the calculator's mode menu is not known yet, so the test sets the byte, as restoring a saved calculator would.
-#[test]
-fn rpn_mode_adds_with_enter() {
-    let Some(mut m) = boot() else { eprintln!("FIRMWARE30B not set: skipped"); return; };
-    m.bus.backup[0x92] = 2;
+/// The key sequence that reaches the calculation mode through the calculator's mode menu is not known yet, so the
+/// test sets the byte, as restoring a saved calculator would.
+fn rpn_mode_adds_with_enter(model: &Model) {
+    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    m.bus.backup[model.mode_byte] = 2;
     type_keys(&mut m, &[d(2), key::ENTER, d(3), key::PLUS]);
     let shown = m.display();
     assert_eq!(shown.number(), "5.00");
     assert!(shown.annunciator("RPN"));
 }
+
+#[test]
+fn hp30b_shows_zero_after_switching_on() { shows_zero_after_switching_on(&HP30B); }
+#[test]
+fn hp20b_shows_zero_after_switching_on() { shows_zero_after_switching_on(&HP20B); }
+
+#[test]
+fn hp30b_adds_subtracts_multiplies_and_divides() { adds_subtracts_multiplies_and_divides(&HP30B); }
+#[test]
+fn hp20b_adds_subtracts_multiplies_and_divides() { adds_subtracts_multiplies_and_divides(&HP20B); }
+
+#[test]
+fn hp30b_digits_appear_as_typed() { digits_appear_as_typed(&HP30B); }
+#[test]
+fn hp20b_digits_appear_as_typed() { digits_appear_as_typed(&HP20B); }
+
+#[test]
+fn hp30b_rpn_mode_adds_with_enter() { rpn_mode_adds_with_enter(&HP30B); }
+#[test]
+fn hp20b_rpn_mode_adds_with_enter() { rpn_mode_adds_with_enter(&HP20B); }
