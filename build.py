@@ -4,6 +4,7 @@
 
     python3 build.py prime
     python3 build.py 39gii [--firmware firmware.sb]
+    python3 build.py 30b [--rom HP30B.bin]
 
 The 39gII page carries HP's firmware, which the build fetches from hpcalc.org, or
 takes from --firmware. The repository holds none, and none may be committed.
@@ -13,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODELS = {"prime": "prime", "39gii": "hp39gii"}
+MODELS = {"prime": "prime", "39gii": "hp39gii", "30b": "hp30b"}
 
 if len(sys.argv) < 2 or sys.argv[1] not in MODELS:
     sys.exit(__doc__.strip())

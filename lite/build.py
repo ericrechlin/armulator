@@ -48,7 +48,7 @@ def cargo(manifest, target, *arguments):
                              check=True).stdout.strip()
     cargo_home = os.environ.get("CARGO_HOME", str(Path.home() / ".cargo"))
     flags = [f"--remap-path-prefix={old}={new}" for old, new in
-             ((manifest.parent, "."), (cargo_home, "cargo"), (sysroot, "rust"))]
+             ((ROOT, "."), (manifest.parent, "."), (cargo_home, "cargo"), (sysroot, "rust"))]
     env = dict(os.environ, CARGO_ENCODED_RUSTFLAGS="\x1f".join(flags), CARGO_TARGET_DIR=str(target))
     jobs = os.environ.get("HPSLOT_J", "2")
     run("cargo", *arguments, "--offline", "--release", "-j", jobs, "--manifest-path", manifest, env=env)

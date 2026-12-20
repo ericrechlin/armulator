@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Build build/30b.html: the whole HP 30b in one file.
+
+    python3 build.py 30b [--rom HP30B.bin | --no-rom]
+
+Needs cargo with the wasm32-unknown-unknown target and Emscripten (emcc on PATH,
+or EMSDK pointing at an SDK).
+
+The page carries HP's ROM, which the repository does not hold: the build gets
+it from hpcalc.org (tools/fetch_rom.py; one download, kept in
+~/.cache/armulator). --rom takes a file you have instead, for building offline.
+--no-rom writes build/30b-nofw.html, a page that asks for the file.
+"""
+import argparse
+import hashlib
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "lite"))
+sys.path.insert(0, str(HERE / "tools"))
+import build as lite  # noqa: E402
+import fetch_rom  # noqa: E402
+
+FACES = HERE / "faces"
+WORK = lite.OUT / "30b"
+
+CREDITS = """<h3>Credits</h3>
+<ul>
+<li>The calculator runs HP's own 30b ROM, which is HP's and not part of this emulator.</li>
+<li>Hardware behavior follows the chip's published register layout and the LCD's segment table.</li>
+</ul>
+<p>Copyright (C) 2026 The armulator authors. Licensed under the GNU General Public License,
+version 2 or (at your option) any later version; it comes with no warranty.</p>
+<p>Not affiliated with or endorsed by HP Inc. HP and 30b are trademarks of HP Inc.</p>"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--rom", type=Path, help="a ROM image you have, instead of fetching HP's")
+    source.add_argument("--no-rom", action="store_true", help="a page that asks for the file")
+    arguments = parser.parse_args()
+    files = {}
+    if arguments.rom:
+        data = arguments.rom.read_bytes()
+        if len(data) != 128 * 1024:
+            sys.exit(f"{arguments.rom} is not a 30b ROM image (it must be 131,072 bytes)")
+        files["rom.bin"] = data
+    elif not arguments.no_rom:
+        try:
+            files["rom.bin"] = fetch_rom.rom("30b")
+        except Exception as error:  # whatever it was, there is no page without the ROM
+            sys.exit(f"HP's ROM could not be had from hpcalc.org: {error}\n"
+                     "To build offline, give your own copy: python3 build.py 30b --rom HP30B.bin")
+    WORK.mkdir(parents=True, exist_ok=True)
+    compiler = lite.emcc()
+    manifest, target = HERE / "core/Cargo.toml", HERE / "target/page"
+    sysroot = lite.cargo(manifest, target, "build", "--target", "wasm32-unknown-unknown", "--lib")
+    lite.compile_face(compiler, WORK)
+    core = (target / "wasm32-unknown-unknown/release/core30b.wasm").read_bytes()
+
+    notices = [
+        ("This calculator (GNU General Public License, version 2 or later)", lite.read(lite.ROOT / "LICENSE")),
+        ("Emulator core and faceplate", lite.read(HERE / "NOTICE")),
+    ] + lite.toolchain_notices(compiler, sysroot, FACES, HERE / "licenses/MIT.txt")
+
+    page = HERE / "page"
+    lite.assemble(
+        name="30b", title="HP 30b", namespace="30b-lite", parts=lite.fragments(page / "model.html"),
+        scripts=[lite.read(page / "keys.js"), lite.read(page / "model.js")], faces=FACES,
+        files={"core.wasm": core, **files}, credits=CREDITS, notices=notices,
+        build=hashlib.sha256(core).hexdigest()[:24], unchecked=("rom.bin",),
+        output="30b-nofw" if arguments.no_rom else None)
+
+
+if __name__ == "__main__":
+    main()

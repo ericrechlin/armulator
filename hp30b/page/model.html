@@ -1,0 +1,16 @@
+<!-- @fields -->
+    <label>ROM <span><button type="button" id="rom-load">Load Another</button>
+      <button type="button" id="rom-included" hidden>Use Included</button></span></label>
+<!-- @dialogs -->
+<input type="file" id="rom-file" accept=".bin,application/octet-stream" hidden>
+<!-- @stage -->
+    <div id="loader" hidden>
+      <p>This page runs HP's own 30b ROM, and this copy was built without it. Choose your copy of the ROM image (131,072 bytes), or drop it on this page. It stays on your device: nothing is uploaded.</p>
+      <button type="button" id="rom-choose">Choose the ROM file</button>
+      <p id="loader-status" role="status"></p>
+    </div>
+<!-- @style -->
+  #loader { position: absolute; left: 6%; right: 6%; top: 34%; padding: .8rem 1rem; text-align: center; z-index: 2;
+    background: var(--panel); border: 1px solid var(--border); border-radius: .4rem }
+  #loader button { color: var(--text); background: var(--control); border: 1px solid var(--border);
+    border-radius: .3rem; padding: .45rem .8rem }

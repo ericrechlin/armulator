@@ -1,6 +1,8 @@
 //! HP 30b / HP 20b emulator core: an ARM7TDMI with the AT91SAM7L128 peripherals around it.
 pub mod bus;
 pub mod display;
+#[cfg(target_arch = "wasm32")]
+mod ffi;
 pub mod keys;
 pub mod layout;
 use keys::ROW_PIN;
