@@ -15,6 +15,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'hp39gii', 'tools', 'face'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'prime', 'faces', 'tools'))
+import symbols as S  # noqa: E402  (the HP Prime face's drawn signs)
 from roundel import ROUNDEL  # noqa: E402  (the HP logo, the same outline as on the other faces)
 
 # The glass as the page paints it, in the LCD maker's units (page/model.js), and where a unit
@@ -39,15 +41,15 @@ MODELS = {
         rows=(399, 502, 639, 743, 847, 951, 1055), height=67,
         six=(99, 187, 275.5, 363.5, 451.5, 539), six_width=68,
         five=(111.5, 216, 320, 423.5, 527.5), five_width=87,
-        window=(62, 152, 514, 170), white='#f4f2f0', blue='#62b4ee', bar=('#7cc6f8', '#2a78bd'),
-        cap=('#2f2d2e', '#3d3b3c', '#4f4c4c', '#474444'), well='#0e0d0d', radius=9),
+        window=(62, 152, 514, 170), white='#f2f2ee', blue='#7cb8f4', bar=('#7cc6f8', '#2a78bd'),
+        body=('#4d4d4c', '#2b2b2b', '#202020', '#0f0f0f'), radius=7),
     '20b': dict(
         scale=1, size=(1123, 2177), title='HP 20b Business Consultant',
         rows=(714, 896, 1138, 1319, 1502, 1686, 1869), height=111,
         six=(176, 330, 484.5, 638.5, 793, 947), six_width=112,
         five=(196, 378.5, 562, 745, 927.5), five_width=145,
         window=WINDOW_20B, white='#eceae8', blue='#9fc0d8', bar=('#a9c8d6', '#93b3c4'),
-        cap=('#383945', '#292a35', '#1a1c28', '#161823'), well='#08080b', radius=15),
+        body=('#3c3d49', '#22232d', '#171822', '#08080b'), radius=12),
 }
 
 
@@ -82,12 +84,17 @@ class Face:
         self.add('ellipse %s fill %s' % (self.box(cx - rx, cy - ry, 2 * rx, 2 * ry), color))
 
     def path(self, color, commands):
-        """commands: a list of ('M', x, y), ('L', x, y) and ('C', x1, y1, x2, y2, x, y)"""
-        words = []
+        """commands: ('M', x, y), ('L', x, y), ('Q', cx, cy, x, y) and ('C', x1, y1, x2, y2, x, y);
+        a long path goes on "path+" lines, which belong to the same key state"""
+        rows, row = [], []
         for command, *numbers in commands:
-            words.append(command + ' ' + ' '.join(map(self.n, numbers)))
-        for i in range(0, len(words), 16):      # a line holds 128 fields; a "when key" path cannot go on
-            self.add('%s %s' % ('path+' if i else 'path ' + color, ' '.join(words[i:i + 16])))
+            word = [command] + [self.n(v) for v in numbers]
+            if len(row) + len(word) > 100:
+                rows, row = rows + [row], []
+            row += word
+        rows.append(row)
+        for i, row in enumerate(rows):
+            self.lines.append('%s %s' % ('path+' if i else self.when + 'path ' + color, ' '.join(row)))
 
     def polygon(self, color, *points):
         self.path(color, [('M' if not i else 'L', *p) for i, p in enumerate(points)])
@@ -111,77 +118,95 @@ def advance(value, weight='Medium'):
 
 # ---- signs the font lacks, and ones the calculator draws its own way --------
 
-def arrow(f, x1, y1, x2, y2, width, head, color):
-    """a stroke from (x1, y1) with a solid head at (x2, y2)"""
-    length = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** .5
-    ux, uy = (x2 - x1) / length, (y2 - y1) / length
-    bx, by = x2 - ux * head, y2 - uy * head
-    f.line(x1, y1, bx, by, width, color)
-    f.polygon(color, (x2, y2), (bx - uy * head * .65, by + ux * head * .65),
-              (bx + uy * head * .65, by - ux * head * .65))
+def symbol(f, shapes, cx, cy, height, color, bg, width=None, at='center'):
+    """one of the Prime face's drawn signs, kept in proportion, `height` tall, centred on (cx, cy)
+    (`at` 'left' or 'right': that edge is at cx)"""
+    a, b, c, d = S.box_of(shapes)
+    k = height / (d - b) if width is None else None
+    kx = width / (c - a) if width else k
+    ky = k if k else kx
+    w = (c - a) * kx
+    left = cx - (w / 2 if at == 'center' else 0 if at == 'left' else w)
+    fx = lambda v: left + (v - a) * kx
+    fy = lambda v: cy - height / 2 + (v - b) * ky if k else cy - (d - b) * ky / 2 + (v - b) * ky
+    for shape in S.mapped(shapes, fx, fy, min(kx, ky)):
+        ink = color if shape[1] == 'ink' else bg
+        if shape[0] == 'path':
+            for contour in shape[2]:
+                commands = [('M', *contour[0][:2])]
+                for q in contour[1:]:
+                    commands.append(('Q', q[0], q[1], *q[2]) if len(q) == 3 else ('L', *q))
+                f.path(ink, commands)
+        elif shape[0] == 'rect':
+            x, y, w2, h2, r = shape[2:]
+            f.fill(x, y, w2, h2, ink, r)
+        elif shape[0] == 'ellipse':
+            x, y, w2, h2 = shape[2:6]
+            f.ellipse(x + w2 / 2, y + h2 / 2, w2 / 2, h2 / 2, ink)
+        else:
+            f.line(*shape[2:], ink)
 
 
-def legend(f, x, y, size, color, value):
-    """A key legend centred on (x, y)."""
-    u = size / 26                               # signs are drawn for size 26
-    mid = y
+def triangle(f, cx, cy, w, h, color, way):
+    """the arrowhead of the Prime face's Sto arrow (a plain triangle), pointing up, down or left"""
+    pts = {'up': ((-w / 2, h / 2), (0, -h / 2), (w / 2, h / 2)), 'down': ((-w / 2, -h / 2), (w / 2, -h / 2), (0, h / 2)),
+           'left': ((w / 2, -h / 2), (-w / 2, 0), (w / 2, h / 2))}[way]
+    f.polygon(color, *[(cx + px, cy + py) for px, py in pts])
+
+
+def legend(f, x, y, size, color, value, bg='#202020'):
+    """A key legend centred on (x, y); `size` is the type size, a capital is about .7 of it."""
+    cap = size * .7
+    sym = lambda shapes, cx, cy, height, **kw: symbol(f, shapes, cx, cy, height, color, bg, **kw)
     if value in ('up', 'down'):
-        s = 1 if value == 'up' else -1
-        f.polygon(color, (x - 10 * u, mid + 6 * u * s), (x, mid - 7 * u * s), (x + 10 * u, mid + 6 * u * s))
+        triangle(f, x, y, cap * 1.15, cap * .62, color, value)
     elif value == '<-':
-        arrow(f, x + 14 * u, mid, x - 14 * u, mid, 5 * u, 11 * u, color)
-    elif value in ('/', '*', '-', '+', '='):
-        if value == '*':
-            for s in (1, -1):
-                f.line(x - 7 * u, mid - 7 * u * s, x + 7 * u, mid + 7 * u * s, 4.2 * u, color)
-        else:
-            for dy in ((-4.5, 4.5) if value == '=' else (0,)):
-                f.line(x - 9 * u, mid + dy * u, x + 9 * u, mid + dy * u, 4 * u, color)
-            if value == '+':
-                f.line(x, mid - 9 * u, x, mid + 9 * u, 4 * u, color)
-            if value == '/':
-                for dy in (-7.5, 7.5):
-                    f.ellipse(x, mid + dy * u, 2.8 * u, 2.8 * u, color)
+        f.rect(x - cap * .1, y - cap * .12, cap * .75, cap * .24, 0, 'fill ' + color)
+        triangle(f, x - cap * .45, y, cap * .5, cap * .75, color, 'left')
+    elif value == '/':
+        f.fill(x - cap * .5, y - cap * .09, cap * 1.0, cap * .18, color, cap * .03)
+        for dy in (-.36, .36):
+            f.ellipse(x, y + cap * dy, cap * .11, cap * .11, color)
+    elif value == '*':
+        for way in (1, -1):
+            f.line(x - cap * .36, y - cap * .36 * way, x + cap * .36, y + cap * .36 * way, cap * .19, color)
+    elif value == '-':
+        f.fill(x - cap * .5, y - cap * .1, cap * 1.0, cap * .2, color, cap * .04)
+    elif value == '+':
+        f.fill(x - cap * .5, y - cap * .1, cap * 1.0, cap * .2, color, cap * .04)
+        f.fill(x - cap * .1, y - cap * .5, cap * .2, cap * 1.0, color, cap * .04)
+    elif value == '=':
+        sym(S.EQUALS, x, y, cap * .62)
     elif value == '.':
-        f.ellipse(x, y + 7 * u, 3.8 * u, 3.8 * u, color)
-    elif value == '(':
-        f.text(x - 7 * u, y, size, color, '(')
-        arrow(f, x + 10 * u, mid - 4 * u, x + 10 * u, mid + 11 * u, 2.6 * u, 7 * u, color)
-    elif value == ')' or value == ')x':
-        f.text(x - 9 * u, y, size, color, ')')
-        for s in (1, -1):                       # the two crossing arrows: swap
-            f.line(x + 3 * u, mid + 3 * u - 4 * u * s, x + 8 * u, mid + 3 * u, 1.8 * u, color)
-            arrow(f, x + 8 * u, mid + 3 * u, x + 16 * u, mid + 3 * u + 5 * u * s, 1.8 * u, 4.5 * u, color)
+        sym(S.DOT, x, y + cap * .38, cap * .34)
     elif value == 'sqrt':
-        points = ((-11, 1), (-6, -1), (-3, 5), (2, -11), (13, -11), (13, -8), (4, -8), (-2, 10), (-5, 10))
-        f.polygon(color, *[(x + px * u, mid + py * u) for px, py in points])
-    elif value in ('e^x', 'x^2', 'y^x'):
-        base, power = value.split('^')          # the x is italic, as on the keys
-        if base == 'x':
-            italic_x(f, x - 6 * u, y + 1 * u, 6 * u, 3 * u, color)
-        else:
-            f.text(x + 1 * u, y, size * 1.08, color, base, align='right')
-        if power == 'x':
-            italic_x(f, x + 8 * u, y - 6 * u, 4.5 * u, 2.2 * u, color)
-        else:
-            f.text(x + 2 * u, y - size * .28, size * .72, color, power, align='left')
+        sym(S.SQRT, x, y, cap * 1.2)
+    elif value == '+/-':
+        sym(S.CHS, x, y, cap * 1.05)
+    elif value == '(':
+        sym(S.LPAREN, x - cap * .5, y, cap * 1.25)
+        triangle(f, x + cap * .68, y + cap * .22, cap * .5, cap * .38, color, 'down')
+        f.fill(x + cap * .68 - cap * .06, y - cap * .3, cap * .12, cap * .55, color)
+    elif value in (')', ')x'):
+        sym(S.RPAREN, x - cap * .6, y, cap * 1.25)
+        sym(S.SHUFFLE, x + cap * .6, y + cap * .1, cap * .8)
+    elif value == 'e^x':
+        sym(S.E, x - cap * .3, y + cap * .08, cap * .82)
+        sym(S.X, x + cap * .62, y - cap * .3, cap * .48)
+    elif value == 'x^2':
+        sym(S.X, x - cap * .25, y + cap * .08, cap * .8)
+        sym(S.TWO, x + cap * .55, y - cap * .3, cap * .5)
+    elif value == 'y^x':
+        sym(S.Y, x - cap * .25, y + cap * .08, cap * 1.05)
+        sym(S.X, x + cap * .6, y - cap * .3, cap * .48)
     elif value == '1/x':
-        f.text(x + 2 * u, y, size, color, '1/', align='right')
-        italic_x(f, x + 9 * u, y + 1 * u, 5.5 * u, 2.6 * u, color)
+        sym(S.ONE, x - cap * .7, y, cap * .85)
+        sym(S.SLASH, x - cap * .1, y, cap * 1.1)
+        sym(S.X, x + cap * .55, y + cap * .05, cap * .8)
     else:
-        width = advance(value, 'Bold' if color == f.white else 'Medium') * size
-        limit = f.key_width - 6
         weight = 'bold' if color == f.white else 'medium'
-        f.text(x, y, size * min(1, limit / width), color, value, weight)
-
-
-def italic_x(f, x, y, half, stroke, color):
-    """the curly x of mathematics, two hooks back to back"""
-    lean = half * .3
-    f.line(x - half * .55, y + half, x + half * .55 + lean, y - half, stroke * .65, color)
-    f.line(x - half * .3 + lean * .5, y - half, x + half * .3, y + half, stroke, color)
-    for dx, dy, to in ((-.3 + .15, -1, -.6), (.3, 1, .6), (.85, -1, .4), (-.55, 1, -.4)):
-        f.line(x + half * dx, y + half * dy, x + half * (dx + to), y + half * dy * .75, stroke * .65, color)
+        width = advance(value, 'Bold' if color == f.white else 'Medium') * size
+        f.text(x, y, size * min(1, (f.key_width - 6) / width), color, value, weight)
 
 
 def overlay_sign(f, x, y, size, color, value):
@@ -278,7 +303,7 @@ def case_30b(f):
     f.shade(27, 1088, 583, 110, '#e2e0de', '#8f867e', 44)     # the front turns under
     # The rounded sides of the front: sheets one over another, each a little wider, bent in at
     # both ends as the corners are.
-    for edge, way, color, widths in ((27, 1, '#2020281a', range(5, 65, 4)),
+    for edge, way, color, widths in ((27, 1, '#2020280d', range(5, 45, 4)),
                                      (610, -1, '#20202826', range(3, 21, 2)),
                                      (582, -1, '#ffffff08', range(6, 40, 4))):
         for w in widths:
@@ -357,47 +382,37 @@ def key_box(m, key):
 
 
 def draw_key(f, m, model, key):
-    """the hole, and the key in it up and down"""
+    """A key as the Voyager faces draw one: a body shading from light to dark with a thin dark edge, and
+    on its front a darker band that carries the shifted legend. The proportions are the photo's."""
     x, y, w, h = key_box(m, key)
-    u = w / 68 if model == '30b' else w / 112               # 1 on a narrow key
     unit = h / 67                                           # 1 photo pixel of the 30b
     travel = TRAVEL * unit
     radius = m['radius']
-    if model == '30b':
-        f.shade(x - 5 * unit, y - 4 * unit, w + 10 * unit, h + 11 * unit, '#5f5d5d90', '#ffffffe0', radius + 5)
-    else:
-        f.shade(x - 4 * unit, y - 3 * unit, w + 8 * unit, h + 8 * unit, '#00000090', '#aaabc038', radius + 4)
-    f.fill(x - 2 * unit, y - 2 * unit, w + 4 * unit, h + 3 * unit + travel, m['well'], radius + 2)
     code = key['column'] * 6 + key['row']
-    top, middle, lower, bottom = m['cap']
+    top, bottom, front, edge = m['body']
+    f.fill(x, y + travel, w, h, edge, radius)               # what shows under a pressed key
     for state in (0, 1):
         f.when = 'when key %d %d ' % (code, state)
         t = y + state * travel
-        half = h * .5
-        f.shade(x, t, w, h, top, middle, radius)
-        f.shade(x, t + half, w, h - half, lower, bottom, radius)
-        f.fill(x, t + half, w, radius, lower)               # square the lower half's top
-        if model == '30b':
-            f.across(x + 2, t + 1, w - 4, 1.2, '#ffffff38', '#ffffff18', 0.6)
-        else:
-            f.across(x + radius, t + 1.5, w - 2 * radius, 2.5, '#d8d9ea90', '#d8d9ea30', 1)
-            f.ellipse(x + radius * .8, t + radius * .7, 4, 3, '#e8e9f4a0')
+        f.rect(x, t, w, h, radius, 'gradient %s %s' % (top, bottom), ' stroke %s %s' % (edge, .8 * unit * 1.2))
+        band = h * .43
+        f.fill(x + unit, t + h - band - unit, w - 2 * unit, band, front, radius * .6)
         if state:
-            f.shade(x, t, w, h * .3, '#00000060', '#00000000', radius)
-        cx = x + w / 2
+            f.shade(x, t, w, h * .4, '#00000050', '#00000000', radius)
         f.key_width, f.white = w, m['white']
+        cx = x + w / 2
         if key['primary'] == 'shift':
             f.shade(x + w * .12, t + h * .64, w * .76, h * .25, *m['bar'], radius=radius * .4)
         else:
             size = h * .39
-            legend(f, cx, t + h * .34, size, m['white'], key['primary'])
+            legend(f, cx, t + h * .34, size, m['white'], key['primary'], top)
             if key['shifted']:
-                legend(f, cx, t + h * .745, size * .84, m['blue'], key['shifted'])
+                legend(f, cx, t + h * .765, size * .84, m['blue'], key['shifted'], front)
     f.when = ''
     pad = 6 * unit
     return 'key %d %s cover %s travel %s' % (
         code, f.box(x - pad / 2, y - pad / 2, w + pad, h + pad),
-        f.box(x - pad, y - pad, w + 2 * pad, h + 2 * pad + travel + 10 * unit), f.n(travel))  # room for descenders
+        f.box(x - pad, y - pad - 8 * unit, w + 2 * pad, h + 2 * pad + travel + 18 * unit), f.n(travel))  # room for the type's reach
 
 
 def face(model, overlay=False):
