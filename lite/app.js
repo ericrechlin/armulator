@@ -1010,7 +1010,7 @@
     if (!confirm("Reset the calculator, like the reset button on its back? What it has stored is kept.")) return;
     settings.close();
     const files = model.files(calc);
-    install(await model.create(files));
+    install(model.reset ? await model.reset(calc) : await model.create(files));
     startBoot();
     changed();
   };
@@ -1084,7 +1084,7 @@
 
   $("restart").hidden = model.restartable === false;
   $("state-file").accept = `.${model.stateExtension}`;
-  model.setup?.({ notice, preference, remember, send, tap, releaseAll, changed, paintScreen,
+  model.setup?.({ notice, afterStart, preference, remember, send, tap, releaseAll, changed, paintScreen,
     drewScreen: () => { screenChanged = true; }, checkPower,
     // After the model has changed which face `faces` names.
     reloadFace: () => { releaseAll(); loadFace(); layout(); } });
