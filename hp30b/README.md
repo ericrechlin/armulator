@@ -21,6 +21,24 @@ How it behaves, as far as it matters to a page:
 * The backup RAM (`Machine::bus.backup`) is what the calculator keeps while it is off; a page that wants to keep the
   calculator's contents between visits saves and restores it.
 
+## What the calculator holds
+
+`memory::report` reads the stack, the memory registers, the financial values and the calculation mode out of the backup
+RAM. The numbers are eight-byte objects: an exponent byte, then seven bytes of packed decimal read from the top byte
+down: a sign nibble (0 plus, 9 minus) and thirteen digits, the leading one first. The places were found by typing known
+values and watching what changed, on each model:
+
+| | HP 30b | HP 20b |
+| --- | --- | --- |
+| stack X, Y, Z, T (RPN) | 0x460, 8 bytes apart | 0x1B0, 8 bytes apart |
+| registers 0 to 9 | 0x480, 8 bytes apart | 0x1D0, 8 bytes apart |
+| N, I/YR, PV, PMT, FV, P/YR | 0x4D8, 8 bytes apart | 0x548, 8 bytes apart |
+| calculation mode (0 Chain, 1 Algebraic, 2 RPN) | byte 0x92 | byte 0x9A |
+| payments at the beginning | bit 0x20 of byte 9 | the same |
+
+The report finds the model by the payments per year (12 after a power-up), which each model stores at its own place.
+The 30b's programs are not read yet: the program menu could not be reached with the keys on the emulated ROM.
+
 ## Licensing
 
 Everything here was written for this project from the chip's register descriptions and by watching the emulated

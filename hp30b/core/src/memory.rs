@@ -9,7 +9,98 @@
 //! - `program` (30b): name is the program, `0` to `9`, value one step; a program's lines are its steps in order.
 //!
 //! Names and values are shown as they are. An empty report means nothing can be read yet.
+//!
+//! Where it all lives was found by experiment on the running firmware, not from its code: the backup RAM holds the
+//! calculator's numbers as eight-byte objects, and the two models keep them at different places.
 
 use crate::Machine;
 
-pub fn report(_machine: &Machine) -> String { String::new() }
+/// Where one model keeps its numbers in the backup RAM (byte offsets).
+struct Layout {
+    /// The four stack levels X, Y, Z, T, one after another.
+    stack: usize,
+    /// The ten memory registers 0 to 9.
+    registers: usize,
+    /// N, I/YR, PV, PMT, FV, P/YR.
+    financial: usize,
+    /// The calculation mode: 0 Chain, 1 Algebraic, 2 RPN.
+    mode: usize,
+}
+const HP30B: Layout = Layout { stack: 0x460, registers: 0x480, financial: 0x4d8, mode: 0x92 };
+const HP20B: Layout = Layout { stack: 0x1b0, registers: 0x1d0, financial: 0x548, mode: 0x9a };
+const FINANCIAL: [&str; 6] = ["N", "I/YR", "PV", "PMT", "FV", "P/YR"];
+const STACK: [&str; 4] = ["X", "Y", "Z", "T"];
+/// The payment timing is a bit of the flags in the first bytes of the backup RAM (set: payments at the beginning).
+const FLAGS: usize = 9;
+const BEGIN: u8 = 0x20;
+
+/// A number object: an exponent byte, then seven bytes of packed decimal, most significant first from the top
+/// byte: a sign nibble (0 plus, 9 minus) and thirteen digits, the first of them the leading one.
+/// Returns the number as text, or None when the bytes are no number.
+pub fn number(o: &[u8]) -> Option<String> {
+    if o.len() < 8 { return None; }
+    let exponent = o[0] as i8 as i32;
+    let nibbles: Vec<u8> = (1..8).rev().flat_map(|i| [o[i] >> 4, o[i] & 15]).collect();
+    let (sign, digits) = (nibbles[0], &nibbles[1..]);
+    if sign != 0 && sign != 8 && sign != 9 || digits.iter().any(|&d| d > 9) { return None; }
+    let mut digits: Vec<u8> = digits.to_vec();
+    while digits.last() == Some(&0) { digits.pop(); }
+    if digits.is_empty() { return Some("0".into()); }
+    let text = |ds: &[u8]| ds.iter().map(|d| (b'0' + d) as char).collect::<String>();
+    let minus = if sign >= 8 { "-" } else { "" };
+    if !(-9..=12).contains(&exponent) {
+        let rest = text(&digits[1..]);
+        let fraction = if rest.is_empty() { String::new() } else { format!(".{rest}") };
+        return Some(format!("{minus}{}{}e{}{}", digits[0], fraction, if exponent < 0 { "-" } else { "+" }, exponent.abs()));
+    }
+    Some(if exponent < 0 {
+        format!("{minus}0.{}{}", "0".repeat((-exponent - 1) as usize), text(&digits))
+    } else {
+        let whole = exponent as usize + 1;
+        let mut ds = digits.clone();
+        while ds.len() < whole { ds.push(0); }
+        let fraction = text(&ds[whole..]);
+        format!("{minus}{}{}", text(&ds[..whole]), if fraction.is_empty() { String::new() } else { format!(".{fraction}") })
+    })
+}
+
+/// Which layout this firmware uses, told by the default payments per year (12) the firmware stores at power-up,
+/// which sits at a different place in each; None while neither has been written.
+fn layout(backup: &[u8]) -> Option<&'static Layout> {
+    [&HP30B, &HP20B].into_iter().find(|l| {
+        let at = l.financial + 5 * 8;
+        backup.len() >= at + 8 && number(&backup[at..at + 8]).map_or(false, |n| n != "0")
+    })
+}
+
+pub fn report(machine: &Machine) -> String {
+    let backup = &machine.bus.backup;
+    let Some(l) = layout(backup) else { return String::new() };
+    let object = |at: usize| number(&backup[at..at + 8]).unwrap_or_else(|| "?".into());
+    let mut out = String::new();
+    let mut line = |section: &str, name: &str, value: &str| { out.push_str(&format!("{section}\t{name}\t{value}\n")); };
+    for (n, name) in STACK.iter().enumerate() { line("stack", name, &object(l.stack + 8 * n)); }
+    line("state", "Mode", ["Chain", "Algebraic", "RPN"].get(backup[l.mode] as usize).copied().unwrap_or("?"));
+    line("state", "Payments", if backup[FLAGS] & BEGIN != 0 { "Begin" } else { "End" });
+    for n in 0..10 { line("register", &n.to_string(), &object(l.registers + 8 * n)); }
+    for (n, name) in FINANCIAL.iter().enumerate() { line("financial", name, &object(l.financial + 8 * n)); }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::number;
+    fn n(hex: &str) -> Option<String> { number(&(0..8).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect::<Vec<u8>>()) }
+    #[test]
+    fn numbers_read_as_the_calculator_shows_them() {
+        assert_eq!(n("0000000000000000").unwrap(), "0");
+        assert_eq!(n("0200000000007707").unwrap(), "777");
+        assert_eq!(n("0300000000705604").unwrap(), "4567");
+        assert_eq!(n("0b20018967452301").unwrap(), "123456789012");
+        assert_eq!(n("fe00000000000005").unwrap(), "0.05");
+        assert_eq!(n("0100000000005094").unwrap(), "-45");
+        assert_eq!(n("0100000000002001").unwrap(), "12");
+        assert_eq!(n("00000000000000ff"), None);
+        assert_eq!(n("1400000000000005").unwrap(), "5e+20");
+    }
+}
