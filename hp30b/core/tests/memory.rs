@@ -128,3 +128,27 @@ fn hp20b_has_no_programs() {
     let Some(m) = boot(&HP20B) else { eprintln!("FIRMWARE20B not set: skipped"); return; };
     assert!(!core30b::memory::report(&m).lines().any(|l| l.starts_with("program\t")));
 }
+
+#[test]
+fn hp30b_instructions_with_labels_and_the_rest_read_as_the_firmware_shows_them() {
+    let Some(mut m) = boot(&HP30B) else { eprintln!("FIRMWARE30B not set: skipped"); return; };
+    shifted(&mut m, key::CLOSE_PAREN);
+    tap(&mut m, key::INPUT);
+    type_number(&mut m, "5");
+    hold(&mut m, key::PERCENT); type_number(&mut m, "12");    // Lbl 12
+    hold(&mut m, key::CSHFL); type_number(&mut m, "34");      // Gto 34
+    hold(&mut m, key::IRR); type_number(&mut m, "07");        // Gto if true 07
+    hold(&mut m, key::NPV); type_number(&mut m, "99");        // Gto if false 99
+    hold(&mut m, key::DIGITS[7]); type_number(&mut m, "00");  // Call 00
+    hold(&mut m, key::DIGITS[8]);                             // Return
+    hold(&mut m, key::OPEN_PAREN);                            // Run/Stop
+    hold(&mut m, key::CLOSE_PAREN); type_number(&mut m, "4"); // DSE 4
+    hold(&mut m, key::INPUT); type_number(&mut m, "3");       // Disp 3
+    for k in [key::N, key::I_YR, key::PV, key::PMT, key::FV, key::AMORT] { hold(&mut m, k); }   // the six comparisons
+    hold(&mut m, key::BOND);                                  // Black-Scholes
+    shifted(&mut m, key::CLOSE_PAREN);
+    assert_eq!(lines(&core30b::memory::report(&m), "program", "0"), [
+        "5", "Lbl 12", "Gto 34", "GT 07", "GF 99", "Call 00", "RTN", "R/S", "DSE 4", "Disp 3",
+        "?=", "?\u{2260}", "?<", "?\u{2264}", "?\u{2265}", "?>", "Black S",
+    ]);
+}

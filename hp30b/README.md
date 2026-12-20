@@ -45,9 +45,13 @@ The 30b's programs sit in the backup RAM too. Ten end positions of two bytes eac
 program area) start at 0x6C8, and the program area starts at 0x6DD, the programs one after another. A program that has
 been opened begins with a byte for the key assigned to it (0x9D: none), then one byte per step. A step byte is a key
 code, the key's column times six plus its row: the key pressed on its own is that code, after shift it is the code plus
-42, and while shift is held (the programming instructions) the code plus 84. DSE and ISG are followed by the register
-number, Message by its text and a zero byte. The names of the instructions Gto, Lbl and Call, which ask for a label, are
-read, but how the label itself is kept is not known yet, so those steps show the name alone.
+42, and while shift is held (the programming instructions) the code plus 84. After Gto, Gto if true, Gto if false, Lbl
+and Call comes the label number (0 to 99) as one byte; after DSE, ISG and Disp one byte for the digit they take; Message
+is followed by its text and a zero byte. The step names are the ones the calculator's own step display shows: `?=`,
+`?<>`-style comparisons (not equal, less or equal, greater or equal drawn as the real symbols), `Gto`, `GT`, `GF`,
+`Lbl`, `Stop`, `Disp`, `R/S`, `DSE`, `ISG`, `Call`, `RTN`, `Message`, and Black-Scholes on the Bond key. HP's list also
+names Debug and Solve; no key produced either on this firmware, so a step with a code nothing is known for shows as
+`?` and the code in hex.
 
 The programming keys only work when the firmware finds pin 9 of port C following pin 8 (it drives one and reads the
 other, a wire on the board), which the core models.

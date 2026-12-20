@@ -96,44 +96,52 @@ pub fn report(machine: &Machine) -> String {
     out
 }
 
-/// The legends of the keys, in the order the programs number them: a key's code is its matrix column times six plus
+/// The legends of the keys (primary, shifted, held with shift), in the order the programs number them: a key's code is its matrix column times six plus
 /// its row, and a program step is that code (a key pressed on its own), or that code plus 42 (pressed after shift),
 /// or plus 84 (pressed while shift is held: the programming instructions).
 const KEYS: &str = include_str!("../../data/keys-30b.tsv");
-fn legends(code: usize) -> Option<(String, String)> {
+fn legends(code: usize) -> Option<[String; 3]> {
     KEYS.lines().filter(|l| !l.starts_with('#')).skip(1).find_map(|l| {
         let f: Vec<&str> = l.split('\t').collect();
         let (c, r): (usize, usize) = (f.first()?.parse().ok()?, f.get(1)?.parse().ok()?);
-        (c * 6 + r == code).then(|| (f.get(5).unwrap_or(&"").to_string(), f.get(6).unwrap_or(&"").to_string()))
+        (c * 6 + r == code).then(|| [5, 6, 7].map(|i| f.get(i).unwrap_or(&"").to_string()))
     })
 }
-/// The programming instructions, by code minus 84. `None` for a code no instruction was seen on.
-fn instruction(n: usize) -> Option<&'static str> {
+/// What follows a programming instruction in the program.
+#[derive(Clone, Copy, PartialEq)]
+enum Operand { None, /** a label number, 0 to 99, one byte */ Label, /** a register or digit, one byte */ Digit, /** a text ending in a zero byte */ Text }
+/// The programming instructions, by code minus 84, with their names as the calculator's own step display spells them.
+/// `None` for a code no instruction was seen on (Debug and Solve, in HP's list of instructions, answered to no key).
+fn instruction(n: usize) -> Option<(&'static str, Operand)> {
+    use Operand::*;
     Some(match n {
-        0 => "=", 1 => "<>", 2 => "<", 3 => "<=", 4 => ">=", 5 => ">",
-        6 => "Gto", 7 => "Gto if true", 8 => "Gto if false", 10 => "Lbl", 11 => "Stop",
-        12 => "Disp", 13 => "Run/Stop", 14 => "DSE", 15 => "ISG",
-        18 => "Debug", 19 => "Call", 20 => "Return", 21 => "Message", 22 => "Solve",
-        _ => return None,
+        0 => ("?=", None), 1 => ("?\u{2260}", None), 2 => ("?<", None), 3 => ("?\u{2264}", None), 4 => ("?\u{2265}", None), 5 => ("?>", None),
+        6 => ("Gto", Label), 7 => ("GT", Label), 8 => ("GF", Label), 10 => ("Lbl", Label), 11 => ("Stop", None),
+        12 => ("Disp", Digit), 13 => ("R/S", None), 14 => ("DSE", Digit), 15 => ("ISG", Digit),
+        19 => ("Call", Label), 20 => ("RTN", None), 21 => ("Message", Text),
+        _ => return Option::None,
     })
 }
-/// One program step as text, and how many operand bytes follow it: a register number for DSE and ISG, a text ending
-/// in a zero byte for Message.
+/// One program step as text, and how many operand bytes follow it.
 fn step(code: u8, rest: &[u8]) -> (String, usize) {
     let code = code as usize;
-    let key = |c: usize, shifted: bool| legends(c).map(|(p, s)| if shifted { s } else { p }).filter(|t| !t.is_empty());
+    let key = |c: usize, which: usize| legends(c).map(|l| l[which].clone()).filter(|t| !t.is_empty());
+    let unknown = || format!("?{code:02X}");
     match code {
-        0..=41 => (key(code, false).unwrap_or_else(|| format!("?{code:02X}")), 0),
-        42..=83 => (key(code - 42, true).unwrap_or_else(|| format!("?{code:02X}")), 0),
+        0..=41 => (key(code, 0).unwrap_or_else(unknown), 0),
+        42..=83 => (key(code - 42, 1).unwrap_or_else(unknown), 0),
         _ => {
-            let name = instruction(code - 84).map(str::to_string).unwrap_or_else(|| format!("?{code:02X}"));
-            match code - 84 {
-                14 | 15 => match rest.first() { Some(r) => (format!("{name} {r}"), 1), None => (name, 0) },
-                21 => {
+            // the key held with shift: a legend of its own where the key has one (Black-Scholes on the Bond key), else an instruction
+            if let Some(name) = key(code - 84, 2) { return (name, 0); }
+            let Some((name, operand)) = instruction(code - 84) else { return (unknown(), 0) };
+            match (operand, rest.first()) {
+                (Operand::Label, Some(&n)) => (format!("{name} {n:02}"), 1),
+                (Operand::Digit, Some(&n)) => (format!("{name} {n}"), 1),
+                (Operand::Text, _) => {
                     let n = rest.iter().position(|&b| b == 0).unwrap_or(rest.len());
                     (format!("{name} {}", String::from_utf8_lossy(&rest[..n])), (n + 1).min(rest.len()))
                 }
-                _ => (name, 0),
+                _ => (name.to_string(), 0),
             }
         }
     }
