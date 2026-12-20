@@ -101,6 +101,7 @@ function createModel(host) {
   // A press or release reaches the firmware only after the one before has had time
   // to be seen: the calculator misses a key held for a thousandth of a second.
   const HOLD = .06, BUSY_HOLD = .5;  // seconds of the calculator's time
+  const IDLE_HOLD = .15;
   const WAKE_HOLD = .3;  // ON wakes a calculator that is off only if held this long
   // The display goes dark for a moment whenever the calculator wakes; only longer is off.
   const DARK = .5;
@@ -130,11 +131,15 @@ function createModel(host) {
     ready(down) {
       if (this.waking && !down) return this.since >= WAKE_HOLD;
       if (this.since < HOLD) return false;
-      // A press waits until the firmware has gone to sleep; a release only until
-      // the display is lit again: let go sooner, some keys show nothing.
-      return this.since >= BUSY_HOLD || (down ? this.core.core30b_waiting() === 2 : this.dark === 0);
+      // A release waits until the display is lit again: let go sooner, some keys
+      // show nothing. A press waits until the firmware has gone to sleep, or has
+      // waited a while without going (it stays awake for a time after ON).
+      if (this.since >= BUSY_HOLD) return true;
+      if (!down) return this.dark === 0;
+      const state = this.core.core30b_waiting();
+      return state === 2 || state === 1 && this.since >= IDLE_HOLD;
     }
-    waiting() { return !this.events.length && !!this.core.core30b_waiting(); }
+    waiting() { return !this.events.length && this.since >= IDLE_HOLD && !!this.core.core30b_waiting(); }
     words() {
       const at = this.core.core30b_display();
       return new Uint32Array(this.core.memory.buffer, at, 31).slice();
@@ -340,7 +345,7 @@ function createModel(host) {
       display: () => {
         const words = host.calc()?.shown;
         if (!words) return null;
-        const chars = { 0: " ", 63: "0", 6: "1", 91: "2", 79: "3", 102: "4", 109: "5", 125: "6", 7: "7", 127: "8", 111: "9" };
+        const chars = { 0: " ", 8: "_", 64: "-", 63: "0", 6: "1", 91: "2", 79: "3", 102: "4", 109: "5", 125: "6", 7: "7", 127: "8", 111: "9" };
         let number = "";
         for (let n = 0; n < 12; n++) {
           number += chars[words[13 + n]] ?? "?";

@@ -120,11 +120,12 @@ async def run(engine, arguments, work):
 
     await calc.press("Escape", "Escape")
     await calc.type("77")
-    await calc.settled()
+    typing = await calc.number()   # with the cursor, "77_"
     await calc.until("!lite.unsaved()")
     await page.reload()
     await page.wait_for_selector("#stage[data-running]")
-    check("a reload keeps what was being typed", await calc.number() == "77", await calc.number())
+    check("a reload keeps what was being typed", typing.startswith("77") and await calc.number() == typing,
+          f"{typing} then {await calc.number()}")
     await calc.type("1")
     check("and typing goes on", await calc.number() == "771", await calc.number())
 
@@ -144,7 +145,7 @@ async def run(engine, arguments, work):
 
     await calc.press("Escape", "Escape")
     await calc.type("456")
-    await calc.settled()
+    check("typing right after ON arrives", await calc.number() == "456", str(await calc.number()))
     await page.click("#settings-link")
     async with page.expect_download() as download:
         await page.click("#state-save")
