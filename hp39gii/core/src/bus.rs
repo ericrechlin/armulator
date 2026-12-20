@@ -96,7 +96,7 @@ impl Bus {
             _ => {}
         }
     }
-    /// Annunciator mask for the page: bit 0 left arrow, 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 9 battery bars (three, as on the glass).
+    /// Annunciator mask for the page: bit 0 left arrow, 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 9 the three battery cells (the page draws four segments, as on the glass, the last two together).
     /// The firmware lights the battery only when its power driver reports a level; the emulated one reports none, so the battery shows full.
     pub fn annunciators(&self) -> u32 {
         let mut m = 0u32;

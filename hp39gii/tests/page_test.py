@@ -284,15 +284,18 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
         check("annunciators follow SHIFT and ALPHA", shift == 1 and alpha == 4 and shown > 0 and await lit(0) == 0,
               f"{shift} {alpha} {shown}")
 
-        # The battery is full after boot: the outline and its three bars are lit and the bars fill the body of the outline.
+        # The battery is full after boot: the outline and four segments are lit and the segments fill the body of the outline.
         battery = await calc.js("""() => {
           const on = (n) => document.querySelector(`#ann g[data-ann="${n}"]`).classList.contains('on');
           const box = (n) => document.querySelector(`#ann g[data-ann="${n}"] path`).getBBox();
           const outline = box(6), first = box(7), last = box(9);
-          return { lit: [6, 7, 8, 9].every(on), mask: lite.annunciators() & 0x3C0,
+          const segments = [7, 8, 9].map(n => document.querySelector(`#ann g[data-ann="${n}"] path`).getAttribute('d')
+                                  .match(/M/g).length).reduce((a, b) => a + b);
+          return { lit: [6, 7, 8, 9].every(on), mask: lite.annunciators() & 0x3C0, segments,
                    right: (outline.x + 67) - (last.x + last.width), left: first.x - (outline.x + 8) };
         }""")
-        check("the battery shows full: outline and three bars filling its body", battery["lit"] and battery["mask"] == 0x3C0
+        check("the battery shows full: outline and four segments filling its body", battery["lit"] and battery["mask"] == 0x3C0
+              and battery["segments"] == 4
               and 0 <= battery["right"] <= 6 and 0 <= battery["left"] <= 6, str(battery))
 
         # Contrast: Ctrl and - on the computer.
