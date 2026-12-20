@@ -294,7 +294,13 @@ u32 hp_key_get(u32 timeout)
         if (k) return k & 0xFF;        /* the register gives 0x100 | code, 0 = none (code 0 is F1) */
         u32 msg = 0;
         if (tx_queue_receive(0xA38C, (u32)&msg, 1) == 0) return msg & 0xFF;
-        if (wait != 0xFFFFFFFFu && wait-- <= 1) return 0xFFFFFFFFu;       /* -1 = timeout, as the original returns (callers test for it; the editor blinks its cursor on it) */
+        if (wait != 0xFFFFFFFFu && wait-- <= 1) {
+            /* -1 = timeout, as the original returns (the editor blinks its cursor on it). The start-up key poll (the loop at 0x10BAF8,
+               a zero wait repeated with 25 ms sleeps) must keep getting an immediate "no key" instead: given -1 it sleeps and polls
+               for about 0.6 s while the hourglass shows, and a key pressed then is eaten by that poll. */
+            if (timeout == 0 && (u32)__builtin_return_address(0) == 0x10bb11) return 0xFF;
+            return 0xFFFFFFFFu;
+        }
     }
 }
 

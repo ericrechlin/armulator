@@ -296,3 +296,23 @@ fn list_editors_start_with_big_on() {
     // "BIG" with the bullet (on) has more white than "BIG" alone (off): it starts on, as on HP's own simulator
     assert!(light(&start) > light(&once), "BIG starts on: {} against {}", light(&start), light(&once));
 }
+
+/// The first key on the language list is taken, whenever it comes, and the hourglass does not pulse over the list.
+#[test]
+fn the_first_key_on_the_language_list_is_taken() {
+    let Some(mut m) = boot() else { return; };
+    let mut late = boot().unwrap();
+    late.press(4, 900); late.run_to_tick(1600);
+    let home = late.frame_hash().expect("a picture");
+    let mut lit = 0;
+    for t in 300..700 {
+        m.run_to_tick(t);
+        if m.bus.annunciators() & 0x10 != 0 { lit += 1; }
+    }
+    assert!(lit <= 3, "the hourglass shows for a moment at most over the language list ({lit} ticks)");
+    for at in [380u64, 430, 460, 500, 600] {
+        let mut k = boot().unwrap();
+        k.press(4, at); k.run_to_tick(1600);
+        assert_eq!(k.frame_hash().expect("a picture"), home, "a key pressed at tick {at} leaves the language list");
+    }
+}
