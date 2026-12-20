@@ -242,7 +242,12 @@ u32 hp_lcd_write(u32 rs, const u32 *buf, u32 count)
 }
 
 /* patch at 0x1A38DA in the readable image: font index from the language setting (defaults to the first font) */
-void font_index(u32 *p) { *p = *p ? *p - 1 : 0; }
+void font_index(u32 *p)
+{
+    /* the original: a zero index takes the interface mode field (+0x580) as its default; every index is stored one less */
+    if (*p == 0) { u32 ui = *(volatile u32 *)0x91A4; u32 mode = ui ? *(volatile u32 *)(ui + 0x1B4 + 0x3CC) : 0; *p = mode ? mode - 1 : 0; }
+    else *p = *p - 1;
+}
 
 /* 0x24B38(id, u16 *out): platform status query. id 6 = power key state: 2 means held after the long-press delay */
 u32 hp_status_query(u32 id, unsigned short *out)

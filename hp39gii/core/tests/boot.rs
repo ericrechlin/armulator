@@ -331,3 +331,19 @@ fn textbook_display_is_on_at_first_start() {
     let span = rows.last().unwrap() - rows.first().unwrap() + 1;
     assert!(span >= 16, "a stacked fraction is two text rows tall, not {span}");
 }
+
+/// The forms measure their text with the font the interface mode selects (the font index defaults to mode - 1): the Triangle Solver
+/// shows 3-4-5 as alpha = 3.68699E1 (6 digits, as HP's simulator does), not 3.68698976E1 (9 digits).
+#[test]
+fn form_numbers_use_the_font_of_the_interface_mode() {
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000);
+    let mut t = 1300u64;
+    let keys: Vec<u8> = [12u8, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 50, 44, 50, 37, 50, 38, 50, 5].to_vec();   // APPS, Triangle Solver, A=3 B=4 C=5, SOLVE
+    for k in keys { m.press(k, t); t += 120; }
+    m.run_to_tick(t + 700);
+    let raw = m.frame().unwrap();
+    // the alpha field is the dark box that starts at column 120; its text is lighter than the box
+    let right = (19..28).flat_map(|y| (122..192).filter(move |&x| x < 192).map(move |x| (x, y))).filter(|&(x, y)| raw[y * 258 + x] != 3).map(|(x, _)| x).max().unwrap();
+    assert!(right < 175, "the alpha text ends at column {right}: too many digits");
+}
