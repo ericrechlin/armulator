@@ -2,12 +2,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check the pages before they are passed on.
 
-    python3 check.py [prime|39gii] [--firmware firmware.sb]
+    python3 check.py [prime|39gii] [--firmware firmware.sb] [--release]
 
-Builds, runs the cores' tests and the pages' tests, builds again from a fresh
-clone, and looks through the sources for names and paths of the person building.
-The 39gII uses HP's firmware as the build fetches it, or --firmware. What is
-committed is what the fresh clone builds.
+Builds, runs the cores' tests and the pages' tests, and looks through the
+sources for names and paths of the person building; it prints how long each
+step took and the total. The 39gII uses HP's firmware as the build fetches it,
+or --firmware. --release also builds each model again from a fresh clone (git
+keeps no empty folder and nothing ignored: what is committed must be what that
+build needs): run it before a release, not after every change.
 """
 import argparse
 import os
@@ -16,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -28,11 +31,15 @@ PRIME_TESTS = ("test", "test_dpad", "test_drop", "test_files", "test_labels", "t
                "test_held", "test_carry", "test_paste", "test_wheel", "test_fresh")
 HP_FILES = ("prime/firmware/armfir.elf", "prime/workspace/A")
 failed = []
+times = []   # (step, seconds)
 
 
 def step(name, *command, cwd=ROOT, env=None):
     print(f"\n=== {name}", flush=True)
+    start = time.monotonic()
     result = subprocess.run([str(part) for part in command], cwd=cwd, env=env)
+    times.append((name, time.monotonic() - start))
+    print(f"--- {name}: {times[-1][1]:.1f} s", flush=True)
     if result.returncode:
         failed.append(name)
     return not result.returncode
@@ -40,6 +47,7 @@ def step(name, *command, cwd=ROOT, env=None):
 
 def private():
     print("\n=== names and paths", flush=True)
+    start = time.monotonic()
     words = lite.private_text().pattern.split(b"|")
     # Only the person's names: the sources mention /tmp and the like for good reasons.
     names = [word for word in words if b"/" not in word and b"\\" not in word]
@@ -54,6 +62,7 @@ def private():
     if found:
         print("\n".join(found))
         failed.append("names and paths")
+    times.append(("names and paths", time.monotonic() - start))
 
 
 def fresh_clone(models, firmware):
@@ -89,6 +98,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("model", nargs="?", choices=("prime", "39gii"))
     parser.add_argument("--firmware", type=Path)
+    parser.add_argument("--release", action="store_true", help="also build each model from a fresh clone")
     arguments = parser.parse_args()
     models = [arguments.model] if arguments.model else ["prime", "39gii"]
     firmware = arguments.firmware and arguments.firmware.resolve()
@@ -104,8 +114,13 @@ def main():
                 firmware = Path(work) / "firmware.sb"
                 step("get HP's 39gII firmware", sys.executable, "hp39gii/tools/fetch_firmware.py", firmware)
             check_39gii(firmware, arguments.firmware)
-        fresh_clone(models, firmware)
+        if arguments.release:
+            fresh_clone(models, firmware)
 
+    print("\nStep times (s):")
+    for name, seconds in times:
+        print(f"{seconds:8.1f}  {name}")
+    print(f"{sum(seconds for _, seconds in times):8.1f}  total")
     print(f"\nFAILED: {', '.join(failed)}" if failed else "\nAll checks passed.")
     sys.exit(1 if failed else 0)
 

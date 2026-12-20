@@ -30,11 +30,12 @@ PATH, or `EMSDK`).
 
 ## Check
 
-    python3 check.py [prime|39gii] [--firmware firmware.sb]
+    python3 check.py [prime|39gii] [--firmware firmware.sb] [--release]
 
 builds, runs the cores' tests and the pages' tests in Chromium and Firefox
-(Playwright), builds again from a fresh clone, and looks for names and paths of
-the person building.
+(Playwright), looks for names and paths of the person building, and prints how
+long each step took. `--release` also builds each model again from a fresh
+clone; run it before a release.
 
 ## License
 
