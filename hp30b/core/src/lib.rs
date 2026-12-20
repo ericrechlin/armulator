@@ -46,11 +46,9 @@ impl Machine {
     /// controller would show (`status` is its force-wake-up and wake-up bits).
     fn wake(&mut self, status: u32) {
         let kind = if self.bus.backup.iter().any(|&b| b != 0) { 1 } else { 0 };
-        let keys = self.bus.keys;
-        let on = self.bus.on_key;
+        let old = std::mem::replace(&mut self.bus, Bus::new());
         self.reset(kind);
-        self.bus.keys = keys;
-        self.bus.on_key = on;
+        self.bus.adopt_always_on(old);
         self.bus.supc_sr_wk = status;
     }
     /// What the glass shows now.

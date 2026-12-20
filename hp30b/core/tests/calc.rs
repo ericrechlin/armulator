@@ -3,7 +3,8 @@
 use core30b::keys::key;
 use core30b::Machine;
 
-const HOLD: u64 = 900_000;
+/// A tap: held for less than the firmware's auto-repeat delay (about 450,000 cycles), then a pause to let it settle.
+const HOLD: u64 = 200_000;
 const SETTLE: u64 = 2_500_000;
 
 /// The model under test: the environment variable naming its ROM image, and where its calculation mode is kept in
@@ -57,8 +58,7 @@ fn digits_appear_as_typed(model: &Model) {
     assert_eq!(m.display().number(), "123");
 }
 
-/// The key sequence that reaches the calculation mode through the calculator's mode menu is not known yet, so the
-/// test sets the byte, as restoring a saved calculator would.
+/// Restoring a saved calculator that was in RPN mode: the mode is a byte of the backup RAM.
 fn rpn_mode_adds_with_enter(model: &Model) {
     let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
     m.bus.backup[model.mode_byte] = 2;
@@ -66,6 +66,19 @@ fn rpn_mode_adds_with_enter(model: &Model) {
     let shown = m.display();
     assert_eq!(shown.number(), "5.00");
     assert!(shown.annunciator("RPN"));
+}
+
+/// The user's guide's key sequence: shift and "(" (Mode), five presses of the down arrow to the calculation mode,
+/// INPUT twice (Chain, Algebraic, RPN), ON/CE to leave the menu.
+fn rpn_mode_by_keys(model: &Model) {
+    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    type_keys(&mut m, &[key::SHIFT, key::MODE]);
+    assert_eq!(m.display().number(), "2.00", "the mode menu opens at FIX=2");
+    type_keys(&mut m, &[key::DOWN, key::DOWN, key::DOWN, key::DOWN, key::DOWN, key::INPUT, key::INPUT, key::CLEAR]);
+    assert!(m.display().annunciator("RPN"));
+    type_keys(&mut m, &[d(2), key::ENTER, d(3), key::PLUS]);
+    assert_eq!(m.display().number(), "5.00");
+    assert_eq!(m.bus.backup[model.mode_byte], 2);
 }
 
 #[test]
@@ -87,3 +100,7 @@ fn hp20b_digits_appear_as_typed() { digits_appear_as_typed(&HP20B); }
 fn hp30b_rpn_mode_adds_with_enter() { rpn_mode_adds_with_enter(&HP30B); }
 #[test]
 fn hp20b_rpn_mode_adds_with_enter() { rpn_mode_adds_with_enter(&HP20B); }
+#[test]
+fn hp30b_rpn_mode_by_keys() { rpn_mode_by_keys(&HP30B); }
+#[test]
+fn hp20b_rpn_mode_by_keys() { rpn_mode_by_keys(&HP20B); }
