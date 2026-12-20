@@ -71,6 +71,13 @@ function createModel(host) {
   // second, or "auto": as many as this computer manages, but no more than that.
   const REAL_MIPS = 80, MIN_MIPS = 10, HOST_SHARE = .6;
   const speed = { chosen: "auto", host: 0, mips: REAL_MIPS, executed: 0, busy: 0 };
+  let busyShown = false;
+  function setBusy(busy) {
+    if (busy === busyShown) return;
+    busyShown = busy;
+    $("reset-now").hidden = !busy;
+  }
+
   function setSpeed() {
     const mips = speed.chosen === "auto" ?
       Math.round(Math.max(MIN_MIPS, Math.min(speed.host ? speed.host * HOST_SHARE : REAL_MIPS, REAL_MIPS))) :
@@ -415,8 +422,7 @@ function createModel(host) {
     stateName: "hp-39gii",
     stateExtension: "39giistate",
     // The core cannot reboot and keep the calculator's memory.
-    restartable: false,
-    crashMessage: "The calculator stopped with an error. Reload the page to go back to the last saved memory.",
+    crashMessage: "The calculator stopped with an error. Use Reset calculator in Settings: it keeps your programs and variables.",
 
     async load() {
       listen();
@@ -444,7 +450,17 @@ function createModel(host) {
       $("firmware-included").hidden = !payload.files["firmware.sb"];
     },
     create: async () => new Calculator39(await start(firmware)),
-    installed() { annunciate(0); },
+    installed() { annunciate(0); setBusy(false); },
+    /** The reset button on the back: back to just before the last key press the calculator took while it
+     * waited for input, which has every program and variable. Without such a state: a fresh start. */
+    async reset(calc) {
+      calc.dispose();   // no timer of the old session stays behind
+      let kept = 0;
+      try { kept = calc.core.core39_warm_reset(); } catch { /* a core that stopped with an error */ }
+      if (kept) return new Calculator39(calc.core);
+      page.afterStart("There was nothing to go back to, so the calculator started afresh.", false);
+      return new Calculator39(await start(firmware));
+    },
     boot(calc) {
       const began = performance.now();
       while (performance.now() - began < 40) {
@@ -464,7 +480,14 @@ function createModel(host) {
     paint,
     blank: () => `rgb(${palette[0]})`,
     off: calc => calc.off,
-    frame: calc => !calc.off && calc.frame(),
+    frame(calc) {
+      const ran = !calc.off && calc.frame();
+      // A program that does not end: offer Reset calculator on the toolbar.
+      let busy = false;
+      try { busy = !calc.off && calc.core.core39_busy() === 1; } catch { /* a core that stopped with an error */ }
+      setBusy(busy);
+      return ran;
+    },
     powered(on) {
       if (!on) annunciate(0);
       page.notice(on ? "" : "The calculator is off. Press ON/C.", !on);
@@ -527,6 +550,7 @@ function createModel(host) {
       $("stage").insertBefore($("glass"), $("lcd"));
       makePalette();
       setupPaste();
+      $("reset-now").onclick = () => $("restart").click();
       speed.chosen = page.preference("speed", "auto");
       $("speed").value = speed.chosen;
       if (!$("speed").value) $("speed").value = speed.chosen = "auto";

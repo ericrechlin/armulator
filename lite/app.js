@@ -570,6 +570,7 @@
   // ------------------------------------------------------------ keys
 
   const pressed = new Map(); // calculator key -> what holds it down
+  const locked = new Set();  // keys held down with the right mouse button
   let armed = false;         // Shift was the last key: the next one is shifted
 
   function send(code, down) {
@@ -655,6 +656,7 @@
   }
 
   function releaseAll() {
+    locked.clear();
     typed.clear();
     for (const key of [...repeating.keys()]) stopRepeating(key);
     pointers.clear();
@@ -746,16 +748,26 @@
     return best;
   }
 
+  // A key held down with the mouse, for the combinations that need two keys at once (such as the
+  // self-test of the 30b): a click with the right button holds it, another lets it go.
+  function unlock(code) {
+    if (locked.delete(code)) release(code, "held");
+  }
   face.addEventListener("pointerdown", event => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 && event.button !== 2) return;
     event.preventDefault();
     face.classList.add("pointer-focus");
     face.focus({ preventScroll: true });
     const key = keyAt(event);
     if (!key) return;
+    if (event.button === 2) {
+      if (locked.has(key.code)) unlock(key.code);
+      else if (!isOff() || key.code === ON_KEY) { locked.add(key.code); press(key.code, "held"); }
+      return;
+    }
     face.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, key.code);
-    soon(event, () => press(key.code, `pointer ${event.pointerId}`));
+    soon(event, () => { press(key.code, `pointer ${event.pointerId}`); unlock(key.code); });
   });
   face.addEventListener("pointermove", event => { moving(event); face.style.cursor = keyAt(event) ? "pointer" : ""; });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"])

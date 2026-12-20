@@ -512,6 +512,26 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         check("Esc stops a paste", status.startswith("Stopped after"), status)
         await calc.press(ON, wait=1)
 
+        # Reset calculator after a program that never ends: the calculator is offered it, and keeps what was stored (A is 7).
+        await paste("WHILE 1 DO END;\n", 2)
+        came = False
+        for _ in range(120):
+            if await calc.js("() => !document.querySelector('#reset-now').hidden"):
+                came = True
+                break
+            await calc.wait(.5)
+        check("a calculator lost in WHILE 1 DO END offers Reset calculator", came)
+        if shots:
+            await calc.page.screenshot(path=shots / f"reset-offered-{engine}.png")
+        await calc.page.click("#reset-now")   # the page accepts the question
+        await calc.wait(3)
+        await calc.running()
+        check("and after it the offer is gone", await calc.js("() => document.querySelector('#reset-now').hidden"))
+        await calc.press(ON, wait=1)
+        kept = await result("A−2")
+        check("Reset calculator keeps what was stored", kept == await result("5") and kept != await result("6"))
+        await calc.press(ON, wait=1)
+
         # A long loop keeps the processor busy: what it gets in a tick is the setting.
         async def choose(value):
             await calc.js("v => { const s = document.querySelector('#speed'); s.value = v; s.onchange(); }", value)

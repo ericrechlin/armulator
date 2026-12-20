@@ -186,6 +186,39 @@ async def panels(page, calc, arguments, engine):
         await page.wait_for_timeout(600)   # the face is laid out at its full width again
 
 
+async def two_keys(page, calc, arguments, engine):
+    """PMT and ON/CE held together, as the self-test needs: from the keyboard, and with the mouse."""
+    PMT, ON = 3, 36
+    held = lambda: page.evaluate("lite.held().sort((a, b) => a - b)")
+    await page.click("#face", position={"x": 2, "y": 2})   # typing goes to the calculator
+    await page.keyboard.down("m")
+    await page.keyboard.down("Escape")
+    check("two keys of the keyboard are down together", await held() == [PMT, ON], str(await held()))
+    await page.keyboard.up("Escape")
+    check("one let go leaves the other", await held() == [PMT], str(await held()))
+    await page.keyboard.up("m")
+    check("and none is down at the end", await held() == [], str(await held()))
+    await calc.settled()
+
+    keys = {key["code"]: key for key in await page.evaluate("lite.keys()")}
+    box = await page.locator("#face").bounding_box()
+    scale = box["width"] / await page.evaluate("document.getElementById('face').width")
+    at = lambda code: (box["x"] + (keys[code]["x"] + keys[code]["w"] / 2) * scale,
+                       box["y"] + (keys[code]["y"] + keys[code]["h"] / 2) * scale)
+    await page.mouse.click(*at(PMT), button="right")
+    check("a right click holds a key", await held() == [PMT], str(await held()))
+    await page.mouse.click(*at(ON), button="right")
+    check("and a second one is held with it", await held() == [PMT, ON], str(await held()))
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"{arguments.model}-two-keys-{engine}.png")
+    await page.mouse.click(*at(ON), button="right")
+    check("a right click on a held key lets it go", await held() == [PMT], str(await held()))
+    await page.mouse.click(*at(PMT), delay=80)
+    check("so does an ordinary click", await held() == [], str(await held()))
+    await calc.settled()
+    check("no page error from the keys held", not calc.errors, str(calc.errors))
+
+
 async def overlay(page, calc, arguments, engine):
     """The stick-on programming-key labels: a choice on the 30b only, off at first."""
     face = "document.getElementById('face').toDataURL()"
@@ -330,6 +363,8 @@ async def run(engine, arguments, work):
     await panels(page, calc, arguments, engine.name)
 
     await overlay(page, calc, arguments, engine.name)
+
+    await two_keys(page, calc, arguments, engine.name)
 
     await page.click("#keyboard")
     check("Keyboard labels marks the keys", await page.locator(".mapped-key").count() > 30)
