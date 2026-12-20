@@ -233,12 +233,12 @@ when key 13 1 text 752 987.2 34 #f2f2ee center bold "Sum+"
 when key 13 1 text 752 1020.8 21 #e0773a center medium "Sum-"
 rect 876 960 140 80 radius 40 fill #0b0b0b
 when key 14 0 rect 876 954 140 80 radius 40 gradient #4a4a4a #232323 stroke #0b0b0b 1
-when key 14 0 rect 943.62 978.34 17.85 5.71 fill #f2f2ee
+when key 14 0 rect 941.24 978.34 20.23 5.71 fill #f2f2ee
 when key 14 0 path #f2f2ee M 941.24 972.28 L 929.34 981.2 L 941.24 990.12
 when key 14 0 text 946 1014.8 21 #e0773a center medium "RND"
 when key 14 1 rect 876 960 140 80 radius 40 gradient #4a4a4a #232323 stroke #0b0b0b 1
 when key 14 1 rect 876 960 140 32 radius 40 gradient #00000050 #00000000
-when key 14 1 rect 943.62 984.34 17.85 5.71 fill #f2f2ee
+when key 14 1 rect 941.24 984.34 20.23 5.71 fill #f2f2ee
 when key 14 1 path #f2f2ee M 941.24 978.28 L 929.34 987.2 L 941.24 996.12
 when key 14 1 text 946 1020.8 21 #e0773a center medium "RND"
 rect 122 1122 140 80 radius 40 fill #0b0b0b
@@ -246,14 +246,14 @@ when key 15 0 rect 122 1116 140 80 radius 40 gradient #4a4a4a #232323 stroke #0b
 when key 15 0 rect 177.84 1131.86 3.03 14.45 radius 0.22 fill #f2f2ee
 when key 15 0 rect 172.07 1137.64 14.45 3.03 radius 0.22 fill #f2f2ee
 when key 15 0 path #f2f2ee M 196.19 1130.71 L 198.93 1130.71 L 187.38 1155.7 L 184.49 1155.7
-when key 15 0 rect 196.91 1147.61 15.02 3.18 radius 0.22 fill #f2f2ee
+when key 15 0 rect 196.91 1137.57 15.02 3.18 radius 0.22 fill #f2f2ee
 when key 15 0 text 192 1176.8 21 #e0773a center medium "E"
 when key 15 1 rect 122 1122 140 80 radius 40 gradient #4a4a4a #232323 stroke #0b0b0b 1
 when key 15 1 rect 122 1122 140 32 radius 40 gradient #00000050 #00000000
 when key 15 1 rect 177.84 1137.86 3.03 14.45 radius 0.22 fill #f2f2ee
 when key 15 1 rect 172.07 1143.64 14.45 3.03 radius 0.22 fill #f2f2ee
 when key 15 1 path #f2f2ee M 196.19 1136.71 L 198.93 1136.71 L 187.38 1161.7 L 184.49 1161.7
-when key 15 1 rect 196.91 1153.61 15.02 3.18 radius 0.22 fill #f2f2ee
+when key 15 1 rect 196.91 1143.57 15.02 3.18 radius 0.22 fill #f2f2ee
 when key 15 1 text 192 1182.8 21 #e0773a center medium "E"
 rect 322 1122 140 80 radius 40 fill #0b0b0b
 when key 16 0 rect 322 1116 140 80 radius 40 gradient #4a4a4a #232323 stroke #0b0b0b 1
