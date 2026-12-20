@@ -149,6 +149,19 @@ def symbol(f, shapes, cx, cy, height, color, bg, width=None, at='center'):
             f.line(*shape[2:], ink)
 
 
+def _sign_variants():
+    """The Prime's √ with a longer bar over it, and its +/- with the minus at the height of the plus's bar."""
+    sqrt = [S.path(S._r, 'M 1470 310 Q 1490 280 1540 282 L 1600 290 L 1680 500 L 1840 130 Q 1880 90 1955 110 '
+                         'L 2330 110 Q 2350 140 2320 165 L 1885 180 L 1700 610 Q 1665 650 1615 630 L 1525 370 '
+                         'Q 1510 345 1475 340 L 1470 310')]
+    chs = [shape if not (shape[0] == 'rect' and shape[3] > 1590) else
+           ('rect', 'ink', shape[2], 1581.9, shape[4], shape[5], shape[6]) for shape in S.CHS]
+    return sqrt, chs
+
+
+SQRT_LONG, CHS_RAISED = _sign_variants()
+
+
 def triangle(f, cx, cy, w, h, color, way):
     """the arrowhead of the Prime face's Sto arrow (a plain triangle), pointing up, down or left"""
     pts = {'up': ((-w / 2, h / 2), (0, -h / 2), (w / 2, h / 2)), 'down': ((-w / 2, -h / 2), (w / 2, -h / 2), (0, h / 2)),
@@ -163,7 +176,7 @@ def legend(f, x, y, size, color, value, bg='#202020'):
     if value in ('up', 'down'):
         triangle(f, x, y, cap * 1.15, cap * .62, color, value)
     elif value == '<-':
-        f.rect(x - cap * .1, y - cap * .12, cap * .75, cap * .24, 0, 'fill ' + color)
+        f.rect(x - cap * .2, y - cap * .12, cap * .85, cap * .24, 0, 'fill ' + color)    # the bar starts at the head's base
         triangle(f, x - cap * .45, y, cap * .5, cap * .75, color, 'left')
     elif value == '/':
         f.fill(x - cap * .5, y - cap * .09, cap * 1.0, cap * .18, color, cap * .03)
@@ -182,9 +195,9 @@ def legend(f, x, y, size, color, value, bg='#202020'):
     elif value == '.':
         sym(S.DOT, x, y + cap * .38, cap * .34)
     elif value == 'sqrt':
-        sym(S.SQRT, x, y, cap * 1.2)
+        sym(SQRT_LONG, x, y, cap * 1.2)
     elif value == '+/-':
-        sym(S.CHS, x, y, cap * 1.05)
+        sym(CHS_RAISED, x, y, cap * 1.05)
     elif value == '(':
         sym(S.LPAREN, x - cap * .5, y, cap * 1.25)
         triangle(f, x + cap * .68, y + cap * .22, cap * .5, cap * .38, color, 'down')
@@ -205,6 +218,17 @@ def legend(f, x, y, size, color, value, bg='#202020'):
         sym(S.ONE, x - cap * .7, y, cap * .85)
         sym(S.SLASH, x - cap * .1, y, cap * 1.1)
         sym(S.X, x + cap * .55, y + cap * .05, cap * .8)
+    elif value in ('nPr', 'nCr'):
+        # n and r a little below the line, the capital between them
+        weight, name = 'Medium', 'medium'
+        small = size * .8
+        parts = ((value[0], small, y + size * .08), (value[1], size, y), (value[2], small, y + size * .08))
+        total = sum(advance(c, weight) * sz for c, sz, _ in parts)
+        k = min(1, (f.key_width - 6) / total)
+        left = x - total * k / 2
+        for c, sz, py in parts:
+            f.text(left, py, sz * k, color, c, name, 'left')
+            left += advance(c, weight) * sz * k
     else:
         weight = 'bold' if color == f.white else 'medium'
         width = advance(value, 'Bold' if color == f.white else 'Medium') * size
@@ -288,29 +312,51 @@ def display_box(window):
 
 # ---- the two cases ------------------------------------------------------------
 
+def _mix(c1, c2, t):
+    a, b = [[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (c1, c2)]
+    return '#%02x%02x%02x' % tuple(round(p + (q - p) * t) for p, q in zip(a, b))
+
+
+def two_radii(f, x, y, w, h, top, bottom, rtop, rbottom, solid=False, mid=.5):
+    """A rounded sheet whose bottom corners are rounder than its top ones, shading from `top` to `bottom`
+    (a face rect has one radius: two overlapping rects, each shading its share)."""
+    at = lambda v: _mix(top, bottom, (v - y) / h)
+    cut = y + h * mid
+    lower = cut - rbottom
+    if solid:
+        f.fill(x, lower, w, y + h - lower, top, rbottom)
+        f.fill(x, y, w, cut + rtop - y, top, rtop)
+        return
+    f.shade(x, lower, w, y + h - lower, at(lower), bottom, rbottom)
+    f.shade(x, y, w, cut + rtop - y, top, at(cut + rtop), rtop)
+
+
 def case_30b(f):
     """black surround, brushed steel front"""
-    f.shade(0, 0, 637, 1229, '#2c2a2a', '#1c1a1a', 36)
-    f.fill(3, 3, 631, 1190, '#4a4747', 33)
-    f.shade(6, 6, 625, 1216, '#262424', '#1e1c1c', 31)
+    # The bottom corners are rounded to run beside the steel front's (radius 44, 27 in from the side):
+    # 71 there, so the corner is as thick, along the diagonal, as the side.
+    two_radii(f, 0, 0, 637, 1229, '#2c2a2a', '#1c1a1a', 36, 71)
+    two_radii(f, 3, 3, 631, 1223, '#4a4747', '#4a4747', 33, 68, solid=True)
+    two_radii(f, 6, 6, 625, 1217, '#262424', '#1e1c1c', 31, 65)
     # The steel, in bands as the light falls on it: (top, its colour), each brushed across.
     bands = ((22, '#dddad7'), (150, '#e4e4e2'), (340, '#c4c4c6'), (400, '#999a9f'), (480, '#858992'),
              (600, '#90939d'), (720, '#bcbdc1'), (830, '#a9a9ab'), (935, '#e6e6e7'), (1040, '#eae9e9'),
              (1135, '#d3d1cc'))
     f.shade(27, 22, 583, 100, bands[0][1], bands[1][1], 32)
-    f.fill(27, 80, 583, 42, bands[1][1] + 'a0')     # its lower corners are square
+    f.fill(27, 80, 583, 42, bands[1][1])     # its lower corners are square
     for i, ((top, color), (bottom, under)) in enumerate(zip(bands[1:], bands[2:])):
         f.shade(27, top - 40 if i == 0 else top, 583, bottom - top + (40 if i == 0 else 0), color, under,
                 clauses=' texture brushed 0 %d 2 %d' % (16 if 340 <= top < 935 else 9, 11 + i))
     f.shade(27, 1088, 583, 110, '#e2e0de', '#8f867e', 44)     # the front turns under
     # The rounded sides of the front: sheets one over another, each a little wider, bent in at
     # both ends as the corners are.
-    for edge, way, color, widths in ((27, 1, '#2020280d', range(5, 45, 4)),
-                                     (610, -1, '#20202826', range(3, 21, 2)),
-                                     (582, -1, '#ffffff08', range(6, 40, 4))):
+    for edge, way, color, widths in ((27, 1, '#20202807', range(4, 46, 2)),
+                                     (610, -1, '#20202813', range(2, 21)),
+                                     (582, -1, '#ffffff04', range(4, 40, 2))):
         for w in widths:
             x, far = edge, edge + w * way
-            f.path(color, [('M', x, 96), ('C', x, 66, x, 56, far, 54), ('L', far, 1150),
+            top = 112 + w * .25      # each sheet starts a little lower, so the shading fades in below the top plate
+            f.path(color, [('M', x, top + 60), ('C', x, top + 20, x, top + 2, far, top), ('L', far, 1150),
                            ('C', x, 1146, x, 1134, x, 1104)])
     f.shade(50, 27, 537, 24, '#f4f2ee', '#f4f2ee00', 12)     # the highlight along the top edge
     f.fill(57, 53, 524, 1.5, '#8a888650', 1)
@@ -332,10 +378,12 @@ def case_20b(f):
     f.shade(0, 0, 1123, 2177, '#666e82', '#4a5062', 62)
     f.shade(7, 7, 1109, 2161, '#5c6478', '#596074', 56)
     f.across(38, 62, 1046, 2066, '#8a8b9e', '#3a3d4a', 62)
-    f.shade(47, 68, 1030, 2040, '#111215', '#121316', 58)
-    f.shade(47, 68, 1030, 44, '#585a66', '#11121500', 22)   # the light on the top edge
-    f.across(47, 140, 58, 1860, '#80819448', '#80819400')
-    f.across(47, 100, 16, 1930, '#9a9bb0c0', '#9a9bb000')
+    f.shade(47, 68, 1030, 2040, '#111215', '#121316', 53)      # 9 in from the case's edge: its corners run beside it
+    f.shade(47, 68, 1030, 106, '#4a4c58', '#11121500', 53)   # the light on the top edge, with the plate's corners
+    # the light down the left side: layers, each a little shorter, so it fades out at both ends
+    for i in range(12):
+        f.across(47, 124 + i * 14, 58, 1928 - 28 * i, '#80819406', '#80819400')
+        f.across(47, 124 + i * 14, 16, 1928 - 28 * i, '#9a9bb012', '#9a9bb000')
     # The reflection: soft slanting sheets, one over another, over the lower right.
     for step in range(30):
         d = step * 7
@@ -343,7 +391,6 @@ def case_20b(f):
             ('M', 1018, 930 + d * 1.6), ('C', 860 + d * .4, 1180 + d, 600 + d, 1640 + d * .6, 390 + d * 1.5, 2045),
             ('L', 1018, 2045)])
     f.shade(62, 2050, 1000, 56, '#121316', '#101114', 26)
-    f.fill(90, 2046, 944, 4, '#6f708260', 2)
     # the badge
     emblem(f, 826, 126, 170, 170 * 98 / 155, {     # silver plate, black disc
         '#121215': '#34363f', '#535355': '#5a5c66', '#252527': '#101013', '#f3f0ed': '#f3f3f5',
