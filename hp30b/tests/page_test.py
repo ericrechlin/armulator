@@ -169,7 +169,10 @@ async def panels(page, calc, arguments, engine):
         await calc.settled()
         await tap("Tab", ")")
         await page.click("#program-button")
-        await page.wait_for_timeout(600)
+        try:
+            await calc.until("document.querySelectorAll('#memory-panel li').length >= 8")
+        except AssertionError:
+            pass   # the check below says what was there
         steps = await page.locator("#memory-panel li").all_inner_texts()
         check("Program memory lists the program that was typed", steps == ["1", "2", "+", "3", ".", "=", "sqrt", "Stop"], str(steps))
         await page.select_option("#program", "1")
