@@ -39,6 +39,17 @@ with `arm-linux-gnueabi-gcc` and the binary is checked in (`core/runtime/`). `co
 emulator. `page/` is what the shared page (`../lite`) needs to know about this model. `tools/harness/` is a slower Python reference (Unicorn) used to check the Rust core
 instruction by instruction.
 
+## Reset that keeps the programs
+
+The firmware keeps programs and variables only in RAM, and a restart over old RAM does not come up (the threads it
+starts clash with the memory it finds), so a reset cannot simply restart the processor. Instead the core keeps one
+checkpoint: the whole machine as it was when a key press was about to be taken while the firmware was waiting for input
+(at most one every 0.3 s of the calculator's time), without that key. `core39_warm_reset()` goes back to it (1 = done,
+0 = nothing pressed yet, so the page should start afresh), which brings back every program and variable up to the last
+key press before the calculator was lost. `core39_busy()` says the calculator has not waited for input for two
+seconds of its own time, which is how a program that never ends, or a crash, looks from outside. A calculator that
+is lost while still waiting for input is not detected, so a reset after one goes back to the last key press too.
+
 ## Build and test
 
 At the top of the repository:

@@ -48,7 +48,14 @@ pub struct Machine {
     pub watch: Vec<u32>,         // debug: print registers whenever one of these addresses is about to run
     pub stublog: Option<u64>,    // debug: print every call of a missing library function from this tick on
     image: Vec<u8>,              // the firmware image as loaded: saved states keep only what differs from it
+    checkpoint: Option<Vec<u8>>, // the whole machine as it was when the last key press was about to start something
+    checkpoint_tick: u64,
 }
+
+/// A checkpoint is taken when a key is waiting and the firmware has been idle just before: not more often than this.
+const CHECKPOINT_EVERY: u64 = 30;
+/// A calculator that has not once been idle for this long is busy (a program that never ends, or lost).
+const BUSY_TICKS: u64 = 200;
 
 /// Parse an SB 1.x bootstream and return the clear-text sections by name.
 pub fn parse_sb(data: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
@@ -86,7 +93,7 @@ impl Machine {
         let mut m = Machine {
             cpu: Cpu::new(), bus: Bus::new(), redirects, inside, executed: 0, since_tick: 0, chunk: 20000,
             tick_insns: TICK_INSNS,
-            fast_idle: false, count_hooks: false, track_calls: false, redirect_hits: HashMap::new(), stub_callers: HashMap::new(), stubbed: HashMap::new(), sched: vec![], on_at: 30, on_for: 350, irqs: 0, stublog: None, watch: vec![], pctrace: None, halt_fault: false, halted: false, image: vec![],
+            fast_idle: false, count_hooks: false, track_calls: false, redirect_hits: HashMap::new(), stub_callers: HashMap::new(), stubbed: HashMap::new(), sched: vec![], on_at: 30, on_for: 350, irqs: 0, stublog: None, watch: vec![], pctrace: None, halt_fault: false, halted: false, image: vec![], checkpoint: None, checkpoint_tick: 0,
         };
         m.bus.load(RUNTIME_BASE, RUNTIME);
         m
@@ -144,7 +151,7 @@ impl Machine {
         }
         let mut bus = bus;
         if r.d.len() - r.p >= 10 { for i in 0..10 { bus.ann[i] = r.u8()?; } bus.ann_seen_battery = bus.ann[6..].iter().any(|&x| x != 0); }
-        self.cpu = cpu; self.bus = bus; self.executed = executed; self.since_tick = since_tick; self.irqs = irqs; self.sched = sched;
+        self.cpu = cpu; self.bus = bus; self.bus.last_idle = self.bus.ticks; self.executed = executed; self.since_tick = since_tick; self.irqs = irqs; self.sched = sched;
         Ok(())
     }
     pub fn press(&mut self, code: u8, at_tick: u64) { self.sched.push((at_tick, code)); self.sched.sort_by_key(|k| k.0); }
@@ -177,6 +184,23 @@ impl Machine {
         let on = self.on_at <= t && t < self.on_at + self.on_for;
         self.bus.mmio.insert(0x8004_40B0, if on { 2 } else { 0 });
         while let Some(&(at, c)) = self.sched.first() { if at <= t { self.bus.keyq.push_back(c); self.sched.remove(0); } else { break; } }
+        // A key is about to be taken while the firmware waits for input: this is the state a reset goes back to.
+        if !self.bus.keyq.is_empty() && t.saturating_sub(self.bus.last_idle) <= 1 && t >= self.checkpoint_tick + CHECKPOINT_EVERY && !self.image.is_empty() {
+            let waiting = std::mem::take(&mut self.bus.keyq);      // the key press itself is not part of the state to go back to
+            self.checkpoint = Some(self.save_state()); self.checkpoint_tick = t;
+            self.bus.keyq = waiting;
+        }
+    }
+    /// Whether the calculator has been busy for two seconds of its own time without once waiting for input.
+    pub fn busy(&self) -> bool { self.bus.ticks.saturating_sub(self.bus.last_idle) > BUSY_TICKS }
+    /// A reset that keeps what the calculator holds: go back to the state just before the key press that was last
+    /// taken while it was waiting for input, which has every program and variable up to then. False when there is
+    /// no such state yet (nothing was pressed since the start): the page then starts afresh.
+    pub fn warm_reset(&mut self) -> bool {
+        let Some(saved) = self.checkpoint.clone() else { return false };
+        if self.load_state(&saved).is_err() { return false; }
+        self.halted = false; self.bus.last_idle = self.bus.ticks; self.checkpoint_tick = self.bus.ticks;
+        true
     }
     /// Run roughly `n` instructions (rounded up to whole chunks).
     pub fn run(&mut self, n: u64) {
@@ -294,6 +318,10 @@ pub mod ffi {
     /// Restore a state of the same firmware from the input buffer (core39_input): 0 = ok, 1 = refused.
     #[no_mangle] #[allow(static_mut_refs)]
     pub extern "C" fn core39_load() -> i32 { unsafe { let r = m().load_state(&INBUF); INBUF = Vec::new(); if r.is_ok() { 0 } else { 1 } } }
+    /// A reset that keeps the programs and variables: 1 = done, 0 = no state to go back to yet (start afresh).
+    #[no_mangle] pub extern "C" fn core39_warm_reset() -> i32 { m().warm_reset() as i32 }
+    /// 1 while the calculator has been busy for two seconds of its own time without waiting for a key.
+    #[no_mangle] pub extern "C" fn core39_busy() -> i32 { m().busy() as i32 }
     #[no_mangle] pub extern "C" fn core39_ticks() -> u32 { m().bus.ticks as u32 }
     /// Set the processor's speed, in millions of instructions a second of the calculator's time.
     #[no_mangle] pub extern "C" fn core39_speed(mips: u32) { m().tick_insns = mips.max(1) as u64 * 10_000; }

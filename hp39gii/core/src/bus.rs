@@ -19,6 +19,8 @@ pub struct Bus {
     /// The panel's annunciator cells as the firmware last wrote them (SHIFT, second, A..Z, a..z, hourglass, transfer, battery, three bar cells), and the panel port's command state.
     pub ann: [u8; 10], pub ann_seen_battery: bool, lcd_cmd: u32, lcd_args: Vec<u32>, lcd_x: u32, lcd_y: u32,
     pub force: bool,
+    /// The tick at which the firmware last waited for the next one (it is idle then, not busy).
+    pub last_idle: u64,
     pub ticks: u64,
     pub keyq: VecDeque<u8>,
     pub faults: u32,
@@ -53,7 +55,7 @@ impl Bus {
         ] { mmio.insert(a, v); }
         let mut b = Bus {
             ram: vec![0; RAM_SIZE], sdram: HashMap::new(), pt: vec![0; 0x10000], mmio,
-            tick_pending: false, force: false, ticks: 0, keyq: VecDeque::new(), faults: 0, first_fault: None,
+            tick_pending: false, force: false, last_idle: 0, ticks: 0, keyq: VecDeque::new(), faults: 0, first_fault: None,
             uninit: None, uninit_fw_only: false, cur_pc: 0, wval: None, rwatch: None, wwatch: None, nand: Nand::new(), gpmi: HashMap::new(), sema: [0; 8], disk: HashMap::new(), disk_regs: [0; 4], log: false, disk_reads: 0, disk_writes: 0, ann: [0; 10], ann_seen_battery: false, lcd_cmd: 0, lcd_args: Vec::new(), lcd_x: 0, lcd_y: 0,
         };
         for (sec, d) in crate::fat::format(DISK_SECTORS) { let pg = b.disk.entry(sec >> 3).or_insert_with(|| Box::new([0; 4096])); let o = ((sec & 7) * 512) as usize; pg[o..o + 512].copy_from_slice(&d); }
@@ -223,7 +225,7 @@ impl Bus {
     fn mmio_read(&mut self, a: u32, n: usize) -> u32 {
         let v = match a {
             0x800F_0000 => { let t = self.tick_pending as u32; self.tick_pending = false; t }
-            0x800F_0004 => { self.force = true; 0 }
+            0x800F_0004 => { self.force = true; self.last_idle = self.ticks; 0 }
             0x800F_0210 => DISK_SECTORS,
             0x800F_020C => self.disk_regs[3],
             0x800F_0020 => self.keyq.pop_front().map(|k| k as u32 | 0x100).unwrap_or(0),   // 0 = no key; else 0x100 | code
