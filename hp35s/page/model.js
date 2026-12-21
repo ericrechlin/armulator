@@ -9,8 +9,8 @@ function createModel(host) {
   // (the picture's pixels); the top 7 of them are the shade the frame casts, which the face draws, so the canvas
   // starts there and is 125 high, three times that. Positions below are the drawing's own, measured from
   // the window's top left corner (X0, Y0 in the picture).
-  const K = 3, X0 = 72, Y0 = 123;
-  const WIDTH = 388 * K, HEIGHT = 125 * K;
+  const K = 3, X0 = 72, Y0 = 116, CORNER = 6;
+  const WIDTH = 388 * K, HEIGHT = 132 * K;
   // The characters: cell k's left edge, the dots 3 units apart across and 5.9 down, and the two lines' top rows.
   const CELL_X = k => 91 + 24.9 * k, DOT_W = 3, DOT_PITCH = 3, ROW_PITCH = 5.9, ROW_H = 5.5, LINE_Y = [145, 197];
   const INK = "#141a12", PAPER = "#b9c4ac";
@@ -142,7 +142,6 @@ function createModel(host) {
     13: ["PRGM", 298, 325], 14: ["HEX", 331, 350], 15: ["OCT", 355, 375], 16: ["BIN", 381, 396], 17: ["HYP", 403, 421] };
   /** A mark of the drawing, by the core's number; all in the picture's units. */
   function mark(c, n) {
-    const paper = PAPER;
     const arrow = (x0, y0, x1, y1, to) => {          // a thick arrow in the box, pointing "up", "down", "left" or "right"
       const w = x1 - x0, h = y1 - y0;
       c.beginPath();
@@ -157,37 +156,38 @@ function createModel(host) {
       }
       c.closePath(); c.fill();
     };
-    const box = (x0, y0, x1, y1) => { c.beginPath(); c.roundRect(x0, y0, x1 - x0, y1 - y0, 2.5); c.fill(); };
-    // A shift key's mark, as on the 32SII's glass: a dark rounded box with a light arrow in it whose head points out to the
-    // side and whose stem runs along the middle, turns down at three quarters of the way and leaves through the bottom.
+    // A shift key's mark: LCD ink only darkens, so the box is an outline and the arrow in it is ink too. The arrow's head
+    // points out to the side, its stem runs along the middle, turns down at three quarters of the way and leaves through the bottom.
     const hook = (x0, y0, x1, y1, right) => {
       const w = x1 - x0, h = y1 - y0;
-      c.beginPath(); c.roundRect(x0, y0, w, h, h * .12); c.fill();
       c.save();
+      c.strokeStyle = INK; c.lineCap = "round"; c.lineJoin = "round";
+      c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(x0 + .6, y0 + .6, w - 1.2, h - 1.2, h * .12); c.stroke();
       c.beginPath(); c.roundRect(x0, y0, w, h, h * .12); c.clip();
       const X = u => x0 + (right ? 1 - u : u) * w, Y = v => y0 + v * h;
-      c.strokeStyle = PAPER; c.lineCap = "round"; c.lineJoin = "round";
-      c.lineWidth = h * .17;
-      c.beginPath();                                     // the stem: along the middle, round the corner, down and out
-      c.moveTo(X(.12), Y(.5)); c.lineTo(X(.69), Y(.5)); c.quadraticCurveTo(X(.77), Y(.5), X(.77), Y(.62)); c.lineTo(X(.77), Y(1.1));
+      c.lineWidth = h * .15;
+      c.beginPath();
+      c.moveTo(X(.16), Y(.5)); c.lineTo(X(.69), Y(.5)); c.quadraticCurveTo(X(.77), Y(.5), X(.77), Y(.62)); c.lineTo(X(.77), Y(1.1));
       c.stroke();
-      c.lineWidth = h * .14;
-      c.beginPath();                                     // the head
-      c.moveTo(X(.41), Y(.18)); c.lineTo(X(.12), Y(.5)); c.lineTo(X(.41), Y(.85));
+      c.lineWidth = h * .13;
+      c.beginPath();
+      c.moveTo(X(.4), Y(.2)); c.lineTo(X(.16), Y(.5)); c.lineTo(X(.4), Y(.82));
       c.stroke();
       c.restore();
     };
     if (n === 0) hook(75, 123, 95, 136, false);
     else if (n === 1) hook(101, 123, 121, 136, true);
     else if (n === 18) {                                   // the warning triangle
-      c.beginPath(); c.moveTo(423, 136); c.lineTo(436, 136); c.lineTo(429.5, 123); c.closePath(); c.fill();
-      c.save(); c.fillStyle = paper; c.fillRect(428.7, 128, 1.6, 4); c.fillRect(428.7, 133, 1.6, 1.6); c.restore();
+      c.save(); c.lineWidth = 1.3; c.lineJoin = "round"; c.strokeStyle = INK;
+      c.beginPath(); c.moveTo(424.2, 135.4); c.lineTo(434.8, 135.4); c.lineTo(429.5, 124.6); c.closePath(); c.stroke();
+      c.fillRect(428.7, 128.5, 1.6, 3.6); c.fillRect(428.7, 133, 1.6, 1.4); c.restore();
     } else if (n === 19) {                                 // the battery
       c.save(); c.lineWidth = 1.4; c.strokeStyle = INK; c.strokeRect(440.7, 125.7, 10.6, 7.6); c.restore();
       c.fillRect(452, 128, 2, 3);
     } else if (n === 20) {                                 // the small box at the left of the upper line: B
-      box(75, 146, 86, 156);
-      c.save(); c.fillStyle = paper; c.font = 'bold 9px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = "center"; c.fillText("B", 80.5, 154.2); c.restore();
+      c.save(); c.lineWidth = 1.1; c.strokeStyle = INK; c.beginPath(); c.roundRect(75.6, 146.6, 9.8, 9, 2); c.stroke();
+      c.font = 'bold 8px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = "center"; c.fillText("B", 80.5, 154.2); c.restore();
     } else if (n === 21) arrow(76, 188, 86, 196, "left");
     else if (n === 22) arrow(444, 188, 454, 196, "right");
     else if (n === 23 || n === 24) arrow(445, 146, 452, 156, "up");
@@ -234,9 +234,9 @@ function createModel(host) {
           c.arc(cx, cy, 1.9, 0, 2 * Math.PI);
           c.fill();
           if (shown[COMMA_AT + line * 14 + cell]) {            // a comma: the point with a tail below it, a little to the left
-            c.save();
-            c.lineCap = "round"; c.lineWidth = 1.8; c.strokeStyle = INK;
-            c.beginPath(); c.moveTo(cx - .1, cy + 1); c.lineTo(cx - 2.2, cy + 4.9); c.stroke();
+            c.save();                                              // traced from the photograph: a round point and, a hair below it, an upright tail that ends in a short hook to the left
+            c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = 2; c.strokeStyle = INK;
+            c.beginPath(); c.moveTo(cx - .3, cy + 3); c.lineTo(cx - .4, cy + 4.6); c.quadraticCurveTo(cx - .5, cy + 5.8, cx - 2, cy + 6.3); c.stroke();
             c.restore();
           }
         }
@@ -388,6 +388,10 @@ function createModel(host) {
   return {
     namespace: "35s-lite",
     screen: [WIDTH, HEIGHT],
+    /** The glass has rounded corners, all four alike: the drawing's opening has a radius of CORNER units. */
+    placed(width, height, glass) {
+      $("lcd").style.borderRadius = `${CORNER * glass.w / 388}px`;
+    },
     faces: { portrait: "35s" },
     stateName: "hp-35s",
     stateExtension: "35sstate",
