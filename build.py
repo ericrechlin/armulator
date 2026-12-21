@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODELS = {"prime": "prime", "39gii": "hp39gii", "30b": "hp30b", "20b": "hp30b", "10bii": "hp10bii"}
+MODELS = {"prime": "prime", "39gii": "hp39gii", "30b": "hp30b", "20b": "hp30b", "10bii": "hp10bii", "35s": "hp35s"}
 
 if len(sys.argv) < 2 or sys.argv[1] not in MODELS:
     sys.exit(__doc__.strip())

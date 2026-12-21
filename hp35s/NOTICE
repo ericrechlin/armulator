@@ -1,0 +1,9 @@
+HP 35s core and page
+
+Core, tools, page (lite/, hp35s/page/) and faceplate: GNU General Public License, version 2 or (at your option) any later
+version. The faceplate renderer (lite/face) and stb_truetype (lite/third_party/stb/) are as their files say. Fonts
+(hp30b/faces/*.ttf): derived from Jost, SIL Open Font License 1.1 (hp30b/faces/OFL.txt). The processor core is a 6502
+written from the published instruction set, and the peripherals from watching the firmware run.
+
+HP and 35s are trademarks of HP Inc.; this project is not affiliated with or endorsed by HP. The firmware is HP's, and
+is not part of the repository.

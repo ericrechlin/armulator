@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check the pages before they are passed on.
 
-    python3 check.py [prime|39gii|30b|10bii] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--rom10b 10b.bin] [--release]
+    python3 check.py [prime|39gii|30b|10bii|35s] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--rom10b 10b.bin] [--rom35s 35s.sml] [--release]
 
 Builds, runs the cores' tests and the pages' tests, and looks through the
 sources for names and paths of the person building; it prints how long each
@@ -121,13 +121,27 @@ def check_10bii(rom, given):
         step("10bII+ page", sys.executable, "hp10bii/tests/page_test.py", "--rom", rom)
 
 
+def check_35s(rom):
+    """The HP 35s: the core's tests and the page. The firmware is a file you give (--rom35s)."""
+    with tempfile.TemporaryDirectory() as work:
+        image = Path(work) / "35s.rom"
+        if not step("read the 35s firmware", sys.executable, "hp35s/tools/firmware.py", rom, image):
+            return
+        step("35s core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "hp35s/core", env=dict(os.environ, CORE35S_ROM=str(image)))
+        built = step("build 35s without the firmware", sys.executable, "build.py", "35s", "--no-firmware")
+        built &= step("build 35s", sys.executable, "build.py", "35s", "--firmware", image)
+        if built:
+            step("35s page", sys.executable, "hp35s/tests/page_test.py", "--firmware", image)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("model", nargs="?", choices=("prime", "39gii", "30b", "10bii"))
+    parser.add_argument("model", nargs="?", choices=("prime", "39gii", "30b", "10bii", "35s"))
     parser.add_argument("--firmware", type=Path)
     parser.add_argument("--rom30b", type=Path, help="the 30b ROM image, for the calculation tests")
     parser.add_argument("--rom20b", type=Path, help="the 20b ROM image, for the calculation tests")
     parser.add_argument("--rom10b", type=Path, help="the 10bII+ firmware image, for the calculation tests")
+    parser.add_argument("--rom35s", type=Path, help="the 35s firmware (the image, a memory file or 35s.sml): the 35s is checked only with it")
     parser.add_argument("--release", action="store_true", help="also build each model from a fresh clone")
     arguments = parser.parse_args()
     models = [arguments.model] if arguments.model else ["prime", "39gii", "30b"]
@@ -155,6 +169,11 @@ def main():
                 rom10 = Path(work) / "10b.bin"
                 step("get the 10bII+ firmware", sys.executable, "hp30b/tools/fetch_rom.py", "10b", rom10)
             check_10bii(rom10, bool(arguments.rom10b))
+        if "35s" in models:
+            if arguments.rom35s:
+                check_35s(arguments.rom35s.resolve())
+            else:
+                sys.exit("the 35s is checked with its firmware: give --rom35s FILE")
         if "39gii" in models:
             if not firmware:
                 firmware = Path(work) / "firmware.sb"

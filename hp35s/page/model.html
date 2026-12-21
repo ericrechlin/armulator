@@ -1,0 +1,22 @@
+<!-- @buttons -->
+<!-- @fields -->
+    <label>Speed <span class="speed"><input type="range" id="speed" min="0" max="6" step="1" aria-label="Speed" aria-describedby="speed-value">
+      <output id="speed-value" for="speed"></output></span></label>
+    <label>Firmware <span><button type="button" id="rom-load">Load Another</button>
+      <button type="button" id="rom-included" hidden>Use Included</button></span></label>
+<!-- @dialogs -->
+<input type="file" id="rom-file" hidden>
+<!-- @stage -->
+    <div id="loader" hidden>
+      <p>This page runs the HP 35s firmware, which is not part of this emulator, and this copy was built without it. Choose your copy of it (the 256 KB program image, or the simulator's memory file), or drop it on this page. It stays on your device: nothing is uploaded.</p>
+      <button type="button" id="rom-choose">Choose the firmware file</button>
+      <p id="loader-status" role="status"></p>
+    </div>
+<!-- @style -->
+  .speed { display: flex; align-items: center; gap: .6rem }
+  .speed input { width: 8rem }
+  .speed output { min-width: 11rem; text-align: right; font-variant-numeric: tabular-nums }
+  #loader { position: absolute; left: 6%; right: 6%; top: 34%; padding: .8rem 1rem; text-align: center; z-index: 2;
+    background: var(--panel); border: 1px solid var(--border); border-radius: .4rem }
+  #loader button { color: var(--text); background: var(--control); border: 1px solid var(--border);
+    border-radius: .3rem; padding: .45rem .8rem }
