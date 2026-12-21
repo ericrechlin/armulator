@@ -207,7 +207,7 @@ async def with_firmware(engine, arguments, work):
             const k = image.width / 388;
             const data = c.getImageData(Math.floor((x0 - 72) * k), Math.floor((y0 - 123) * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)).data;
             let dark = 0;
-            for (let i = 0; i < data.length; i += 4) if (data[i] < 100) dark++;
+            for (let i = 0; i < data.length; i += 4) if (data[i] < 40) dark++;
             return dark;
         }""", [x0, y0, x1, y1])
     check("RPN is drawn in the strip above the first line", await ink(150, 123, 171, 137) > 40, str(await ink(150, 123, 171, 137)))
@@ -244,7 +244,7 @@ async def with_firmware(engine, arguments, work):
             const k = image.width / 388, w = Math.round(20 * k), h = Math.round(13 * k);
             const data = c.getImageData(Math.round((x0 - 72) * k), Math.round((123 - 123) * k), w, h).data;
             const rows = [];
-            for (let y = 0; y < h; y++) rows.push(Array.from({ length: w }, (_, x) => data[(y * w + x) * 4] < 100 ? 1 : 0));
+            for (let y = 0; y < h; y++) rows.push(Array.from({ length: w }, (_, x) => data[(y * w + x) * 4] < 40 ? 1 : 0));
             return rows;
         }""", [x0])
     left, right = await box_pixels(0, 75), await box_pixels(1, 101)
@@ -258,6 +258,20 @@ async def with_firmware(engine, arguments, work):
         await page.evaluate(f"lite.glass({empty}, [0, 1])")
         await page.wait_for_timeout(100)
         await page.screenshot(path=arguments.shots / f"35s-shifts-{engine.name}.png", clip={"x": 60, "y": 150, "width": 300, "height": 60})
+    # the frame's shadow on the glass, as in the photograph: deep along the top edge, gone by about a fifth of the height,
+    # and a lighter one at the left; the empty glass is shown so that only the paper is looked at
+    await page.evaluate(f"lite.glass({empty}, [])")
+    await page.wait_for_timeout(100)
+    light = await page.evaluate("""async () => {
+        const image = new Image(); image.src = lite.screen(); await image.decode();
+        const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
+        const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
+        const at = (fx, fy) => c.getImageData(Math.round(fx * (image.width - 1)), Math.round(fy * (image.height - 1)), 1, 1).data[0];
+        return { top: at(.5, .004), faded: at(.5, .25), middle: at(.5, .5), left: at(.004, .5), inside: at(.12, .5) };
+    }""")
+    check("the glass is clearly shadowed along its top edge (about .45 of the paper's light)", .38 < light["top"] / light["middle"] < .55, str(light))
+    check("the shadow is gone by a quarter of the height", light["faded"] / light["middle"] > .97, str(light))
+    check("and a lighter one lies along the left edge", .6 < light["left"] / light["inside"] < .8, str(light))
     check("and the ones that are different things look different", len({pictures[n] for n in (0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25)}) == 20)
     await page.evaluate("lite.glass('1'.repeat(980), [...Array(30).keys()], [...Array(28).keys()], [...Array(28).keys()])")
     await page.wait_for_timeout(100)
@@ -430,7 +444,7 @@ async def separators(engine, arguments):
             const k = image.width / 388;
             const data = c.getImageData(Math.floor((x0 - 72) * k), Math.floor((y0 - 123) * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)).data;
             let dark = 0;
-            for (let i = 0; i < data.length; i += 4) if (data[i] < 100) dark++;
+            for (let i = 0; i < data.length; i += 4) if (data[i] < 40) dark++;
             return dark;
         }""", [x0, y0, x1, y1])
     async def number():
