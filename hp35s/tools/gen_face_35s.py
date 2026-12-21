@@ -27,7 +27,7 @@ G.advance = functools.lru_cache(None)(G.advance)
 
 SCALE = 2
 SIZE = (774, 1443)
-PLATE, WHITE, YELLOW, BLUE, RED = '#2e2a25', '#f5f2ec', '#f2b81c', '#4aa8d8', '#e2686a'
+PLATE, WHITE, YELLOW, BLUE, RED = '#2a2a2b', '#f5f2ec', '#f0a828', '#4aa8d8', '#e2686a'
 PAPER, LCD_INK = '#96ab9d', '#141a12'
 # The glass the page paints (hp35s/page: 84 by 22 dots, so 3.818 to 1), in photo pixels, centred in the photo's window.
 WINDOW = (130, 182, 520, 181)            # the glass opening in the photograph
@@ -84,27 +84,25 @@ def silhouette(left=0, right=0, top=0, bottom=0, radius=26):
 
 
 def case(f):
-    f.path('#3a342f', silhouette())
-    f.path('#5c544e', silhouette(1.6, 1.6, 1.6, 1.6, 25))
-    # a lighter band down the middle of each side of the frame, where it turns away
-    f.path('#625a54', silhouette(8, 8, 7, 6, 22))
-    f.path('#2d2925', silhouette(19.5, 21, 19.5, 17.5, 22))                   # the shadow at the plate's edge
-    f.path(PLATE, silhouette(29.5, 30, 22, 17.5, 20))
-    trim(f)
+    """the case is the plate's own near-black charcoal all round; only the two side strips are bright"""
+    f.path('#222224', silhouette())
+    f.path('#2d2d2f', silhouette(1.5, 1.5, 1.5, 1.5, 25))
+    f.path(PLATE, silhouette(4.5, 4.5, 4, 4, 22))
     # the plate, with faint vertical brushing
-    f.shade(86, 72, 604, 1282, '#2f2b26', '#2d2924', 18, ' texture brushed 90 3 2 35')
+    f.shade(56, 50, 662, 1330, '#2c2b2b', '#2a2929', 24, ' texture brushed 90 3 2 35')
+    trim(f)
 
 
 def trim(f):
     """The silver line runs down the left and the right side only (what looks like trim at the top and the
     foot of the photograph is reflection)."""
-    y0, y1 = TOP + 44, BOTTOM - 40
+    y0, y1 = TOP + 16, BOTTOM - 16
     ys = [y0 + i * 8 for i in range(int((y1 - y0) / 8) + 1)] + [y1]
     for side in (0, 1):
-        edge = [(edges(y)[side] + (31.5, -32)[side], y) for y in ys]
-        inner = [(edges(y)[side] + (38, -38.5)[side], y) for y in ys]
+        edge = [(edges(y)[side] + (12, -12.5)[side], y) for y in ys]
+        inner = [(edges(y)[side] + (19.5, -20)[side], y) for y in ys]
         pts = edge + inner[::-1]
-        f.path('#cdced0', [('M' if i == 0 else 'L', x, y) for i, (x, y) in enumerate(pts)])
+        f.path('#e2dfdc', [('M' if i == 0 else 'L', x, y) for i, (x, y) in enumerate(pts)])
 
 
 def soft(f, x, y, w, h, radius, reach, strength, steps=14):
@@ -228,8 +226,8 @@ def key_box(key):
     return FIVE[slot], y, 92.5, KEY_H
 
 
-CAP = dict(up=dict(cap='#36322e', capt='#4b4642', high='#8f8780', left='#26221e', right='#4a433e', front='#443e39'),
-           down=dict(cap='#33302c', capt='#46413d', high='#79726b', left='#24201c', right='#433d38', front='#3f3935'))
+CAP = dict(up=dict(cap='#2f2b27', capt='#413c37', high='#8a837c', left='#22201d', right='#443e39', front='#38332f'),
+           down=dict(cap='#2c2825', capt='#3c3733', high='#756e68', left='#201d1a', right='#3d3833', front='#35302c'))
 
 
 def draw_key(f, key):
@@ -264,7 +262,7 @@ def draw_key(f, key):
             say(f, cx, front_y, small, BLUE, key['blue'], c['front'], fit=w - 12 * u)
         f.yscale = f.ycentre = None
         if shift:
-            colour = ('#f0dc5a', '#e2c64e') if key['primary'] == 'yellow' else ('#6cc0e0', '#52acd0')
+            colour = ('#e8b84e', '#d4a03c') if key['primary'] == 'yellow' else ('#5cc6ec', '#44b0da')
             f.shade(x + 5 * u, y + 5 * u, w - 10 * u, h * .5 - 4 * u, *colour, radius=3 * u)
             f.ycentre = None
             shift_arrow(f, cx, y + 5 * u + (h * .5 - 4 * u) / 2, key['primary'], u)
@@ -391,8 +389,8 @@ def cool_colour(match):
         r, g, b = r * .97, g, b * 1.03
     elif max(r, g, b) - min(r, g, b) < 40:
         lum = (r + g + b) / 3
-        r, g, b = lum * .985, lum, lum * 1.025
-    else:
+        r, g, b = lum * .995, lum, lum * 1.012
+    elif b > r:
         r, g, b = r * .97, g, b * 1.03
     return '#%02x%02x%02x' % tuple(max(0, min(255, round(v))) for v in (r, g, b))
 
