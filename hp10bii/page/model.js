@@ -17,17 +17,20 @@ function createModel(host) {
   // glass. The numbers are positions in a picture of the whole glass, 1400 by 373, which this glass
   // draws at X and Y times that.
   const X = value => value * WIDTH / 1400, Y = value => value * HEIGHT / 373;
-  const SIZE = () => Math.round(Y(44));
-  const text = (words, x, y) => c => {
-    c.font = `bold ${SIZE() - 3}px "Arial Narrow", Arial, Helvetica, sans-serif`;
+  const SIZE = () => Math.round(Y(46));
+  const text = (words, x, y, size = 1) => c => {
+    c.font = `${Math.round(SIZE() * size)}px Jost, "Helvetica Neue", Helvetica, Arial, sans-serif`;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(words, X(x), Y(y), X(words.length * 29));
+    c.lineWidth = Y(1);                                 // regular weight, a little firmer than the font's thin strokes
+    c.lineJoin = "round";
+    c.strokeText(words, X(x), Y(y), X(words.length * 28));
+    c.fillText(words, X(x), Y(y), X(words.length * 28));
   };
   /** A rounded bracket, open at the top between two x where its title is. */
   const frame = (left, right, from, to) => c => {
-    const top = Y(12), bottom = Y(112), r = X(22);
-    c.lineWidth = Y(6);
+    const top = Y(11), bottom = Y(113), r = X(22);
+    c.lineWidth = Y(7);
     c.beginPath();
     c.moveTo(X(from), top); c.lineTo(X(left) + r, top);
     c.arcTo(X(left), top, X(left), top + r, r); c.lineTo(X(left), bottom - r);
@@ -54,7 +57,7 @@ function createModel(host) {
     c.fillRect(X(1346), Y(32), X(5), Y(12));
     c.beginPath(); c.moveTo(X(1340), Y(30)); c.lineTo(X(1340), Y(46)); c.lineTo(X(1322), Y(46)); c.closePath(); c.fill();
   };
-  const bracket = (left, right, from, to, title) => c => { frame(left, right, from, to)(c); if (title) text(title, (from + to) / 2, 28)(c); };
+  const bracket = (left, right, from, to, title) => c => { frame(left, right, from, to)(c); if (title) text(title, (from + to) / 2, 30, 1.12)(c); };
   const INDICATORS = {
     "0,0": shiftMark(42, true), "0,1": shiftMark(142, false),
     "0,5": text("INV", 278, 345), "0,9": text("RAD", 410, 345), "0,12": text("BEG", 538, 345), "0,15": text("D.MY", 690, 345),
@@ -63,8 +66,8 @@ function createModel(host) {
     "3,7": bracket(25, 470, 75, 285, "AMORT"),
     "3,13": bracket(490, 665, 505, 650, "CFLO"),
     "3,16": text("CF", 548, 88), "3,14": text("N", 622, 88),
-    "3,19": c => { frame(688, 850, 700, 835)(c); text("X", 738, 88)(c); },    // the STAT frame comes with X and Y
-    "3,24": c => { frame(688, 850, 700, 835)(c); text("Y", 800, 88)(c); },
+    "3,19": c => { bracket(688, 850, 698, 840, "STAT")(c); text("X", 738, 88)(c); },    // the STAT frame comes with X and Y
+    "3,24": c => { bracket(688, 850, 698, 840, "STAT")(c); text("Y", 800, 88)(c); },
     "3,27": bracket(872, 1385, 905, 1100, "ERROR"),
     "3,25": text("TVM", 935, 88), "3,33": text("FULL", 1065, 88), "3,31": text("STAT", 1185, 88), "3,30": text("FUNC", 1305, 88),
     "battery": battery,
@@ -74,7 +77,7 @@ function createModel(host) {
    *  they meet, the outer corners are chamfered, and a thin seam shows between neighbours. */
   function digit(c, bars, x, y, w, h) {
     if (!bars) return;
-    const lean = w * .2, body = w - lean, t = body * .36, half = h / 2, cut = t * .45;
+    const lean = w * .15, body = w - lean, t = body * .3, half = h / 2, cut = t * .45;
     const at = (u, v) => [x + u + lean * (1 - v / h), y + v];
     const path = points => { c.beginPath(); points.forEach(([u, v], i) => c[i ? "lineTo" : "moveTo"](...at(u, v))); c.closePath(); };
     c.save();
@@ -110,14 +113,14 @@ function createModel(host) {
     c.fillStyle = PAPER;
     c.fillRect(0, 0, WIDTH, HEIGHT);
     c.fillStyle = INK;
-    if (shown.cells[0] & 8) c.fillRect(X(22), Y(206), X(50), Y(20));      // the sign
+    if (shown.cells[0] & 8) c.fillRect(X(22), Y(208), X(50), Y(20));      // the sign
     for (let n = 1; n < 13; n++) {
-      const mask = shown.cells[n], x = X(85 + (n - 1) * 109), w = X(94);
-      digit(c, bars(mask), x, Y(130), w, Y(175));
-      const dotX = x + w + X(6), dotY = Y(288), r = X(10);
+      const mask = shown.cells[n], x = X(82 + (n - 1) * 109), w = X(100);
+      digit(c, bars(mask), x, Y(126), w, Y(170));
+      const dotX = x + w + X(6), dotY = Y(284), r = X(9);
       if (mask & 0x80) { c.beginPath(); c.arc(dotX, dotY, r, 0, 2 * Math.PI); c.fill(); }
       if (mask & 0x100) {                                               // the comma: a tail under the point
-        c.beginPath(); c.moveTo(dotX + r, dotY); c.lineTo(dotX + r * .5, dotY + Y(18)); c.lineTo(dotX - r * 1.6, dotY + Y(22));
+        c.beginPath(); c.moveTo(dotX + r, dotY); c.lineTo(dotX + r * .5, dotY + Y(14)); c.lineTo(dotX - r * 1.6, dotY + Y(17));
         c.lineTo(dotX - r * .3, dotY + Y(4)); c.lineTo(dotX - r, dotY); c.fill();
       }
     }
