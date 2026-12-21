@@ -39,7 +39,9 @@ def D(*values):
 
 
 # the glass opening, the recess round it, in drawing units
-GLASS = (71, 115, 388, 132)
+GLASS = (71, 115, 388, 132)           # the opening in the recess
+SHADOW = 7                               # the shade the frame casts on the glass: the band above the display
+DISPLAY = (71, 115 + SHADOW, 388, 132 - SHADOW)
 RECESS = (60, 103, 409, 154)
 
 
@@ -71,17 +73,39 @@ def silhouette(left=0, right=0, top=0, bottom=0):
     return [('M' if i == 0 else 'L', x * G_, y * G_) for i, (x, y) in enumerate(pts)]
 
 
+def ramp(f, x, w, stops, steps=3):
+    """A vertical run of tone through the (y, colour) stops, smooth: many short gradients along an eased curve."""
+    for (ya, ca), (yb, cb) in zip(stops, stops[1:]):
+        n = max(1, round((yb - ya) / steps))
+        for i in range(n):
+            t0, t1 = i / n, (i + 1) / n
+            e0, e1 = t0 * t0 * (3 - 2 * t0), t1 * t1 * (3 - 2 * t1)
+            f.shade(x, (ya + (yb - ya) * t0) * G_, w * G_, (yb - ya) * (t1 - t0) * G_ + .6,
+                    T.mix(ca, cb, e0), T.mix(ca, cb, e1))
+
+
 def case(f):
-    """the case is the plate's own near-black charcoal all round; only the two side strips are bright"""
-    f.path('#222224', silhouette())
-    f.path('#2d2d2f', silhouette(1, 1, 1, 1))
-    f.path(PLATE, silhouette(3, 3, 3, 3))
-    # the plate, with faint vertical brushing
-    f.shade(*D(24, 12, 482, 996), '#2c2b2b', '#2a2929', D(12), ' texture brushed 90 3 2 35')
-    # the step between the upper part and the keyboard: a faint ledge between the two lines in the drawing
-    f.shade(*D(24, 285, 482, 31), '#343436', '#2a2a2b')
-    f.fill(*D(24, 285, 482, .9), '#4a4a4d')
-    f.fill(*D(24, 315.5, 482, .9), '#1c1c1e')
+    """The case is the plate's own near-black charcoal all round, lit from the upper left: a gentle fall of tone down
+    each part, a soft metallic sheen across it, the sides turning away, and a gradual rise where the upper part meets
+    the keyboard. Only the two side strips are bright."""
+    f.path('#1c1c1e', silhouette())
+    f.path('#2a2a2d', silhouette(.8, .8, .8, .8))
+    f.path('#3a3a3e', silhouette(1.6, 1.6, 1.6, 1.6))              # the lit edge round the case
+    f.path('#262629', silhouette(2.6, 2.6, 2.6, 2.6))
+    f.path(PLATE, silhouette(4, 4, 4, 4))
+    px, pw = 24, 482
+    ramp(f, px, pw, [(12, '#38383c'), (120, '#313134'), (270, '#2b2b2e'), (292, '#303034'), (308, '#3c3c40'),
+                     (322, '#36363a'), (345, '#2e2e31'), (700, '#29292c'), (1006, '#212123')])
+    # the plate curves away at the sides: darker towards the edges
+    f.across(*D(px, 12, 70, 994), '#00000070', '#00000000')
+    f.across(*D(px + pw - 70, 12, 70, 994), '#00000000', '#00000070')
+    # the soft metallic sheen: a broad light band down the plate and a fainter one beyond it, left to right
+    for y0, y1 in ((12, 280), (322, 1006)):
+        for cx, half, a in ((150, 130, 15), (370, 100, 8)):
+            f.across(*D(cx - half, y0, half, y1 - y0), '#ffffff00', '#ffffff%02x' % a)
+            f.across(*D(cx, y0, half, y1 - y0), '#ffffff%02x' % a, '#ffffff00')
+    # the bright rim along the top of the upper part and a thin dark line at the foot
+    f.shade(*D(30, 12.5, 470, 1.6), '#6a6a70', '#4a4a50', D(1))
     trim(f)
 
 
@@ -112,10 +136,13 @@ def recess(f):
     f.shade(*D(64, 107, 401, 146), '#37332f', '#46403b', D(10))
     gx, gy, gw, gh = D(*GLASS)
     f.fill(gx, gy, gw, gh, PAPER, 5)
-    # the shade the frame casts on the glass: soft at the top and the sides
-    f.shade(gx, gy, gw, 30, '#00000058', '#00000000', 5)
-    f.across(gx, gy, 16, gh, '#00000040', '#00000000', 5)
-    f.across(gx + gw - 16, gy, 16, gh, '#00000000', '#00000040', 5)
+    # the shade the frame casts on the glass. The page's glass lies over the face from DISPLAY's top down, so the
+    # shadow is the band above it, and a soft edge on each side of that band.
+    sh = D(SHADOW)
+    f.shade(gx, gy, gw, sh + 1.5, '#000000b4', '#00000000', 5)
+    f.shade(gx, gy, gw, D(2.5), '#000000d0', '#000000a0', 5)
+    f.across(gx, gy, D(5), sh + 1.5, '#00000060', '#00000000', 5)
+    f.across(gx + gw - D(5), gy, D(5), sh + 1.5, '#00000000', '#00000060', 5)
 
 
 def titles(f):
@@ -131,22 +158,39 @@ def titles(f):
 
 class Run(T.Run):
     """The 10bII+'s legend line, with the signs the 35s adds."""
-    EXTRA = {'ta': .72, 'iy': .56, 'ie': .6, 'sx': .55, 'lg': .72, 'th': .5, 'int': .5, 'up': .62, '<-': .8, 'deg': .4}
+    EXTRA = {'ar': .98, 'al': .98, 'ta': .72, 'iy': .56, 'ie': .6, 'sx': .55, 'lg': .72, 'th': .5, 'int': .5, 'up': .62, '<-': .8, 'deg': .4}
 
     def piece_width(self, piece):
         braced, p = piece
+        if braced and p == 'ix' and self.weight == 'Regular':
+            return T.serif_advance('x', False) * self.size
         if braced and p in self.EXTRA:
             return self.EXTRA[p] * self.size
         return super().piece_width(piece)
 
     def one(self, piece, x, w, cy):
         braced, p = piece
+        if braced and p in ('ix', 'iy') and self.weight == 'Regular':     # the italic letters of the regular legends
+            T.draw_glyph(self.f, p[1], x, cy + .35 * self.size, self.size, self.color, False)
+            return
+        if not braced and self.weight == 'Regular' and p not in '+\u2212':
+            self.f.text(x, cy, self.size, self.color, p, 'regular', 'left')
+            return
         if not (braced and p in self.EXTRA):
             return super().one(piece, x, w, cy)
         f, s, color = self.f, self.size, self.color
         cap = s * .7
         lw = s * .08
-        if p == 'iy':
+        if p in ('ar', 'al'):  # the block arrow: a thick shaft and a solid triangular head, as the legends of the photograph
+            way = 1 if p == 'ar' else -1
+            length, shaft, head, spread = .84 * s, .2 * s, .36 * s, .43 * s
+            x0 = x + .06 * s if way > 0 else x + .98 * s - .06 * s - length
+            x1 = x0 + length
+            tail, tip = (x0, x1) if way > 0 else (x1, x0)
+            base = tip - way * head
+            f.rect(min(tail, base) - (.5 if way > 0 else 0), cy - shaft / 2, abs(base - tail) + .5, shaft, 0, 'fill ' + color)
+            f.polygon(color, (tip, cy), (base, cy - spread / 2), (base, cy + spread / 2))
+        elif p == 'iy':
             T.draw_glyph(f, 'y', x, cy + .35 * s, s, color, True)
         elif p == 'ie':
             G.symbol(f, G.S.E, x + s * .3, cy + cap * .12, cap * .82, color, self.bg)
@@ -182,13 +226,18 @@ class Run(T.Run):
             f.ellipse(x + s * .2, cy - cap * .35, s * .14 - lw * .9, s * .14 - lw * .9, self.bg)
 
 
-def say(f, cx, cy, size, color, markup, bg, bold=False, fit=None, align='center'):
-    run = Run(f, size, color, bg, 'Bold' if bold else 'Medium')
-    if align == 'center':
-        run.draw(cx, cy, markup, fit)
-    else:
-        w = run.width(markup[1:] if markup.startswith('~') else markup)
-        run.draw(cx + (w / 2 if align == 'left' else -w / 2), cy, markup, fit)
+LEGENDS = []                  # every legend drawn: (text, left, right, centre y, size), for the overlap test
+
+
+def say(f, cx, cy, size, color, markup, bg, bold=False, fit=None, align='center', weight=None):
+    run = Run(f, size, color, bg, weight or ('Bold' if bold else 'Medium'))
+    width = run.width(markup[1:] if markup.startswith('~') else markup)
+    if fit and width > fit:
+        size, width = size * fit / width, fit
+        run.size = size
+    left = cx - width / 2 if align == 'center' else cx if align == 'left' else cx - width
+    LEGENDS.append((markup, left, left + width, cy, size))
+    run.draw(left + width / 2, cy, markup)
 
 
 # ---- the keys ------------------------------------------------------------------------------------------------
@@ -223,8 +272,8 @@ def key_box(key):
     return D(left + RING, top + RING, w - 2 * RING, h - 2 * RING)
 
 
-CAP = dict(up=dict(cap='#2f2b27', capt='#413c37', high='#8a837c', left='#22201d', right='#443e39', front='#38332f'),
-           down=dict(cap='#2c2825', capt='#3c3733', high='#756e68', left='#201d1a', right='#3d3833', front='#35302c'))
+CAP = dict(up=dict(cap='#2d2a27', capt='#47423e', high='#9a938c', left='#1e1c1a', right='#4a4540', front='#37332f', frontt='#3f3a36'),
+           down=dict(cap='#2a2724', capt='#403b37', high='#7e7771', left='#1c1a18', right='#433e39', front='#34302c', frontt='#3a3632'))
 
 
 def draw_key(f, key):
@@ -232,38 +281,48 @@ def draw_key(f, key):
     u = h / 66.5
     code = key['code']
     travel = 3.2 * u
-    f.rect(x - 3.5 * u, y - 3.5 * u, w + 7 * u, h + 7 * u, 10 * u, 'gradient #2a2622 #2c2824', ' stroke #221f1b %s' % (1.2 * u))
+    # the well, with a soft shadow round it so the key sits in the plate
+    soft(f, x - 3.5 * u, y - 2.5 * u, w + 7 * u, h + 7 * u, 13 * u, 4, .34, steps=4)
+    f.rect(x - 3.5 * u, y - 3.5 * u, w + 7 * u, h + 7 * u, 13 * u, 'gradient #151516 #343437', ' stroke #19191a %s' % (1.2 * u))
     band = .43 * h
     cx = x + w / 2
     shift = key['primary'] in ('yellow', 'blue')
-    size = 26.5 if w < 100 and w < 80 else 36 if key['primary'] in tuple('0123456789C+-*/.') + ('{S}+',) else 26
+    size = 26.5 if w < 80 else 36 if key['primary'] in tuple('0123456789C+-*/.') + ('{S}+',) else 26
     if code == 14:
         size = 26
     small = 18 if w < 80 else 19.5
-    pad_blue = pad_red = D(6.5)
+    pad = D(6.5)
+    r = 11 * u                                               # the cap's corners, a little rounder
     for state in (0, 1):
         c = CAP['down' if state else 'up']
         f.when = 'when key %d %d ' % (code, state)
-        f.shade(x, y, w, h + state * travel, c['capt'], c['cap'], 8 * u)
-        f.fill(x + u, y + 1.4 * u, w - 2 * u, 2.2 * u, c['high'], 1.4 * u)
-        f.fill(x + .8 * u, y + 3 * u, 1.4 * u, h - 6 * u, c['left'], .7 * u)
-        f.fill(x + w - 2.2 * u, y + 3 * u, 1.4 * u, h - 6 * u, c['right'], .7 * u)
-        f.fill(x + u, y + h - band, w - 2 * u, band + state * travel, c['front'], 5 * u)
+        f.shade(x, y, w, h + state * travel, c['capt'], c['cap'], r)
+        f.fill(x + 1.6 * u, y + 1.4 * u, w - 3.2 * u, 2.2 * u, c['high'], 1.4 * u)
+        f.fill(x + .8 * u, y + 4 * u, 1.4 * u, h - 8 * u, c['left'], .7 * u)
+        f.fill(x + w - 2.2 * u, y + 4 * u, 1.4 * u, h - 8 * u, c['right'], .7 * u)
+        f.shade(x + u, y + h - band, w - 2 * u, band + state * travel, c['frontt'], c['front'], 6 * u)
+        f.shade(x + 2.2 * u, y + 3.4 * u, w - 4.4 * u, (h - band) * .55, '#ffffff1a', '#ffffff00', 7 * u)      # the glare
         front_y = y + D(38.7) + state * .75 * u
         f.yscale = 1.095 if state else None                  # the front's type stretches with it
         f.ycentre = front_y
         if key['red']:
-            say(f, x + pad_blue, front_y, small, BLUE, key['blue'], c['front'], align='left', fit=w * .62)
-            say(f, x + w - pad_red, front_y, small, RED, key['red'], c['front'], align='right')
+            blue_run = Run(f, small, BLUE, c['front'])
+            red_run = Run(f, small, RED, c['front'])
+            wb, wr = blue_run.width(key['blue']), red_run.width(key['red'])
+            room = w - 2 * pad - .45 * small               # what the two may take, with a gap between them
+            k = min(1, room / (wb + wr))
+            say(f, x + pad, front_y, small * k, BLUE, key['blue'], c['front'], align='left')
+            say(f, x + w - pad, front_y, small * k, RED, key['red'], c['front'], align='right')
         elif key['blue']:
-            say(f, cx, front_y, small, BLUE, key['blue'], c['front'], fit=w - 12 * u)
+            say(f, cx, front_y, small, BLUE, key['blue'], c['front'], fit=w - 2 * pad)
         f.yscale = f.ycentre = None
         if shift:
-            colour = ('#e8b84e', '#d4a03c') if key['primary'] == 'yellow' else ('#5cc6ec', '#44b0da')
+            colour = ('#eab94e', '#d49c36') if key['primary'] == 'yellow' else ('#62c8ee', '#3eaad8')
             ax, ay, aw, ah = x + D(5.5), y + D(7.5), w - D(11), D(20.5)
             f.shade(ax, ay, aw, ah, *colour, radius=D(3))
+            f.shade(ax, ay, aw, ah * .45, '#ffffff38', '#ffffff00', D(3))
             f.ycentre = None
-            shift_arrow(f, cx, ay + ah / 2, key['primary'], u)
+            shift_arrow(f, cx, ay + ah / 2, key['primary'], ah)
         else:
             primary(f, cx, y + D(17.5), size, key['primary'], c['cap'], D(48) if code == 14 else w - 8 * u)
     f.when = ''
@@ -280,23 +339,32 @@ def primary(f, cx, cy, size, value, bg, fit):
         say(f, cx, cy, size, WHITE, value, bg, bold=True, fit=fit)
 
 
-def shift_arrow(f, cx, cy, kind, u):
-    """the two shift keys' bent arrows, dark on the colour"""
-    ink = '#2a2420' if kind == 'yellow' else '#12242e'
-    k = 1.45 * u
-    lw = 2.5 * k / u * u
-    s = 1 if kind == 'blue' else -1          # blue's points right, yellow's left
-    x0, x1 = cx - s * 9 * k, cx + s * 9 * k
-    f.line(x0, cy + 8 * k, x0, cy - 1.5 * k, lw, ink)
-    f.line(x0, cy - 1.5 * k, x1, cy - 1.5 * k, lw, ink)
-    f.polygon(ink, (x1 + s * 2.5 * k, cy - 1.5 * k), (x1 - s * 4.5 * k, cy - 7.5 * k), (x1 - s * 4.5 * k, cy + 4.5 * k))
+def shift_arrow(f, cx, cy, kind, height):
+    """The shift keys' bent arrows, drawn as the photograph has them: a thick stroke that runs along, turns through a
+    rounded corner and falls to the foot of the colored area, with an open head. Yellow's points left, blue's right
+    (its mirror). The numbers are the photograph's pixels, k of them to the face's unit."""
+    import math
+    ink = '#2b2522' if kind == 'yellow' else '#15232b'
+    k = height / 27.5
+    lw = 4.4 * k
+    m = 1 if kind == 'yellow' else -1                    # blue's drawn as yellow's mirror image
+    tip, stem, radius, rise = -14.75, 15.6, 5.6, -1.25   # x of the tip, x of the stem, the corner's radius, y of the shaft
+    path = [(tip, rise), (stem - radius, rise)]
+    for i in range(1, 7):                                  # the corner, a quarter turn in six steps
+        a = math.pi / 2 * i / 6
+        path.append((stem - radius + radius * math.sin(a), rise + radius * (1 - math.cos(a))))
+    path.append((stem, 13.75))
+    for (xa, ya), (xb, yb) in zip(path, path[1:]):
+        f.line(cx + m * xa * k, cy + ya * k, cx + m * xb * k, cy + yb * k, lw, ink)
+    for ay in (-8.75, 7.5):                                # the head's two arms
+        f.line(cx + m * tip * k, cy + rise * k, cx + m * (tip + 14.75) * k, cy + ay * k, lw, ink)
 
 
 def top_label(f, key):
     x, y, w, h = key_box(key)
     if key['yellow']:
         big = key['yellow'].startswith(('~', '{ix}?', '{ix}{lg}', '{int}'))
-        say(f, x + w / 2, y - D(14.3), 28 if big else 23, YELLOW, key['yellow'], PLATE, bold=big, fit=w + 10)
+        say(f, x + w / 2, y - D(14.3), 27 if big else 23, YELLOW, key['yellow'], PLATE, fit=w + D(8), weight='Regular')
 
 
 # ---- the arrow keys ------------------------------------------------------------------------------------------
@@ -319,24 +387,41 @@ def arrow_keys(f):
     for code, (flat, slope, (cx, cy), way, (c0, c1), cs, key) in shapes.items():
         x, y, w, h = D(*key)
         cx, cy = D(cx, cy)
+        fx0, fy0, fw0, fh0 = D(*flat)
+        pts0 = [(px * G_, py * G_) for px, py in slope]
+        centre = (sum(px for px, _ in pts0) / 4, sum(py for _, py in pts0) / 4)
+        # a soft shadow and a dark rim round the whole key, so it stands out of the plate
+        soft(f, fx0 - 1, fy0 + 1, fw0 + 2, fh0 + 2, 8, 6, .55, steps=5)
+        f.fill(fx0 - 2, fy0 - 2, fw0 + 4, fh0 + 4, '#131315', 8)
+        f.polygon('#131315', *[(centre[0] + (px - centre[0]) * 1.1, centre[1] + (py - centre[1]) * 1.1) for px, py in pts0])
         for state in (0, 1):
             f.when = 'when key %d %d ' % (code, state)
             d = 1.8 * state
-            tone = .9 if state else 1
+            tone = .88 if state else 1
 
             def col(c):
-                return '#%02x%02x%02x' % tuple(round(int(c[i:i + 2], 16) * tone) for i in (1, 3, 5))
-            f.polygon(col(cs), *[(px * G_, py * G_ + d) for px, py in slope])
-            fx, fy, fw, fh = D(*flat)
-            if way in ('up', 'down'):
-                f.shade(fx, fy + d, fw, fh, col(c0), col(c1), 5)
+                return '#%02x%02x%02x' % tuple(min(255, round(int(c[i:i + 2], 16) * tone)) for i in (1, 3, 5))
+            # the sloped face: nested shapes from the dark rim to the lit middle (a gradient made of steps too fine to see)
+            for n, (scale, lift) in enumerate(((1.0, 0), (.88, .08), (.74, .16), (.58, .24))):
+                f.polygon(col(T.mix(cs, '#f0eae6', lift)), *[(centre[0] + (px - centre[0]) * scale, centre[1] + d + (py - centre[1]) * scale)
+                                                              for px, py in pts0])
+            fx, fy, fw, fh = fx0, fy0 + d, fw0, fh0
+            horizontal = way in ('left', 'right')
+            clause = ' texture sheen 1 1 %d signed 140' % (code + 31)
+            (f.across if horizontal else f.shade)(fx, fy, fw, fh, col(c0), col(c1), 6, clause)
+            # a heavy metallic sheen: a bright band across the lit corner, a gloss over the upper half, a shaded foot
+            if horizontal:
+                f.across(fx + 1, fy + 1, fw * .55, fh - 2, '#ffffff58', '#ffffff00', 6)
+                f.shade(fx + 1, fy + 1, fw - 2, fh * .3, '#ffffff30', '#ffffff00', 6)
+                f.shade(fx + 1, fy + fh * .7, fw - 2, fh * .3 - 1, '#00000000', '#00000044', 6)
             else:
-                f.across(fx, fy + d, fw, fh, col(c0), col(c1), 5)
-            if way in ('up', 'left'):
-                f.line(fx + 4, fy + d + .8, fx + fw - 4, fy + d + .8, 1.3, col('#ddd6d1'))
+                f.across(fx + 1, fy + 1, fw * .6, fh - 2, '#ffffff4a', '#ffffff00', 6)
+                f.shade(fx + 1, fy + 1, fw - 2, fh * .45, '#ffffff54', '#ffffff00', 6)
+                f.shade(fx + 1, fy + fh * .75, fw - 2, fh * .25 - 1, '#00000000', '#00000040', 6)
+            f.fill(fx + 3, fy + .8, fw - 6, 1.2, col('#f4efeb'), .6)
             chevron(f, cx, cy + d, way)
         f.when = ''
-        out.append('key %d %s cover %s' % (code, f.box(x, y, w, h), f.box(x - 6, y - 6, w + 12, h + 14)))
+        out.append('key %d %s cover %s' % (code, f.box(x, y, w, h), f.box(x - 12, y - 12, w + 24, h + 26)))
     return out
 
 
@@ -352,7 +437,7 @@ def chevron(f, cx, cy, way):
 
 def face():
     f = G.Face(SCALE)
-    x, y, w, h = (v * SCALE for v in D(*GLASS))
+    x, y, w, h = (v * SCALE for v in D(*DISPLAY))
     w, h = 2 * round(w / 2), 2 * round(h / 2)
     head = ['face 1', '# HP 35s: our own drawing of the calculator.', '# Generated by tools/gen_face_35s.py: edit that, not this file.',
             'size %d %d' % (SIZE[0] * SCALE, SIZE[1] * SCALE), 'aspect free', 'background #00000000']
@@ -395,8 +480,9 @@ def cool(text):
 
 
 def cluster_labels(f):
-    for text, x, y in (('FLAGS', 415.5, 332.5), ('DISPLAY', 361, 368), ('CONST', 473, 369), ('MEM', 415.5, 409)):
-        say(f, D(x), D(y), 22, YELLOW, text, PLATE)
+    """the pad's four names, each fitted to the width the drawing gives it so none runs into a key beside it"""
+    for text, x, y, width in (('FLAGS', 415.5, 332.5, 45), ('DISPLAY', 359, 368, 47), ('CONST', 473, 369, 46), ('MEM', 415.5, 409, 28)):
+        say(f, D(x), D(y), 22, YELLOW, text, PLATE, fit=D(width), weight='Regular')
 
 
 if __name__ == '__main__':

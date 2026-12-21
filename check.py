@@ -123,6 +123,7 @@ def check_10bii(rom, given):
 
 def check_35s(rom):
     """The HP 35s: the core's tests and the page. The firmware is a file you give (--rom35s)."""
+    step("no legend of the 35s face overlaps another", sys.executable, "hp35s/tests/legend_overlap_test.py")
     with tempfile.TemporaryDirectory() as work:
         image = Path(work) / "35s.rom"
         if not step("read the 35s firmware", sys.executable, "hp35s/tools/firmware.py", rom, image):

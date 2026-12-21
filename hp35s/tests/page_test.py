@@ -64,7 +64,7 @@ def face_file():
     model = (ROOT / "hp35s/page/model.js").read_text(encoding="utf-8")
     width, height = (int(v) for v in re.search(r"WIDTH = (\d+) \* K, HEIGHT = (\d+) \* K", model).groups())
     ratio = float(display[3]) / float(display[4])
-    check("the glass is the shape the page draws (the drawing's window, 388 by 132)", abs(ratio / (width / height) - 1) < .02, f"{ratio:.3f} against {width / height:.3f}")
+    check("the glass is the shape the page draws (the drawing's window less the shade at its top, 388 by 125)", abs(ratio / (width / height) - 1) < .02, f"{ratio:.3f} against {width / height:.3f}")
     check("the face names no font but ours", set(re.findall(r'font \w+ "([^"]+)"', text)) <= {f"PrimeJost-{w}.ttf" for w in ("Regular", "Medium", "Bold")})
     check("hp35s/faces/35s.face is what tools/gen_face_35s.py writes", text == gen_face_35s.face())
 

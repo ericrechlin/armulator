@@ -6,10 +6,11 @@ function createModel(host) {
   const { $, payload } = host;
   const sourcePaint = host.screen.paint;
   // The glass is drawn from the dimension drawing of the calculator: its window is 388 by 132 units of the drawing
-  // (the picture's pixels), and the canvas is three times that. Positions below are the drawing's own, measured from
+  // (the picture's pixels); the top 7 of them are the shade the frame casts, which the face draws, so the canvas
+  // starts there and is 125 high, three times that. Positions below are the drawing's own, measured from
   // the window's top left corner (X0, Y0 in the picture).
-  const K = 3, X0 = 72, Y0 = 116;
-  const WIDTH = 388 * K, HEIGHT = 132 * K;
+  const K = 3, X0 = 72, Y0 = 123;
+  const WIDTH = 388 * K, HEIGHT = 125 * K;
   // The characters: cell k's left edge, the dots 3 units apart across and 5.9 down, and the two lines' top rows.
   const CELL_X = k => 91 + 24.9 * k, DOT_W = 3, DOT_PITCH = 3, ROW_PITCH = 5.9, ROW_H = 5.5, LINE_Y = [145, 197];
   const INK = "#141a12", PAPER = "#b9c4ac";

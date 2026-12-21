@@ -19,22 +19,22 @@ code	row	slot	primary	yellow	blue	red
 13	2	5	{1x}	10{sx}	{ie}{sx}	M
 14	3	0	ENTER	SHOW	LAST{ix}	
 15	3	1	+/−	=	ABS	N
-16	3	2	E	{<-}ENG	RND	O
-17	3	3	( )	ENG{->}	[ ]	P
+16	3	2	E	{al}ENG	RND	O
+17	3	3	( )	ENG{ar}	[ ]	P
 18	3	4	{<-}	UNDO	CLEAR	
 19	4	0	EQN	{int}	SOLVE	Q
-20	4	1	7	{->}{deg}F	{->}{deg}C	R
-21	4	2	8	HMS{->}	{->}HMS	S
-22	4	3	9	{->}RAD	{->}DEG	T
+20	4	1	7	{ar}{deg}F	{ar}{deg}C	R
+21	4	2	8	HMS{ar}	{ar}HMS	S
+22	4	3	9	{ar}RAD	{ar}DEG	T
 23	4	4	/	%CHG	%	
 24	5	0	yellow			
-25	5	1	4	{->}lb	{->}kg	U
-26	5	2	5	{->}MILE	{->}KM	V
-27	5	3	6	{->}in	{->}cm	W
+25	5	1	4	{ar}lb	{ar}kg	U
+26	5	2	5	{ar}MILE	{ar}KM	V
+27	5	3	6	{ar}in	{ar}cm	W
 28	5	4	*	nCr	nPr	
 29	6	0	blue			
 30	6	1	1	LOGIC	BASE	X
-31	6	2	2	{->}gal	{->}l	Y
+31	6	2	2	{ar}gal	{ar}l	Y
 32	6	3	3	SEED	RAND	Z
 33	6	4	-	L.R	SUMS	
 34	7	0	C	OFF	ON	
