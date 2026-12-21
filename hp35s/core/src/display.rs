@@ -44,6 +44,9 @@ pub const ANN_ALG: usize = 2;
 pub const ANN_GRAD_G: usize = 5;
 pub const ANN_RAD: usize = 6;
 pub const ANN_PRGM: usize = 13;
+/// More text to the left / right of what the line shows (equation entry, long lines).
+pub const ANN_MORE_LEFT: usize = 21;
+pub const ANN_MORE_RIGHT: usize = 22;
 pub const ANN_HEX: usize = 14;
 pub const ANN_OCT: usize = 15;
 pub const ANN_BIN: usize = 16;

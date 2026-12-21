@@ -7,8 +7,8 @@ Status: boots to the start screen (MEMORY CLEAR until a key, as in HP's emulator
 (`3 ENTER 4 +` shows 7.0000), OFF (yellow, C) and wake, state save/load, C interface. The key table is complete except
 two positions and the decimal point (`data/keys-35s.tsv`). The report for Stack and Registers is `core35s_memory`
 (`core/src/memory.rs`). Annunciators named: shifts, ALG/RPN, EQN, RAD/GRAD, PRGM, HEX/OCT/BIN, HYP, flags 0 to 4, busy,
-A..Z, the arrows, the error triangle and (inferred) the low battery; five are still unnamed (21, 22, 27, 28, 29 of the
-firmware's table).
+A..Z, the arrows, the more-text-left/right marks, the error triangle and (inferred) the low battery; three are still
+unnamed and never lit (27, 28, 29 of the firmware's table). The report also gives the display format (FIX/SCI/ENG/ALL).
 
 Compared against HP's emulator (run under Wine in Docker, no network, validation only): the boot
 screen, the digit, arithmetic, trig, SQRT, 1/x, x<>y, R-down, CHS, Sigma+, y^x keys and the two

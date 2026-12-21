@@ -2,7 +2,8 @@
 //! What the calculator holds, for the page's Stack and Registers panel, in the line format of the other calculators'
 //! `memory::report`: one line per item, three fields separated by tabs: section, name, value.
 //! - `stack`: X, Y, Z, T (RPN) and `Last x`; X is the entered X, not a number still being typed;
-//! - `state`: Mode (RPN or Algebraic), Angle (Degrees, Radians or Grads), Base (DEC, HEX, OCT or BIN);
+//! - `state`: Mode (RPN or Algebraic), Angle (Degrees, Radians or Grads), Base (DEC, HEX, OCT or BIN) and Display
+//!   (FIX 4, SCI 3, ENG 2 or ALL);
 //! - `register`: the variables A to Z;
 //! - `statistics`: n, Σx, Σy, Σx², Σy², Σxy (one line each);
 //! - `flag`: flags 0 to 4, the five the glass shows as annunciators (1 = set).
@@ -24,6 +25,9 @@ const VARIABLES: usize = 0x2f0;
 const VARIABLE_SIZE: usize = 37;
 /// n, Σx, Σy, Σx², Σy², Σxy in the serial memory, twelve bytes apart.
 const STATISTICS: usize = 0x6b2;
+/// The display format in RAM: 0xa44 is 0 FIX, 1 SCI, 2 ENG, 3 ALL; 0xa84 the digits shown (kept at 4 under ALL).
+const FORMAT: usize = 0xa44;
+const DIGITS: usize = 0xa84;
 const STATISTICS_NAMES: [&str; 6] = ["n", "Σx", "Σy", "Σx²", "Σy²", "Σxy"];
 
 /// A number as the calculator shows it without rounding (trailing zeros dropped), from the twelve bytes around it:
@@ -67,6 +71,7 @@ pub fn report(m: &Machine) -> String {
     line("state", "Mode", if m.annunciator_raw(ANN_ALG) { "Algebraic" } else { "RPN" });
     line("state", "Angle", if m.annunciator_raw(ANN_GRAD_G) { "Grads" } else if m.annunciator_raw(ANN_RAD) { "Radians" } else { "Degrees" });
     line("state", "Base", if m.annunciator_raw(ANN_HEX) { "HEX" } else if m.annunciator_raw(ANN_OCT) { "OCT" } else if m.annunciator_raw(ANN_BIN) { "BIN" } else { "DEC" });
+    line("state", "Display", &match ram[FORMAT] { 0 => format!("FIX {}", ram[DIGITS]), 1 => format!("SCI {}", ram[DIGITS]), 2 => format!("ENG {}", ram[DIGITS]), 3 => "ALL".to_string(), _ => "?".to_string() });
     for i in 0..26 { line("register", &((b'A' + i as u8) as char).to_string(), &obj(store, VARIABLES + VARIABLE_SIZE * i)); }
     for (i, name) in STATISTICS_NAMES.iter().enumerate() { line("statistics", name, &obj(store, STATISTICS + 12 * i)); }
     let _ = ANN_RPN;

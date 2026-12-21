@@ -104,3 +104,15 @@ fn modes_and_flags() {
     assert_eq!((get(&report(&m), "flag", "3").as_str(), get(&report(&m), "flag", "2").as_str()), ("1", "0"));
     let _ = ANN_RPN;
 }
+
+#[test]
+fn display_format() {
+    let Some(mut m) = machine() else { return };
+    assert_eq!(get(&report(&m), "state", "Display"), "FIX 4");
+    // DISPLAY is yellow and the left arrow; then the menu: 1 FIX, 2 SCI, 3 ENG, 4 ALL, and the number of digits
+    for (menu, digits, want) in [('1', Some('2'), "FIX 2"), ('1', Some('7'), "FIX 7"), ('2', Some('3'), "SCI 3"), ('3', Some('2'), "ENG 2"), ('4', None, "ALL")] {
+        tap(&mut m, YELLOW); tap(&mut m, (0, 3)); tap(&mut m, digit(menu));
+        if let Some(d) = digits { tap(&mut m, digit(d)); }
+        assert_eq!(get(&report(&m), "state", "Display"), want);
+    }
+}

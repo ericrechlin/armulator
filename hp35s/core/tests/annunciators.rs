@@ -133,3 +133,16 @@ fn low_battery() {
     for _ in 0..240 { m.run(SEC / 4); seen |= m.annunciator(ANN_BATTERY); }
     assert!(seen);
 }
+
+#[test]
+fn more_text_left_and_right() {
+    let Some(mut m) = machine() else { return };
+    tap(&mut m, (6, 4)); tap(&mut m, (0, 1)); // EQN, then the new-equation line
+    let digits = [(9, 4), (9, 3), (9, 1), (8, 3), (7, 1), (8, 1), (7, 3), (6, 1), (6, 2), (10, 4)];
+    for k in digits.iter().chain(digits.iter()).chain(digits[..8].iter()) { tap(&mut m, *k); } // 28 characters
+    assert!(m.annunciator(ANN_MORE_LEFT) && !m.annunciator(ANN_MORE_RIGHT));
+    for _ in 0..20 { tap(&mut m, (0, 3)); } // the cursor back into the middle: more on both sides
+    assert!(m.annunciator(ANN_MORE_LEFT) && m.annunciator(ANN_MORE_RIGHT));
+    for _ in 0..8 { tap(&mut m, (0, 3)); } // and to the start
+    assert!(!m.annunciator(ANN_MORE_LEFT) && m.annunciator(ANN_MORE_RIGHT));
+}
