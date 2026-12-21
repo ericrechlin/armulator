@@ -134,11 +134,12 @@ def symbol(f, shapes, cx, cy, height, color, bg, width=None, at='center'):
     for shape in S.mapped(shapes, fx, fy, min(kx, ky)):
         ink = color if shape[1] == 'ink' else bg
         if shape[0] == 'path':
+            commands = []      # one path: a letter's counter is a contour inside it
             for contour in shape[2]:
-                commands = [('M', *contour[0][:2])]
+                commands.append(('M', *contour[0][:2]))
                 for q in contour[1:]:
                     commands.append(('Q', q[0], q[1], *q[2]) if len(q) == 3 else ('L', *q))
-                f.path(ink, commands)
+            f.path(ink, commands)
         elif shape[0] == 'rect':
             x, y, w2, h2, r = shape[2:]
             f.fill(x, y, w2, h2, ink, r)
@@ -335,13 +336,46 @@ def two_radii(f, x, y, w, h, top, bottom, rtop, rbottom, solid=False, mid=.5):
     f.shade(x, y, w, cut + rtop - y, top, at(cut + rtop), rtop)
 
 
+def across_two_radii(f, x, y, w, h, left, right, rtop, rbottom, clauses='', mid=.5):
+    """The same for a sheet shading from left to right: its colours do not change down it, so the two
+    rects, each rounding its own end, meet without a seam."""
+    cut = y + h * mid
+    lower = cut - rbottom
+    f.across(x, lower, w, y + h - lower, left, right, rbottom, clauses)
+    f.across(x, y, w, cut + rtop - y, left, right, rtop, clauses)
+
+
+def rounded_path(x, y, w, h, rtop, rbottom, clockwise=True):
+    """The outline of a rounded rect (its top corners rtop, its bottom corners rbottom) as path commands."""
+    k = .5523
+    pts = [('M', x + rtop, y), ('L', x + w - rtop, y),
+           ('C', x + w - rtop + k * rtop, y, x + w, y + rtop - k * rtop, x + w, y + rtop),
+           ('L', x + w, y + h - rbottom),
+           ('C', x + w, y + h - rbottom + k * rbottom, x + w - rbottom + k * rbottom, y + h, x + w - rbottom, y + h),
+           ('L', x + rbottom, y + h),
+           ('C', x + rbottom - k * rbottom, y + h, x, y + h - rbottom + k * rbottom, x, y + h - rbottom),
+           ('L', x, y + rtop),
+           ('C', x, y + rtop - k * rtop, x + rtop - k * rtop, y, x + rtop, y)]
+    if clockwise:
+        return pts
+    # the same outline the other way round
+    out, here = [('M', x + rtop, y)], (x + rtop, y)
+    out += [('C', x + rtop - k * rtop, y, x, y + rtop - k * rtop, x, y + rtop), ('L', x, y + h - rbottom),
+            ('C', x, y + h - rbottom + k * rbottom, x + rbottom - k * rbottom, y + h, x + rbottom, y + h),
+            ('L', x + w - rbottom, y + h),
+            ('C', x + w - rbottom + k * rbottom, y + h, x + w, y + h - rbottom + k * rbottom, x + w, y + h - rbottom),
+            ('L', x + w, y + rtop),
+            ('C', x + w, y + rtop - k * rtop, x + w - rtop + k * rtop, y, x + w - rtop, y), ('L', x + rtop, y)]
+    return out
+
+
 def case_30b(f):
     """black surround, brushed steel front"""
     # The bottom corners are rounded to run beside the steel front's (radius 44, 27 in from the side):
     # 71 there, so the corner is as thick, along the diagonal, as the side.
-    two_radii(f, 0, 0, 637, 1229, '#2c2a2a', '#1c1a1a', 36, 71)
-    two_radii(f, 3, 3, 631, 1223, '#4a4747', '#4a4747', 33, 68, solid=True)
-    two_radii(f, 6, 6, 625, 1217, '#262424', '#1e1c1c', 31, 65)
+    # The case is the 20b's grey (the same colours as case_20b's two outer sheets).
+    two_radii(f, 0, 0, 637, 1229, '#666e82', '#4a5062', 36, 71)
+    two_radii(f, 4, 4, 629, 1221, '#5b6276', '#5b6276', 32, 67, solid=True)
     # The steel, in bands as the light falls on it: (top, its colour), each brushed across.
     bands = ((22, '#dddad7'), (150, '#e4e4e2'), (340, '#c4c4c6'), (400, '#999a9f'), (480, '#858992'),
              (600, '#90939d'), (720, '#bcbdc1'), (830, '#a9a9ab'), (935, '#e6e6e7'), (1040, '#eae9e9'),
@@ -357,6 +391,9 @@ def case_30b(f):
     # (square-ended: what pokes past the front's rounded corners is dark on the black surround)
     f.across(27, 22, 30, 1176, '#22202078', '#22202000', 0, DITHER % 11)
     f.across(580, 22, 30, 1176, '#22202000', '#22202080', 0, DITHER % 12)
+    # The surround again, as a frame round the steel: what the side shading pokes past the steel's rounded
+    # corners is covered by it.
+    f.path('#5b6276', rounded_path(5.5, 5.5, 626, 1218, 30.5, 64.5) + rounded_path(27, 22, 583, 1176, 32, 44, False))
     f.shade(50, 27, 537, 24, '#f4f2ee', '#f4f2ee00', 12)     # the highlight along the top edge
     f.fill(57, 53, 524, 1.5, '#8a888650', 1)
     # the badge
@@ -377,23 +414,24 @@ def case_30b(f):
 
 def case_20b(f):
     """blue-grey surround, glossy black front with a slanting reflection"""
-    f.shade(0, 0, 1123, 2177, '#666e82', '#4a5062', 62)
-    f.shade(7, 7, 1109, 2161, '#5c6478', '#596074', 56)
-    f.across(38, 62, 1046, 2066, '#8a8b9e', '#3a3d4a', 62, DITHER % 13)
-    f.shade(47, 68, 1030, 2040, '#111215', '#121316', 53)      # 9 in from the case's edge: its corners run beside it
+    # The case is the 30b's shape, scaled (1.76 times): the same rounded corners, the same thin edge at the top.
+    two_radii(f, 0, 0, 1123, 2177, '#666e82', '#4a5062', 63, 125)
+    two_radii(f, 7, 7, 1109, 2163, '#5c6478', '#596074', 56, 118)
+    across_two_radii(f, 38, 30, 1046, 2087, '#8a8b9e', '#3a3d4a', 65, 87, DITHER % 13)
+    two_radii(f, 47, 39, 1030, 2069, '#111215', '#121316', 56, 78)      # the plate: its corners run beside the case's
     # The reflection: soft slanting sheets, one over another, over the lower right.
     for step in range(30):
         d = step * 7
         f.path('#8a8ca408' if step < 22 else '#8a8ca40d', [
-            ('M', 1077, 930 + d * 1.6), ('C', 860 + d * .4, 1180 + d, 600 + d, 1640 + d * .6, 390 + d * 1.5, 2050),
-            ('L', 1077, 2050)])
-    f.shade(47, 1700, 1030, 354, '#12131600', '#121316ff')     # the reflection dims toward the foot, not ending in a block
+            ('M', 1077, 930 + d * 1.6), ('C', 860 + d * .4, 1180 + d, 600 + d, 1640 + d * .6, 390 + d * 1.5, 1990),
+            ('L', 1077, 1990)])
+    f.shade(47, 1700, 1030, 290, '#12131600', '#121316ff')     # the reflection dims toward the foot, not ending in a block
     # The light down the left side. A rounded sheet takes the plate's corners (its radius), and a square one
     # carries the same shading on from the middle of it, so nothing shows of the sheet's own corners.
     light, plate = '#3c3d4b', '#111215'
-    f.across(47, 68, 106, 2040, light, _mix(light, plate, 106 / 106), 53, DITHER % 14)
-    f.across(100, 68, 53, 2040, _mix(light, plate, 53 / 106), plate, 0, DITHER % 15)
-    f.shade(47, 68, 1030, 260, '#43454f', '#11121500', 53)   # the light on the top edge: long, so its lower corners do not show
+    across_two_radii(f, 47, 39, 106, 2069, light, _mix(light, plate, 106 / 106), 56, 78, DITHER % 14)
+    f.across(100, 39, 53, 2069, _mix(light, plate, 53 / 106), plate, 0, DITHER % 15)
+    f.shade(47, 39, 1030, 289, '#43454f', '#11121500', 56)   # the light on the top edge: long, so its lower corners do not show
     # the badge
     emblem(f, 826, 126, 170, 170 * 98 / 155, {     # silver plate, black disc
         '#121215': '#34363f', '#535355': '#5a5c66', '#252527': '#101013', '#f3f0ed': '#f3f3f5',
