@@ -70,24 +70,33 @@ function createModel(host) {
     "battery": battery,
   };
 
-  /** A seven-bar digit in a box w by h, leaning as the glass's digits do. */
+  /** A seven-bar digit in a box w by h, leaning as the glass's digits do: the bars are cut at 45 degrees where
+   *  they meet, the outer corners are chamfered, and a thin seam shows between neighbours. */
   function digit(c, bars, x, y, w, h) {
     if (!bars) return;
-    const t = w * .235, lean = w * .22, half = h / 2;
+    const lean = w * .2, body = w - lean, t = body * .36, half = h / 2, cut = t * .45;
     const at = (u, v) => [x + u + lean * (1 - v / h), y + v];
-    const shape = (...points) => {
-      c.beginPath();
-      points.forEach(([u, v], i) => c[i ? "lineTo" : "moveTo"](...at(u, v)));
+    const path = points => { c.beginPath(); points.forEach(([u, v], i) => c[i ? "lineTo" : "moveTo"](...at(u, v))); c.closePath(); };
+    c.save();
+    path([[cut, 0], [body - cut, 0], [body, cut], [body, h - cut], [body - cut, h], [cut, h], [0, h - cut], [0, cut]]);
+    c.clip();                                                         // the chamfered outline
+    const m = t / 2;
+    const shapes = [
+      [[0, 0], [body, 0], [body - t, t], [t, t]],                                   // a
+      [[0, 0], [t, t], [t, half - m], [0, half]],                                   // f
+      [[body, 0], [body, half], [body - t, half - m], [body - t, t]],               // b
+      [[0, half], [t, half - m], [body - t, half - m], [body, half], [body - t, half + m], [t, half + m]],   // g
+      [[0, half], [t, half + m], [t, h - t], [0, h]],                               // e
+      [[body, half], [body, h], [body - t, h - t], [body - t, half + m]],           // c
+      [[0, h], [t, h - t], [body - t, h - t], [body, h]],                           // d
+    ];
+    shapes.forEach((points, bar) => {
+      if (!(bars >> bar & 1)) return;
+      path(points);
       c.fill();
-    };
-    const body = w - lean, g = t * .12;
-    const flat = v => shape([g + t / 2, v], [g + t, v - t / 2], [body - g - t, v - t / 2], [body - g - t / 2, v],
-      [body - g - t, v + t / 2], [g + t, v + t / 2]);
-    const up = (u, v0, v1) => shape([u, v0 + g], [u + t / 2, v0 + t / 2 + g], [u + t / 2, v1 - t / 2 - g],
-      [u, v1 - g], [u - t / 2, v1 - t / 2 - g], [u - t / 2, v0 + t / 2 + g]);
-    [() => flat(t / 2), () => up(body - t / 2, t / 4, half), () => up(body - t / 2, half, h - t / 4),
-      () => flat(h - t / 2), () => up(t / 2, half, h - t / 4), () => up(t / 2, t / 4, half), () => flat(half)]
-      .forEach((draw, bar) => { if (bars >> bar & 1) draw(); });
+      c.save(); c.strokeStyle = PAPER; c.lineWidth = Math.max(2, w * .02); c.stroke(); c.restore();   // the seam
+    });
+    c.restore();
   }
 
   /** The core's nine segment bits (a f b g e c d, point, comma tail) as the bars digit() takes them. */
@@ -103,7 +112,7 @@ function createModel(host) {
     c.fillStyle = INK;
     if (shown.cells[0] & 8) c.fillRect(X(22), Y(206), X(50), Y(20));      // the sign
     for (let n = 1; n < 13; n++) {
-      const mask = shown.cells[n], x = X(85 + (n - 1) * 109), w = X(84);
+      const mask = shown.cells[n], x = X(85 + (n - 1) * 109), w = X(94);
       digit(c, bars(mask), x, Y(130), w, Y(175));
       const dotX = x + w + X(6), dotY = Y(288), r = X(10);
       if (mask & 0x80) { c.beginPath(); c.arc(dotX, dotY, r, 0, 2 * Math.PI); c.fill(); }
