@@ -129,22 +129,39 @@ function createModel(host) {
 
   // ------------------------------------------------------------ the glass
 
-  // The annunciators the core has named (index into its list), at their places in the strip above the first line,
-  // in dots: [column, text].
-  const ANNUNCIATORS = { 0: ["yellow", 1], 1: ["blue", 9], 3: ["RPN", 20], 4: ["EQN", 30], 12: ["ALPHA", 40], 18: ["ERROR", 52],
-    23: ["up", 70], 24: ["down", 74], 25: ["left", 78], 26: ["right", 82] };
-  function arrow(c, x, y, to) {
-    c.fillStyle = INK;
-    c.fillRect(x, y, DOT * 4, DOT * 3);
-    c.fillStyle = PAPER;
+  // The annunciators, by the core's number. Text ones are written in the strip above the first line, at a column
+  // (in dots); RPN and RAD are where the photograph has them. GRAD lights G (5) with RAD (6). The marks without
+  // words go in the rows between the lines: the error triangle, the low battery, the busy mark, and the up and down arrows.
+  const TEXT = { 2: ["ALG", 18], 3: ["RPN", 18], 4: ["EQN", 10], 5: ["G", 27], 6: ["RAD", 28.4], 12: ["ALPHA", 75],
+    13: ["PRGM", 40], 14: ["HEX", 48], 15: ["OCT", 53], 16: ["BIN", 58], 17: ["HYP", 35],
+    7: ["0", 64], 8: ["1", 66], 9: ["2", 68], 10: ["3", 70], 11: ["4", 72] };
+  const MARKS = { 0: "yellow", 1: "blue", 18: "error", 19: "battery", 20: "busy", 23: "up", 24: "up", 25: "down", 26: "down" };
+  /** The yellow or blue shift's arrow, in the strip. */
+  function shift(c, column, to) {
+    const x = column * DOT, y = DOT * .5;
+    c.fillRect(x, y + DOT * 1.1, DOT * 2.4, DOT * .8);
     c.beginPath();
-    c.moveTo(x + DOT * 2 + to * DOT * 1.3, y + DOT * 1.5);
-    c.lineTo(x + DOT * 2 - to * DOT * .7, y + DOT * .5);
-    c.lineTo(x + DOT * 2 - to * DOT * .7, y + DOT * 2.5);
+    c.moveTo(x + (to < 0 ? 0 : DOT * 3.2), y + DOT * 1.5);
+    c.lineTo(x + (to < 0 ? DOT * 1.2 : DOT * 2), y + DOT * .2);
+    c.lineTo(x + (to < 0 ? DOT * 1.2 : DOT * 2), y + DOT * 2.8);
     c.fill();
-    c.fillStyle = INK;
   }
-  /** Draw the glass: the dots of the two lines and the named annunciators. */
+  function mark(c, name) {
+    const y = 11 * DOT;
+    c.beginPath();
+    if (name === "up" || name === "down") {
+      const x = (name === "up" ? 78.5 : 81.5) * DOT, up = name === "up";
+      c.moveTo(x, y + DOT * (up ? 1.7 : .3)); c.lineTo(x + DOT * 2.4, y + DOT * (up ? 1.7 : .3)); c.lineTo(x + DOT * 1.2, y + DOT * (up ? .2 : 1.8));
+    } else if (name === "error") {
+      c.moveTo(.5 * DOT, y + DOT * 1.8); c.lineTo(2.9 * DOT, y + DOT * 1.8); c.lineTo(1.7 * DOT, y + DOT * .1);
+    } else if (name === "battery") {
+      c.rect(4 * DOT, y + DOT * .4, DOT * 3.4, DOT * 1.2); c.rect(7.4 * DOT, y + DOT * .75, DOT * .5, DOT * .5);
+    } else {     // busy: an hourglass
+      c.moveTo(9 * DOT, y + DOT * .1); c.lineTo(11 * DOT, y + DOT * .1); c.lineTo(9 * DOT, y + DOT * 1.9); c.lineTo(11 * DOT, y + DOT * 1.9);
+    }
+    c.fill();
+  }
+  /** Draw the glass: the dots of the two lines, the radix points and the annunciators. */
   function draw(shown) {
     const c = sourcePaint;
     c.save();
@@ -168,23 +185,13 @@ function createModel(host) {
           const row = line ? 19 : 10;
           c.fillRect((cell * 6 + 5) * DOT + gap / 2, row * DOT + gap / 2, DOT - gap, DOT - gap);
         }
-    c.font = `bold ${DOT * 2.6}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    c.font = `bold ${DOT * 2.1}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
     c.textBaseline = "alphabetic";
-    for (const [key, [name, column]] of Object.entries(ANNUNCIATORS)) {
-      if (!lit(Number(key))) continue;
-      const x = column * DOT;
-      if (name === "yellow") arrow(c, x, DOT * .4, -1);
-      else if (name === "blue") arrow(c, x, DOT * .4, 1);
-      else if (["up", "down", "left", "right"].includes(name)) {   // the four segments of the scroll arrow
-        const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[name];
-        const cx = x + DOT * 1.5, cy = DOT * 2;
-        c.beginPath();
-        c.moveTo(cx + dx * DOT, cy + dy * DOT);
-        c.lineTo(cx - dy * DOT * .8 - dx * DOT * .2, cy + dx * DOT * .8 - dy * DOT * .2);
-        c.lineTo(cx + dy * DOT * .8 - dx * DOT * .2, cy - dx * DOT * .8 - dy * DOT * .2);
-        c.fill();
-      } else c.fillText(name, x, DOT * 3.2);
-    }
+    for (const [n, [text, column]] of Object.entries(TEXT))
+      if (lit(Number(n))) c.fillText(text, column * DOT, DOT * 3.1);
+    if (lit(0)) shift(c, 1, -1);
+    if (lit(1)) shift(c, 5, 1);
+    for (const name of new Set(Object.entries(MARKS).filter(([n, name]) => Number(n) > 1 && lit(Number(n))).map(([, name]) => name))) mark(c, name);
     c.restore();
   }
   /** The text of a glass line, read back through the firmware's own font (for the tests). */
@@ -273,6 +280,55 @@ function createModel(host) {
     return { format: 1, rom: header.rom, saved: header.saved, state: data.slice(end + 1) };
   }
 
+  // ------------------------------------------------------- stack and registers
+
+  let open = false, readAt = 0, drawn = null, given = null;   // given: a report in place of the core's, for the tests
+  const SECTIONS = [["stack", "Stack"], ["state", "State"], ["register", "Variables"], ["statistics", "Statistics"], ["flag", "Flags"]];
+
+  function report(calc) {
+    if (given !== null) return given;
+    const at = calc.core.core35s_memory(), length = calc.core.core35s_memory_len();
+    return new TextDecoder().decode(new Uint8Array(calc.core.memory.buffer, at, length).slice());
+  }
+
+  function element(tag, text) {
+    const made = document.createElement(tag);
+    if (text !== undefined) made.textContent = text;
+    return made;
+  }
+
+  /** Fill the panel from the calculator, at most a few times a second and only when it changed. */
+  function refreshPanel(calc, now = false) {
+    if (!open || !calc || !now && performance.now() - readAt < 200) return;
+    readAt = performance.now();
+    const text = report(calc);
+    if (text === drawn) return;
+    drawn = text;
+    const items = text.split("\n").filter(Boolean).map(line => line.split("\t"));
+    const body = $("memory-body");
+    body.textContent = "";
+    $("memory-note").hidden = items.length > 0;
+    $("memory-note").textContent = "The calculator's memory cannot be read yet.";
+    for (const [wanted, heading] of SECTIONS) {
+      const rows = items.filter(item => item[0] === wanted);
+      if (!rows.length) continue;
+      const table = element("table");
+      for (const [, name, value] of rows) {
+        const row = table.insertRow();
+        row.append(element("th", name), element("td", value ?? ""));
+      }
+      body.append(element("h3", heading), table);
+    }
+  }
+
+  function showPanel() {
+    open = !open;
+    $("memory-panel").hidden = !open;
+    $("memory-button").setAttribute("aria-pressed", String(open));
+    drawn = null;
+    refreshPanel(host.calc(), true);
+  }
+
   // ------------------------------------------------------------ the model
 
   return {
@@ -286,6 +342,8 @@ function createModel(host) {
 
     async load() {
       listen();
+      $("memory-button").onclick = showPanel;
+      $("memory-close").onclick = () => { showPanel(); $("face").focus(); };
       coreModule = await WebAssembly.compile(await host.asset("core.wasm"));
       let bytes = await storedRom() ?? await included();
       if (!bytes) {
@@ -318,7 +376,11 @@ function createModel(host) {
     paint,
     blank: () => PAPER,
     off: calc => calc.off,
-    frame: calc => calc.frame(),
+    frame(calc) {
+      const ran = calc.frame();
+      refreshPanel(calc);
+      return ran;
+    },
     powered(on) {
       page.notice(on ? "" : "The calculator is off. Press C.", !on);
     },
@@ -369,6 +431,7 @@ function createModel(host) {
     },
     hooks: () => ({
       press: code => page.tap(code),
+      memory: text => { given = text; refreshPanel(host.calc(), true); },
       /** A line of the glass (0 upper, 1 lower) as text, read through the firmware's font. */
       text: line => { const calc = host.calc(); return calc ? textOf(calc.display(), line) : null; },
       /** The lit annunciators, as the core numbers them. */

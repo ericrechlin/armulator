@@ -173,6 +173,26 @@ async def with_firmware(engine, arguments, work):
     check("3 ENTER 4 + gives 7", (await calc.bottom() or "").replace(" ", "").startswith("7"), str(await calc.lines()))
     if arguments.shots:
         await page.screenshot(path=arguments.shots / f"35s-sum-{engine.name}.png")
+    # Stack and registers: the numbers entered are in the stack; the settings, variables and flags are listed
+    await page.click("#memory-button")
+    await page.wait_for_timeout(700)
+    panel = await page.inner_text("#memory-panel")
+    check("Stack and registers lists the stack, state, variables, statistics and flags",
+          all(word in panel for word in ("Stack", "Last x", "State", "Mode", "Angle", "Base", "Variables", "Statistics", "Σx²", "Flags")), panel[:300])
+    section, rows = "", {}
+    for line in panel.splitlines():           # a heading, then its rows; the variables' X and T are not the stack's
+        if "\t" in line:
+            rows.setdefault(section + "/" + line.split("\t")[0], line.split("\t")[1])
+        elif line.strip():
+            section = line.strip()
+    rows.update({k.split("/")[1]: v for k, v in rows.items() if k.split("/")[0] in ("Stack", "State")})
+    check("X is the 7 that 3 ENTER 4 + made, and Last x the 4", (rows.get("X"), rows.get("Last x")) == ("7", "4"), str({k: rows.get(k) for k in ("X", "Y", "Z", "T", "Last x")}))
+    check("RPN, degrees, decimal", (rows.get("Mode"), rows.get("Angle"), rows.get("Base")) == ("RPN", "Degrees", "DEC"), str((rows.get("Mode"), rows.get("Angle"), rows.get("Base"))))
+    check("26 variables A to Z", all(f"Variables/{letter}" in rows for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"35s-memory-{engine.name}.png")
+    await page.click("#memory-close")
+    await calc.until("document.activeElement.id === 'face'")
     # the annunciators and the radix point the core reports are drawn: RPN above the first line, a point after the 7
     lit = await page.evaluate("lite.annunciators()")
     check("the core reports the RPN annunciator (3) lit", 3 in lit, str(lit))
@@ -189,15 +209,33 @@ async def with_firmware(engine, arguments, work):
             for (let i = 0; i < data.length; i += 4) if (data[i] < 100) dark++;
             return dark;
         }""", [x0, y0, x1, y1])
-    check("RPN is drawn in the strip above the first line", await ink(20, 0, 28, 4) > 30, str(await ink(20, 0, 28, 4)))
+    check("RPN is drawn in the strip above the first line", await ink(18, 0, 24, 4) > 30, str(await ink(18, 0, 24, 4)))
     check("and the point is drawn at the bottom right of the 7", await ink(5, 19, 6, 20) > 20, str(await ink(5, 19, 6, 20)))
     check("with nothing else in the gap above it", await ink(5, 13, 6, 18) == 0, str(await ink(5, 13, 6, 18)))
     await page.evaluate("lite.glass('0'.repeat(980), [])")
     await page.wait_for_timeout(100)
     check("without them the strip and the point are empty", await ink(0, 0, 84, 4) == 0 and await ink(5, 19, 6, 20) == 0)
-    await page.evaluate("lite.glass('0'.repeat(980), [0, 1, 3, 4, 12, 18, 23, 24, 25, 26], [14])")
+    # every annunciator the core names, alone: ink in its own place and nowhere else of the strip and the rows between the lines
+    places = {0: (1, 0, 4.5, 4), 1: (5, 0, 8.5, 4), 2: (18, 0, 24, 4), 3: (18, 0, 24, 4), 4: (10, 0, 15, 4), 5: (27, 0, 29, 4),
+              6: (28.4, 0, 33, 4), 7: (64, 0, 65.5, 4), 8: (66, 0, 67.5, 4), 9: (68, 0, 69.5, 4), 10: (70, 0, 71.5, 4), 11: (72, 0, 73.5, 4),
+              12: (75, 0, 83, 4), 13: (40, 0, 48, 4), 14: (48, 0, 53, 4), 15: (53, 0, 58, 4), 16: (58, 0, 62, 4), 17: (35, 0, 40, 4),
+              18: (0, 11, 3.5, 13), 19: (4, 11, 8, 13), 20: (9, 11, 12, 13), 23: (78, 11, 81, 13), 24: (78, 11, 81, 13),
+              25: (81, 11, 84, 13), 26: (81, 11, 84, 13)}
+    empty = "'0'.repeat(980)"
+    whole = (0, 0, 84, 4)
+    pictures = {}
+    for n, (x0, y0, x1, y1) in places.items():
+        await page.evaluate(f"lite.glass({empty}, [{n}])")
+        await page.wait_for_timeout(60)
+        inside = await ink(x0, y0, x1, y1)
+        everything = await ink(0, 0, 84, 4) + await ink(0, 11, 84, 13)
+        check(f"annunciator {n} draws in its own place and only there", inside > 8 and everything == inside, f"{inside} of {everything}")
+        pictures[n] = await page.evaluate("lite.screen()")
+    check("and the ones that are different things look different", len({pictures[n] for n in (0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 23, 25)}) == 18)
+    await page.evaluate("lite.glass('1'.repeat(980), [...Array(30).keys()], [...Array(28).keys()])")
     await page.wait_for_timeout(100)
-    check("every named annunciator draws something in its own place", all([await ink(a, 0, b, 4) > 10 for a, b in ((1, 5), (9, 13), (20, 28), (30, 37), (40, 50), (52, 62), (70, 73), (74, 77), (78, 81), (82, 85))]))
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"35s-annunciators-{engine.name}.png", clip={"x": 60, "y": 150, "width": 560, "height": 170})
     await page.evaluate("lite.glass(null, [])")
     await calc.settled()
     dots = await page.evaluate("lite.dots()")
