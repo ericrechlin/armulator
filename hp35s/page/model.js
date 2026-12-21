@@ -117,7 +117,10 @@ function createModel(host) {
       const passed = Math.min(now - (this.last ?? now), 100) / 1000;
       this.last = now;
       // what the wall clock gave, at the chosen speed; what a frame could not run waits for the next
-      this.credit = Math.min(this.credit + passed * speedFactor(), 2);
+      // (while a key is waiting to be delivered the core catches up at full speed, so that a key gets through at once
+      // whatever the slider says)
+      const factor = this.events.length && !this.off && !this.waking ? Math.max(speedFactor(), 16) : speedFactor();
+      this.credit = Math.min(this.credit + passed * factor, 2);
       if (this.credit > 0) this.credit -= this.run(this.credit);
       return passed > 0;
     }
