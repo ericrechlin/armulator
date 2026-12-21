@@ -320,8 +320,6 @@ when key 0 0 rect 126 610 132 84 radius 26 fill #47464c
 when key 0 0 rect 128.4 612.2 127.2 42 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 7 signed 140
 when key 0 0 rect 128.4 657.04 127.2 34.56 radius 22 fill #3b3a40
 when key 0 0 rect 128.4 657.04 127.2 12 fill #3b3a40
-when key 0 0 rect 130.8 656.64 122.4 1.6 fill #5a5961
-when key 0 0 rect 128.8 658.24 126.4 12 gradient #49484f #3b3a40
 when key 0 0 text 191.6 638.56 40 #f1efef center medium "N"
 when key 0 0 text 192.4 638.56 40 #f1efef center medium "N"
 when key 0 0 text 156.92 673.84 24 #e08c66 left medium "×"
@@ -333,8 +331,6 @@ when key 0 1 rect 126 610 132 89.2 radius 26 fill #434247
 when key 0 1 rect 128.4 612.2 127.2 44.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 7 signed 140
 when key 0 1 rect 128.4 659.95 127.2 36.85 radius 22 fill #37363b
 when key 0 1 rect 128.4 659.95 127.2 12 fill #37363b
-when key 0 1 rect 130.8 659.55 122.4 1.6 fill #4f4e55
-when key 0 1 rect 128.8 661.15 126.4 12 gradient #424147 #37363b
 when key 0 1 text 191.6 638.56 40 #f1efef center medium "N"
 when key 0 1 text 192.4 638.56 40 #f1efef center medium "N"
 when key 0 1 text 156.92 675.44 24 #e08c66 left medium yscale 1.095 "×"
@@ -347,8 +343,6 @@ when key 1 0 rect 314 610 132 84 radius 26 fill #47464c
 when key 1 0 rect 316.4 612.2 127.2 42 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 8 signed 140
 when key 1 0 rect 316.4 657.04 127.2 34.56 radius 22 fill #3b3a40
 when key 1 0 rect 316.4 657.04 127.2 12 fill #3b3a40
-when key 1 0 rect 318.8 656.64 122.4 1.6 fill #5a5961
-when key 1 0 rect 316.8 658.24 126.4 12 gradient #49484f #3b3a40
 when key 1 0 text 379.6 638.56 40 #f1efef center medium "I/YR"
 when key 1 0 text 380.4 638.56 40 #f1efef center medium "I/YR"
 when key 1 0 text 341.02 673.84 24 #e08c66 left medium "N"
@@ -359,8 +353,6 @@ when key 1 1 rect 314 610 132 89.2 radius 26 fill #434247
 when key 1 1 rect 316.4 612.2 127.2 44.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 8 signed 140
 when key 1 1 rect 316.4 659.95 127.2 36.85 radius 22 fill #37363b
 when key 1 1 rect 316.4 659.95 127.2 12 fill #37363b
-when key 1 1 rect 318.8 659.55 122.4 1.6 fill #4f4e55
-when key 1 1 rect 316.8 661.15 126.4 12 gradient #424147 #37363b
 when key 1 1 text 379.6 638.56 40 #f1efef center medium "I/YR"
 when key 1 1 text 380.4 638.56 40 #f1efef center medium "I/YR"
 when key 1 1 text 341.02 675.44 24 #e08c66 left medium yscale 1.095 "N"
@@ -372,8 +364,6 @@ when key 2 0 rect 502 610 132 84 radius 26 fill #47464c
 when key 2 0 rect 504.4 612.2 127.2 42 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 9 signed 140
 when key 2 0 rect 504.4 657.04 127.2 34.56 radius 22 fill #3b3a40
 when key 2 0 rect 504.4 657.04 127.2 12 fill #3b3a40
-when key 2 0 rect 506.8 656.64 122.4 1.6 fill #5a5961
-when key 2 0 rect 504.8 658.24 126.4 12 gradient #49484f #3b3a40
 when key 2 0 text 567.6 638.56 40 #f1efef center medium "PV"
 when key 2 0 text 568.4 638.56 40 #f1efef center medium "PV"
 when key 2 0 text 538.82 673.84 24 #e08c66 left medium "E"
@@ -384,8 +374,6 @@ when key 2 1 rect 502 610 132 89.2 radius 26 fill #434247
 when key 2 1 rect 504.4 612.2 127.2 44.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 9 signed 140
 when key 2 1 rect 504.4 659.95 127.2 36.85 radius 22 fill #37363b
 when key 2 1 rect 504.4 659.95 127.2 12 fill #37363b
-when key 2 1 rect 506.8 659.55 122.4 1.6 fill #4f4e55
-when key 2 1 rect 504.8 661.15 126.4 12 gradient #424147 #37363b
 when key 2 1 text 567.6 638.56 40 #f1efef center medium "PV"
 when key 2 1 text 568.4 638.56 40 #f1efef center medium "PV"
 when key 2 1 text 538.82 675.44 24 #e08c66 left medium yscale 1.095 "E"
@@ -397,8 +385,6 @@ when key 3 0 rect 690 610 132 84 radius 26 fill #47464c
 when key 3 0 rect 692.4 612.2 127.2 42 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 10 signed 140
 when key 3 0 rect 692.4 657.04 127.2 34.56 radius 22 fill #3b3a40
 when key 3 0 rect 692.4 657.04 127.2 12 fill #3b3a40
-when key 3 0 rect 694.8 656.64 122.4 1.6 fill #5a5961
-when key 3 0 rect 692.8 658.24 126.4 12 gradient #49484f #3b3a40
 when key 3 0 text 755.6 638.56 40 #f1efef center medium "PMT"
 when key 3 0 text 756.4 638.56 40 #f1efef center medium "PMT"
 when key 3 0 text 728.08 673.84 24 #e08c66 left medium "P"
@@ -409,8 +395,6 @@ when key 3 1 rect 690 610 132 89.2 radius 26 fill #434247
 when key 3 1 rect 692.4 612.2 127.2 44.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 10 signed 140
 when key 3 1 rect 692.4 659.95 127.2 36.85 radius 22 fill #37363b
 when key 3 1 rect 692.4 659.95 127.2 12 fill #37363b
-when key 3 1 rect 694.8 659.55 122.4 1.6 fill #4f4e55
-when key 3 1 rect 692.8 661.15 126.4 12 gradient #424147 #37363b
 when key 3 1 text 755.6 638.56 40 #f1efef center medium "PMT"
 when key 3 1 text 756.4 638.56 40 #f1efef center medium "PMT"
 when key 3 1 text 728.08 675.44 24 #e08c66 left medium yscale 1.095 "P"
@@ -422,8 +406,6 @@ when key 4 0 rect 878 610 132 84 radius 26 fill #47464c
 when key 4 0 rect 880.4 612.2 127.2 42 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 11 signed 140
 when key 4 0 rect 880.4 657.04 127.2 34.56 radius 22 fill #3b3a40
 when key 4 0 rect 880.4 657.04 127.2 12 fill #3b3a40
-when key 4 0 rect 882.8 656.64 122.4 1.6 fill #5a5961
-when key 4 0 rect 880.8 658.24 126.4 12 gradient #49484f #3b3a40
 when key 4 0 text 943.6 638.56 40 #f1efef center medium "FV"
 when key 4 0 text 944.4 638.56 40 #f1efef center medium "FV"
 when key 4 0 text 902.78 673.84 24 #e08c66 left medium "A"
@@ -435,8 +417,6 @@ when key 4 1 rect 878 610 132 89.2 radius 26 fill #434247
 when key 4 1 rect 880.4 612.2 127.2 44.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 11 signed 140
 when key 4 1 rect 880.4 659.95 127.2 36.85 radius 22 fill #37363b
 when key 4 1 rect 880.4 659.95 127.2 12 fill #37363b
-when key 4 1 rect 882.8 659.55 122.4 1.6 fill #4f4e55
-when key 4 1 rect 880.8 661.15 126.4 12 gradient #424147 #37363b
 when key 4 1 text 943.6 638.56 40 #f1efef center medium "FV"
 when key 4 1 text 944.4 638.56 40 #f1efef center medium "FV"
 when key 4 1 text 902.78 675.44 24 #e08c66 left medium yscale 1.095 "A"
@@ -449,8 +429,6 @@ when key 5 0 rect 126 788 132 82 radius 26 fill #47464c
 when key 5 0 rect 128.4 790.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 12 signed 140
 when key 5 0 rect 128.4 833.92 127.2 33.68 radius 22 fill #3b3a40
 when key 5 0 rect 128.4 833.92 127.2 12 fill #3b3a40
-when key 5 0 rect 130.8 833.52 122.4 1.6 fill #5a5961
-when key 5 0 rect 128.8 835.12 126.4 12 gradient #49484f #3b3a40
 when key 5 0 text 191.6 815.88 40 #f1efef center medium "INPUT"
 when key 5 0 text 192.4 815.88 40 #f1efef center medium "INPUT"
 when key 5 0 text 162.41 850.32 24 #e08c66 left medium "D"
@@ -461,8 +439,6 @@ when key 5 1 rect 126 788 132 87.2 radius 26 fill #434247
 when key 5 1 rect 128.4 790.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 12 signed 140
 when key 5 1 rect 128.4 836.83 127.2 35.97 radius 22 fill #37363b
 when key 5 1 rect 128.4 836.83 127.2 12 fill #37363b
-when key 5 1 rect 130.8 836.43 122.4 1.6 fill #4f4e55
-when key 5 1 rect 128.8 838.03 126.4 12 gradient #424147 #37363b
 when key 5 1 text 191.6 815.88 40 #f1efef center medium "INPUT"
 when key 5 1 text 192.4 815.88 40 #f1efef center medium "INPUT"
 when key 5 1 text 162.41 851.92 24 #e08c66 left medium yscale 1.095 "D"
@@ -474,8 +450,6 @@ when key 6 0 rect 314 788 132 82 radius 26 fill #47464c
 when key 6 0 rect 316.4 790.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 13 signed 140
 when key 6 0 rect 316.4 833.92 127.2 33.68 radius 22 fill #3b3a40
 when key 6 0 rect 316.4 833.92 127.2 12 fill #3b3a40
-when key 6 0 rect 318.8 833.52 122.4 1.6 fill #5a5961
-when key 6 0 rect 316.8 835.12 126.4 12 gradient #49484f #3b3a40
 when key 6 0 text 379.6 815.88 40 #f1efef center medium "MU"
 when key 6 0 text 380.4 815.88 40 #f1efef center medium "MU"
 when key 6 0 path #e08c66 M 342.19 858.72 L 356.11 858.72 L 349.15 841.92
@@ -488,8 +462,6 @@ when key 6 1 rect 314 788 132 87.2 radius 26 fill #434247
 when key 6 1 rect 316.4 790.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 13 signed 140
 when key 6 1 rect 316.4 836.83 127.2 35.97 radius 22 fill #37363b
 when key 6 1 rect 316.4 836.83 127.2 12 fill #37363b
-when key 6 1 rect 318.8 836.43 122.4 1.6 fill #4f4e55
-when key 6 1 rect 316.8 838.03 126.4 12 gradient #424147 #37363b
 when key 6 1 text 379.6 815.88 40 #f1efef center medium "MU"
 when key 6 1 text 380.4 815.88 40 #f1efef center medium "MU"
 when key 6 1 path #e08c66 M 342.19 860.32 L 356.11 860.32 L 349.15 843.52
@@ -503,8 +475,6 @@ when key 7 0 rect 502 788 132 82 radius 26 fill #47464c
 when key 7 0 rect 504.4 790.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 14 signed 140
 when key 7 0 rect 504.4 833.92 127.2 33.68 radius 22 fill #3b3a40
 when key 7 0 rect 504.4 833.92 127.2 12 fill #3b3a40
-when key 7 0 rect 506.8 833.52 122.4 1.6 fill #5a5961
-when key 7 0 rect 504.8 835.12 126.4 12 gradient #49484f #3b3a40
 when key 7 0 text 567.6 815.88 40 #f1efef center medium "CST"
 when key 7 0 text 568.4 815.88 40 #f1efef center medium "CST"
 when key 7 0 text 529.43 850.32 24 #e08c66 left medium "I"
@@ -517,8 +487,6 @@ when key 7 1 rect 502 788 132 87.2 radius 26 fill #434247
 when key 7 1 rect 504.4 790.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 14 signed 140
 when key 7 1 rect 504.4 836.83 127.2 35.97 radius 22 fill #37363b
 when key 7 1 rect 504.4 836.83 127.2 12 fill #37363b
-when key 7 1 rect 506.8 836.43 122.4 1.6 fill #4f4e55
-when key 7 1 rect 504.8 838.03 126.4 12 gradient #424147 #37363b
 when key 7 1 text 567.6 815.88 40 #f1efef center medium "CST"
 when key 7 1 text 568.4 815.88 40 #f1efef center medium "CST"
 when key 7 1 text 529.43 851.92 24 #e08c66 left medium yscale 1.095 "I"
@@ -532,8 +500,6 @@ when key 8 0 rect 690 788 132 82 radius 26 fill #47464c
 when key 8 0 rect 692.4 790.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 15 signed 140
 when key 8 0 rect 692.4 833.92 127.2 33.68 radius 22 fill #3b3a40
 when key 8 0 rect 692.4 833.92 127.2 12 fill #3b3a40
-when key 8 0 rect 694.8 833.52 122.4 1.6 fill #5a5961
-when key 8 0 rect 692.8 835.12 126.4 12 gradient #49484f #3b3a40
 when key 8 0 text 755.6 815.88 40 #f1efef center medium "PRC"
 when key 8 0 text 756.4 815.88 40 #f1efef center medium "PRC"
 when key 8 0 text 731.39 850.32 24 #e08c66 left medium "N"
@@ -543,8 +509,6 @@ when key 8 1 rect 690 788 132 87.2 radius 26 fill #434247
 when key 8 1 rect 692.4 790.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 15 signed 140
 when key 8 1 rect 692.4 836.83 127.2 35.97 radius 22 fill #37363b
 when key 8 1 rect 692.4 836.83 127.2 12 fill #37363b
-when key 8 1 rect 694.8 836.43 122.4 1.6 fill #4f4e55
-when key 8 1 rect 692.8 838.03 126.4 12 gradient #424147 #37363b
 when key 8 1 text 755.6 815.88 40 #f1efef center medium "PRC"
 when key 8 1 text 756.4 815.88 40 #f1efef center medium "PRC"
 when key 8 1 text 731.39 851.92 24 #e08c66 left medium yscale 1.095 "N"
@@ -555,8 +519,6 @@ when key 9 0 rect 878 788 132 82 radius 26 fill #47464c
 when key 9 0 rect 880.4 790.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 16 signed 140
 when key 9 0 rect 880.4 833.92 127.2 33.68 radius 22 fill #3b3a40
 when key 9 0 rect 880.4 833.92 127.2 12 fill #3b3a40
-when key 9 0 rect 882.8 833.52 122.4 1.6 fill #5a5961
-when key 9 0 rect 880.8 835.12 126.4 12 gradient #49484f #3b3a40
 when key 9 0 text 943.6 815.88 40 #f1efef center medium "MAR"
 when key 9 0 text 944.4 815.88 40 #f1efef center medium "MAR"
 when key 9 0 text 896.19 850.32 24 #e08c66 left medium "B"
@@ -570,8 +532,6 @@ when key 9 1 rect 878 788 132 87.2 radius 26 fill #434247
 when key 9 1 rect 880.4 790.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 16 signed 140
 when key 9 1 rect 880.4 836.83 127.2 35.97 radius 22 fill #37363b
 when key 9 1 rect 880.4 836.83 127.2 12 fill #37363b
-when key 9 1 rect 882.8 836.43 122.4 1.6 fill #4f4e55
-when key 9 1 rect 880.8 838.03 126.4 12 gradient #424147 #37363b
 when key 9 1 text 943.6 815.88 40 #f1efef center medium "MAR"
 when key 9 1 text 944.4 815.88 40 #f1efef center medium "MAR"
 when key 9 1 text 896.19 851.92 24 #e08c66 left medium yscale 1.095 "B"
@@ -586,8 +546,6 @@ when key 10 0 rect 126 954 132 82 radius 26 fill #47464c
 when key 10 0 rect 128.4 956.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 17 signed 140
 when key 10 0 rect 128.4 999.92 127.2 33.68 radius 22 fill #3b3a40
 when key 10 0 rect 128.4 999.92 127.2 12 fill #3b3a40
-when key 10 0 rect 130.8 999.52 122.4 1.6 fill #5a5961
-when key 10 0 rect 128.8 1001.12 126.4 12 gradient #49484f #3b3a40
 when key 10 0 text 191.6 981.88 40 #f1efef center medium "K"
 when key 10 0 text 192.4 981.88 40 #f1efef center medium "K"
 when key 10 0 text 157.6 1016.32 24 #e08c66 left medium "S"
@@ -598,8 +556,6 @@ when key 10 1 rect 126 954 132 87.2 radius 26 fill #434247
 when key 10 1 rect 128.4 956.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 17 signed 140
 when key 10 1 rect 128.4 1002.83 127.2 35.97 radius 22 fill #37363b
 when key 10 1 rect 128.4 1002.83 127.2 12 fill #37363b
-when key 10 1 rect 130.8 1002.43 122.4 1.6 fill #4f4e55
-when key 10 1 rect 128.8 1004.03 126.4 12 gradient #424147 #37363b
 when key 10 1 text 191.6 981.88 40 #f1efef center medium "K"
 when key 10 1 text 192.4 981.88 40 #f1efef center medium "K"
 when key 10 1 text 157.6 1017.92 24 #e08c66 left medium yscale 1.095 "S"
@@ -611,8 +567,6 @@ when key 11 0 rect 314 954 132 82 radius 26 fill #47464c
 when key 11 0 rect 316.4 956.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 18 signed 140
 when key 11 0 rect 316.4 999.92 127.2 33.68 radius 22 fill #3b3a40
 when key 11 0 rect 316.4 999.92 127.2 12 fill #3b3a40
-when key 11 0 rect 318.8 999.52 122.4 1.6 fill #5a5961
-when key 11 0 rect 316.8 1001.12 126.4 12 gradient #49484f #3b3a40
 when key 11 0 text 379.6 981.88 40 #f1efef center medium "%"
 when key 11 0 text 380.4 981.88 40 #f1efef center medium "%"
 when key 11 0 text 343.46 1016.32 24 #e08c66 left medium "%"
@@ -623,8 +577,6 @@ when key 11 1 rect 314 954 132 87.2 radius 26 fill #434247
 when key 11 1 rect 316.4 956.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 18 signed 140
 when key 11 1 rect 316.4 1002.83 127.2 35.97 radius 22 fill #37363b
 when key 11 1 rect 316.4 1002.83 127.2 12 fill #37363b
-when key 11 1 rect 318.8 1002.43 122.4 1.6 fill #4f4e55
-when key 11 1 rect 316.8 1004.03 126.4 12 gradient #424147 #37363b
 when key 11 1 text 379.6 981.88 40 #f1efef center medium "%"
 when key 11 1 text 380.4 981.88 40 #f1efef center medium "%"
 when key 11 1 text 343.46 1017.92 24 #e08c66 left medium yscale 1.095 "%"
@@ -636,72 +588,64 @@ when key 12 0 rect 502 954 132 82 radius 26 fill #47464c
 when key 12 0 rect 504.4 956.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 19 signed 140
 when key 12 0 rect 504.4 999.92 127.2 33.68 radius 22 fill #3b3a40
 when key 12 0 rect 504.4 999.92 127.2 12 fill #3b3a40
-when key 12 0 rect 506.8 999.52 122.4 1.6 fill #5a5961
-when key 12 0 rect 504.8 1001.12 126.4 12 gradient #49484f #3b3a40
-when key 12 0 text 540.34 981.88 40 #f1efef left medium "C"
-when key 12 0 text 567.98 981.88 40 #f1efef left medium "F"
-when key 12 0 text 588.82 991.12 26.4 #f1efef left medium "j"
-when key 12 0 text 556.55 1016.32 24 #e08c66 left medium "N"
-when key 12 0 text 575.34 1021.86 15.84 #e08c66 left medium "j"
+when key 12 0 text 539.31 981.88 40 #f1efef left medium "C"
+when key 12 0 text 566.95 981.88 40 #f1efef left medium "F"
+when key 12 0 path #f1efef M 586.23 1008.29 Q 584.84 1008.29 583.61 1008.01 L 584.22 1004.5 L 585.2 1004.5 L 585.58 1006.34 Q 585.89 1006.57 586.28 1006.57 Q 587.09 1006.57 587.69 1005.53 Q 588.29 1004.48 588.62 1002.59 L 591.14 988.36 L 588.64 987.82 L 588.81 986.79 L 595.61 986.79 L 592.92 1002.09 Q 592.37 1005.15 590.69 1006.72 Q 589 1008.29 586.23 1008.29 M 591.98 981.67 Q 591.98 980.65 592.69 979.96 Q 593.4 979.28 594.39 979.28 Q 595.39 979.28 596.08 979.97 Q 596.78 980.67 596.78 981.67 Q 596.78 982.65 596.09 983.36 Q 595.4 984.07 594.39 984.07 Q 593.39 984.07 592.69 983.38 Q 591.98 982.68 591.98 981.67
+when key 12 0 text 555.94 1016.32 24 #e08c66 left medium "N"
+when key 12 0 path #e08c66 M 573.79 1032.17 Q 572.96 1032.17 572.22 1032 L 572.58 1029.89 L 573.17 1029.89 L 573.4 1031 Q 573.59 1031.14 573.82 1031.14 Q 574.31 1031.14 574.67 1030.51 Q 575.03 1029.88 575.23 1028.75 L 576.74 1020.2 L 575.24 1019.89 L 575.34 1019.27 L 579.42 1019.27 L 577.8 1028.45 Q 577.48 1030.28 576.46 1031.23 Q 575.45 1032.17 573.79 1032.17 M 577.24 1016.19 Q 577.24 1015.58 577.67 1015.17 Q 578.09 1014.76 578.69 1014.76 Q 579.29 1014.76 579.7 1015.18 Q 580.12 1015.59 580.12 1016.19 Q 580.12 1016.78 579.71 1017.21 Q 579.29 1017.64 578.69 1017.64 Q 578.09 1017.64 577.66 1017.22 Q 577.24 1016.8 577.24 1016.19
 when key 12 1 rect 502 954 132 87.2 radius 26 fill #434247
 when key 12 1 rect 504.4 956.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 19 signed 140
 when key 12 1 rect 504.4 1002.83 127.2 35.97 radius 22 fill #37363b
 when key 12 1 rect 504.4 1002.83 127.2 12 fill #37363b
-when key 12 1 rect 506.8 1002.43 122.4 1.6 fill #4f4e55
-when key 12 1 rect 504.8 1004.03 126.4 12 gradient #424147 #37363b
-when key 12 1 text 540.34 981.88 40 #f1efef left medium "C"
-when key 12 1 text 567.98 981.88 40 #f1efef left medium "F"
-when key 12 1 text 588.82 991.12 26.4 #f1efef left medium "j"
-when key 12 1 text 556.55 1017.92 24 #e08c66 left medium yscale 1.095 "N"
-when key 12 1 text 575.34 1023.46 15.84 #e08c66 left medium yscale 1.095 "j"
+when key 12 1 text 539.31 981.88 40 #f1efef left medium "C"
+when key 12 1 text 566.95 981.88 40 #f1efef left medium "F"
+when key 12 1 path #f1efef M 586.23 1008.29 Q 584.84 1008.29 583.61 1008.01 L 584.22 1004.5 L 585.2 1004.5 L 585.58 1006.34 Q 585.89 1006.57 586.28 1006.57 Q 587.09 1006.57 587.69 1005.53 Q 588.29 1004.48 588.62 1002.59 L 591.14 988.36 L 588.64 987.82 L 588.81 986.79 L 595.61 986.79 L 592.92 1002.09 Q 592.37 1005.15 590.69 1006.72 Q 589 1008.29 586.23 1008.29 M 591.98 981.67 Q 591.98 980.65 592.69 979.96 Q 593.4 979.28 594.39 979.28 Q 595.39 979.28 596.08 979.97 Q 596.78 980.67 596.78 981.67 Q 596.78 982.65 596.09 983.36 Q 595.4 984.07 594.39 984.07 Q 593.39 984.07 592.69 983.38 Q 591.98 982.68 591.98 981.67
+when key 12 1 text 555.94 1017.92 24 #e08c66 left medium yscale 1.095 "N"
+when key 12 1 path #e08c66 M 573.79 1033.77 Q 572.96 1033.77 572.22 1033.6 L 572.58 1031.49 L 573.17 1031.49 L 573.4 1032.6 Q 573.59 1032.74 573.82 1032.74 Q 574.31 1032.74 574.67 1032.11 Q 575.03 1031.48 575.23 1030.35 L 576.74 1021.81 L 575.24 1021.49 L 575.34 1020.87 L 579.42 1020.87 L 577.8 1030.05 Q 577.48 1031.88 576.46 1032.83 Q 575.45 1033.77 573.79 1033.77 M 577.24 1017.79 Q 577.24 1017.18 577.67 1016.77 Q 578.09 1016.36 578.69 1016.36 Q 579.29 1016.36 579.7 1016.78 Q 580.12 1017.19 580.12 1017.79 Q 580.12 1018.38 579.71 1018.81 Q 579.29 1019.24 578.69 1019.24 Q 578.09 1019.24 577.66 1018.82 Q 577.24 1018.4 577.24 1017.79
 rect 683.6 947.6 144.8 97.2 radius 32.4 fill #181319
 when key 13 0 rect 690 954 132 82 radius 26 fill #47464c
 when key 13 0 rect 692.4 956.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 20 signed 140
 when key 13 0 rect 692.4 999.92 127.2 33.68 radius 22 fill #3b3a40
 when key 13 0 rect 692.4 999.92 127.2 12 fill #3b3a40
-when key 13 0 rect 694.8 999.52 122.4 1.6 fill #5a5961
-when key 13 0 rect 692.8 1001.12 126.4 12 gradient #49484f #3b3a40
 when key 13 0 line 753.22 969.78 732.42 969.78 3.8 #f1efef
 when key 13 0 line 732.42 969.78 743.62 981.88 3.8 #f1efef
 when key 13 0 line 743.62 981.88 732.42 993.98 3.8 #f1efef
 when key 13 0 line 732.42 993.98 753.22 993.98 3.8 #f1efef
 when key 13 0 line 753.22 967.88 753.22 972.64 3.04 #f1efef
 when key 13 0 line 753.22 995.88 753.22 991.12 3.04 #f1efef
-when key 13 0 text 755.62 981.88 40 #f1efef left medium "+"
+when key 13 0 rect 758.2 980.04 20.4 3.68 radius 0.55 fill #f1efef
+when key 13 0 rect 766.56 971.68 3.68 20.4 radius 0.55 fill #f1efef
 when key 13 0 line 754.91 1009.06 742.43 1009.06 2.28 #e08c66
 when key 13 0 line 742.43 1009.06 749.15 1016.32 2.28 #e08c66
 when key 13 0 line 749.15 1016.32 742.43 1023.58 2.28 #e08c66
 when key 13 0 line 742.43 1023.58 754.91 1023.58 2.28 #e08c66
 when key 13 0 line 754.91 1007.92 754.91 1010.78 1.82 #e08c66
 when key 13 0 line 754.91 1024.72 754.91 1021.86 1.82 #e08c66
-when key 13 0 text 756.35 1016.32 24 #e08c66 left medium "−"
+when key 13 0 rect 757.91 1015.16 11.06 2.33 radius 0.35 fill #e08c66
 when key 13 1 rect 690 954 132 87.2 radius 26 fill #434247
 when key 13 1 rect 692.4 956.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 20 signed 140
 when key 13 1 rect 692.4 1002.83 127.2 35.97 radius 22 fill #37363b
 when key 13 1 rect 692.4 1002.83 127.2 12 fill #37363b
-when key 13 1 rect 694.8 1002.43 122.4 1.6 fill #4f4e55
-when key 13 1 rect 692.8 1004.03 126.4 12 gradient #424147 #37363b
 when key 13 1 line 753.22 969.78 732.42 969.78 3.8 #f1efef
 when key 13 1 line 732.42 969.78 743.62 981.88 3.8 #f1efef
 when key 13 1 line 743.62 981.88 732.42 993.98 3.8 #f1efef
 when key 13 1 line 732.42 993.98 753.22 993.98 3.8 #f1efef
 when key 13 1 line 753.22 967.88 753.22 972.64 3.04 #f1efef
 when key 13 1 line 753.22 995.88 753.22 991.12 3.04 #f1efef
-when key 13 1 text 755.62 981.88 40 #f1efef left medium "+"
+when key 13 1 rect 758.2 980.04 20.4 3.68 radius 0.55 fill #f1efef
+when key 13 1 rect 766.56 971.68 3.68 20.4 radius 0.55 fill #f1efef
 when key 13 1 line 754.91 1010.66 742.43 1010.66 2.28 #e08c66
 when key 13 1 line 742.43 1010.66 749.15 1017.92 2.28 #e08c66
 when key 13 1 line 749.15 1017.92 742.43 1025.18 2.28 #e08c66
 when key 13 1 line 742.43 1025.18 754.91 1025.18 2.28 #e08c66
 when key 13 1 line 754.91 1009.52 754.91 1012.38 1.82 #e08c66
 when key 13 1 line 754.91 1026.32 754.91 1023.46 1.82 #e08c66
-when key 13 1 text 756.35 1017.92 24 #e08c66 left medium yscale 1.095 "−"
+when key 13 1 rect 757.91 1016.76 11.06 2.33 radius 0.35 fill #e08c66
 rect 871.6 947.6 144.8 97.2 radius 32.4 fill #181319
 when key 14 0 rect 878 954 132 82 radius 26 fill #47464c
 when key 14 0 rect 880.4 956.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 21 signed 140
 when key 14 0 rect 880.4 999.92 127.2 33.68 radius 22 fill #3b3a40
 when key 14 0 rect 880.4 999.92 127.2 12 fill #3b3a40
-when key 14 0 rect 882.8 999.52 122.4 1.6 fill #5a5961
-when key 14 0 rect 880.8 1001.12 126.4 12 gradient #49484f #3b3a40
 when key 14 0 rect 934.48 976.17 40.46 11.42 fill #f1efef
 when key 14 0 path #f1efef M 934.48 964.03 L 910.68 981.88 L 934.48 999.73
 when key 14 0 text 919.05 1016.32 24 #e08c66 left medium "R"
@@ -711,8 +655,6 @@ when key 14 1 rect 878 954 132 87.2 radius 26 fill #434247
 when key 14 1 rect 880.4 956.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 21 signed 140
 when key 14 1 rect 880.4 1002.83 127.2 35.97 radius 22 fill #37363b
 when key 14 1 rect 880.4 1002.83 127.2 12 fill #37363b
-when key 14 1 rect 882.8 1002.43 122.4 1.6 fill #4f4e55
-when key 14 1 rect 880.8 1004.03 126.4 12 gradient #424147 #37363b
 when key 14 1 rect 934.48 976.17 40.46 11.42 fill #f1efef
 when key 14 1 path #f1efef M 934.48 964.03 L 910.68 981.88 L 934.48 999.73
 when key 14 1 text 919.05 1017.92 24 #e08c66 left medium yscale 1.095 "R"
@@ -723,8 +665,6 @@ when key 15 0 rect 126 1112 132 82 radius 26 fill #47464c
 when key 15 0 rect 128.4 1114.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 22 signed 140
 when key 15 0 rect 128.4 1157.92 127.2 33.68 radius 22 fill #3b3a40
 when key 15 0 rect 128.4 1157.92 127.2 12 fill #3b3a40
-when key 15 0 rect 130.8 1157.52 122.4 1.6 fill #5a5961
-when key 15 0 rect 128.8 1159.12 126.4 12 gradient #49484f #3b3a40
 when key 15 0 rect 176.18 1127.21 3.39 16.14 radius 0.24 fill #f1efef
 when key 15 0 rect 169.72 1133.66 16.14 3.39 radius 0.24 fill #f1efef
 when key 15 0 path #f1efef M 196.68 1125.92 L 199.75 1125.92 L 186.83 1153.85 L 183.6 1153.85
@@ -734,8 +674,6 @@ when key 15 1 rect 126 1112 132 87.2 radius 26 fill #434247
 when key 15 1 rect 128.4 1114.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 22 signed 140
 when key 15 1 rect 128.4 1160.83 127.2 35.97 radius 22 fill #37363b
 when key 15 1 rect 128.4 1160.83 127.2 12 fill #37363b
-when key 15 1 rect 130.8 1160.43 122.4 1.6 fill #4f4e55
-when key 15 1 rect 128.8 1162.03 126.4 12 gradient #424147 #37363b
 when key 15 1 rect 176.18 1127.21 3.39 16.14 radius 0.24 fill #f1efef
 when key 15 1 rect 169.72 1133.66 16.14 3.39 radius 0.24 fill #f1efef
 when key 15 1 path #f1efef M 196.68 1125.92 L 199.75 1125.92 L 186.83 1153.85 L 183.6 1153.85
@@ -746,8 +684,6 @@ when key 16 0 rect 314 1112 132 82 radius 26 fill #47464c
 when key 16 0 rect 316.4 1114.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 23 signed 140
 when key 16 0 rect 316.4 1157.92 127.2 33.68 radius 22 fill #3b3a40
 when key 16 0 rect 316.4 1157.92 127.2 12 fill #3b3a40
-when key 16 0 rect 318.8 1157.52 122.4 1.6 fill #5a5961
-when key 16 0 rect 316.8 1159.12 126.4 12 gradient #49484f #3b3a40
 when key 16 0 text 379.6 1139.88 40 #f1efef center medium "RCL"
 when key 16 0 text 380.4 1139.88 40 #f1efef center medium "RCL"
 when key 16 0 text 357.37 1174.32 24 #e08c66 left medium "S"
@@ -757,8 +693,6 @@ when key 16 1 rect 314 1112 132 87.2 radius 26 fill #434247
 when key 16 1 rect 316.4 1114.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 23 signed 140
 when key 16 1 rect 316.4 1160.83 127.2 35.97 radius 22 fill #37363b
 when key 16 1 rect 316.4 1160.83 127.2 12 fill #37363b
-when key 16 1 rect 318.8 1160.43 122.4 1.6 fill #4f4e55
-when key 16 1 rect 316.8 1162.03 126.4 12 gradient #424147 #37363b
 when key 16 1 text 379.6 1139.88 40 #f1efef center medium "RCL"
 when key 16 1 text 380.4 1139.88 40 #f1efef center medium "RCL"
 when key 16 1 text 357.37 1175.92 24 #e08c66 left medium yscale 1.095 "S"
@@ -769,8 +703,6 @@ when key 17 0 rect 502 1112 132 82 radius 26 fill #47464c
 when key 17 0 rect 504.4 1114.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 24 signed 140
 when key 17 0 rect 504.4 1157.92 127.2 33.68 radius 22 fill #3b3a40
 when key 17 0 rect 504.4 1157.92 127.2 12 fill #3b3a40
-when key 17 0 rect 506.8 1157.52 122.4 1.6 fill #5a5961
-when key 17 0 rect 504.8 1159.12 126.4 12 gradient #49484f #3b3a40
 when key 17 0 line 536.74 1139.88 559.14 1139.88 3.6 #f1efef
 when key 17 0 path #f1efef M 566.34 1139.88 L 555.94 1132.6 L 555.94 1147.16
 when key 17 0 text 567.14 1139.88 40 #f1efef left medium "M"
@@ -784,8 +716,6 @@ when key 17 1 rect 502 1112 132 87.2 radius 26 fill #434247
 when key 17 1 rect 504.4 1114.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 24 signed 140
 when key 17 1 rect 504.4 1160.83 127.2 35.97 radius 22 fill #37363b
 when key 17 1 rect 504.4 1160.83 127.2 12 fill #37363b
-when key 17 1 rect 506.8 1160.43 122.4 1.6 fill #4f4e55
-when key 17 1 rect 504.8 1162.03 126.4 12 gradient #424147 #37363b
 when key 17 1 line 536.74 1139.88 559.14 1139.88 3.6 #f1efef
 when key 17 1 path #f1efef M 566.34 1139.88 L 555.94 1132.6 L 555.94 1147.16
 when key 17 1 text 567.14 1139.88 40 #f1efef left medium "M"
@@ -800,8 +730,6 @@ when key 18 0 rect 690 1112 132 82 radius 26 fill #47464c
 when key 18 0 rect 692.4 1114.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 25 signed 140
 when key 18 0 rect 692.4 1157.92 127.2 33.68 radius 22 fill #3b3a40
 when key 18 0 rect 692.4 1157.92 127.2 12 fill #3b3a40
-when key 18 0 rect 694.8 1157.52 122.4 1.6 fill #5a5961
-when key 18 0 rect 692.8 1159.12 126.4 12 gradient #49484f #3b3a40
 when key 18 0 text 755.6 1139.88 40 #f1efef center medium "RM"
 when key 18 0 text 756.4 1139.88 40 #f1efef center medium "RM"
 when key 18 0 text 752.12 1174.32 24 #e08c66 left medium "("
@@ -809,8 +737,6 @@ when key 18 1 rect 690 1112 132 87.2 radius 26 fill #434247
 when key 18 1 rect 692.4 1114.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 25 signed 140
 when key 18 1 rect 692.4 1160.83 127.2 35.97 radius 22 fill #37363b
 when key 18 1 rect 692.4 1160.83 127.2 12 fill #37363b
-when key 18 1 rect 694.8 1160.43 122.4 1.6 fill #4f4e55
-when key 18 1 rect 692.8 1162.03 126.4 12 gradient #424147 #37363b
 when key 18 1 text 755.6 1139.88 40 #f1efef center medium "RM"
 when key 18 1 text 756.4 1139.88 40 #f1efef center medium "RM"
 when key 18 1 text 752.12 1175.92 24 #e08c66 left medium yscale 1.095 "("
@@ -819,8 +745,6 @@ when key 19 0 rect 878 1112 132 82 radius 26 fill #47464c
 when key 19 0 rect 880.4 1114.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 26 signed 140
 when key 19 0 rect 880.4 1157.92 127.2 33.68 radius 22 fill #3b3a40
 when key 19 0 rect 880.4 1157.92 127.2 12 fill #3b3a40
-when key 19 0 rect 882.8 1157.52 122.4 1.6 fill #5a5961
-when key 19 0 rect 880.8 1159.12 126.4 12 gradient #49484f #3b3a40
 when key 19 0 text 943.6 1139.88 40 #f1efef center medium "M+"
 when key 19 0 text 944.4 1139.88 40 #f1efef center medium "M+"
 when key 19 0 text 940.12 1174.32 24 #e08c66 left medium ")"
@@ -828,8 +752,6 @@ when key 19 1 rect 878 1112 132 87.2 radius 26 fill #434247
 when key 19 1 rect 880.4 1114.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 26 signed 140
 when key 19 1 rect 880.4 1160.83 127.2 35.97 radius 22 fill #37363b
 when key 19 1 rect 880.4 1160.83 127.2 12 fill #37363b
-when key 19 1 rect 882.8 1160.43 122.4 1.6 fill #4f4e55
-when key 19 1 rect 880.8 1162.03 126.4 12 gradient #424147 #37363b
 when key 19 1 text 943.6 1139.88 40 #f1efef center medium "M+"
 when key 19 1 text 944.4 1139.88 40 #f1efef center medium "M+"
 when key 19 1 text 940.12 1175.92 24 #e08c66 left medium yscale 1.095 ")"
@@ -852,8 +774,6 @@ path #181319 M 324 1259.6 L 436 1259.6 Q 452.4 1259.6 452.4 1276 L 452.4 1348.2 
 when key 21 0 path #47464c M 324 1266 L 436 1266 Q 446 1266 446 1276 L 446 1353.23 Q 446 1367.23 432 1371 Q 380 1385 328 1371 Q 314 1367.23 314 1353.23 L 314 1276 Q 314 1266 324 1266
 when key 21 0 rect 316.4 1268.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 28 signed 140
 when key 21 0 path #3b3a40 M 316.4 1328.72 L 443.6 1328.72 L 443.6 1351.53 Q 443.6 1363.53 431.6 1366.6 Q 380 1379.8 328.4 1366.6 Q 316.4 1363.53 316.4 1351.53 L 316.4 1328.72
-when key 21 0 rect 318.8 1328.32 122.4 1.6 fill #5a5961
-when key 21 0 rect 316.8 1329.92 126.4 12 gradient #49484f #3b3a40
 when key 21 0 text 379.6 1304.08 50.4 #f1efef center medium "7"
 when key 21 0 text 380.4 1304.08 50.4 #f1efef center medium "7"
 when key 21 0 path #e08c66 M 361.22 1360.52 Q 361.22 1361.02 361.97 1361.22 L 361.83 1362.02 L 358.51 1362.02 Q 358.22 1361.79 358.22 1361.25 Q 358.22 1360.75 358.79 1360.01 Q 359.35 1359.28 360.68 1358.06 L 365.57 1353.51 L 362.49 1346.42 L 360.57 1345.97 L 360.72 1345.17 L 365.16 1345.17 L 367.76 1351.59 L 369.99 1349.47 Q 371.13 1348.38 371.6 1347.75 Q 372.07 1347.12 372.07 1346.67 Q 372.07 1346.49 371.9 1346.36 Q 371.74 1346.23 371.01 1345.97 L 371.15 1345.17 L 374.32 1345.17 Q 374.7 1345.45 374.7 1345.94 Q 374.7 1347 372.23 1349.35 L 368.39 1352.95 L 371.83 1360.84 L 373.91 1361.22 L 373.77 1362.02
@@ -869,8 +789,6 @@ when key 21 0 line 386.21 1338.93 400.9 1338.93 2.39 #e08c66
 when key 21 1 path #434247 M 324 1266 L 436 1266 Q 446 1266 446 1276 L 446 1358.43 Q 446 1372.43 432 1376.2 Q 380 1390.2 328 1376.2 Q 314 1372.43 314 1358.43 L 314 1276 Q 314 1266 324 1266
 when key 21 1 rect 316.4 1268.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 28 signed 140
 when key 21 1 path #37363b M 316.4 1331.63 L 443.6 1331.63 L 443.6 1356.73 Q 443.6 1368.73 431.6 1371.8 Q 380 1385 328.4 1371.8 Q 316.4 1368.73 316.4 1356.73 L 316.4 1331.63
-when key 21 1 rect 318.8 1331.23 122.4 1.6 fill #4f4e55
-when key 21 1 rect 316.8 1332.83 126.4 12 gradient #424147 #37363b
 when key 21 1 text 379.6 1304.08 50.4 #f1efef center medium "7"
 when key 21 1 text 380.4 1304.08 50.4 #f1efef center medium "7"
 when key 21 1 path #e08c66 M 361.22 1362.12 Q 361.22 1362.62 361.97 1362.82 L 361.83 1363.62 L 358.51 1363.62 Q 358.22 1363.39 358.22 1362.85 Q 358.22 1362.35 358.79 1361.61 Q 359.35 1360.88 360.68 1359.66 L 365.57 1355.11 L 362.49 1348.02 L 360.57 1347.57 L 360.72 1346.77 L 365.16 1346.77 L 367.76 1353.19 L 369.99 1351.07 Q 371.13 1349.98 371.6 1349.35 Q 372.07 1348.72 372.07 1348.27 Q 372.07 1348.09 371.9 1347.96 Q 371.74 1347.83 371.01 1347.57 L 371.15 1346.77 L 374.32 1346.77 Q 374.7 1347.05 374.7 1347.54 Q 374.7 1348.6 372.23 1350.95 L 368.39 1354.55 L 371.83 1362.44 L 373.91 1362.82 L 373.77 1363.62
@@ -887,8 +805,6 @@ path #181319 M 512 1259.6 L 624 1259.6 Q 640.4 1259.6 640.4 1276 L 640.4 1348.2 
 when key 22 0 path #47464c M 512 1266 L 624 1266 Q 634 1266 634 1276 L 634 1353.23 Q 634 1367.23 620 1371 Q 568 1385 516 1371 Q 502 1367.23 502 1353.23 L 502 1276 Q 502 1266 512 1266
 when key 22 0 rect 504.4 1268.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 29 signed 140
 when key 22 0 path #3b3a40 M 504.4 1328.72 L 631.6 1328.72 L 631.6 1351.53 Q 631.6 1363.53 619.6 1366.6 Q 568 1379.8 516.4 1366.6 Q 504.4 1363.53 504.4 1351.53 L 504.4 1328.72
-when key 22 0 rect 506.8 1328.32 122.4 1.6 fill #5a5961
-when key 22 0 rect 504.8 1329.92 126.4 12 gradient #49484f #3b3a40
 when key 22 0 text 567.6 1304.08 50.4 #f1efef center medium "8"
 when key 22 0 text 568.4 1304.08 50.4 #f1efef center medium "8"
 when key 22 0 path #e08c66 M 535.99 1354.47 L 536.96 1354.47 L 536.97 1357.33 Q 537.47 1358.08 538.66 1358.59 Q 539.84 1359.11 541.17 1359.11 Q 543.62 1359.11 544.95 1357.95 Q 546.27 1356.79 546.27 1354.71 Q 546.27 1353.91 545.91 1353.31 Q 545.55 1352.71 544.95 1352.23 Q 544.36 1351.76 543.6 1351.35 Q 542.85 1350.95 542.06 1350.54 Q 541.26 1350.13 540.51 1349.66 Q 539.75 1349.19 539.16 1348.57 Q 538.56 1347.95 538.2 1347.14 Q 537.84 1346.33 537.84 1345.24 Q 537.84 1342.58 539.65 1341.17 Q 541.46 1339.76 544.82 1339.76 Q 547.39 1339.76 549.66 1340.33 L 548.93 1344.49 L 547.96 1344.49 L 547.88 1341.94 Q 547.4 1341.55 546.55 1341.28
@@ -910,8 +826,6 @@ when key 22 0 path #e08c66 M 588.34 1345.97 L 592.17 1345.97 L 594.33 1356.91 L 
 when key 22 1 path #434247 M 512 1266 L 624 1266 Q 634 1266 634 1276 L 634 1358.43 Q 634 1372.43 620 1376.2 Q 568 1390.2 516 1376.2 Q 502 1372.43 502 1358.43 L 502 1276 Q 502 1266 512 1266
 when key 22 1 rect 504.4 1268.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 29 signed 140
 when key 22 1 path #37363b M 504.4 1331.63 L 631.6 1331.63 L 631.6 1356.73 Q 631.6 1368.73 619.6 1371.8 Q 568 1385 516.4 1371.8 Q 504.4 1368.73 504.4 1356.73 L 504.4 1331.63
-when key 22 1 rect 506.8 1331.23 122.4 1.6 fill #4f4e55
-when key 22 1 rect 504.8 1332.83 126.4 12 gradient #424147 #37363b
 when key 22 1 text 567.6 1304.08 50.4 #f1efef center medium "8"
 when key 22 1 text 568.4 1304.08 50.4 #f1efef center medium "8"
 when key 22 1 path #e08c66 M 535.99 1356.07 L 536.96 1356.07 L 536.97 1358.93 Q 537.47 1359.68 538.66 1360.19 Q 539.84 1360.71 541.17 1360.71 Q 543.62 1360.71 544.95 1359.55 Q 546.27 1358.39 546.27 1356.31 Q 546.27 1355.51 545.91 1354.91 Q 545.55 1354.31 544.95 1353.83 Q 544.36 1353.36 543.6 1352.95 Q 542.85 1352.55 542.06 1352.14 Q 541.26 1351.73 540.51 1351.26 Q 539.75 1350.79 539.16 1350.17 Q 538.56 1349.55 538.2 1348.74 Q 537.84 1347.93 537.84 1346.84 Q 537.84 1344.18 539.65 1342.77 Q 541.46 1341.36 544.82 1341.36 Q 547.39 1341.36 549.66 1341.93 L 548.93 1346.09 L 547.96 1346.09 L 547.88 1343.54 Q 547.4 1343.15 546.55 1342.88
@@ -934,8 +848,6 @@ path #181319 M 700 1259.6 L 812 1259.6 Q 828.4 1259.6 828.4 1276 L 828.4 1348.2 
 when key 23 0 path #47464c M 700 1266 L 812 1266 Q 822 1266 822 1276 L 822 1353.23 Q 822 1367.23 808 1371 Q 756 1385 704 1371 Q 690 1367.23 690 1353.23 L 690 1276 Q 690 1266 700 1266
 when key 23 0 rect 692.4 1268.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 30 signed 140
 when key 23 0 path #3b3a40 M 692.4 1328.72 L 819.6 1328.72 L 819.6 1351.53 Q 819.6 1363.53 807.6 1366.6 Q 756 1379.8 704.4 1366.6 Q 692.4 1363.53 692.4 1351.53 L 692.4 1328.72
-when key 23 0 rect 694.8 1328.32 122.4 1.6 fill #5a5961
-when key 23 0 rect 692.8 1329.92 126.4 12 gradient #49484f #3b3a40
 when key 23 0 text 755.6 1304.08 50.4 #f1efef center medium "9"
 when key 23 0 text 756.4 1304.08 50.4 #f1efef center medium "9"
 when key 23 0 path #e08c66 M 729.63 1360.96 Q 731.16 1360.96 732.36 1359.79 Q 733.56 1358.62 734.26 1356.43 Q 734.96 1354.24 734.96 1351.86 Q 734.96 1348.84 734.04 1346.67 Q 730.28 1346.67 728.14 1348.97 Q 726.01 1351.26 726.01 1355.42 Q 726.01 1358.06 726.96 1359.51 Q 727.91 1360.96 729.63 1360.96 M 736.16 1346.67 L 736.14 1346.8 Q 738.13 1349.4 738.13 1352.64 Q 738.13 1355.41 737.04 1357.65 Q 735.94 1359.89 733.95 1361.13 Q 731.96 1362.38 729.52 1362.38 Q 726.46 1362.38 724.66 1360.45 Q 722.87 1358.53 722.87 1355.26 Q 722.87 1350.51 725.56 1347.84 Q 728.25 1345.17 733.11 1345.17 L 738.67 1345.17 L 740.03 1343.09 L 741.05 1343.09
@@ -957,8 +869,6 @@ when key 23 0 path #e08c66 M 779.77 1357.91 L 782.89 1357.91 L 784.66 1366.83 L 
 when key 23 1 path #434247 M 700 1266 L 812 1266 Q 822 1266 822 1276 L 822 1358.43 Q 822 1372.43 808 1376.2 Q 756 1390.2 704 1376.2 Q 690 1372.43 690 1358.43 L 690 1276 Q 690 1266 700 1266
 when key 23 1 rect 692.4 1268.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 30 signed 140
 when key 23 1 path #37363b M 692.4 1331.63 L 819.6 1331.63 L 819.6 1356.73 Q 819.6 1368.73 807.6 1371.8 Q 756 1385 704.4 1371.8 Q 692.4 1368.73 692.4 1356.73 L 692.4 1331.63
-when key 23 1 rect 694.8 1331.23 122.4 1.6 fill #4f4e55
-when key 23 1 rect 692.8 1332.83 126.4 12 gradient #424147 #37363b
 when key 23 1 text 755.6 1304.08 50.4 #f1efef center medium "9"
 when key 23 1 text 756.4 1304.08 50.4 #f1efef center medium "9"
 when key 23 1 path #e08c66 M 729.63 1362.56 Q 731.16 1362.56 732.36 1361.39 Q 733.56 1360.22 734.26 1358.03 Q 734.96 1355.84 734.96 1353.46 Q 734.96 1350.44 734.04 1348.27 Q 730.28 1348.27 728.14 1350.57 Q 726.01 1352.86 726.01 1357.02 Q 726.01 1359.66 726.96 1361.11 Q 727.91 1362.56 729.63 1362.56 M 736.16 1348.27 L 736.14 1348.4 Q 738.13 1351 738.13 1354.24 Q 738.13 1357.01 737.04 1359.25 Q 735.94 1361.49 733.95 1362.73 Q 731.96 1363.98 729.52 1363.98 Q 726.46 1363.98 724.66 1362.05 Q 722.87 1360.13 722.87 1356.86 Q 722.87 1352.11 725.56 1349.44 Q 728.25 1346.77 733.11 1346.77 L 738.67 1346.77 L 740.03 1344.69 L 741.05 1344.69
@@ -982,8 +892,6 @@ when key 24 0 rect 878 1266 132 80 radius 26 fill #47464c
 when key 24 0 rect 880.4 1268.2 127.2 40 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 31 signed 140
 when key 24 0 rect 880.4 1310.8 127.2 32.8 radius 22 fill #3b3a40
 when key 24 0 rect 880.4 1310.8 127.2 12 fill #3b3a40
-when key 24 0 rect 882.8 1310.4 122.4 1.6 fill #5a5961
-when key 24 0 rect 880.8 1312 126.4 12 gradient #49484f #3b3a40
 when key 24 0 rect 930.03 1289.93 27.93 6.54 radius 0.84 fill #f1efef
 when key 24 0 ellipse 940.01 1279.15 7.99 7.99 fill #f1efef
 when key 24 0 ellipse 940.01 1299.26 7.99 7.99 fill #f1efef
@@ -995,8 +903,6 @@ when key 24 1 rect 878 1266 132 85.2 radius 26 fill #434247
 when key 24 1 rect 880.4 1268.2 127.2 42.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 31 signed 140
 when key 24 1 rect 880.4 1313.71 127.2 35.09 radius 22 fill #37363b
 when key 24 1 rect 880.4 1313.71 127.2 12 fill #37363b
-when key 24 1 rect 882.8 1313.31 122.4 1.6 fill #4f4e55
-when key 24 1 rect 880.8 1314.91 126.4 12 gradient #424147 #37363b
 when key 24 1 rect 930.03 1289.93 27.93 6.54 radius 0.84 fill #f1efef
 when key 24 1 ellipse 940.01 1279.15 7.99 7.99 fill #f1efef
 when key 24 1 ellipse 940.01 1299.26 7.99 7.99 fill #f1efef
@@ -1023,8 +929,6 @@ path #181319 M 324 1437.6 L 436 1437.6 Q 452.4 1437.6 452.4 1454 L 452.4 1526.2 
 when key 26 0 path #47464c M 324 1444 L 436 1444 Q 446 1444 446 1454 L 446 1531.23 Q 446 1545.23 432 1549 Q 380 1563 328 1549 Q 314 1545.23 314 1531.23 L 314 1454 Q 314 1444 324 1444
 when key 26 0 rect 316.4 1446.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 33 signed 140
 when key 26 0 path #3b3a40 M 316.4 1506.72 L 443.6 1506.72 L 443.6 1529.53 Q 443.6 1541.53 431.6 1544.6 Q 380 1557.8 328.4 1544.6 Q 316.4 1541.53 316.4 1529.53 L 316.4 1506.72
-when key 26 0 rect 318.8 1506.32 122.4 1.6 fill #5a5961
-when key 26 0 rect 316.8 1507.92 126.4 12 gradient #49484f #3b3a40
 when key 26 0 text 379.6 1482.08 50.4 #f1efef center medium "4"
 when key 26 0 text 380.4 1482.08 50.4 #f1efef center medium "4"
 when key 26 0 path #e08c66 M 362.22 1538.52 Q 362.22 1539.02 362.98 1539.22 L 362.83 1540.02 L 359.51 1540.02 Q 359.23 1539.79 359.23 1539.25 Q 359.23 1538.75 359.79 1538.01 Q 360.36 1537.28 361.68 1536.06 L 366.58 1531.51 L 363.5 1524.42 L 361.58 1523.97 L 361.72 1523.17 L 366.17 1523.17 L 368.77 1529.59 L 370.99 1527.47 Q 372.14 1526.38 372.6 1525.75 Q 373.07 1525.12 373.07 1524.67 Q 373.07 1524.49 372.91 1524.36 Q 372.75 1524.23 372.01 1523.97 L 372.16 1523.17 L 375.33 1523.17 Q 375.71 1523.45 375.71 1523.94 Q 375.71 1525 373.23 1527.35 L 369.39 1530.95 L 372.84 1538.84 L 374.92 1539.22 L 374.77 1540.02
@@ -1040,8 +944,6 @@ when key 26 0 path #e08c66 M 399.02 1522.72 Q 399.91 1522.72 400.43 1522.86 L 39
 when key 26 1 path #434247 M 324 1444 L 436 1444 Q 446 1444 446 1454 L 446 1536.43 Q 446 1550.43 432 1554.2 Q 380 1568.2 328 1554.2 Q 314 1550.43 314 1536.43 L 314 1454 Q 314 1444 324 1444
 when key 26 1 rect 316.4 1446.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 33 signed 140
 when key 26 1 path #37363b M 316.4 1509.63 L 443.6 1509.63 L 443.6 1534.73 Q 443.6 1546.73 431.6 1549.8 Q 380 1563 328.4 1549.8 Q 316.4 1546.73 316.4 1534.73 L 316.4 1509.63
-when key 26 1 rect 318.8 1509.23 122.4 1.6 fill #4f4e55
-when key 26 1 rect 316.8 1510.83 126.4 12 gradient #424147 #37363b
 when key 26 1 text 379.6 1482.08 50.4 #f1efef center medium "4"
 when key 26 1 text 380.4 1482.08 50.4 #f1efef center medium "4"
 when key 26 1 path #e08c66 M 362.22 1540.12 Q 362.22 1540.62 362.98 1540.82 L 362.83 1541.62 L 359.51 1541.62 Q 359.23 1541.39 359.23 1540.85 Q 359.23 1540.35 359.79 1539.61 Q 360.36 1538.88 361.68 1537.66 L 366.58 1533.11 L 363.5 1526.02 L 361.58 1525.57 L 361.72 1524.77 L 366.17 1524.77 L 368.77 1531.19 L 370.99 1529.07 Q 372.14 1527.98 372.6 1527.35 Q 373.07 1526.72 373.07 1526.27 Q 373.07 1526.09 372.91 1525.96 Q 372.75 1525.83 372.01 1525.57 L 372.16 1524.77 L 375.33 1524.77 Q 375.71 1525.05 375.71 1525.54 Q 375.71 1526.6 373.23 1528.95 L 369.39 1532.55 L 372.84 1540.44 L 374.92 1540.82 L 374.77 1541.62
@@ -1058,8 +960,6 @@ path #181319 M 512 1437.6 L 624 1437.6 Q 640.4 1437.6 640.4 1454 L 640.4 1526.2 
 when key 27 0 path #47464c M 512 1444 L 624 1444 Q 634 1444 634 1454 L 634 1531.23 Q 634 1545.23 620 1549 Q 568 1563 516 1549 Q 502 1545.23 502 1531.23 L 502 1454 Q 502 1444 512 1444
 when key 27 0 rect 504.4 1446.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 34 signed 140
 when key 27 0 path #3b3a40 M 504.4 1506.72 L 631.6 1506.72 L 631.6 1529.53 Q 631.6 1541.53 619.6 1544.6 Q 568 1557.8 516.4 1544.6 Q 504.4 1541.53 504.4 1529.53 L 504.4 1506.72
-when key 27 0 rect 506.8 1506.32 122.4 1.6 fill #5a5961
-when key 27 0 rect 504.8 1507.92 126.4 12 gradient #49484f #3b3a40
 when key 27 0 text 567.6 1482.08 50.4 #f1efef center medium "5"
 when key 27 0 text 568.4 1482.08 50.4 #f1efef center medium "5"
 when key 27 0 path #e08c66 M 542.49 1523.17 L 547.08 1523.17 L 549.68 1536.29 L 553.9 1529.01 Q 555.05 1527 555.05 1525.55 Q 555.05 1524.89 554.67 1524.49 Q 554.29 1524.1 553.86 1523.97 L 554.01 1523.17 L 557.41 1523.17 Q 557.88 1523.58 557.88 1524.3 Q 557.88 1525.71 556.39 1528.24 L 549.29 1540.2 Q 547.25 1543.68 546.05 1545.13 Q 544.86 1546.58 543.7 1547.27 Q 542.53 1547.95 541.17 1547.95 Q 539.72 1547.95 538.5 1547.62 L 539.16 1543.98 L 539.97 1543.98 L 540.25 1545.71 Q 540.7 1546.12 541.72 1546.12 Q 544.14 1546.12 546.83 1541.28 L 547.64 1539.81 L 544.36 1524.42 L 542.35 1523.97
@@ -1075,8 +975,6 @@ path+ Q 578.21 1524.82 577.06 1525.62 Q 575.92 1526.41 575.04 1527.55 Q 574.16 1
 when key 27 1 path #434247 M 512 1444 L 624 1444 Q 634 1444 634 1454 L 634 1536.43 Q 634 1550.43 620 1554.2 Q 568 1568.2 516 1554.2 Q 502 1550.43 502 1536.43 L 502 1454 Q 502 1444 512 1444
 when key 27 1 rect 504.4 1446.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 34 signed 140
 when key 27 1 path #37363b M 504.4 1509.63 L 631.6 1509.63 L 631.6 1534.73 Q 631.6 1546.73 619.6 1549.8 Q 568 1563 516.4 1549.8 Q 504.4 1546.73 504.4 1534.73 L 504.4 1509.63
-when key 27 1 rect 506.8 1509.23 122.4 1.6 fill #4f4e55
-when key 27 1 rect 504.8 1510.83 126.4 12 gradient #424147 #37363b
 when key 27 1 text 567.6 1482.08 50.4 #f1efef center medium "5"
 when key 27 1 text 568.4 1482.08 50.4 #f1efef center medium "5"
 when key 27 1 path #e08c66 M 542.49 1524.77 L 547.08 1524.77 L 549.68 1537.89 L 553.9 1530.61 Q 555.05 1528.6 555.05 1527.15 Q 555.05 1526.49 554.67 1526.09 Q 554.29 1525.7 553.86 1525.57 L 554.01 1524.77 L 557.41 1524.77 Q 557.88 1525.18 557.88 1525.9 Q 557.88 1527.31 556.39 1529.84 L 549.29 1541.8 Q 547.25 1545.28 546.05 1546.73 Q 544.86 1548.18 543.7 1548.87 Q 542.53 1549.55 541.17 1549.55 Q 539.72 1549.55 538.5 1549.22 L 539.16 1545.58 L 539.97 1545.58 L 540.25 1547.31 Q 540.7 1547.72 541.72 1547.72 Q 544.14 1547.72 546.83 1542.88 L 547.64 1541.41 L 544.36 1526.02 L 542.35 1525.57
@@ -1093,8 +991,6 @@ path #181319 M 700 1437.6 L 812 1437.6 Q 828.4 1437.6 828.4 1454 L 828.4 1526.2 
 when key 28 0 path #47464c M 700 1444 L 812 1444 Q 822 1444 822 1454 L 822 1531.23 Q 822 1545.23 808 1549 Q 756 1563 704 1549 Q 690 1545.23 690 1531.23 L 690 1454 Q 690 1444 700 1444
 when key 28 0 rect 692.4 1446.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 35 signed 140
 when key 28 0 path #3b3a40 M 692.4 1506.72 L 819.6 1506.72 L 819.6 1529.53 Q 819.6 1541.53 807.6 1544.6 Q 756 1557.8 704.4 1544.6 Q 692.4 1541.53 692.4 1529.53 L 692.4 1506.72
-when key 28 0 rect 694.8 1506.32 122.4 1.6 fill #5a5961
-when key 28 0 rect 692.8 1507.92 126.4 12 gradient #49484f #3b3a40
 when key 28 0 text 755.6 1482.08 50.4 #f1efef center medium "6"
 when key 28 0 text 756.4 1482.08 50.4 #f1efef center medium "6"
 when key 28 0 path #e08c66 M 727.86 1538.52 Q 727.86 1539.02 728.61 1539.22 L 728.47 1540.02 L 725.15 1540.02 Q 724.87 1539.79 724.87 1539.25 Q 724.87 1538.75 725.43 1538.01 Q 726 1537.28 727.32 1536.06 L 732.22 1531.51 L 729.13 1524.42 L 727.21 1523.97 L 727.36 1523.17 L 731.8 1523.17 L 734.4 1529.59 L 736.63 1527.47 Q 737.77 1526.38 738.24 1525.75 Q 738.71 1525.12 738.71 1524.67 Q 738.71 1524.49 738.55 1524.36 Q 738.38 1524.23 737.65 1523.97 L 737.79 1523.17 L 740.97 1523.17 Q 741.34 1523.45 741.34 1523.94 Q 741.34 1525 738.87 1527.35 L 735.03 1530.95 L 738.47 1538.84 L 740.55 1539.22 L 740.41 1540.02
@@ -1113,8 +1009,6 @@ path+ Q 778.24 1524.96 777.01 1525.66 Q 775.79 1526.36 774.67 1527.45
 when key 28 1 path #434247 M 700 1444 L 812 1444 Q 822 1444 822 1454 L 822 1536.43 Q 822 1550.43 808 1554.2 Q 756 1568.2 704 1554.2 Q 690 1550.43 690 1536.43 L 690 1454 Q 690 1444 700 1444
 when key 28 1 rect 692.4 1446.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 35 signed 140
 when key 28 1 path #37363b M 692.4 1509.63 L 819.6 1509.63 L 819.6 1534.73 Q 819.6 1546.73 807.6 1549.8 Q 756 1563 704.4 1549.8 Q 692.4 1546.73 692.4 1534.73 L 692.4 1509.63
-when key 28 1 rect 694.8 1509.23 122.4 1.6 fill #4f4e55
-when key 28 1 rect 692.8 1510.83 126.4 12 gradient #424147 #37363b
 when key 28 1 text 755.6 1482.08 50.4 #f1efef center medium "6"
 when key 28 1 text 756.4 1482.08 50.4 #f1efef center medium "6"
 when key 28 1 path #e08c66 M 727.86 1540.12 Q 727.86 1540.62 728.61 1540.82 L 728.47 1541.62 L 725.15 1541.62 Q 724.87 1541.39 724.87 1540.85 Q 724.87 1540.35 725.43 1539.61 Q 726 1538.88 727.32 1537.66 L 732.22 1533.11 L 729.13 1526.02 L 727.21 1525.57 L 727.36 1524.77 L 731.8 1524.77 L 734.4 1531.19 L 736.63 1529.07 Q 737.77 1527.98 738.24 1527.35 Q 738.71 1526.72 738.71 1526.27 Q 738.71 1526.09 738.55 1525.96 Q 738.38 1525.83 737.65 1525.57 L 737.79 1524.77 L 740.97 1524.77 Q 741.34 1525.05 741.34 1525.54 Q 741.34 1526.6 738.87 1528.95 L 735.03 1532.55 L 738.47 1540.44 L 740.55 1540.82 L 740.41 1541.62
@@ -1135,8 +1029,6 @@ when key 29 0 rect 878 1440 132 80 radius 26 fill #47464c
 when key 29 0 rect 880.4 1442.2 127.2 40 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 36 signed 140
 when key 29 0 rect 880.4 1484.8 127.2 32.8 radius 22 fill #3b3a40
 when key 29 0 rect 880.4 1484.8 127.2 12 fill #3b3a40
-when key 29 0 rect 882.8 1484.4 122.4 1.6 fill #5a5961
-when key 29 0 rect 880.8 1486 126.4 12 gradient #49484f #3b3a40
 when key 29 0 line 933.95 1457.15 954.05 1477.25 6.9 #f1efef
 when key 29 0 line 933.95 1477.25 954.05 1457.15 6.9 #f1efef
 when key 29 0 path #e08c66 M 929.69 1493.35 Q 932.33 1491.05 934.91 1490.85 Q 936.2 1490.91 936.68 1492.34 Q 938.06 1496.36 939.35 1501.23 L 942.22 1494.78 Q 941.79 1493.49 939.78 1493.72 L 939.64 1492.34 Q 942.08 1490.62 944.94 1490.48 Q 946.52 1490.91 946.09 1492.34 Q 943.22 1499.8 939.21 1507.25 Q 935.77 1513.56 932.9 1514.28 Q 929.46 1514.71 927.02 1512.99 Q 926.73 1512.13 927.31 1511.27 L 928.89 1509.41 Q 929.75 1508.98 930.32 1509.84 Q 931.32 1510.98 932.33 1510.84 Q 934.62 1509.55 936.05 1507.25 Q 936.34 1506.11 935.77 1504.39 L 933.19 1495.78 Q 932.47 1493.92 931.47 1493.92 L 930.03 1493.92 Q 929.46 1493.63 929.69 1493.35
@@ -1146,8 +1038,6 @@ when key 29 1 rect 878 1440 132 85.2 radius 26 fill #434247
 when key 29 1 rect 880.4 1442.2 127.2 42.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 36 signed 140
 when key 29 1 rect 880.4 1487.71 127.2 35.09 radius 22 fill #37363b
 when key 29 1 rect 880.4 1487.71 127.2 12 fill #37363b
-when key 29 1 rect 882.8 1487.31 122.4 1.6 fill #4f4e55
-when key 29 1 rect 880.8 1488.91 126.4 12 gradient #424147 #37363b
 when key 29 1 line 933.95 1457.15 954.05 1477.25 6.9 #f1efef
 when key 29 1 line 933.95 1477.25 954.05 1457.15 6.9 #f1efef
 when key 29 1 path #e08c66 M 929.69 1494.95 Q 932.33 1492.65 934.91 1492.45 Q 936.2 1492.51 936.68 1493.94 Q 938.06 1497.96 939.35 1502.83 L 942.22 1496.38 Q 941.79 1495.09 939.78 1495.32 L 939.64 1493.94 Q 942.08 1492.22 944.94 1492.08 Q 946.52 1492.51 946.09 1493.94 Q 943.22 1501.4 939.21 1508.85 Q 935.77 1515.16 932.9 1515.88 Q 929.46 1516.31 927.02 1514.59 Q 926.73 1513.73 927.31 1512.87 L 928.89 1511.01 Q 929.75 1510.58 930.32 1511.44 Q 931.32 1512.58 932.33 1512.44 Q 934.62 1511.15 936.05 1508.85 Q 936.34 1507.71 935.77 1505.99 L 933.19 1497.38 Q 932.47 1495.52 931.47 1495.52 L 930.03 1495.52 Q 929.46 1495.23 929.69 1494.95
@@ -1158,8 +1048,6 @@ when key 30 0 rect 128 1615 132 82 radius 26 fill #47464c
 when key 30 0 rect 130.4 1617.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 37 signed 140
 when key 30 0 rect 130.4 1660.92 127.2 33.68 radius 22 fill #3b3a40
 when key 30 0 rect 130.4 1660.92 127.2 12 fill #3b3a40
-when key 30 0 rect 132.8 1660.52 122.4 1.6 fill #5a5961
-when key 30 0 rect 130.8 1662.12 126.4 12 gradient #49484f #3b3a40
 when key 30 0 text 193.6 1642.88 40 #f1efef center medium "C"
 when key 30 0 text 194.4 1642.88 40 #f1efef center medium "C"
 when key 30 0 text 162.28 1677.32 24 #e08c66 left medium "C"
@@ -1171,8 +1059,6 @@ when key 30 1 rect 128 1615 132 87.2 radius 26 fill #434247
 when key 30 1 rect 130.4 1617.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 37 signed 140
 when key 30 1 rect 130.4 1663.83 127.2 35.97 radius 22 fill #37363b
 when key 30 1 rect 130.4 1663.83 127.2 12 fill #37363b
-when key 30 1 rect 132.8 1663.43 122.4 1.6 fill #4f4e55
-when key 30 1 rect 130.8 1665.03 126.4 12 gradient #424147 #37363b
 when key 30 1 text 193.6 1642.88 40 #f1efef center medium "C"
 when key 30 1 text 194.4 1642.88 40 #f1efef center medium "C"
 when key 30 1 text 162.28 1678.92 24 #e08c66 left medium yscale 1.095 "C"
@@ -1184,8 +1070,6 @@ path #181319 M 324 1614.6 L 436 1614.6 Q 452.4 1614.6 452.4 1631 L 452.4 1703.2 
 when key 31 0 path #47464c M 324 1621 L 436 1621 Q 446 1621 446 1631 L 446 1708.23 Q 446 1722.23 432 1726 Q 380 1740 328 1726 Q 314 1722.23 314 1708.23 L 314 1631 Q 314 1621 324 1621
 when key 31 0 rect 316.4 1623.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 38 signed 140
 when key 31 0 path #3b3a40 M 316.4 1683.72 L 443.6 1683.72 L 443.6 1706.53 Q 443.6 1718.53 431.6 1721.6 Q 380 1734.8 328.4 1721.6 Q 316.4 1718.53 316.4 1706.53 L 316.4 1683.72
-when key 31 0 rect 318.8 1683.32 122.4 1.6 fill #5a5961
-when key 31 0 rect 316.8 1684.92 126.4 12 gradient #49484f #3b3a40
 when key 31 0 text 379.6 1659.08 50.4 #f1efef center medium "1"
 when key 31 0 text 380.4 1659.08 50.4 #f1efef center medium "1"
 when key 31 0 path #e08c66 M 364.49 1709.71 Q 365.04 1703.74 370.38 1700.11 Q 373.8 1697.76 377.21 1698.1 Q 381.7 1698.61 381.91 1702.45 Q 381.27 1707.58 375.51 1709.71 L 371.02 1711.21 Q 370.38 1713.56 373.8 1713.47 Q 376.36 1712.7 379.99 1710.35 L 381.48 1711.85 Q 377.64 1716.55 372.09 1717.61 Q 364.83 1718.25 364.49 1709.71 M 370.38 1706.94 Q 372.52 1706.51 374.22 1704.16 Q 375.93 1702.03 374.22 1701.6 Q 371.45 1702.45 370.38 1706.94
@@ -1194,8 +1078,6 @@ path+ L 383.6 1694.9 Q 383.23 1694.52 383.45 1694.18
 when key 31 1 path #434247 M 324 1621 L 436 1621 Q 446 1621 446 1631 L 446 1713.43 Q 446 1727.43 432 1731.2 Q 380 1745.2 328 1731.2 Q 314 1727.43 314 1713.43 L 314 1631 Q 314 1621 324 1621
 when key 31 1 rect 316.4 1623.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 38 signed 140
 when key 31 1 path #37363b M 316.4 1686.63 L 443.6 1686.63 L 443.6 1711.73 Q 443.6 1723.73 431.6 1726.8 Q 380 1740 328.4 1726.8 Q 316.4 1723.73 316.4 1711.73 L 316.4 1686.63
-when key 31 1 rect 318.8 1686.23 122.4 1.6 fill #4f4e55
-when key 31 1 rect 316.8 1687.83 126.4 12 gradient #424147 #37363b
 when key 31 1 text 379.6 1659.08 50.4 #f1efef center medium "1"
 when key 31 1 text 380.4 1659.08 50.4 #f1efef center medium "1"
 when key 31 1 path #e08c66 M 364.49 1711.31 Q 365.04 1705.34 370.38 1701.71 Q 373.8 1699.36 377.21 1699.7 Q 381.7 1700.21 381.91 1704.05 Q 381.27 1709.18 375.51 1711.31 L 371.02 1712.81 Q 370.38 1715.16 373.8 1715.07 Q 376.36 1714.3 379.99 1711.95 L 381.48 1713.45 Q 377.64 1718.15 372.09 1719.21 Q 364.83 1719.85 364.49 1711.31 M 370.38 1708.54 Q 372.52 1708.11 374.22 1705.76 Q 375.93 1703.63 374.22 1703.2 Q 371.45 1704.05 370.38 1708.54
@@ -1205,8 +1087,6 @@ path #181319 M 512 1614.6 L 624 1614.6 Q 640.4 1614.6 640.4 1631 L 640.4 1703.2 
 when key 32 0 path #47464c M 512 1621 L 624 1621 Q 634 1621 634 1631 L 634 1708.23 Q 634 1722.23 620 1726 Q 568 1740 516 1726 Q 502 1722.23 502 1708.23 L 502 1631 Q 502 1621 512 1621
 when key 32 0 rect 504.4 1623.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 39 signed 140
 when key 32 0 path #3b3a40 M 504.4 1683.72 L 631.6 1683.72 L 631.6 1706.53 Q 631.6 1718.53 619.6 1721.6 Q 568 1734.8 516.4 1721.6 Q 504.4 1718.53 504.4 1706.53 L 504.4 1683.72
-when key 32 0 rect 506.8 1683.32 122.4 1.6 fill #5a5961
-when key 32 0 rect 504.8 1684.92 126.4 12 gradient #49484f #3b3a40
 when key 32 0 text 567.6 1659.08 50.4 #f1efef center medium "2"
 when key 32 0 text 568.4 1659.08 50.4 #f1efef center medium "2"
 when key 32 0 text 549.8 1706.12 28.8 #e08c66 left medium "L"
@@ -1214,8 +1094,6 @@ when key 32 0 text 563.65 1706.12 28.8 #e08c66 left medium "N"
 when key 32 1 path #434247 M 512 1621 L 624 1621 Q 634 1621 634 1631 L 634 1713.43 Q 634 1727.43 620 1731.2 Q 568 1745.2 516 1731.2 Q 502 1727.43 502 1713.43 L 502 1631 Q 502 1621 512 1621
 when key 32 1 rect 504.4 1623.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 39 signed 140
 when key 32 1 path #37363b M 504.4 1686.63 L 631.6 1686.63 L 631.6 1711.73 Q 631.6 1723.73 619.6 1726.8 Q 568 1740 516.4 1726.8 Q 504.4 1723.73 504.4 1711.73 L 504.4 1686.63
-when key 32 1 rect 506.8 1686.23 122.4 1.6 fill #4f4e55
-when key 32 1 rect 504.8 1687.83 126.4 12 gradient #424147 #37363b
 when key 32 1 text 567.6 1659.08 50.4 #f1efef center medium "2"
 when key 32 1 text 568.4 1659.08 50.4 #f1efef center medium "2"
 when key 32 1 text 549.8 1707.72 28.8 #e08c66 left medium yscale 1.095 "L"
@@ -1224,8 +1102,6 @@ path #181319 M 700 1614.6 L 812 1614.6 Q 828.4 1614.6 828.4 1631 L 828.4 1703.2 
 when key 33 0 path #47464c M 700 1621 L 812 1621 Q 822 1621 822 1631 L 822 1708.23 Q 822 1722.23 808 1726 Q 756 1740 704 1726 Q 690 1722.23 690 1708.23 L 690 1631 Q 690 1621 700 1621
 when key 33 0 rect 692.4 1623.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 40 signed 140
 when key 33 0 path #3b3a40 M 692.4 1683.72 L 819.6 1683.72 L 819.6 1706.53 Q 819.6 1718.53 807.6 1721.6 Q 756 1734.8 704.4 1721.6 Q 692.4 1718.53 692.4 1706.53 L 692.4 1683.72
-when key 33 0 rect 694.8 1683.32 122.4 1.6 fill #5a5961
-when key 33 0 rect 692.8 1684.92 126.4 12 gradient #49484f #3b3a40
 when key 33 0 text 755.6 1659.08 50.4 #f1efef center medium "3"
 when key 33 0 text 756.4 1659.08 50.4 #f1efef center medium "3"
 when key 33 0 path #e08c66 M 752.61 1704.1 Q 752.61 1702.48 751.1 1702.48 Q 750.06 1702.48 748.75 1703.65 Q 747.43 1704.81 746.8 1706.27 L 745.04 1716.13 L 740.63 1716.13 L 743.08 1702.04 L 741.61 1701.62 L 741.82 1700.53 L 747.37 1700.53 L 747.23 1703.43 Q 749.81 1700.11 753.54 1700.11 Q 755.19 1700.11 756.15 1700.99 Q 757.11 1701.87 757.11 1703.46 Q 757.11 1704.33 756.7 1706.5 L 755.25 1714.64 L 757.18 1715.04 L 756.96 1716.13 L 750.55 1716.13 L 752.25 1706.69 Q 752.61 1704.76 752.61 1704.1
@@ -1233,8 +1109,6 @@ when key 33 0 path #e08c66 M 765.73 1709.16 L 764.15 1709.16 L 765.15 1693.87 L 
 when key 33 1 path #434247 M 700 1621 L 812 1621 Q 822 1621 822 1631 L 822 1713.43 Q 822 1727.43 808 1731.2 Q 756 1745.2 704 1731.2 Q 690 1727.43 690 1713.43 L 690 1631 Q 690 1621 700 1621
 when key 33 1 rect 692.4 1623.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 40 signed 140
 when key 33 1 path #37363b M 692.4 1686.63 L 819.6 1686.63 L 819.6 1711.73 Q 819.6 1723.73 807.6 1726.8 Q 756 1740 704.4 1726.8 Q 692.4 1723.73 692.4 1711.73 L 692.4 1686.63
-when key 33 1 rect 694.8 1686.23 122.4 1.6 fill #4f4e55
-when key 33 1 rect 692.8 1687.83 126.4 12 gradient #424147 #37363b
 when key 33 1 text 755.6 1659.08 50.4 #f1efef center medium "3"
 when key 33 1 text 756.4 1659.08 50.4 #f1efef center medium "3"
 when key 33 1 path #e08c66 M 752.61 1705.7 Q 752.61 1704.08 751.1 1704.08 Q 750.06 1704.08 748.75 1705.25 Q 747.43 1706.41 746.8 1707.87 L 745.04 1717.73 L 740.63 1717.73 L 743.08 1703.64 L 741.61 1703.22 L 741.82 1702.13 L 747.37 1702.13 L 747.23 1705.03 Q 749.81 1701.71 753.54 1701.71 Q 755.19 1701.71 756.15 1702.59 Q 757.11 1703.47 757.11 1705.06 Q 757.11 1705.93 756.7 1708.1 L 755.25 1716.24 L 757.18 1716.64 L 756.96 1717.73 L 750.55 1717.73 L 752.25 1708.29 Q 752.61 1706.36 752.61 1705.7
@@ -1244,29 +1118,25 @@ when key 34 0 rect 878 1614 132 80 radius 26 fill #47464c
 when key 34 0 rect 880.4 1616.2 127.2 40 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 41 signed 140
 when key 34 0 rect 880.4 1658.8 127.2 32.8 radius 22 fill #3b3a40
 when key 34 0 rect 880.4 1658.8 127.2 12 fill #3b3a40
-when key 34 0 rect 882.8 1658.4 122.4 1.6 fill #5a5961
-when key 34 0 rect 880.8 1660 126.4 12 gradient #49484f #3b3a40
 when key 34 0 rect 930.03 1637.57 27.93 7.26 radius 1.12 fill #f1efef
 when key 34 0 path #e08c66 M 923.34 1673.42 Q 924.32 1671.93 926.79 1672.03 L 929.76 1672.43 L 933.71 1682.8 L 941.61 1664.52 Q 943.59 1662.55 947.29 1663.54 Q 948.28 1665.02 946.8 1666.25 L 943.84 1666.99 L 934.7 1688.24 Q 932.97 1690.21 930.5 1689.22 L 926.05 1676.38 Q 925.31 1675.15 923.58 1674.9 L 923.34 1673.42
 when key 34 0 path #e08c66 M 956.05 1678.92 L 953.31 1681.21 Q 952.71 1681.73 952.39 1682.08 Q 952.06 1682.44 951.92 1682.72 Q 951.78 1682.99 951.78 1683.4 Q 951.78 1683.9 952.48 1684.05 L 952.28 1685.13 L 948.61 1685.13 Q 948.34 1684.92 948.34 1684.42 Q 948.34 1683.84 948.88 1683.15 Q 949.42 1682.46 950.62 1681.46 L 955.33 1677.49 L 951.98 1671.02 L 950.55 1670.6 L 950.74 1669.53 L 955.7 1669.53 L 958.44 1674.92 L 960.13 1673.51 Q 960.95 1672.85 961.35 1672.31 Q 961.76 1671.77 961.76 1671.25 Q 961.76 1670.77 960.85 1670.6 L 961.05 1669.53 L 964.58 1669.53 Q 964.93 1669.79 964.93 1670.24 Q 964.93 1671.48 962.64 1673.39
 path+ L 959.19 1676.28 L 962.97 1683.7 L 964.4 1684.05 L 964.22 1685.13 L 959.2 1685.13
+when key 34 0 rect 944.67 1663.59 22.09 2.49 radius 1.24 fill #e08c66
 when key 34 1 rect 878 1614 132 85.2 radius 26 fill #434247
 when key 34 1 rect 880.4 1616.2 127.2 42.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 41 signed 140
 when key 34 1 rect 880.4 1661.71 127.2 35.09 radius 22 fill #37363b
 when key 34 1 rect 880.4 1661.71 127.2 12 fill #37363b
-when key 34 1 rect 882.8 1661.31 122.4 1.6 fill #4f4e55
-when key 34 1 rect 880.8 1662.91 126.4 12 gradient #424147 #37363b
 when key 34 1 rect 930.03 1637.57 27.93 7.26 radius 1.12 fill #f1efef
 when key 34 1 path #e08c66 M 923.34 1675.02 Q 924.32 1673.53 926.79 1673.63 L 929.76 1674.03 L 933.71 1684.4 L 941.61 1666.12 Q 943.59 1664.15 947.29 1665.14 Q 948.28 1666.62 946.8 1667.85 L 943.84 1668.59 L 934.7 1689.84 Q 932.97 1691.81 930.5 1690.82 L 926.05 1677.98 Q 925.31 1676.75 923.58 1676.5 L 923.34 1675.02
 when key 34 1 path #e08c66 M 956.05 1680.52 L 953.31 1682.81 Q 952.71 1683.33 952.39 1683.68 Q 952.06 1684.04 951.92 1684.32 Q 951.78 1684.59 951.78 1685 Q 951.78 1685.5 952.48 1685.65 L 952.28 1686.73 L 948.61 1686.73 Q 948.34 1686.52 948.34 1686.02 Q 948.34 1685.44 948.88 1684.75 Q 949.42 1684.06 950.62 1683.06 L 955.33 1679.09 L 951.98 1672.62 L 950.55 1672.2 L 950.74 1671.13 L 955.7 1671.13 L 958.44 1676.52 L 960.13 1675.11 Q 960.95 1674.45 961.35 1673.91 Q 961.76 1673.37 961.76 1672.85 Q 961.76 1672.37 960.85 1672.2 L 961.05 1671.13 L 964.58 1671.13 Q 964.93 1671.39 964.93 1671.84 Q 964.93 1673.08 962.64 1674.99
 path+ L 959.19 1677.88 L 962.97 1685.3 L 964.4 1685.65 L 964.22 1686.73 L 959.2 1686.73
+when key 34 1 rect 944.67 1665.19 22.09 2.49 radius 1.24 fill #e08c66
 rect 121.6 1780.6 144.8 97.2 radius 32.4 fill #181319
 when key 35 0 rect 128 1787 132 82 radius 26 fill #47464c
 when key 35 0 rect 130.4 1789.2 127.2 41 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 42 signed 140
 when key 35 0 rect 130.4 1832.92 127.2 33.68 radius 22 fill #3b3a40
 when key 35 0 rect 130.4 1832.92 127.2 12 fill #3b3a40
-when key 35 0 rect 132.8 1832.52 122.4 1.6 fill #5a5961
-when key 35 0 rect 130.8 1834.12 126.4 12 gradient #49484f #3b3a40
 when key 35 0 text 193.6 1814.88 40 #f1efef center medium "ON"
 when key 35 0 text 194.4 1814.88 40 #f1efef center medium "ON"
 when key 35 0 text 171.86 1849.32 24 #e08c66 left medium "O"
@@ -1276,8 +1146,6 @@ when key 35 1 rect 128 1787 132 87.2 radius 26 fill #434247
 when key 35 1 rect 130.4 1789.2 127.2 43.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 42 signed 140
 when key 35 1 rect 130.4 1835.83 127.2 35.97 radius 22 fill #37363b
 when key 35 1 rect 130.4 1835.83 127.2 12 fill #37363b
-when key 35 1 rect 132.8 1835.43 122.4 1.6 fill #4f4e55
-when key 35 1 rect 130.8 1837.03 126.4 12 gradient #424147 #37363b
 when key 35 1 text 193.6 1814.88 40 #f1efef center medium "ON"
 when key 35 1 text 194.4 1814.88 40 #f1efef center medium "ON"
 when key 35 1 text 171.86 1850.92 24 #e08c66 left medium yscale 1.095 "O"
@@ -1287,8 +1155,6 @@ path #181319 M 324 1792.6 L 436 1792.6 Q 452.4 1792.6 452.4 1809 L 452.4 1881.2 
 when key 36 0 path #47464c M 324 1799 L 436 1799 Q 446 1799 446 1809 L 446 1886.23 Q 446 1900.23 432 1904 Q 380 1918 328 1904 Q 314 1900.23 314 1886.23 L 314 1809 Q 314 1799 324 1799
 when key 36 0 rect 316.4 1801.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 43 signed 140
 when key 36 0 path #3b3a40 M 316.4 1861.72 L 443.6 1861.72 L 443.6 1884.53 Q 443.6 1896.53 431.6 1899.6 Q 380 1912.8 328.4 1899.6 Q 316.4 1896.53 316.4 1884.53 L 316.4 1861.72
-when key 36 0 rect 318.8 1861.32 122.4 1.6 fill #5a5961
-when key 36 0 rect 316.8 1862.92 126.4 12 gradient #49484f #3b3a40
 when key 36 0 text 379.6 1837.08 50.4 #f1efef center medium "0"
 when key 36 0 text 380.4 1837.08 50.4 #f1efef center medium "0"
 when key 36 0 path #e08c66 M 384.34 1896.76 Q 382.17 1896.76 381.11 1895.9 Q 380.04 1895.04 380.04 1893.25 Q 380.04 1892.71 380.18 1891.84 L 382.31 1879.7 L 377.99 1879.7 L 375.8 1888.73 Q 374.54 1893.81 373.59 1896.36 L 369.16 1896.36 L 369.32 1895.46 Q 370.8 1894.19 371.51 1892.92 Q 372.23 1891.66 373.03 1888.61 L 375.26 1879.7 L 372.87 1879.7 L 371.17 1882.35 L 369.72 1882.35 L 370.9 1877.63 L 391.99 1877.63 L 391.63 1879.7 L 387.69 1879.7 L 385.58 1891.68 L 385.48 1892.65 Q 385.48 1894.29 386.83 1894.29 Q 387.55 1894.29 388.59 1893.59 L 389.04 1894.92 Q 388.15 1895.72 386.77 1896.24
@@ -1296,8 +1162,6 @@ path+ Q 385.4 1896.76 384.34 1896.76
 when key 36 1 path #434247 M 324 1799 L 436 1799 Q 446 1799 446 1809 L 446 1891.43 Q 446 1905.43 432 1909.2 Q 380 1923.2 328 1909.2 Q 314 1905.43 314 1891.43 L 314 1809 Q 314 1799 324 1799
 when key 36 1 rect 316.4 1801.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 43 signed 140
 when key 36 1 path #37363b M 316.4 1864.63 L 443.6 1864.63 L 443.6 1889.73 Q 443.6 1901.73 431.6 1904.8 Q 380 1918 328.4 1904.8 Q 316.4 1901.73 316.4 1889.73 L 316.4 1864.63
-when key 36 1 rect 318.8 1864.23 122.4 1.6 fill #4f4e55
-when key 36 1 rect 316.8 1865.83 126.4 12 gradient #424147 #37363b
 when key 36 1 text 379.6 1837.08 50.4 #f1efef center medium "0"
 when key 36 1 text 380.4 1837.08 50.4 #f1efef center medium "0"
 when key 36 1 path #e08c66 M 384.34 1898.36 Q 382.17 1898.36 381.11 1897.5 Q 380.04 1896.64 380.04 1894.85 Q 380.04 1894.31 380.18 1893.44 L 382.31 1881.3 L 377.99 1881.3 L 375.8 1890.33 Q 374.54 1895.41 373.59 1897.96 L 369.16 1897.96 L 369.32 1897.06 Q 370.8 1895.79 371.51 1894.52 Q 372.23 1893.26 373.03 1890.21 L 375.26 1881.3 L 372.87 1881.3 L 371.17 1883.95 L 369.72 1883.95 L 370.9 1879.23 L 391.99 1879.23 L 391.63 1881.3 L 387.69 1881.3 L 385.58 1893.28 L 385.48 1894.25 Q 385.48 1895.89 386.83 1895.89 Q 387.55 1895.89 388.59 1895.19 L 389.04 1896.52 Q 388.15 1897.32 386.77 1897.84
@@ -1306,27 +1170,23 @@ path #181319 M 512 1792.6 L 624 1792.6 Q 640.4 1792.6 640.4 1809 L 640.4 1881.2 
 when key 37 0 path #47464c M 512 1799 L 624 1799 Q 634 1799 634 1809 L 634 1886.23 Q 634 1900.23 620 1904 Q 568 1918 516 1904 Q 502 1900.23 502 1886.23 L 502 1809 Q 502 1799 512 1799
 when key 37 0 rect 504.4 1801.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 44 signed 140
 when key 37 0 path #3b3a40 M 504.4 1861.72 L 631.6 1861.72 L 631.6 1884.53 Q 631.6 1896.53 619.6 1899.6 Q 568 1912.8 516.4 1899.6 Q 504.4 1896.53 504.4 1884.53 L 504.4 1861.72
-when key 37 0 rect 506.8 1861.32 122.4 1.6 fill #5a5961
-when key 37 0 rect 504.8 1862.92 126.4 12 gradient #49484f #3b3a40
 when key 37 0 ellipse 562.3 1844.12 11.4 11.4 fill #f1efef
-when key 37 0 text 549.23 1884.22 40.8 #e08c66 center medium ","
-when key 37 0 text 568.82 1879.74 40.8 #e08c66 center medium "/"
-when key 37 0 text 588.4 1884.22 40.8 #e08c66 center medium "."
+when key 37 0 ellipse 545.7 1882.9 7 7.8 fill #e08c66
+when key 37 0 path #e08c66 M 551.8 1888.4 L 546.8 1898.4 L 545.2 1897.4 L 548.2 1889.2
+when key 37 0 line 558.4 1899.2 574.6 1872.4 4 #e08c66
+when key 37 0 ellipse 580.8 1883.6 6.4 6.4 fill #e08c66
 when key 37 1 path #434247 M 512 1799 L 624 1799 Q 634 1799 634 1809 L 634 1891.43 Q 634 1905.43 620 1909.2 Q 568 1923.2 516 1909.2 Q 502 1905.43 502 1891.43 L 502 1809 Q 502 1799 512 1799
 when key 37 1 rect 504.4 1801.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 44 signed 140
 when key 37 1 path #37363b M 504.4 1864.63 L 631.6 1864.63 L 631.6 1889.73 Q 631.6 1901.73 619.6 1904.8 Q 568 1918 516.4 1904.8 Q 504.4 1901.73 504.4 1889.73 L 504.4 1864.63
-when key 37 1 rect 506.8 1864.23 122.4 1.6 fill #4f4e55
-when key 37 1 rect 504.8 1865.83 126.4 12 gradient #424147 #37363b
 when key 37 1 ellipse 562.3 1844.12 11.4 11.4 fill #f1efef
-when key 37 1 text 549.23 1885.82 40.8 #e08c66 center medium yscale 1.095 ","
-when key 37 1 text 568.82 1881.34 40.8 #e08c66 center medium yscale 1.095 "/"
-when key 37 1 text 588.4 1885.82 40.8 #e08c66 center medium yscale 1.095 "."
+when key 37 1 ellipse 545.7 1884.5 7 7.8 fill #e08c66
+when key 37 1 path #e08c66 M 551.8 1890 L 546.8 1900 L 545.2 1899 L 548.2 1890.8
+when key 37 1 line 558.4 1900.8 574.6 1874 4 #e08c66
+when key 37 1 ellipse 580.8 1885.2 6.4 6.4 fill #e08c66
 path #181319 M 700 1792.6 L 812 1792.6 Q 828.4 1792.6 828.4 1809 L 828.4 1881.2 Q 828.4 1901.6 808 1909.6 Q 756 1930 704 1909.6 Q 683.6 1901.6 683.6 1881.2 L 683.6 1809 Q 683.6 1792.6 700 1792.6
 when key 38 0 path #47464c M 700 1799 L 812 1799 Q 822 1799 822 1809 L 822 1886.23 Q 822 1900.23 808 1904 Q 756 1918 704 1904 Q 690 1900.23 690 1886.23 L 690 1809 Q 690 1799 700 1799
 when key 38 0 rect 692.4 1801.2 127.2 56 radius 7.6 gradient #5d5c63 #47464c texture sheen 1 1 45 signed 140
 when key 38 0 path #3b3a40 M 692.4 1861.72 L 819.6 1861.72 L 819.6 1884.53 Q 819.6 1896.53 807.6 1899.6 Q 756 1912.8 704.4 1899.6 Q 692.4 1896.53 692.4 1884.53 L 692.4 1861.72
-when key 38 0 rect 694.8 1861.32 122.4 1.6 fill #5a5961
-when key 38 0 rect 692.8 1862.92 126.4 12 gradient #49484f #3b3a40
 when key 38 0 rect 738.77 1826.69 34.46 7.37 radius 2.63 fill #f1efef
 when key 38 0 rect 738.77 1840.1 34.46 7.37 radius 2.63 fill #f1efef
 when key 38 0 text 725.28 1884.12 28.8 #e08c66 left medium "D"
@@ -1336,8 +1196,6 @@ when key 38 0 text 770.07 1884.12 28.8 #e08c66 left medium "P"
 when key 38 1 path #434247 M 700 1799 L 812 1799 Q 822 1799 822 1809 L 822 1891.43 Q 822 1905.43 808 1909.2 Q 756 1923.2 704 1909.2 Q 690 1905.43 690 1891.43 L 690 1809 Q 690 1799 700 1799
 when key 38 1 rect 692.4 1801.2 127.2 58.6 radius 7.6 gradient #58575e #434247 texture sheen 1 1 45 signed 140
 when key 38 1 path #37363b M 692.4 1864.63 L 819.6 1864.63 L 819.6 1889.73 Q 819.6 1901.73 807.6 1904.8 Q 756 1918 704.4 1904.8 Q 692.4 1901.73 692.4 1889.73 L 692.4 1864.63
-when key 38 1 rect 694.8 1864.23 122.4 1.6 fill #4f4e55
-when key 38 1 rect 692.8 1865.83 126.4 12 gradient #424147 #37363b
 when key 38 1 rect 738.77 1826.69 34.46 7.37 radius 2.63 fill #f1efef
 when key 38 1 rect 738.77 1840.1 34.46 7.37 radius 2.63 fill #f1efef
 when key 38 1 text 725.28 1885.72 28.8 #e08c66 left medium yscale 1.095 "D"
@@ -1349,8 +1207,6 @@ when key 39 0 rect 878 1788 132 80 radius 26 fill #47464c
 when key 39 0 rect 880.4 1790.2 127.2 40 radius 23.6 gradient #5d5c63 #47464c texture sheen 1 1 46 signed 140
 when key 39 0 rect 880.4 1832.8 127.2 32.8 radius 22 fill #3b3a40
 when key 39 0 rect 880.4 1832.8 127.2 12 fill #3b3a40
-when key 39 0 rect 882.8 1832.4 122.4 1.6 fill #5a5961
-when key 39 0 rect 880.8 1834 126.4 12 gradient #49484f #3b3a40
 when key 39 0 rect 930.03 1811.57 27.93 7.26 radius 1.12 fill #f1efef
 when key 39 0 rect 940.37 1801.24 7.26 27.93 radius 1.12 fill #f1efef
 when key 39 0 path #e08c66 M 928.58 1843.72 Q 931.6 1841.5 934.59 1840.86 Q 935.68 1841.1 936.58 1842.89 L 938.97 1847.27 L 941.25 1843.84 Q 940.96 1842.79 939.26 1842.99 L 939.16 1841.5 Q 943.14 1840.6 946.33 1841 Q 947.32 1841.3 947.02 1842.39 Q 944.74 1845.67 940.16 1850.25 L 941.95 1853.63 Q 942.94 1855.82 944.14 1856.12 L 945.83 1855.62 Q 946.63 1856.22 946.23 1857.02 Q 943.34 1859.6 940.96 1859.9 Q 939.56 1859.9 938.37 1858.21 L 936.28 1854.53 L 933.39 1858.21 Q 932.8 1859 931.8 1858.96 L 928.02 1859.7 Q 927.03 1859.4 927.43 1858.61 Q 931.21 1855.42 935.19 1851.25 L 932.8 1845.67 Q 932 1844.58 930.61 1844.48
@@ -1360,8 +1216,6 @@ when key 39 1 rect 878 1788 132 85.2 radius 26 fill #434247
 when key 39 1 rect 880.4 1790.2 127.2 42.6 radius 23.6 gradient #58575e #434247 texture sheen 1 1 46 signed 140
 when key 39 1 rect 880.4 1835.71 127.2 35.09 radius 22 fill #37363b
 when key 39 1 rect 880.4 1835.71 127.2 12 fill #37363b
-when key 39 1 rect 882.8 1835.31 122.4 1.6 fill #4f4e55
-when key 39 1 rect 880.8 1836.91 126.4 12 gradient #424147 #37363b
 when key 39 1 rect 930.03 1811.57 27.93 7.26 radius 1.12 fill #f1efef
 when key 39 1 rect 940.37 1801.24 7.26 27.93 radius 1.12 fill #f1efef
 when key 39 1 path #e08c66 M 928.58 1845.32 Q 931.6 1843.1 934.59 1842.46 Q 935.68 1842.7 936.58 1844.49 L 938.97 1848.87 L 941.25 1845.44 Q 940.96 1844.39 939.26 1844.59 L 939.16 1843.1 Q 943.14 1842.2 946.33 1842.6 Q 947.32 1842.9 947.02 1843.99 Q 944.74 1847.27 940.16 1851.85 L 941.95 1855.23 Q 942.94 1857.42 944.14 1857.72 L 945.83 1857.22 Q 946.63 1857.82 946.23 1858.62 Q 943.34 1861.2 940.96 1861.5 Q 939.56 1861.5 938.37 1859.81 L 936.28 1856.13 L 933.39 1859.81 Q 932.8 1860.6 931.8 1860.56 L 928.02 1861.3 Q 927.03 1861 927.43 1860.21 Q 931.21 1857.02 935.19 1852.85 L 932.8 1847.27 Q 932 1846.18 930.61 1846.08

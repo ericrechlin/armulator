@@ -59,7 +59,7 @@ def main():
                      "To build offline, give your own copy: python3 build.py 10bii --rom FILE")
     faces = work / "faces"
     faces.mkdir(parents=True, exist_ok=True)
-    for path in [FACES / "10b.face", *FONTS.glob("*.ttf")]:
+    for path in [*sorted(FACES.glob("*.face")), *FONTS.glob("*.ttf")]:
         shutil.copyfile(path, faces / path.name)
     compiler = lite.emcc()
     manifest, target = HERE / "core/Cargo.toml", HERE / "target/page"

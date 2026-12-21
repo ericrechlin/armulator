@@ -34,8 +34,8 @@ WINDOW = (61, 95, 450, 138)          # the recess the glass sits in
 WHITE, ORANGE, LABEL = '#f1efef', '#e08c66', '#93a8b4'
 PANEL, CASE = '#313133', '#414144'
 RIM = '#181319'
-CAP = dict(up=dict(cap='#47464c', high='#5d5c63', left='#2b2a2f', right='#57565c', front='#3b3a40', edge='#5a5961'),
-           down=dict(cap='#434247', high='#58575e', left='#29282c', right='#515056', front='#37363b', edge='#4f4e55'))
+CAP = dict(up=dict(cap='#47464c', high='#5d5c63', left='#2b2a2f', right='#57565c', front='#3b3a40'),
+           down=dict(cap='#434247', high='#58575e', left='#29282c', right='#515056', front='#37363b'))
 BLUE_KEY, ORANGE_KEY = ('#98c7d9', ''), ('#d3896a', '')
 BOX_BLUE, BOX_INK = '#7ca5b9', '#1f2f39'
 TRAVEL = 2.6                          # how far a key's cap slides up, in photo pixels
@@ -62,6 +62,9 @@ KEYS = (
     ('C', 'C ALL', '[C MEM]'), ('1', '~{ex}', 'REGR'), ('2', 'LN', '~df,t{<>}P'), ('3', '~n!', '~Z{<>}P'), ('-', '~{sq}x', 'TAN'),
     ('ON', 'OFF', 'Alg/Chain'), ('0', '~{pi}', '~{_n}{=P}{_r}'), ('.', '~,/.', '~{_n}{=C}{_r}'), ('=', 'DISP', 'RAND'), ('+', '~{x2}', 'Rad/Deg'),
 )
+# What three keys show in RPN mode (blue shift on): the page swaps to the face written beside this one, 10b-rpn.face,
+# which differs from 10b.face in these keys' printing and nowhere else.
+RPN_KEYS = {10: ('LAST {ix}', '~x{<>}y', 'UNITS'), 18: ('R{dn}', '~{=1}{=0}{^x}', '[HYP]'), 19: ('M+', 'LOG', '[INV]')}
 # Where the legend above each key sits (the photograph's rows are not all level), by row and column.
 LABEL_Y = ((291,) * 5, (379,) * 5, (462,) * 5, (543, 543, 543, 541, 541),
            (614, 614, 614, 614, 615), (704, 704, 705, 704, 704), (793, 795, 795, 795, 791), (878, 885, 885, 882, 879))
@@ -125,7 +128,7 @@ def extract_glyphs(directory):
         for text in (shifted, above):
             for token in re.findall(r'\{([_^])(.)\}|\{([xy])[bh]\}', text):
                 wanted |= {c for c in token if c and c not in '_^'}
-    wanted |= set('xyn')
+    wanted |= set('xynj')
     out = {}
     for bold, name in SERIF.items():
         font = TTFont(os.path.join(directory, name))
@@ -219,10 +222,14 @@ class Run:
             return G.advance(p, self.weight) * s
         if p[0] == '=':       # a letter of our own font among the italic ones
             return G.advance(p[1], 'Medium') * (self.upright or s * .935)
+        if p == 'ix':         # an italic x among the upright letters
+            return serif_advance('x', True) * s
+        if p == '_j':
+            return serif_advance('j', True) * s * .8
         if p.startswith('_') or p.startswith('^'):
             return G.advance(p[1:], self.weight) * s * .66
         fixed = {'S': .62, 's': .6, 'D': .66, 'pi': .66, '->': .8, '<>': .9, 'sq': .78, 'xb': .56, 'yb': .56, 'xh': .56, 'yh': .56,
-                 'ex': 1.0, 'yx': 1.0, 'x2': 1.0, '1x': 1.45}
+                 'ex': 1.0, 'yx': 1.0, 'x2': 1.0, '1x': 1.45, 'dn': .62}
         return fixed[p] * s if p in fixed else G.advance(p, self.weight) * s
 
     def draw(self, cx, cy, markup, shrink_to=None):
@@ -235,10 +242,13 @@ class Run:
             self.size *= k
             total = self.width(markup)
         x = cx - total / 2
+        self.bar = None
         for p in self.pieces(markup):
             w = self.piece_width(p)
             self.one(p, x, w, cy)
             x += w
+        if self.bar:
+            self.f.fill(self.bar[0] - 1, self.bar[1] - self.bar[2] / 2, x - self.bar[0] + 1.5, self.bar[2], self.color, self.bar[2] / 2)
         if k < 1:
             self.size /= k
 
@@ -269,10 +279,28 @@ class Run:
         if braced and p[0] == '=':
             self.f.text(x, cy, self.upright or self.size * .935, self.color, p[1], 'medium', 'left')
             return
+        if braced and p in ('ix', '_j') and not self.serif:    # an italic letter in a line of upright ones
+            base = cy + .35 * self.size
+            small = p == '_j'
+            draw_glyph(self.f, p[-1], x, base + (self.size * .14 if small else 0), self.size * (.8 if small else 1),
+                       self.color, True)
+            return
         if self.serif and (not braced or p in ('S', 's', 'pi', 'xb', 'yb', 'xh', 'yh') or p[0] in '_^'):
             return self.italic(p if not braced else p, braced, x, w, cy)
         if not braced:
-            self.f.text(x, cy, self.size, self.color, p, 'bold' if self.weight == 'Bold' else 'medium', 'left')
+            weight = 'Bold' if self.weight == 'Bold' else 'Medium'
+            if p == '\u2212':   # the same for the minus: the font's lies low
+                bar, thick = .461 * self.size, (.105 if weight == 'Bold' else .097) * self.size
+                self.f.fill(x + (.065 + .526) / 2 * self.size - bar / 2, cy - thick / 2, bar, thick, self.color, thick * .15)
+                return
+            if p == '+':      # the font's + lies below the capitals' middle: drawn here, centred on it (as a Σ's sign is)
+                s = self.size
+                arm, thick = .51 * s, (.115 if weight == 'Bold' else .092) * s
+                mid = x + (.065 + .574) / 2 * s
+                self.f.fill(mid - arm / 2, cy - thick / 2, arm, thick, self.color, thick * .15)
+                self.f.fill(mid - thick / 2, cy - arm / 2, thick, arm, self.color, thick * .15)
+                return
+            self.f.text(x, cy, self.size, self.color, p, weight.lower(), 'left')
             return
         f, s, color = self.f, self.size, self.color
         cap = s * .7
@@ -312,6 +340,18 @@ class Run:
             f.polygon(color, (x + s * .02, cy + d), (x + s * .22, cy + d - cap * .17), (x + s * .22, cy + d + cap * .17))
         elif p == 'sq':
             G.symbol(f, S.SQRT, x + w / 2, cy + cap * .1, cap * 1.1, color, self.bg)
+            # the radical's top bar goes on over what follows: from the end of its hook, at the height of its top stroke
+            a, b, c, d = S.box_of(S.SQRT)
+            k = cap * 1.1 / (d - b)
+            left = x + w / 2 - (c - a) * k / 2
+            top = cy + cap * .1 - cap * .55
+            thick = (d - b) * k * .095
+            self.bar = (left + (c - a) * k - thick * .4, top + thick * .62, thick)
+        elif p == 'dn':         # a down arrow
+            lw, top, bottom = s * .075, cy - cap * .5, cy + cap * .5
+            f.line(x + w * .5, top, x + w * .5, bottom - cap * .22, lw, color)
+            f.polygon(color, (x + w * .5, bottom), (x + w * .5 - cap * .26, bottom - cap * .34),
+                      (x + w * .5 + cap * .26, bottom - cap * .34))
         elif p in ('xb', 'yb', 'xh', 'yh'):
             f.text(mid, cy, s, color, p[0], weight)
             lw, top = s * .075, cy - cap * .62
@@ -461,9 +501,9 @@ def curved_cap(x, y, w, h, rt, rb, sag):
     return pts
 
 
-def draw_key(f, code):
+def draw_key(f, code, rpn=False):
     x, y, w, h = cap_box(code)
-    primary, shifted, _ = KEYS[code]
+    primary, shifted, _ = (RPN_KEYS.get(code) if rpn else None) or KEYS[code]
     radius = 13 if h < 50 else 15
     ring = 3.2
     grid = code in GRID
@@ -496,9 +536,6 @@ def draw_key(f, code):
         else:
             f.fill(x + 1.2, y + H * .56, w - 2.4, H * .44 - 1.2, c['front'], radius - 2)
             f.fill(x + 1.2, y + H * .56, w - 2.4, 6, c['front'])
-        # the bevel between the top and the front: a light edge, and a front a little darker than before
-        f.fill(x + 2.4, y + H * .56 - .2, w - 4.8, .8, c['edge'])
-        f.shade(x + 1.4, y + H * .56 + .6, w - 2.8, 6, G._mix(c['edge'], c['front'], .55), c['front'], 0)
         cx = x + w / 2
         legend_primary(f, cx, y + h * (.34 if shifted else .5), primary, c['cap'], w, h, 1.2 if grid else 1)
         if shifted:
@@ -510,10 +547,7 @@ def draw_key(f, code):
                 run = Run(f, (15.3 if light else 17) * more, ORANGE, c['front'], bold=not light)
                 run.double = light
                 if shifted == '~,/.':
-                    # a comma, a slash and a point, spaced as the photograph has them
-                    s = 17 * more
-                    for ch, dx, dy in ((',', -.46, .03), ('/', .02, -.08), ('.', .5, .03)):
-                        f.text(cx + dx * s, y + h * .75 + state * .8 + dy * s, s, ORANGE, ch, 'medium')
+                    point_key_legend(f, cx, y + h * .75 + state * .8 - 941.5, ORANGE)
                 else:
                     run.draw(cx, y + h * .75 + state * .8, shifted, w - 6)
             else:
@@ -524,6 +558,15 @@ def draw_key(f, code):
     return 'key %d %s cover %s travel %s' % (
         code, f.box(x - pad, y - pad, w + 2 * pad, h + 2 * pad),
         f.box(x - 10, y - 10, w + 20, h + 22), f.n(-TRAVEL))
+
+
+def point_key_legend(f, cx, dy, color):
+    """The comma, the slash and the point under the point key, drawn where the photograph has them: measured on
+    it, in photo pixels from the key's middle (284) and from the line of the other legends of the row."""
+    f.ellipse(cx - 9.4, 943.4 + dy, 1.75, 1.95, color)                          # the comma's head
+    f.polygon(color, (cx - 8.1, 944.2 + dy), (cx - 10.6, 949.2 + dy), (cx - 11.4, 948.7 + dy), (cx - 9.9, 944.6 + dy))   # its tail
+    f.line(cx - 4.8, 949.6 + dy, cx + 3.3, 936.2 + dy, 2.0, color)                # the slash
+    f.ellipse(cx + 8, 943.4 + dy, 1.6, 1.6, color)                              # the point
 
 
 def arithmetic(f, x, y, size, value):
@@ -545,6 +588,8 @@ def arithmetic(f, x, y, size, value):
 
 def legend_primary(f, cx, cy, value, bg, width, height, more=1):
     size = (20 if height < 50 else 21) * more
+    if value.startswith('LAST'):
+        size *= .84        # the longest legend: smaller, to sit on the cap as the others do
     if value == '<-':
         G.legend(f, cx, cy, size * 1.7, WHITE, value, bg)
     elif value in ('+', '-', '/', '*'):
@@ -575,9 +620,9 @@ def arrow(f, cx, cy, kind):
         f.polygon(ink, (x1, cy + 8), (x1 - 5, cy + 2), (x1 + 5, cy + 2))
 
 
-def face():
+def face(rpn=False):
     f = G.Face(SCALE)
-    head = ['face 1', '# HP 10bII+: our own drawing of the calculator.',
+    head = ['face 1', '# HP 10bII+: our own drawing of the calculator%s.' % (', with the legends it shows in RPN mode' if rpn else ''),
             '# Generated by tools/gen_face_10b.py: edit that, not this file.',
             'size %d %d' % (SIZE[0] * SCALE, SIZE[1] * SCALE), 'aspect free', 'background #00000000']
     head += ['font %s "PrimeJost-%s.ttf"' % (name, style)
@@ -589,7 +634,7 @@ def face():
     decoration(f)
     hot = []
     for code in range(40):
-        hot.append(draw_key(f, code))
+        hot.append(draw_key(f, code, rpn))
     return '\n'.join(head + hot + f.lines) + '\n'
 
 
@@ -597,5 +642,6 @@ if __name__ == '__main__':
     if sys.argv[1] == '--glyphs':
         extract_glyphs(sys.argv[2])
         sys.exit()
-    with open(os.path.join(sys.argv[1], '10b.face'), 'w', encoding='utf-8', newline='\n') as file:
-        file.write(face())
+    for name, rpn in (('10b.face', False), ('10b-rpn.face', True)):
+        with open(os.path.join(sys.argv[1], name), 'w', encoding='utf-8', newline='\n') as file:
+            file.write(face(rpn))

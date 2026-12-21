@@ -97,6 +97,52 @@ def face_file():
     check("the glass is the shape the page draws", abs(ratio / (width / height) - 1) < .05, f"{ratio:.2f} against {width / height:.2f}")
     check("the face names no font but ours", set(re.findall(r'font \w+ "([^"]+)"', text)) <= {f"PrimeJost-{w}.ttf" for w in ("Regular", "Medium", "Bold")})
     check("each key has its legend drawn (rest and pressed)", all(text.count(f"when key {n} ") > 2 for n in range(40)))
+    rpn_path = ROOT / "hp10bii/faces/10b-rpn.face"
+    rpn = rpn_path.read_text(encoding="utf-8")
+    check("hp10bii/faces/10b-rpn.face is what tools/gen_face_10b.py writes", rpn == gen_face_10b.face(rpn=True))
+    def own(t, keys):
+        """the lines that are not the printing of these keys (a long path goes on "path+" lines of its own)"""
+        out, skipping = [], False
+        for l in t.splitlines():
+            if not l.startswith("path+"):
+                skipping = any(l.startswith(f"when key {k} ") for k in keys)
+            if not skipping:
+                out.append(l)
+        return out
+    check("the RPN face differs from the other only in the printing of keys " + str(sorted(gen_face_10b.RPN_KEYS)),
+          own(rpn, gen_face_10b.RPN_KEYS)[3:] == own(text, gen_face_10b.RPN_KEYS)[3:] and
+          all(any(l.startswith(f"when key {k} ") and l not in text.splitlines() for l in rpn.splitlines()) for k in gen_face_10b.RPN_KEYS))
+    sign_centred(text)
+
+
+def sign_centred(text):
+    """The + of the Σ+ key and the − of its orange Σ− sit on the middle of the Σ's height: found in the face's own
+    lines (the Σ's strokes, and the sign's bars), in white and in orange."""
+    lines = [l.split() for l in text.splitlines() if l.startswith("when key 13 0 ")]
+    for name, colour in (("white + on the Σ", gen_face_10b.WHITE), ("orange − on the Σ", gen_face_10b.ORANGE)):
+        strokes = [tuple(map(float, l[5:10])) for l in lines if l[4] == "line" and l[10] == colour]
+        bars = [tuple(map(float, l[5:9])) for l in lines if l[4] == "rect" and l[-1] == colour]
+        top = min(min(y1, y2) - (w / 2 if y1 == y2 else 0) for _, y1, _, y2, w in strokes)
+        bottom = max(max(y1, y2) + (w / 2 if y1 == y2 else 0) for _, y1, _, y2, w in strokes)
+        sign = [b for b in bars if b[1] > top - 5 and b[1] + b[3] < bottom + 5]
+        if sign:
+            sign_top, sign_bottom = min(b[1] for b in sign), max(b[1] + b[3] for b in sign)
+        else:       # a sign set in the font: its ink's top and bottom from the font's outline, on the capitals' middle
+            from fontTools.pens.boundsPen import BoundsPen
+            from fontTools.ttLib import TTFont
+            texts = [l for l in lines if l[4] == "text" and l[8] == colour and l[-1] in ('"+"', '"\u2212"')]
+            check(f"the {name} is drawn", bool(texts))
+            if not texts:
+                continue
+            font = TTFont(ROOT / "hp30b/faces/PrimeJost-Medium.ttf")
+            pen = BoundsPen(font.getGlyphSet())
+            font.getGlyphSet()[font.getBestCmap()[ord(texts[0][-1].strip('"'))]].draw(pen)
+            y, size = float(texts[0][6]), float(texts[0][7])
+            unit = font["head"].unitsPerEm
+            baseline = y + .35 * size
+            sign_top, sign_bottom = baseline - pen.bounds[3] / unit * size, baseline - pen.bounds[1] / unit * size
+        check(f"the {name} is centred on its height", abs((top + bottom) / 2 - (sign_top + sign_bottom) / 2) < .5,
+              f"sigma {top:.1f}-{bottom:.1f}, sign {sign_top:.1f}-{sign_bottom:.1f}")
 
 
 def keyboard_map():
