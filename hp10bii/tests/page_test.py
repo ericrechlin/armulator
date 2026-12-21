@@ -314,6 +314,32 @@ async def with_firmware(engine, arguments, work):
         await page.screenshot(path=arguments.shots / f"10b-glass-{engine.name}.png", clip={"x": 40, "y": 100, "width": 620, "height": 190})
     await page.evaluate("lite.glass(null, [])")
     await calc.settled()
+    # the shapes: each digit lights exactly the bars its segments say (a letter drawn as another is what this catches)
+    segments = {"0": "abcdef", "1": "bc", "2": "abdeg", "3": "abcdg", "4": "bcfg", "5": "acdfg", "6": "acdefg", "7": "abc", "8": "abcdefg",
+                "9": "abcdfg", "A": "abcefg", "r": "eg", "P": "abefg", "n": "ceg", "L": "def", "E": "adefg"}
+    bit = {"a": 0, "f": 1, "b": 2, "g": 3, "e": 4, "c": 5, "d": 6}
+    cells = [0] + [sum(1 << bit[s] for s in segments[k]) for k in segments][:12]
+    await page.evaluate("cells => lite.glass(cells, [])", cells)
+    await page.wait_for_timeout(300)
+    glass_url = await page.evaluate("lite.screen()")
+    lit = await page.evaluate("""async url => {
+        const image = new Image(); image.src = url; await image.decode();
+        const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
+        const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
+        const W = canvas.width / 1400, H = canvas.height / 373, out = [];
+        for (let n = 1; n < 12; n++) {
+          const x = 82 + (n - 1) * 109, w = 100, y = 126, h = 170, lean = .15 * w, body = w - lean, t = .3 * body;
+          const centre = [["a", body / 2, t / 2], ["f", t / 2, h / 4], ["b", body - t / 2, h / 4], ["g", body / 2, h / 2],
+                          ["e", t / 2, 3 * h / 4], ["c", body - t / 2, 3 * h / 4], ["d", body / 2, h - t / 2]];
+          out.push(centre.filter(([, u, v]) => {
+            const p = c.getImageData(Math.round((x + u + lean * (1 - v / h)) * W), Math.round((y + v) * H), 1, 1).data;
+            return p[0] < 90;                        // dark: the ink
+          }).map(s => s[0]).sort().join(""));
+        }
+        return out;
+    }""", glass_url)
+    wanted = ["".join(sorted(segments[k])) for k in list(segments)[:11]]
+    check("each letter and digit is drawn with its own bars", lit == wanted, str([(k, a, b) for k, a, b in zip(list(segments), lit, wanted) if a != b]))
     # the commas: 1,234,567,890 has a comma bit (and its point) in the cells after the 1, 4 and 7
     await calc.type("c1234567890")
     cells = (await page.evaluate("lite.display()"))["cells"]

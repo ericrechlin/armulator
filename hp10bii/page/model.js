@@ -84,15 +84,16 @@ function createModel(host) {
     path([[cut, 0], [body - cut, 0], [body, cut], [body, h - cut], [body - cut, h], [cut, h], [0, h - cut], [0, cut]]);
     c.clip();                                                         // the chamfered outline
     const m = t / 2;
-    const shapes = [
+    const shapes = [                                                              // in the order of bars(): a b c d e f g
       [[0, 0], [body, 0], [body - t, t], [t, t]],                                   // a
-      [[0, 0], [t, t], [t, half - m], [0, half]],                                   // f
       [[body, 0], [body, half], [body - t, half - m], [body - t, t]],               // b
-      [[0, half], [t, half - m], [body - t, half - m], [body, half], [body - t, half + m], [t, half + m]],   // g
-      [[0, half], [t, half + m], [t, h - t], [0, h]],                               // e
       [[body, half], [body, h], [body - t, h - t], [body - t, half + m]],           // c
       [[0, h], [t, h - t], [body - t, h - t], [body, h]],                           // d
+      [[0, half], [t, half + m], [t, h - t], [0, h]],                               // e
+      [[0, 0], [t, t], [t, half - m], [0, half]],                                   // f
+      [[0, half], [t, half - m], [body - t, half - m], [body, half], [body - t, half + m], [t, half + m]],   // g
     ];
+
     shapes.forEach((points, bar) => {
       if (!(bars >> bar & 1)) return;
       path(points);
