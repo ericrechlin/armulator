@@ -230,11 +230,34 @@ static void place_second_window(void)
     volatile u32 *row = (volatile u32 *)0x1D0B4;
     if (row[4] != 0x1800000u) { row[4] = 0x1800000u; row[5] = WINDOW2_PAGES; row[6] = 0; }
 }
-static u32 bm_next_frame[2];
+/* Physical frames: region 0's frames are the RAM from the window base (0x35000) up to the firmware image at 0xE8000, so a
+   frame index is only valid below FRAME_PAGES0; they come back through the same two entry points as the window entries.
+   (They used to be handed out from a counter and never taken back: after about 180 allocations, freed or not, the
+   heap's pages landed inside the firmware image and the calculator stopped.) Region 1's frames live in the second RAM
+   (plenty of room). */
+#define FRAME_PAGES0 179
+#define FRAME_PAGES1 4096
+static u32 frame_bits0[(FRAME_PAGES0 + 31) / 32], frame_bits1[FRAME_PAGES1 / 32];
+static u32 frame_pages(u32 cls) { return cls ? FRAME_PAGES1 : FRAME_PAGES0; }
+static u32 *frame_bits(u32 cls) { return cls ? frame_bits1 : frame_bits0; }
 
 u32 hp_bitmap_alloc(u32 *idx, u32 count, u32 cls, u32 mode)
 {
-    if (mode == 1) { if (cls > 1) return 1; *idx = bm_next_frame[cls]; bm_next_frame[cls] += count; return 0; }
+    if (mode == 1) {
+        if (cls > 1 || count == 0 || count > frame_pages(cls)) return 1;
+        u32 *fb = frame_bits(cls);
+        for (u32 start = 0; start + count <= frame_pages(cls); start++) {
+            u32 n = 0;
+            while (n < count && !(fb[(start + n) >> 5] & (1u << ((start + n) & 31)))) n++;
+            if (n == count) {
+                for (n = 0; n < count; n++) fb[(start + n) >> 5] |= 1u << ((start + n) & 31);
+                *idx = start;
+                return 0;
+            }
+            start += n;
+        }
+        return 1;
+    }
     if (cls < 2 || cls > 5 || count == 0 || count > window_pages(cls)) return 1;
     if (cls == 4) place_second_window();
     u32 *bm = bm_bits[cls];
@@ -253,7 +276,8 @@ u32 hp_bitmap_alloc(u32 *idx, u32 count, u32 cls, u32 mode)
 /* 0x2B850(class, index, count): give entries back; 0x2B846(class, index): one entry */
 void hp_bitmap_free(u32 cls, u32 idx, u32 count)
 {
-    if (cls < 2 || cls > 5) return;
+    if (cls < 2) { u32 *fb = frame_bits(cls); for (u32 i = idx; i < idx + count && i < frame_pages(cls); i++) fb[i >> 5] &= ~(1u << (i & 31)); return; }
+    if (cls > 5) return;
     for (u32 i = idx; i < idx + count && i < window_pages(cls); i++) bm_bits[cls][i >> 5] &= ~(1u << (i & 31));
 }
 void hp_bitmap_free1(u32 cls, u32 idx) { hp_bitmap_free(cls, idx, 1); }
