@@ -96,6 +96,7 @@ def check_39gii(firmware, given):
 
 def check_30b(rom, rom20, given, given20):
     step("30b and 20b faces share one geometry", sys.executable, "hp30b/tests/geometry_test.py")
+    step("every front legend stretches with its key", sys.executable, "hp30b/tests/stretch_test.py")
     built = step("build 30b without the ROM", sys.executable, "build.py", "30b", "--no-rom")
     built &= step("build 30b", sys.executable, "build.py", "30b", *(["--rom", rom] if given else []))
     env = dict(os.environ, FIRMWARE30B=str(rom), FIRMWARE20B=str(rom20))
@@ -111,6 +112,7 @@ def check_30b(rom, rom20, given, given20):
 
 def check_10bii(rom, given):
     """The HP 10bII+: the processor's tests, the core's, and the page."""
+    step("every front legend stretches with its key", sys.executable, "hp30b/tests/stretch_test.py")
     step("cortexm tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "cortexm")
     step("10bII+ core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "hp10bii/core", env=dict(os.environ, FIRMWARE10B=str(rom)))
     built = step("build 10bII+ without the firmware", sys.executable, "build.py", "10bii", "--no-rom")

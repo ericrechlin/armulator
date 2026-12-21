@@ -67,6 +67,16 @@ class Face:
 
     def __init__(self, scale):
         self.scale, self.lines, self.when = scale, [], ''
+        # A pressed key's front is taller, and what is printed on it stretches with it: while `yscale` and `ycentre`
+        # are set, everything drawn (a letter, or a sign made of paths, lines and rectangles) is stretched
+        # vertically by `yscale` about the line `ycentre`, as a text is by its own yscale clause.
+        self.yscale = self.ycentre = None
+
+    def _y(self, y):
+        return self.ycentre + (y - self.ycentre) * self.yscale if self.yscale and self.ycentre is not None else y
+
+    def _h(self, h):
+        return h * self.yscale if self.yscale and self.ycentre is not None else h
 
     def n(self, value):
         return '%g' % round(value * self.scale, 2)
@@ -78,6 +88,7 @@ class Face:
         self.lines.append(self.when + line)
 
     def rect(self, x, y, w, h, radius=0, paint='', clauses=''):
+        y, h = self._y(y), self._h(h)
         self.add('rect %s%s %s%s' % (self.box(x, y, w, h), ' radius ' + self.n(radius) if radius else '', paint, clauses))
 
     def fill(self, x, y, w, h, color, radius=0):
@@ -90,6 +101,7 @@ class Face:
         self.shade(x, y, w, h, left, right, radius, ' horizontal' + clauses)
 
     def ellipse(self, cx, cy, rx, ry, color):
+        cy, ry = self._y(cy), self._h(ry)
         self.add('ellipse %s fill %s' % (self.box(cx - rx, cy - ry, 2 * rx, 2 * ry), color))
 
     def path(self, color, commands):
@@ -97,7 +109,7 @@ class Face:
         a long path goes on "path+" lines, which belong to the same key state"""
         rows, row = [], []
         for command, *numbers in commands:
-            word = [command] + [self.n(v) for v in numbers]
+            word = [command] + [self.n(self._y(v) if i % 2 else v) for i, v in enumerate(numbers)]
             if len(row) + len(word) > 100:
                 rows, row = rows + [row], []
             row += word
@@ -109,6 +121,7 @@ class Face:
         self.path(color, [('M' if not i else 'L', *p) for i, p in enumerate(points)])
 
     def line(self, x1, y1, x2, y2, width, color):
+        y1, y2 = self._y(y1), self._y(y2)
         self.add('line %s %s %s' % (' '.join(map(self.n, (x1, y1, x2, y2))), self.n(width), color))
 
     def text(self, x, y, size, color, value, weight='medium', align='center'):
@@ -530,11 +543,12 @@ def draw_key(f, m, model, key):
         size = h * .39
         f.yscale = 1.095 if state else None                  # the front's type stretches with it
         front_y = y + h - band / 2 + state * .75 * u
+        f.ycentre = front_y
         if key['primary'] == 'shift':
             f.shade(x + w * .12, front_y - h * .12, w * .76, h * .24, *m['bar'], radius=3 * u)
         elif key['shifted']:
             legend(f, cx, front_y, size * .84, m['blue'], key['shifted'], c['front'])
-        f.yscale = None
+        f.yscale = f.ycentre = None
         if key['primary'] != 'shift':
             legend(f, cx, y + h * .34, size, m['white'], key['primary'], c['cap'])
     f.when = ''

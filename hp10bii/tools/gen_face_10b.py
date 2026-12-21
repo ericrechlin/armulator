@@ -540,6 +540,7 @@ def draw_key(f, code, rpn=False):
         legend_primary(f, cx, y + h * (.34 if shifted else .5), primary, c['cap'], w, h, 1.2 if grid else 1)
         if shifted:
             f.yscale = 1.095 if state else None
+            f.ycentre = y + h * (.75 if shifted[0] == '~' else .76) + state * .8       # what is printed stretches about its middle
             if shifted[0] == '~':
                 # the statistics keys' legends are a little lighter and smaller than the others
                 light = code in (21, 22, 23, 26, 27, 28)
@@ -549,10 +550,12 @@ def draw_key(f, code, rpn=False):
                 if shifted == '~,/.':
                     point_key_legend(f, cx, y + h * .75 + state * .8 - 941.5, ORANGE)
                 else:
+                    if shifted == '~{=1}{=0}{^x}':     # 10^x: its 10 is the size of the LOG on the key beside it
+                        run.size = run.upright = 12 * (1.2 if grid else 1)
                     run.draw(cx, y + h * .75 + state * .8, shifted, w - 6)
             else:
                 Run(f, 12 * (1.2 if grid else 1), ORANGE, c['front']).draw(cx, y + h * .76 + state * .8, shifted, w - 8)
-            f.yscale = None
+            f.yscale = f.ycentre = None
     f.when = ''
     pad = 4
     return 'key %d %s cover %s travel %s' % (
