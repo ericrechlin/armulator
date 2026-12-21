@@ -151,7 +151,9 @@ Item 8, USB, starts the link to a computer: the firmware starts the crystal osci
 clock and waits for each (the core reports each ready once it is enabled, and the USB clock usable once it is not frozen), then
 waits for commands from a computer in a receive buffer; with no cable it gives up after a counter of about 117 million passes,
 which at the 4 MHz the core assumes is about 880 seconds (14 minutes), and shows the menu item again.  The display shows its own
-screen meanwhile and the keys do nothing: nothing in that loop reads them.  Tested in `calc.rs` (it takes about a minute to run).
+screen meanwhile and the keys do nothing: nothing in that loop reads them.  Tested in `calc.rs`: a quick test that the clocks come
+ready and the firmware reaches its wait for the computer, and, marked `#[ignore]` because it takes about a minute, one that waits
+for the menu to come back (`cargo test --release --test calc -- --ignored usb_test_without_a_cable`).
 
 ## Not done yet
 

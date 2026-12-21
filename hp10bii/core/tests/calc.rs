@@ -196,7 +196,38 @@ fn the_self_test_shows_the_firmware_version() {
     assert_eq!(m.text(), "0.00");
 }
 
+/// Enters the self-test and starts item 8 (USB): the firmware's own screen is up a second later.
+fn start_the_usb_test(m: &mut Machine) -> String {
+    m.set_on(true); m.run_ms(100);
+    m.set_key(key::PMT.0, key::PMT.1, true); m.run_ms(200);
+    m.set_key(key::PMT.0, key::PMT.1, false); m.run_ms(100);
+    m.set_on(false); m.run_ms(1000);
+    for _ in 0..7 { tap(m, key::PLUS); }
+    let item = m.text();
+    assert!(item.starts_with("8 "), "{item}");   // "8 USb"
+    tap(m, key::EQUALS);
+    m.run_ms(1000);
+    item
+}
+
 #[test]
+fn the_usb_test_gets_its_clocks_and_waits_for_the_computer() {
+    use cortexm::Bus as _;
+    let mut m = machine!();
+    let item = start_the_usb_test(&mut m);
+    assert_ne!(m.text(), item, "the test shows its own screen");
+    // the crystal and the loop are ready (the firmware freezes the USB clock again once it has seen it usable)
+    assert_eq!(m.bus.read32(0x400E_0814) & 0x41, 0x41);
+    // the three waits are over: the firmware is in its wait for commands from a computer (the loop that reads the receive buffer)
+    let mut inside = 0;
+    for _ in 0..20 { m.run_ms(37); if (0x18E16..0x18F14).contains(&m.cpu.pc) || (0xC1B4..0xC200).contains(&m.cpu.pc) { inside += 1; } }
+    assert!(inside >= 10, "the firmware is in its wait for the computer in {inside} of 20 samples (pc {:x})", m.cpu.pc);
+}
+
+/// Takes about a minute (880 s of emulated time), so it is not run with the others:
+/// `FIRMWARE10B=... cargo test --release --test calc -- --ignored usb_test_without_a_cable`
+#[test]
+#[ignore = "slow: the firmware waits about 880 s for a computer"]
 fn the_usb_test_without_a_cable_comes_back_to_the_menu() {
     // item 8 starts the unit's link to a computer: it starts the crystal, the phase-locked loop and the USB clock (and waits for
     // each to be ready), then waits for commands from the host, and with none it gives up after a long while
