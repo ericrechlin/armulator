@@ -66,7 +66,7 @@ fn cursor_blinks_every_half_second() {
         let s = m.text(1);
         if s != last { changes.push(m.bus.cycles); last = s; }
     }
-    assert!(changes.len() >= 4, "{changes:?}");
+    assert!(changes.len() >= 2, "{changes:?}"); // it then switches itself off (see the MEMORY CLEAR test)
     for w in changes.windows(2) {
         let d = (w[1] - w[0]) as f64 / core35s::CPU_HZ as f64;
         assert!((0.4..0.6).contains(&d), "{d}");
