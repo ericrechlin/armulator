@@ -44,9 +44,11 @@ function createModel(host) {
     new Uint8Array(core.memory.buffer, at, bytes.length).set(bytes);
   }
 
-  // Times in the calculator's own seconds. The firmware looks at the keys at its own pace, so a key stays down
-  // at least HOLD and the next one waits GAP; QUIET without a key is "waiting".
-  const HOLD = .3, GAP = .25, QUIET = .5, WAKE_HOLD = .3;
+  // Times in the calculator's own seconds. The firmware looks at the keys at its own pace (it needs a key down for
+  // about 10 ms, see the core's tests/timing.rs), so a key stays down at least HOLD and the next one waits GAP;
+  // QUIET without a key is "waiting". These were .3 and .25 s, which held typing to under two keys a second and
+  // made a held key's auto-repeat start a fifth of a second late.
+  const HOLD = .05, GAP = .03, QUIET = .5, WAKE_HOLD = .3;
   // The start: the firmware runs for 20 million cycles, then C is tapped, as the core's own tests do.
   const BOOT_CYCLES = 20e6, BOOT_SETTLE = 1.5;
 
@@ -429,7 +431,9 @@ function createModel(host) {
     files: () => null,
     holdsFiles: () => false,
 
-    repeats: code => REPEATING_CODES.includes(code),
+    // A held backspace or arrow is a held key for the calculator, which repeats it itself (about 0.1 s after the press, then
+    // several a second, as HP's emulator does); the computer's repeat as one slow tap each (HOLD and GAP) gave one a second.
+    repeats: () => false,
     mayRepeat: calc => !calc.events.length,
 
     setup(given_) {

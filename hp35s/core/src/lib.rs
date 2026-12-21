@@ -50,10 +50,15 @@ pub struct Mem {
     pub hook: Option<Box<dyn FnMut(bool, u16, u8, u64, u16) -> Option<u8>>>,
 }
 
-/// Periods of the two interrupt sources, in cycles (IRQ flag bits 2 and 5). Bit 2 is the time base the cursor blinks on:
-/// HP's emulator toggles the cursor every 0.5 s (measured), so 2 Hz. Bit 5 (the key scan) at 128 Hz is a guess that
-/// reproduces HP's key-to-display latency (about 0.09 s).
-pub const TICK_PERIOD: [u64; 2] = [CPU_HZ / 2, CPU_HZ / 128];
+/// Periods of the two interrupt sources, in cycles (IRQ flag bits 2 and 5). Bit 2 is the time base the cursor blinks
+/// on and the ten minutes to the automatic switch-off are counted in: HP's emulator toggles the cursor every 0.5 s
+/// (measured), so 2 Hz. Bit 5 is the firmware's key scan and the clock of its short waits (key debounce, the delay
+/// before and between the repeats of a held key). It was 128 Hz, a guess: at that rate a key held for less than 30 ms
+/// is never seen, the repeat of a held backspace starts after 0.67 s and deletes four digits a second, and a twelve
+/// digit entry takes three seconds to wipe, where HP's emulator starts repeating after about 0.15 s and has wiped it
+/// in about 0.25 s. 1024 Hz sees a 10 ms tap, starts repeating after 0.1 s and wipes twelve digits in about 0.6 s
+/// (the rest is the processor: every deletion redraws), and costs the 69! calculation 2 %.
+pub const TICK_PERIOD: [u64; 2] = [CPU_HZ / 2, CPU_HZ / 1024];
 
 impl Bus for Mem {
     fn read(&mut self, a: u16) -> u8 {

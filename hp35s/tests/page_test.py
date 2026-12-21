@@ -365,6 +365,32 @@ async def speed_and_auto_off(engine, arguments):
     await browser.close()
 
 
+async def typing_speed(engine, arguments):
+    """Typing is not held back, and a held backspace repeats (the firmware repeats it), on a clock the test moves."""
+    browser, page, calc = await open_page(engine, arguments, clock=True)
+    ev = page.evaluate
+    await page.clock.run_for(4000)
+    await page.click("#face", position={"x": 2, "y": 2})
+    await page.clock.run_for(3000)
+    digits = lambda: ev("(lite.text(1) || '').replace(/[^0-9]/g, '').length")
+    before = await ev("lite.time()")
+    for i in range(12):
+        await page.keyboard.press("6" if i % 2 == 0 else "9")
+        await page.clock.run_for(100)       # ten keys a second
+    await page.clock.run_for(300)
+    shown = await digits()
+    check("twelve digits typed ten to the second are all there 0.3 s after the last", shown == 12, f"{shown} digits, {await ev('lite.time()') - before:.2f} s")
+    await page.keyboard.down("Backspace")
+    await page.clock.run_for(400)
+    after_first = await digits()
+    await page.clock.run_for(1100)
+    await page.keyboard.up("Backspace")
+    await page.clock.run_for(300)
+    line = await ev("lite.text(1)") or ""
+    check("a held backspace deletes at once and repeats: two or more gone in 0.4 s, twelve gone in 1.5 s", after_first <= 10 and line.replace(" ", "").startswith("0"), f"{after_first} left at 0.4 s, then {line!r}")
+    await browser.close()
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--firmware", type=Path, help="the firmware, for the calculation tests")
@@ -381,6 +407,7 @@ async def main():
                 if arguments.firmware:
                     await with_firmware(engine, arguments, Path(work))
                     await speed_and_auto_off(engine, arguments)
+                    await typing_speed(engine, arguments)
     print(f"{len(failures)} failed" if failures else "all passed")
     sys.exit(1 if failures else 0)
 

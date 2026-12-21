@@ -19,7 +19,7 @@ fn machine() -> Option<Machine> {
     m.run(7 * SEC); tap(&mut m, (0, 0)); m.run(3 * SEC);
     Some(m)
 }
-fn tap(m: &mut Machine, k: (usize, usize)) { m.set_key(k.0, k.1, true); m.run(SEC / 2); m.set_key(k.0, k.1, false); m.run(SEC); }
+fn tap(m: &mut Machine, k: (usize, usize)) { m.set_key(k.0, k.1, true); m.run(SEC / 16); m.set_key(k.0, k.1, false); m.run(SEC); }
 fn lit(m: &Machine) -> Vec<usize> { m.annunciators() }
 
 #[test]
