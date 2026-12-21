@@ -16,8 +16,9 @@ fn boots_to_zero_display() {
     run(&mut m, 20_000_000);
     assert_eq!(m.text(1), "MEMORY CLEAR");
     tap(&mut m, 0, 0); run(&mut m, 10_000_000);
-    assert_eq!(m.text(0), "00000");
-    assert_eq!(m.text(1), "00000");
+    assert_eq!(m.text(0), "0.0000");
+    assert_eq!(m.text(1), "0.0000");
+    assert!(m.annunciator(core35s::display::ANN_RPN));
 }
 
 #[test]
@@ -26,7 +27,10 @@ fn three_enter_four_plus_is_seven() {
     power_on(&mut m);
     for (c, r) in [(9, 1), (5, 4), (8, 3), (10, 2)] { tap(&mut m, c, r); }
     run(&mut m, 10_000_000);
-    assert_eq!(m.text(1).replace(' ', ""), "70000");
+    assert_eq!(m.text(1), "7.0000");
+    assert_eq!(m.text(0), "0.0000");
+    assert!(m.annunciator(core35s::display::ANN_RPN));
+    assert!(m.radix(1, 0) && !m.radix(1, 1) && m.pixel(4, 13));
 }
 
 fn booted() -> Option<Machine> { let mut m = machine()?; power_on(&mut m); Some(m) }
@@ -90,4 +94,13 @@ fn snapshot_continues_identically() {
 fn refuses_other_images() {
     assert_eq!(core35s::rom_from_image(&[0; 1000]), Err(core35s::RomError::Size));
     assert_eq!(core35s::rom_from_image(&vec![0; core35s::ROM_SIZE]), Err(core35s::RomError::NotThe35s));
+}
+
+#[test]
+fn the_radix_mark_follows_the_digits_it_belongs_to() {
+    let Some(mut m) = booted() else { return };
+    for (c, r) in [(9, 4), (9, 3), (10, 3), (9, 1), (5, 4), (9, 4)] { tap(&mut m, c, r); } // 1 2 . 3 ENTER 1
+    assert_eq!(m.text(0), "12.3000");
+    assert!(m.radix(0, 1) && !m.radix(0, 0) && !m.radix(1, 1));
+    assert!(m.pixel(9, 6) && !m.pixel(4, 6));
 }

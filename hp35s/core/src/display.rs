@@ -46,8 +46,19 @@ impl Machine {
     /// Whether the glass is dark. The firmware's OFF clears bit 1 of port 0x18 (its copy is RAM $0F49), as the
     /// log of register writes shows, and ON sets it again; the LCD RAM keeps its contents meanwhile.
     pub fn off(&self) -> bool { self.bus.port18 & 2 == 0 }
+    /// The radix mark (decimal point or comma) after character cell `cell` of line 0 or 1. The firmware keeps these in
+    /// the glass's two outer COM lines, apart from the 5x7 cells: line 0's in COM 0, line 1's in COM 15, in the column
+    /// bit of the cell's last pixel column (x = 5 * cell + 4).
+    pub fn radix(&self, line: usize, cell: usize) -> bool {
+        if self.off() || cell >= CELLS || line > 1 { return false; }
+        let (byte, mask) = column(5 * cell + 4);
+        self.bus.ram[0x3e00 + if line == 0 { 0 } else { 15 * 16 } + byte] & mask != 0
+    }
+    /// A pixel of the glass; the radix marks are drawn as one pixel in the bottom row of their line (y = 6 and 13), in the
+    /// last column of the cell they follow.
     pub fn pixel(&self, x: usize, y: usize) -> bool {
         if self.off() { return false; }
+        if x % 5 == 4 && (y == 6 || y == 13) && self.radix(y / 7, x / 5) { return true; }
         let (byte, mask) = column(x);
         self.bus.ram[0x3e00 + (1 + y) * 16 + byte] & mask != 0
     }
@@ -64,7 +75,8 @@ impl Machine {
         let mut cols = [0u8; 5];
         if self.off() { return cols; }
         for (j, c) in cols.iter_mut().enumerate() {
-            for r in 0..7 { if self.pixel(cell * 5 + j, line * 7 + r) { *c |= 1 << (6 - r); } }
+            let (byte, mask) = column(cell * 5 + j);
+            for r in 0..7 { if self.bus.ram[0x3e00 + (1 + line * 7 + r) * 16 + byte] & mask != 0 { *c |= 1 << (6 - r); } }
         }
         cols
     }
@@ -79,5 +91,10 @@ impl Machine {
         '?'
     }
     /// A line as text (trailing spaces removed).
-    pub fn text(&self, line: usize) -> String { (0..CELLS).map(|i| self.char_at(line, i)).collect::<String>().trim_end().to_string() }
+    /// The line as text, with a '.' after the cells that have a radix mark (the glass does not tell a point from a comma).
+    pub fn text(&self, line: usize) -> String {
+        let mut s = String::new();
+        for i in 0..CELLS { s.push(self.char_at(line, i)); if self.radix(line, i) { s.push('.'); } }
+        s.trim_end().to_string()
+    }
 }
