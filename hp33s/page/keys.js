@@ -64,6 +64,8 @@ const MATRIX = [
 const PC_CODES = {
   Backspace: BACKSPACE_KEY, Escape: ON_KEY, Delete: ON_KEY, Enter: 42, NumpadEnter: 42, Tab: BLUE_KEY, Backquote: YELLOW_KEY,
   ArrowUp: 44, ArrowLeft: 45, ArrowRight: 46, ArrowDown: 47,
+  Home: 0, PageUp: 1, End: 2, PageDown: 3,      // ENG MODES SOLVE DISPLAY, which lie around the arrows the same way
+  Insert: 19,                                   // XEQ
 };
 
 /** By character: digits and the four operations as printed; the letters name the key that carries that letter. */

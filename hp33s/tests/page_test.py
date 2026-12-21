@@ -83,6 +83,9 @@ async def without_firmware(engine, work):
     check("the page has the face's 48 keys", sorted(k["code"] for k in keys) == list(range(48)), str(len(keys)))
     await page.click("#keyboard")
     check("Keyboard labels marks the keys", await page.locator(".mapped-key").count() > 36, str(await page.locator(".mapped-key").count()))
+    labels = await page.locator(".mapped-key").all_inner_texts()
+    check("and names the keys of ENG, MODES, SOLVE, DISPLAY and XEQ",
+          all(any(name in label for label in labels) for name in ("Home", "PgUp", "End", "PgDn", "Ins")), str(labels))
     check("no page error", not errors, str(errors))
     await browser.close()
 
@@ -161,7 +164,8 @@ async def with_firmware(engine, arguments, work):
     await page.keyboard.up("Tab"); await page.keyboard.up("Backquote")
     await calc.type("Tab", "Backquote")
     await calc.type("Escape")
-    for name, code in (("s", 27), ("r", 26), ("z", 40), ("a", 4), ("Backspace", 23), ("Delete", 39), ("ArrowUp", 44), ("\\", 7), ("[", 15), ("]", 14), (";", 8)):
+    for name, code in (("s", 27), ("r", 26), ("z", 40), ("a", 4), ("Backspace", 23), ("Delete", 39), ("ArrowUp", 44), ("\\", 7), ("[", 15), ("]", 14), (";", 8),
+                       ("Home", 0), ("PageUp", 1), ("End", 2), ("PageDown", 3), ("Insert", 19)):
         await page.keyboard.down(name)
         await page.wait_for_timeout(150)
         pressed = await held()

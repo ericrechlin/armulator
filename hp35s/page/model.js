@@ -5,7 +5,7 @@
 /** What Keyboard labels writes on each key, at most two per key. */
 function keyLabels() {
   const names = { Backspace: "Bksp", Escape: "Esc", Tab: "Tab", Backquote: "`", Delete: "Del", ArrowUp: "↑", ArrowLeft: "←",
-    ArrowRight: "→", ArrowDown: "↓" };
+    ArrowRight: "→", ArrowDown: "↓", Home: "Home", PageUp: "PgUp", End: "End", PageDown: "PgDn", Insert: "Ins" };
   const labels = new Map();
   const add = (code, name) => {
     const list = labels.get(code) || [];

@@ -32,6 +32,11 @@ name = "benchmark33s"
 path = "../../hp33s/tests/benchmark.rs"
 required-features = ["hp33s"]
 
+[[test]]
+name = "timing33s"
+path = "../../hp33s/tests/timing.rs"
+required-features = ["hp33s"]
+
 [profile.release]
 opt-level = 3
 lto = true

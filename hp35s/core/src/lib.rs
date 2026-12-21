@@ -35,7 +35,12 @@ pub struct Machine {
 /// that grows with its rate: 6.0 MHz with 256 ticks a second. The core ran at 16 MHz before, a figure from HP's own
 /// emulator, which runs the processor about 2.6 times too fast. The firmware's waits (key scan, auto-repeat, cursor,
 /// switch-off) count the two ticks below, which are fixed in real time and so do not move with this.
+#[cfg(not(feature = "hp33s"))]
 pub const CPU_HZ: u64 = 5_950_000;
+/// The 33s's, fitted the same way to the figure for a real one on the same page: 30 loops of that program in 23 s
+/// (hp33s/tests/benchmark.rs; the method gives 35.83 s for the 35s's 35.9). The ticks below stay fixed in real time.
+#[cfg(feature = "hp33s")]
+pub const CPU_HZ: u64 = 17_700_000;
 
 pub struct Mem {
     pub rom: Vec<u8>,

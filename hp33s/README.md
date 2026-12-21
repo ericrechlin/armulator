@@ -23,11 +23,13 @@ Compared with HP's emulator (Wine in Docker, no network, validation only): start
 numbers and exponents, square root, HEX, the DISPLAY and MODES menus, a program, SOLVE, integration, and held keys (the
 arrows repeat; backspace takes back one digit a press).
 
-Speed: the core runs at the 35s's calibrated clock, which is too slow for the 33s. The Calculator Performance Index page
-(thimet.de/CalcCollection/CalcPerformance.html) lists 23 s for 30 loops on a real 33s; the core takes 72 s
-(`tests/benchmark.rs`). The key scan and the cursor run on the firmware's own ticks, fixed in real time.
+Speed: the core's 33s clock is 17.7 MHz, fitted to the figure for a real 33s on the Calculator Performance Index page
+(thimet.de/CalcCollection/CalcPerformance.html): 30 loops of its program in 23 s (`tests/benchmark.rs`; the same method
+gives 35.83 s for the 35s's 35.9). The key scan, the cursor and the switch-off after ten minutes run on the firmware's
+own ticks, fixed in real time. `PSE` holds the display for 0.3 s, where the User's Guide says about a second
+(`tests/timing.rs`).
 
 Computer keyboard: digits, `. + - * /`, Enter, Backspace and the arrows as printed; Esc and Del are C; backtick is the
 left shift and Tab the right. A letter presses the key that carries it (A e^x, B LN, ... Z 0). Space is R/S, `:` R-down,
 `[` RCL, `]` STO, `;` Σ+, `\` 1/x; `(` `)` `=` are the right shift with +/-, E and backspace, `!` the left shift with 1/x.
-ENG, SOLVE, MODES, DISPLAY and XEQ have no computer key.
+Home is ENG, Page Up MODES, End SOLVE, Page Down DISPLAY and Insert XEQ.
