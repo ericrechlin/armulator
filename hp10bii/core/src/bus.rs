@@ -170,6 +170,19 @@ impl Bus {
         Bus { flash, ram: vec![0; RAM_SIZE], cycles: 0, touched: BTreeMap::new(), regs: BTreeMap::new(), log_io: false, watch: None, pc: 0, io_log: Vec::new(), io_log_max: 0, io_log_from: 0, ast: Ast::default(), gpio: Gpio::new(), adc: Adc { lcv: 0xC00, ..Adc::default() } }
     }
     pub fn advance(&mut self, cycles: u32) { self.cycles += cycles as u64; self.ast.advance(cycles); }
+    /// The system control interface's clock status (PCLKSR): a crystal oscillator is ready (bit 0) and the phase-locked loop is
+    /// locked (bit 6) once the firmware has enabled it. (The USB test starts oscillator 0 and the loop and waits for each; on
+    /// the unit that takes a few milliseconds.)
+    fn scif_status(&self) -> u32 {
+        let on = |a: u32| self.regs.get(&a).copied().unwrap_or(0) & 1;
+        on(0x400E_0820) | on(0x400E_0824) << 6
+    }
+    /// The USB controller's status (USBSTA): its clock is usable (bit 14) whenever the firmware has not frozen it (USBCON bit 14).
+    /// No cable is ever plugged in: VBUS (bit 9) and the other events stay clear.
+    fn usbc_status(&self) -> u32 {
+        let con = self.regs.get(&0x400A_5800).copied().unwrap_or(0);
+        if con & 1 << 14 == 0 { 1 << 14 } else { 0 }
+    }
     fn io_read(&mut self, a: u32) -> u32 {
         let v = self.io_read_value(a);
         if self.cycles >= self.io_log_from && self.io_log.len() < self.io_log_max { self.io_log.push(format!("{:8} R {:08x} = {:08x}   pc {:08x}", self.cycles, a, v, self.pc)); }
@@ -181,6 +194,8 @@ impl Bus {
             0x400A_0008 => 1, // flash controller status: ready
             0x400F_0C08 => 0x3, // watchdog status: clear done
             0x400F_0414 => 0x7FF, // backup system clocks: 32 kHz oscillator ready
+            0x400E_0814 => self.scif_status(),
+            0x400A_5804 => self.usbc_status(),
             0x400F_0800..=0x400F_08FF => self.ast.read(a & 0xFF),
             0x400E_1000..=0x400E_15FF => self.gpio.read(a),
             0x4008_000C => 0x10, // LCD controller status

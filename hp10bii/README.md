@@ -147,6 +147,12 @@ ERROR FULL); the setting flags 0x149 bit 7 (360), 0x14a bits 2, 6, 0 (BEG, SEMI,
 Hold ON, press PMT, release both: the display shows `1 ScrEEn`.  + twice reaches `3 ChEcKSuM`; = shows the firmware
 version, `167.167` for this image (A7A7) (the standard firmware shows 181.181); C twice leaves.  Tested in `calc.rs`.
 
+Item 8, USB, starts the link to a computer: the firmware starts the crystal oscillator, the phase-locked loop and the USB
+clock and waits for each (the core reports each ready once it is enabled, and the USB clock usable once it is not frozen), then
+waits for commands from a computer in a receive buffer; with no cable it gives up after a counter of about 117 million passes,
+which at the 4 MHz the core assumes is about 880 seconds (14 minutes), and shows the menu item again.  The display shows its own
+screen meanwhile and the keys do nothing: nothing in that loop reads them.  Tested in `calc.rs` (it takes about a minute to run).
+
 ## Not done yet
 
 * Bond, depreciation, breakeven, percent-change and date-calculation values are not in the report.

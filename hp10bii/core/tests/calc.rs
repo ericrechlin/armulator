@@ -195,3 +195,29 @@ fn the_self_test_shows_the_firmware_version() {
     keys(&mut m, &[key::CLEAR, key::CLEAR]);
     assert_eq!(m.text(), "0.00");
 }
+
+#[test]
+fn the_usb_test_without_a_cable_comes_back_to_the_menu() {
+    // item 8 starts the unit's link to a computer: it starts the crystal, the phase-locked loop and the USB clock (and waits for
+    // each to be ready), then waits for commands from the host, and with none it gives up after a long while
+    let mut m = machine!();
+    m.set_on(true); m.run_ms(100);
+    m.set_key(key::PMT.0, key::PMT.1, true); m.run_ms(200);
+    m.set_key(key::PMT.0, key::PMT.1, false); m.run_ms(100);
+    m.set_on(false); m.run_ms(1000);
+    for _ in 0..7 { tap(&mut m, key::PLUS); }
+    let item = m.text();
+    assert!(item.starts_with("8 "), "{item}");   // "8 USb"
+    tap(&mut m, key::EQUALS);
+    m.run_ms(1000);
+    assert_ne!(m.text(), item, "the test shows its own screen");
+    let start = m.elapsed_ms();
+    let mut back = false;
+    for _ in 0..1500 {
+        m.run_ms(1000);
+        if m.text() == item { back = true; break; }
+    }
+    assert!(back, "after {} s the menu has not come back: {}", (m.elapsed_ms() - start) / 1000, m.text());
+    keys(&mut m, &[key::CLEAR, key::CLEAR]);
+    assert_eq!(m.text(), "0.00");
+}
