@@ -136,6 +136,7 @@ def check_35s(rom):
         built = step("build 35s without the firmware", sys.executable, "build.py", "35s", "--no-firmware")
         built &= step("build 35s", sys.executable, "build.py", "35s", "--firmware", image)
         if built:
+            step("35s core's size in the page", sys.executable, "hp35s/tests/core_size_test.py")
             step("35s page", sys.executable, "hp35s/tests/page_test.py", "--firmware", image)
 
 

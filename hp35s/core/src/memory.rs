@@ -73,13 +73,80 @@ fn render(negative: bool, mut digits: Vec<u8>, exponent: i32) -> String {
     }
 }
 
+// The polar form needs a number as a float and back. Rust's own conversions (`str::parse::<f64>`, `{:e}`) put 40 KB
+// into the page, so the two below do just what the strings here need; a test holds them to the library's results.
+
+/// 10 to the `n`th; exact up to 1e22, which covers the numbers in everyday use.
+fn power_of_ten(n: u32) -> f64 { (0..n.min(400)).fold(1.0, |p, _| p * 10.0) }
+
+/// The number behind a string that `render` wrote: `-12.5`, `1.5e-10`.
+fn float(s: &str) -> f64 {
+    let (mut digits, mut scale, mut exponent) = (0u64, 0i32, 0i32);
+    let (mut negative, mut fraction, mut in_exponent, mut exponent_negative) = (false, false, false, false);
+    for c in s.bytes() {
+        match c {
+            b'-' if in_exponent => exponent_negative = true,
+            b'-' => negative = true,
+            b'.' => fraction = true,
+            b'e' => in_exponent = true,
+            b'0'..=b'9' if in_exponent => exponent = exponent.saturating_mul(10).saturating_add((c - b'0') as i32),
+            b'0'..=b'9' => {
+                digits = digits.saturating_mul(10).saturating_add((c - b'0') as u64);
+                if fraction { scale -= 1; }
+            }
+            _ => {}
+        }
+    }
+    let e = scale.saturating_add(if exponent_negative { -exponent } else { exponent });
+    let x = if e < 0 { digits as f64 / power_of_ten(e.unsigned_abs()) } else { digits as f64 * power_of_ten(e as u32) };
+    if negative { -x } else { x }
+}
+
+/// a * b as the rounded product and what the rounding left out (Dekker's method; for numbers far from overflow).
+fn exact_product(a: f64, b: f64) -> (f64, f64) {
+    let split = |x: f64| { let c = 134_217_729.0 * x; let high = c - (c - x); (high, x - high) };
+    let ((ah, al), (bh, bl)) = (split(a), split(b));
+    let product = a * b;
+    (product, ((ah * bh - product) + ah * bl + al * bh) + al * bl)
+}
+
 /// A computed number the way `number` writes the calculator's own: twelve significant digits.
 fn real(x: f64) -> String {
     if x == 0.0 || !x.is_finite() { return "0".into(); }
-    let s = format!("{:.11e}", x.abs());
-    let (mantissa, exponent) = s.split_once('e').unwrap();
-    let digits = mantissa.chars().filter(|c| c.is_ascii_digit()).map(|c| c as u8 - b'0').collect();
-    render(x < 0.0, digits, exponent.parse().unwrap())
+    let a = x.abs();
+    let mut exponent = 0i32;
+    let mut lead = a;
+    while lead >= 10.0 { lead /= 10.0; exponent += 1; }
+    while lead < 1.0 { lead *= 10.0; exponent -= 1; }
+    // 10 to the more than 308th is no float: a tiny number is brought up first.
+    let (a, shift) = if exponent < -290 { (a * power_of_ten(100), 11 - exponent - 100) } else { (a, 11 - exponent) };
+    let p = power_of_ten(shift.unsigned_abs());
+    let scaled = if shift < 0 { a / p } else { a * p };
+    let mut whole = scaled.round_ties_even() as u64;
+    // Scaling rounds once. Only when that lands exactly half-way can it have changed which way the digits go, and then
+    // the exact remainder says where the number really was.
+    if scaled - scaled.floor() == 0.5 {
+        let beyond = if shift < 0 {
+            let (product, error) = exact_product(scaled, p);
+            (a - product) - error
+        } else {
+            exact_product(a, p).1
+        };
+        if beyond > 0.0 { whole = scaled.ceil() as u64; }
+        if beyond < 0.0 { whole = scaled.floor() as u64; }
+    }
+    if whole >= 1_000_000_000_000 { whole /= 10; exponent += 1; }
+    let mut digits = vec![0u8; 12];
+    for d in digits.iter_mut().rev() { *d = (whole % 10) as u8; whole /= 10; }
+    render(x < 0.0, digits, exponent)
+}
+
+/// The length of (x, y), without overflow on the way.
+fn length(x: f64, y: f64) -> f64 {
+    let (big, small) = if x.abs() >= y.abs() { (x.abs(), y.abs()) } else { (y.abs(), x.abs()) };
+    if big == 0.0 || !big.is_finite() { return big; }
+    let ratio = small / big;
+    big * (1.0 + ratio * ratio).sqrt()
 }
 
 /// What a stack place, LAST x, variable or statistics register holds: a real number or a complex one. A complex
@@ -110,10 +177,10 @@ impl Value {
             Value::Real(x) => x.clone(),
             Value::Complex(re, im) if !polar => format!("{re}{}{}i", if im.starts_with('-') { "" } else { "+" }, im),
             Value::Complex(re, im) => {
-                let (x, y) = (re.parse::<f64>().unwrap_or(0.0), im.parse::<f64>().unwrap_or(0.0));
+                let (x, y) = (float(re), float(im));
                 let theta = y.atan2(x);
                 let theta = match angle { Angle::Degrees => theta.to_degrees(), Angle::Radians => theta, Angle::Grads => theta * 200.0 / std::f64::consts::PI };
-                format!("{}∠{}", real(x.hypot(y)), real(if x == 0.0 && y == 0.0 { 0.0 } else { theta }))
+                format!("{}∠{}", real(length(x, y)), real(if x == 0.0 && y == 0.0 { 0.0 } else { theta }))
             }
         }
     }
@@ -148,7 +215,7 @@ pub fn report(m: &Machine) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::number;
+    use super::{float, length, number, real, render};
     fn n(hex: &str) -> Option<String> { number(&(0..12).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect::<Vec<u8>>()) }
     #[test]
     fn numbers_read_as_the_calculator_shows_them() {
@@ -159,5 +226,47 @@ mod tests {
         assert_eq!(n("00000000000007000000ab00"), None);
         assert_eq!(n("000000000000000000000000").unwrap(), "0");
         assert_eq!(n("000000000000010500000000").unwrap(), "100000");
+    }
+
+    /// The library's way, which `real` and `float` replace to keep the page small.
+    fn library(x: f64) -> String {
+        if x == 0.0 || !x.is_finite() { return "0".into(); }
+        let s = format!("{:.11e}", x.abs());
+        let (mantissa, exponent) = s.split_once('e').unwrap();
+        let digits = mantissa.chars().filter(|c| c.is_ascii_digit()).map(|c| c as u8 - b'0').collect();
+        render(x < 0.0, digits, exponent.parse().unwrap())
+    }
+
+    #[test]
+    fn floats_are_read_and_written_as_the_library_does() {
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut next = move || { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; seed };
+        for round in 0..200_000 {
+            let digits: Vec<u8> = (0..12).map(|i| if i == 0 { 1 + (next() % 9) as u8 } else if round % 3 == 0 && i > 3 { 0 } else { (next() % 10) as u8 }).collect();
+            let exponent = if round % 2 == 0 { (next() % 25) as i32 - 12 } else { (next() % 201) as i32 - 100 };
+            let s = render(next() & 1 == 1, digits, exponent);
+            let want: f64 = s.parse().unwrap();
+            // the same float while the power of ten is exact, else within a few units in the last place
+            let exact = (-10..=21).contains(&exponent);
+            assert!(if exact { float(&s) == want } else { (float(&s) - want).abs() <= want.abs() * 1e-14 }, "{s}");
+            assert_eq!(real(float(&s)), library(float(&s)), "{s}");
+        }
+        // `length` is `hypot` to a unit or two in the last place: the strings differ only where the true value sits
+        // half-way between two twelfth digits, and then by one in that digit.
+        let mut off_by_one = 0;
+        for _ in 0..200_000 {
+            let a = (next() % 2_000_000) as f64 / 1000.0 - 1000.0;
+            let b = (next() % 2_000_000) as f64 / 1000.0 - 1000.0;
+            let (mine, theirs) = (real(length(a, b)), library(a.hypot(b)));
+            if mine != theirs {
+                off_by_one += 1;
+                assert!((float(&mine) - float(&theirs)).abs() <= float(&theirs) * 2e-11, "{a} {b}: {mine} {theirs}");
+            }
+            let degrees = b.atan2(a).to_degrees();
+            assert_eq!(real(degrees), library(degrees), "{a} {b}");
+        }
+        assert!(off_by_one < 100, "{off_by_one} of 200000");
+        eprintln!("lengths that differ in the twelfth digit: {off_by_one} of 200000");
+        for x in [12345678901.25, 0.5, 999999999999.5, 1e300, 1e-300, 9.999999999995] { assert_eq!(real(x), library(x), "{x}"); }
     }
 }
