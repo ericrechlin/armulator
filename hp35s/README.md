@@ -37,3 +37,9 @@ calculation, 69!), so HP's emulator runs about 2.6 times faster than the real ca
 36.0 s (`tests/benchmark.rs` types the program in and times it). The key latency, the 0.5 s cursor and the ten-minute
 switch-off come from the firmware's own ticks, fixed in real time. One published figure from one unit is the basis, so
 "real calculator" speed is good to about 10 %.
+
+Complex numbers in the Stack and Registers report (`core35s_memory`): a complex value is written as the calculator shows it,
+`3+4i` / `3-4.5i` when it is set to rectangular, `5∠53.1301023542` (the angle in the angle mode, twelve digits) when it is set
+to polar, and the `state` line `Complex` says `Rectangular` or `Polar` (DISPLAY menu, page 4: the right item is polar). Real
+values stay plain. The stack, Last x and the variables all carry complex values; the statistics registers are always real.
+A complex LAST x whose imaginary part is exactly zero reads as a real number (its flag byte is not always set).

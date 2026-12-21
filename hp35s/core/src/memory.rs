@@ -5,6 +5,11 @@
 //! - `state`: Mode (RPN or Algebraic), Angle (Degrees, Radians or Grads), Base (DEC, HEX, OCT or BIN) and Display
 //!   (FIX 4, SCI 3, ENG 2 or ALL);
 //! - `register`: the variables A to Z;
+//!
+//! A value is a real number (`7`, `-0.5`, `1.5e-10`) or a complex one, written as the calculator shows it:
+//! `3+4i` or `3-4.5i` (rectangular) or `5∠53.13010235` (polar, the angle in the angle mode of the `Angle` line); the
+//! `state` line `Complex` says which of the two the calculator is set to (`Rectangular` or `Polar`) and the values of the
+//! stack, LAST x, the variables and the statistics follow it.
 //! - `statistics`: n, Σx, Σy, Σx², Σy², Σxy (one line each);
 //! - `flag`: flags 0 to 4, the five the glass shows as annunciators (1 = set).
 //!
@@ -28,6 +33,9 @@ const STATISTICS: usize = 0x6b2;
 /// The display format in RAM: 0xa44 is 0 FIX, 1 SCI, 2 ENG, 3 ALL; 0xa84 the digits shown (kept at 4 under ALL).
 const FORMAT: usize = 0xa44;
 const DIGITS: usize = 0xa84;
+/// Bit 2 of this RAM byte is set while the calculator shows complex numbers as r∠θ (DISPLAY menu, item 0), clear while
+/// it shows them as x i y (item 9 or the other item of the same page).
+const POLAR: usize = 0x650;
 const STATISTICS_NAMES: [&str; 6] = ["n", "Σx", "Σy", "Σx²", "Σy²", "Σxy"];
 
 /// A number as the calculator shows it without rounding (trailing zeros dropped), from the twelve bytes around it:
@@ -39,16 +47,22 @@ pub fn number(r: &[u8]) -> Option<String> {
     digits.push(r[0] >> 4);
     if r[6] >> 4 != 0 || digits.iter().any(|&d| d > 9) || (r[10] != 0 && r[10] != 0xff) { return None; }
     let exponent = i16::from_le_bytes([r[7], r[8]]) as i32;
+    Some(render(r[10] == 0xff, digits, exponent))
+}
+
+/// Digits (most significant first, the point after the first) and a decimal exponent as the calculator shows a number
+/// without rounding: plain up to twelve places, else with an exponent (`1.5e-10`).
+fn render(negative: bool, mut digits: Vec<u8>, exponent: i32) -> String {
     while digits.last() == Some(&0) { digits.pop(); }
-    if digits.is_empty() { return Some("0".into()); }
+    if digits.is_empty() { return "0".into(); }
     let text = |ds: &[u8]| ds.iter().map(|d| (b'0' + d) as char).collect::<String>();
-    let minus = if r[10] == 0xff { "-" } else { "" };
+    let minus = if negative { "-" } else { "" };
     if !(-9..=12).contains(&exponent) {
         let rest = text(&digits[1..]);
         let fraction = if rest.is_empty() { String::new() } else { format!(".{rest}") };
-        return Some(format!("{minus}{}{}e{}{}", digits[0], fraction, if exponent < 0 { "-" } else { "+" }, exponent.abs()));
+        return format!("{minus}{}{}e{}{}", digits[0], fraction, if exponent < 0 { "-" } else { "+" }, exponent.abs());
     }
-    Some(if exponent < 0 {
+    if exponent < 0 {
         format!("{minus}0.{}{}", "0".repeat((-exponent - 1) as usize), text(&digits))
     } else {
         let whole = exponent as usize + 1;
@@ -56,24 +70,77 @@ pub fn number(r: &[u8]) -> Option<String> {
         while ds.len() < whole { ds.push(0); }
         let fraction = text(&ds[whole..]);
         format!("{minus}{}{}", text(&ds[..whole]), if fraction.is_empty() { String::new() } else { format!(".{fraction}") })
-    })
+    }
 }
+
+/// A computed number the way `number` writes the calculator's own: twelve significant digits.
+fn real(x: f64) -> String {
+    if x == 0.0 || !x.is_finite() { return "0".into(); }
+    let s = format!("{:.11e}", x.abs());
+    let (mantissa, exponent) = s.split_once('e').unwrap();
+    let digits = mantissa.chars().filter(|c| c.is_ascii_digit()).map(|c| c as u8 - b'0').collect();
+    render(x < 0.0, digits, exponent.parse().unwrap())
+}
+
+/// What a stack place, LAST x, variable or statistics register holds: a real number or a complex one. A complex
+/// number is two of those twelve-byte records, the real part at `h - 6` and the imaginary part twelve bytes on, and a
+/// flag byte 29 bytes after `h` (the last of the 37 bytes of the place) is 1.
+#[derive(Debug, PartialEq, Clone)]
+pub enum Value { Real(String), Complex(String, String) }
+
+impl Value {
+    /// The value in a place of `buf` whose top mantissa byte is `h`. LAST x is laid out differently: its imaginary
+    /// part's sign is not in the record but 53 bytes after `h` (0xff for negative), the flag byte is not always set and
+    /// leftovers of the calculation lie next to the record, so there a non-zero imaginary part is what makes it complex
+    /// (a complex LAST x with an imaginary part of exactly zero reads as a real number).
+    pub fn read(buf: &[u8], h: usize, last_x: bool) -> Option<Value> {
+        let re = number(&buf[h - 6..h + 6])?;
+        let slot = buf.get(h - 6..h + 31)?;
+        let flag = slot[35] == 1;
+        let mut imaginary = slot[12..24].to_vec();
+        if last_x { imaginary[10] = if buf.get(h + 53) == Some(&0xff) { 0xff } else { 0 }; }
+        match number(&imaginary) {
+            Some(im) if (flag && !last_x) || (last_x && (flag || im != "0")) => Some(Value::Complex(re, im)),
+            _ => Some(Value::Real(re)),
+        }
+    }
+    /// The value as the calculator shows it: `3+4i` (rectangular) or `5∠53.1301..` (polar, the angle in `angle`).
+    pub fn show(&self, polar: bool, angle: Angle) -> String {
+        match self {
+            Value::Real(x) => x.clone(),
+            Value::Complex(re, im) if !polar => format!("{re}{}{}i", if im.starts_with('-') { "" } else { "+" }, im),
+            Value::Complex(re, im) => {
+                let (x, y) = (re.parse::<f64>().unwrap_or(0.0), im.parse::<f64>().unwrap_or(0.0));
+                let theta = y.atan2(x);
+                let theta = match angle { Angle::Degrees => theta.to_degrees(), Angle::Radians => theta, Angle::Grads => theta * 200.0 / std::f64::consts::PI };
+                format!("{}∠{}", real(x.hypot(y)), real(if x == 0.0 && y == 0.0 { 0.0 } else { theta }))
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub enum Angle { Degrees, Radians, Grads }
 
 /// The report; empty until the firmware has started up (the glass shows something).
 pub fn report(m: &Machine) -> String {
     let (ram, store) = (&m.bus.ram, &m.bus.store);
     if m.text(0).is_empty() && m.text(1).is_empty() && !m.off() { return String::new(); }
-    let obj = |buf: &[u8], h: usize| number(&buf[h - 6..h + 6]).unwrap_or_else(|| "?".into());
+    let polar = ram[POLAR] & 4 != 0;
+    let angle = if m.annunciator_raw(ANN_GRAD_G) { Angle::Grads } else if m.annunciator_raw(ANN_RAD) { Angle::Radians } else { Angle::Degrees };
+    let obj = |buf: &[u8], h: usize| Value::read(buf, h, false).map(|v| v.show(polar, angle)).unwrap_or_else(|| "?".into());
+    let last = |buf: &[u8], h: usize| Value::read(buf, h, true).map(|v| v.show(polar, angle)).unwrap_or_else(|| "?".into());
     let mut out = String::new();
     let mut line = |section: &str, name: &str, value: &str| { out.push_str(&format!("{section}\t{name}\t{value}\n")); };
     for (name, h) in ["X", "Y", "Z", "T"].iter().zip(STACK) { line("stack", name, &obj(ram, h)); }
-    line("stack", "Last x", &obj(ram, LAST_X));
+    line("stack", "Last x", &last(ram, LAST_X));
     line("state", "Mode", if m.annunciator_raw(ANN_ALG) { "Algebraic" } else { "RPN" });
     line("state", "Angle", if m.annunciator_raw(ANN_GRAD_G) { "Grads" } else if m.annunciator_raw(ANN_RAD) { "Radians" } else { "Degrees" });
     line("state", "Base", if m.annunciator_raw(ANN_HEX) { "HEX" } else if m.annunciator_raw(ANN_OCT) { "OCT" } else if m.annunciator_raw(ANN_BIN) { "BIN" } else { "DEC" });
+    line("state", "Complex", if polar { "Polar" } else { "Rectangular" });
     line("state", "Display", &match ram[FORMAT] { 0 => format!("FIX {}", ram[DIGITS]), 1 => format!("SCI {}", ram[DIGITS]), 2 => format!("ENG {}", ram[DIGITS]), 3 => "ALL".to_string(), _ => "?".to_string() });
     for i in 0..26 { line("register", &((b'A' + i as u8) as char).to_string(), &obj(store, VARIABLES + VARIABLE_SIZE * i)); }
-    for (i, name) in STATISTICS_NAMES.iter().enumerate() { line("statistics", name, &obj(store, STATISTICS + 12 * i)); }
+    for (i, name) in STATISTICS_NAMES.iter().enumerate() { line("statistics", name, &number(&store[STATISTICS + 12 * i - 6..STATISTICS + 12 * i + 6]).unwrap_or_else(|| "?".into())); }
     let _ = ANN_RPN;
     for i in 0..5 { line("flag", &i.to_string(), if m.annunciator_raw(ANN_FLAG[i]) { "1" } else { "0" }); }
     out
