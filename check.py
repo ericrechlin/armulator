@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check the pages before they are passed on.
 
-    python3 check.py [prime|39gii|30b|10bii|35s|33s] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--rom10b 10b.bin] [--rom35s 35s.sml] [--rom33s A06.sml] [--release]
+    python3 check.py [prime|39gii|30b|10bii|35s|33s|site] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--rom10b 10b.bin] [--rom35s 35s.sml] [--rom33s A06.sml] [--release]
 
 Builds, runs the cores' tests and the pages' tests, and looks through the
 sources for names and paths of the person building; it prints how long each
 step took and the total. The 39gII uses HP's firmware as the build fetches it,
-or --firmware. --release also builds each model again from a fresh clone (git
+or --firmware. "site" builds the web page with every model and drives it in
+Chromium and Firefox. --release also builds each model again from a fresh clone (git
 keeps no empty folder and nothing ignored: what is committed must be what that
 build needs): run it before a release, not after every change.
 """
@@ -72,7 +73,7 @@ def fresh_clone(models, firmware):
         if not step("clone", "git", "clone", "-q", ROOT, copy):
             return
         for model in models:
-            if model == "prime":
+            if model in ("prime", "site"):
                 for name in HP_FILES:
                     copying = shutil.copytree if (ROOT / name).is_dir() else shutil.copy
                     copying(ROOT / name, copy / name, **({"dirs_exist_ok": True} if (ROOT / name).is_dir() else {}))
@@ -161,9 +162,16 @@ def check_33s(rom):
             step("33s page", sys.executable, "hp33s/tests/page_test.py", "--firmware", image)
 
 
+def check_site():
+    """The web page with every model: each starts, calculates and keeps that over a reload and a model switch."""
+    ready = step("get HP's Prime files", sys.executable, "prime/tools/fetch-hp-files.py")
+    if ready and step("build site", sys.executable, "build.py", "site"):
+        step("site page", sys.executable, "site/tests/site_test.py")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("model", nargs="?", choices=("prime", "39gii", "30b", "10bii", "35s", "33s"))
+    parser.add_argument("model", nargs="?", choices=("prime", "39gii", "30b", "10bii", "35s", "33s", "site"))
     parser.add_argument("--firmware", type=Path)
     parser.add_argument("--rom30b", type=Path, help="the 30b ROM image, for the calculation tests")
     parser.add_argument("--rom20b", type=Path, help="the 20b ROM image, for the calculation tests")
@@ -206,6 +214,8 @@ def main():
                 firmware = Path(work) / "firmware.sb"
                 step("get HP's 39gII firmware", sys.executable, "hp39gii/tools/fetch_firmware.py", firmware)
             check_39gii(firmware, arguments.firmware)
+        if "site" in models:
+            check_site()
         if arguments.release:
             fresh_clone(models, firmware)
 

@@ -1,0 +1,473 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The site around the calculators. The calculator itself is the Lite pages' own
+// script and the model's own script, unchanged: this loads the chosen model,
+// gives them the elements they expect, and puts their dialogs into side panels.
+(async () => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  // ------------------------------------------------------------ preferences
+
+  const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* optional */ } };
+
+  // One address for one saved calculator: the folder, never index.html.
+  if (location.pathname.endsWith("/index.html"))
+    history.replaceState(null, "", location.pathname.slice(0, -10) + location.search);
+
+  const known = id => SITE_MODELS.some(model => model.id === id);
+  const asked = new URLSearchParams(location.search).get("model");
+  const id = [asked, read("armulator:model"), "35s", SITE_MODELS[0].id].find(known);
+  const entry = SITE_MODELS.find(model => model.id === id);
+  write("armulator:model", id);
+  history.replaceState(null, "", `${location.pathname}?model=${id}`);
+
+  $("model").value = id;
+  $("model-short").textContent = entry.short;
+  const folder = location.pathname.replace(/[^/]*$/, "").split("/").filter(Boolean).pop() || "";
+  let named = folder;
+  try { named = decodeURIComponent(folder); } catch { /* shown as written */ }
+  $("home").textContent = named;
+  $("home").hidden = !named;
+
+  const theme = () => read("armulator:theme") ?? "auto";
+  if (theme() !== "auto") document.documentElement.dataset.theme = theme();
+  $("toolbar").hidden = read("armulator:hide-header") === "1";
+
+  $("model").onchange = async () => {
+    const next = $("model").value;
+    // What was typed last is stored before the page goes.
+    for (let i = 0; i < 40 && hooks()?.unsaved(); i++) await new Promise(done => setTimeout(done, 100));
+    write("armulator:model", next);
+    location.assign(`${location.pathname}?model=${next}`);
+  };
+
+  // ------------------------------------------------------------ panels
+
+  const panels = new Map();   // name -> { name, box, open() }
+  const shownPanels = () => [...$("panels").children].map(box => box.dataset.panel);
+  let restoring = false;
+  function rememberPanels() {
+    if (!restoring) write(`armulator:panels:${id}`, JSON.stringify(shownPanels()));
+  }
+
+  /** A side panel around `content`; opened and closed by show() and hide(). */
+  function panel(name, title, content, { button, close, shown, changed } = {}) {
+    const box = document.createElement("aside");
+    box.dataset.panel = name;
+    box.setAttribute("aria-label", title);
+    const grip = document.createElement("div");
+    grip.className = "grip";
+    grip.tabIndex = 0;
+    grip.setAttribute("role", "separator");
+    grip.setAttribute("aria-orientation", "vertical");
+    grip.setAttribute("aria-label", `Width of ${title}`);
+    const bar = document.createElement("div");
+    bar.className = "panel-title";
+    const heading = document.createElement("h2"), shut = document.createElement("button");
+    heading.textContent = title;
+    shut.type = "button";
+    shut.textContent = "Close";
+    bar.append(heading, shut);
+    const body = document.createElement("div");
+    body.className = "panel-body";
+    body.append(content);
+    box.append(grip, bar, body);
+    // Kept in the document while shut, so the scripts find what is in it.
+    $("parked").append(box);
+    const opened = () => box.parentElement === $("panels");
+
+    const width = () => Number(read(`armulator:width:${name}`)) || 19 * 16;
+    function resize(to) {
+      const size = Math.round(Math.max(200, Math.min(to, innerWidth * .6)));
+      write(`armulator:width:${name}`, String(size));
+      box.style.width = `${size}px`;
+    }
+    let drag = null;
+    grip.onpointerdown = event => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      grip.setPointerCapture(event.pointerId);
+      drag = { x: event.clientX, width: box.getBoundingClientRect().width };
+    };
+    grip.onpointermove = event => { if (drag) resize(drag.width + drag.x - event.clientX); };
+    grip.onlostpointercapture = () => { drag = null; };
+    grip.onkeydown = event => {
+      const step = { ArrowLeft: 16, ArrowRight: -16 }[event.key];
+      if (step) { event.preventDefault(); resize(box.getBoundingClientRect().width + step); }
+    };
+
+    const made = {
+      name, box,
+      open: opened,
+      show() {
+        if (opened()) return;
+        box.style.width = `${width()}px`;
+        $("panels").append(box);
+        // The calculator keeps at least 260 px: the oldest panels make room.
+        const wide = () => [...$("panels").children].reduce((sum, other) => sum + parseFloat(other.style.width), 0);
+        while (innerWidth > 719 && $("panels").children.length > 1 && wide() > innerWidth - 260)
+        {
+          const oldest = panels.get($("panels").firstElementChild.dataset.panel);
+          oldest.close();
+          oldest.hide();
+        }
+        button?.setAttribute("aria-pressed", "true");
+        shown?.();
+        changed?.();
+        rememberPanels();
+        if (innerWidth <= 719) box.scrollIntoView({ block: "nearest" });
+      },
+      hide() {
+        if (!opened()) return;
+        $("parked").append(box);
+        button?.setAttribute("aria-pressed", "false");
+        changed?.();
+        rememberPanels();
+      },
+      close: () => (close ?? (() => made.hide()))(),
+      toggle: () => opened() ? made.close() : made.show(),
+    };
+    shut.onclick = () => { made.close(); $("face").focus({ preventScroll: true }); };
+    // Keys typed into a panel's fields are theirs, not the calculator's.
+    box.addEventListener("keydown", event => {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); shut.click(); return; }
+      if (event.target.matches("input, textarea, select") ||
+          (event.target.matches("button, summary") && [" ", "Enter", "Tab"].includes(event.key)))
+        event.stopPropagation();
+    });
+    // After a mouse click in a panel, typing goes to the calculator again.
+    box.addEventListener("click", event => {
+      if (event.detail && event.target.closest("button")) $("face").focus({ preventScroll: true });
+    });
+    panels.set(name, made);
+    return made;
+  }
+
+  /**
+   * The model's scripts open their dialogs with showModal(). In the site these are
+   * panels: give the element what the scripts use of a dialog.
+   */
+  function asPanel(element, name, title, options) {
+    const made = panel(name, title, element, { ...options, close: () => element.close() });
+    Object.defineProperty(element, "open", { get: made.open });
+    element.showModal = () => made.show();
+    element.close = () => {
+      if (!made.open()) return;
+      made.hide();
+      element.dispatchEvent(new Event("close"));
+    };
+    element.addEventListener("click", event => {
+      if (!event.target.closest("form[method=dialog] button")) return;
+      event.preventDefault();
+      element.close();
+    });
+    return made;
+  }
+
+  // ------------------------------------------------------------ loading
+
+  let engine = null, model = null, host = null;
+  const hooks = () => globalThis[model?.hooksName ?? "lite"];
+
+  function run(source) {
+    const script = document.createElement("script");
+    script.textContent = source;
+    document.body.append(script);
+  }
+  const unpack = async text => new Response(new Blob([Uint8Array.from(atob(text), c => c.charCodeAt(0))])
+    .stream().pipeThrough(new DecompressionStream("gzip"))).text();
+
+  /** The model's own dialogs and fields, in the places this page has for them. */
+  function insert(bundle) {
+    document.title = `${entry.short} · armulator`;
+    $("face").setAttribute("aria-label", `${entry.short} keypad. Ctrl+Shift+Left Arrow leaves the keypad.`);
+    $("model-style").textContent = bundle.parts.STYLE;
+    $("model-buttons").innerHTML = bundle.parts.BUTTONS;
+    $("model-fields").innerHTML = bundle.parts.FIELDS;
+    for (const button of $("model-fields").querySelectorAll("button"))   // sentence case
+      button.textContent = button.textContent.replace(/(?<= )[A-Z](?=[a-z])/g, letter => letter.toLowerCase());
+    $("stage").insertAdjacentHTML("beforeend", bundle.parts.STAGE);
+    $("parked").insertAdjacentHTML("beforeend", bundle.parts.DIALOGS);
+    $("about-model").innerHTML = `<h3></h3>${bundle.credits}<h3>Licenses</h3>` + bundle.notices
+      .map((heading, i) => `<details data-notice data-stored="${i}.txt"><summary>${heading}</summary></details>`).join("");
+    $("about-model").firstChild.textContent = entry.full;
+    const payload = document.createElement("script");
+    payload.id = "payload";
+    payload.type = "application/json";
+    payload.textContent = JSON.stringify(bundle.payload);
+    document.body.append(payload);
+    // notices.js looked for the sections before they were here.
+    run($("about").nextElementSibling.textContent);
+
+    // Dialogs become panels: a <div> that takes a dialog's place and name.
+    for (const dialog of [...$("parked").querySelectorAll("dialog")]) {
+      const div = document.createElement("div");
+      for (const { name, value } of dialog.attributes) div.setAttribute(name, value);
+      div.append(...dialog.childNodes);
+      dialog.replaceWith(div);
+    }
+  }
+
+  function setupPanels() {
+    asPanel($("settings"), "settings", "Settings", { button: $("settings-link") });
+    if ($("load-dialog")) {
+      asPanel($("load-dialog"), "load", "Load files", { button: $("load-link") });
+      // A file dropped on the calculator goes to the panel too, when it is open.
+      const dialog = $("load-dialog");
+      dialog.contains = node => Node.prototype.contains.call(dialog, node) || $("stage-area").contains(node);
+    }
+    if ($("save-dialog")) asPanel($("save-dialog"), "save", "Save files", { button: $("save-link") });
+    if ($("paste-dialog")) asPanel($("paste-dialog"), "paste", "Paste", { button: $("paste") });
+    panel("keys", "Keyboard labels", $("keys-panel"), { button: $("keys-button"), shown: listKeys, changed: syncMappings });
+    $("mappings").checked = read("armulator:mappings") !== "0";
+    $("mappings").onchange = () => { write("armulator:mappings", $("mappings").checked ? "1" : "0"); syncMappings(); };
+    $("keys-button").onclick = () => panels.get("keys").toggle();
+  }
+
+  const KEY_NAMES = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Escape: "Esc",
+    Backquote: "`", PageUp: "Page Up", PageDown: "Page Down", " ": "Space" };
+  const keyName = name => KEY_NAMES[name] ?? (/^[a-z]$/.test(name) ? name.toUpperCase() : name);
+
+  /** The model's keyboard map as rows: the computer's keys, then pictures of the calculator's. */
+  function listKeys() {
+    const list = $("key-list"), face = $("face");
+    const at = hooks()?.keys();
+    if (!at?.length) { setTimeout(() => { if (panels.get("keys").open()) listKeys(); }, 200); return; }
+    // The cursor pad is one button to the face: each arrow is its own side of it.
+    const pad = at.filter(key => Object.hasOwn(PAD_SIDES, key.code));
+    const area = key => {
+      const side = PAD_SIDES[key.code];
+      if (!side) return key;
+      const x = Math.min(...pad.map(k => k.x)), y = Math.min(...pad.map(k => k.y));
+      const w = Math.max(...pad.map(k => k.x + k.w)) - x, h = Math.max(...pad.map(k => k.y + k.h)) - y;
+      if (side === "up") return { x, y, w, h: h / 3 };
+      if (side === "down") return { x, y: y + h * 2 / 3, w, h: h / 3 };
+      return { x: side === "left" ? x : x + w / 2, y: y + h / 3, w: w / 2, h: h / 3 };
+    };
+    const picture = code => {
+      const found = at.find(other => other.code === code);
+      if (!found) return null;
+      const key = area(found), art = document.createElement("canvas");
+      art.width = Math.round(key.w);
+      art.height = Math.round(key.h);
+      art.getContext("2d").drawImage(face, key.x, key.y, key.w, key.h, 0, 0, art.width, art.height);
+      return art;
+    };
+    const rows = new Map();   // calculator keys pressed -> the computer keys that press them
+    const add = (name, codes) => {
+      const row = rows.get(codes.join()) ?? { codes, names: new Set() };
+      row.names.add(keyName(name));
+      rows.set(codes.join(), row);
+    };
+    for (const [name, code] of Object.entries(PC_CODES)) if (name !== "NumpadEnter") add(name, [code]);
+    for (const [name, code] of Object.entries(PC_CHARS)) add(name, [code]);
+    for (const [name, pair] of Object.entries(PC_PAIRS)) add(name, pair);
+    for (const [name, pair] of Object.entries(PC_NAVIGATION)) add(name, pair);
+    if (DELETE_IS_SHIFT_BACKSPACE) add("Delete", [SHIFT_KEY, BACKSPACE_KEY]);
+    list.replaceChildren(...[...rows.values()].flatMap(({ codes, names }) => {
+      const art = codes.map(picture);
+      if (art.includes(null)) return [];
+      const row = document.createElement("tr");
+      row.insertCell().textContent = [...names].join("  ");
+      row.insertCell().append(...art);
+      return [row];
+    }));
+  }
+
+  /** The names on the calculator's keys: only while the panel is open and its box is ticked. */
+  function syncMappings() {
+    if (!("running" in $("stage").dataset)) return;
+    const wanted = panels.get("keys").open() && $("mappings").checked;
+    if ($("labels").hidden === wanted) $("keyboard").click();
+  }
+
+  /** Stack and registers, and the 30b's program memory: the model shows and hides its own. */
+  function memoryPanels() {
+    const memory = $("memory-panel");
+    if (!memory) return;
+    const stackButton = $("memory-button"), programButton = $("program-button");
+    let synced = false;
+    const stack = panel("memory", "Stack and registers", memory,
+      { close: () => $("memory-close").click() });
+    const sync = () => {
+      if (memory.hidden) stack.hide(); else stack.show();
+    };
+    new MutationObserver(sync).observe(memory, { attributes: true, attributeFilter: ["hidden"] });
+    synced = true;
+    stackButton.title = "Stack and registers";
+
+    if (programButton && !programButton.hidden && synced) {
+      // Its own panel here, so it can stand beside the stack.
+      $("program-panel").prepend($("program-row"));
+      let timer = 0, drawn = null;
+      const draw = () => {
+        const calc = host.calc(), chosen = $("program").value;
+        if (!calc) return;
+        const address = calc.core.core30b_memory(), length = calc.core.core30b_memory_len();
+        const text = new TextDecoder().decode(new Uint8Array(calc.core.memory.buffer, address, length).slice());
+        if (`${chosen} ${text}` === drawn) return;
+        drawn = `${chosen} ${text}`;
+        const steps = text.split("\n").map(line => line.split("\t"))
+          .filter(([section, name]) => section === "program" && name === chosen);
+        const made = document.createElement(steps.length ? "ol" : "p");
+        if (!steps.length) made.textContent = `Program ${chosen} is empty.`;
+        else made.append(...steps.map(step => Object.assign(document.createElement("li"), { textContent: step[2] ?? "" })));
+        $("program-body").replaceChildren(made);
+      };
+      const program = panel("program", "Program memory", $("program-panel"), {
+        button: programButton,
+        shown() { $("program-row").hidden = false; drawn = null; draw(); timer = setInterval(draw, 250); },
+        close() { clearInterval(timer); program.hide(); },
+      });
+      programButton.onclick = () => program.toggle();
+    }
+  }
+
+  function restore() {
+    let saved = [];
+    try { saved = JSON.parse(read(`armulator:panels:${id}`) ?? "[]"); } catch { /* none */ }
+    restoring = true;
+    for (const name of saved) {
+      if (name === "memory") { if ($("memory-panel").hidden) $("memory-button").click(); }
+      else if (name === "program") $("program-button").click();
+      else if (name !== "load" && name !== "save" && name !== "paste") panels.get(name)?.show();
+    }
+    setTimeout(() => { restoring = false; });
+  }
+
+  // ------------------------------------------------------------ zoom, theme, header
+
+  function zoom() {
+    const chosen = $("zoom").value, area = $("stage-area");
+    if (chosen === "fit" || !engine?._pf_design_width()) {
+      area.style.width = area.style.height = "";
+      return;
+    }
+    const scale = Number(chosen), inset = Math.min(innerWidth, innerHeight) * .007;
+    area.style.width = `${engine._pf_design_width() * scale + 2 * inset}px`;
+    area.style.height = `${engine._pf_design_height() * scale + 2 * inset}px`;
+  }
+  $("zoom").value = read(`armulator:zoom:${id}`) ?? "fit";
+  if (!$("zoom").value) $("zoom").value = "fit";
+  $("zoom").onchange = () => { write(`armulator:zoom:${id}`, $("zoom").value); zoom(); $("face").focus(); };
+  // Another face (Rotate, Compact) has another design size.
+  new MutationObserver(zoom).observe($("stage"), { attributes: true, attributeFilter: ["data-orientation", "style"] });
+  addEventListener("resize", zoom);
+
+  /** The calculator's script keeps theme and header per model; the site has one of each. */
+  function sharePreferences(namespace) {
+    const own = `${namespace}:${location.pathname}`;
+    write(`${own}:theme`, theme());
+    write(`${own}:hide-header`, read("armulator:hide-header") ?? "0");
+    const chosen = () => {
+      const now = document.documentElement.dataset.theme ?? "auto";
+      write("armulator:theme", now);
+      $("theme-choice").value = now;
+    };
+    $("theme-choice").value = theme();
+    // On the document: after the script's own handler on the button, and at once, so that
+    // a reload straight after the click loses nothing.
+    document.addEventListener("click", event => {
+      const button = event.target.closest("#theme, #collapse-header, #expand-header");
+      if (!button) return;
+      if (button.id === "theme") chosen();
+      else write("armulator:hide-header", $("toolbar").hidden ? "1" : "0");
+    });
+    $("theme-choice").onchange = () => {
+      const next = $("theme-choice").value, order = ["auto", "light", "dark"];
+      // The script's own button does it, so both agree.
+      while ((read(`${own}:theme`) ?? "auto") !== next && order.includes(next)) $("theme").click();
+    };
+  }
+  $("appearance-button").onclick = () => $("appearance").showModal();
+  $("appearance").addEventListener("close", () => $("face").focus({ preventScroll: true }));
+
+  // ------------------------------------------------------------ reset, messages
+
+  // Only these can be reset with their memory kept; the others start from empty memory.
+  const SOFT_RESET = ["prime", "39gii"];
+
+  function setupReset() {
+    const soft = SOFT_RESET.includes(id);
+    $("restart").hidden = !soft;
+    $("reset-note").textContent = soft
+      ? "Reset presses the calculator's reset button and keeps what it has stored. Factory reset starts it again with cleared memory."
+      : "Factory reset starts the calculator again with cleared memory. Save the state first, in Settings, if you want to keep it.";
+    $("reset-button").onclick = () => $("resetdlg").showModal();
+    for (const button of [$("restart"), $("reset")]) button.addEventListener("click", () => $("resetdlg").close());
+    $("resetdlg").addEventListener("close", () => $("face").focus({ preventScroll: true }));
+    // The calculator's messages name the Lite pages' buttons.
+    new MutationObserver(() => {
+      const text = $("status").textContent, here = text
+        .replace("Use Reset calculator in Settings", "Use Reset in the toolbar")
+        .replace("Save State As", "Save state as");
+      if (here !== text) $("status").textContent = here;
+    }).observe($("status"), { childList: true });
+  }
+
+  // ------------------------------------------------------------ speed
+
+  let last = null;
+  function speed() {
+    const calc = host?.calc(), line = $("mips");
+    if (!calc?.alive || !$("settings").open) { last = null; return; }
+    const now = performance.now();
+    const ex = calc.machine?.ex, core = calc.core;
+    let sample = null;
+    // The Prime and 39gII cores count the instructions they run; the others keep time only.
+    if (ex?.prime_instructions) sample = { now, done: Number(ex.prime_instructions() - ex.prime_idle_steps()) };
+    else if (core?.core39_executed) sample = { now, done: Number(core.core39_executed()) };
+    else {
+      const time = Object.keys(core ?? {}).find(name => /^core\w+_time$/.test(name));
+      if (time) sample = { now, time: core[time](), clock: core[time.replace("_time", "_clock")]?.() };
+    }
+    if (sample && last) {
+      const seconds = (sample.now - last.now) / 1000;
+      if ("done" in sample) {   // the 39gII's counter is 32 bits wide and wraps
+        const ran = sample.done - last.done + (sample.done < last.done ? 2 ** 32 : 0);
+        line.textContent = `Emulated speed: ${(ran / seconds / 1e6).toFixed(1)} MIPS`;
+      }
+      else line.textContent = `Emulated speed: ${((sample.time - last.time) / seconds).toFixed(2)} × real time` +
+        (sample.clock ? `, processor at ${(sample.clock / 1e6).toFixed(1)} MHz` : "");
+    }
+    last = sample;
+  }
+
+  // ------------------------------------------------------------ start
+
+  try {
+    const response = await fetch(`models/${id}.json`);
+    if (!response.ok) throw new Error(`models/${id}.json: ${response.status}`);
+    const bundle = await response.json();
+    insert(bundle);
+    sharePreferences(bundle.namespace);
+    setupPanels();
+
+    for (const name of ["engine", "page"]) run(await unpack(bundle.payload.files[`scripts/${name}.js`]));
+    // Keep hold of the model and the face renderer as the calculator's script makes them.
+    const create = globalThis.createModel, renderer = globalThis.FaceEngine;
+    globalThis.FaceEngine = async options => engine = await renderer(options);
+    globalThis.createModel = given => {
+      host = given;
+      model = create(given);
+      return model;
+    };
+    run(await unpack(bundle.payload.files["scripts/app.js"]));
+
+    $("settings-link").onclick = () => panels.get("settings").toggle();
+    setupReset();
+    new MutationObserver((_, watch) => {
+      if (!("running" in $("stage").dataset)) return;
+      watch.disconnect();
+      memoryPanels();
+      restore();
+      syncMappings();
+      zoom();
+      setInterval(speed, 1000);
+    }).observe($("stage"), { attributes: true, attributeFilter: ["data-running"] });
+  } catch (error) {
+    console.error(error);
+    $("status").textContent = `The calculator could not start: ${error.message}`;
+  }
+})();

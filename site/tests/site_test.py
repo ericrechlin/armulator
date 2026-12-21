@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Drive build/site/ as a browser is served it, with real keys and clicks.
+
+    python3 site/tests/site_test.py [chromium] [firefox] [--models 30b,35s] [--shots DIR]
+
+Every model starts, calculates, and keeps its result over a reload and over a
+switch to another model and back. Then the page around the calculators: panels,
+keyboard map, reset, theme, zoom and the name from the address.
+"""
+import argparse
+import asyncio
+import base64
+import functools
+import http.server
+import io
+import json
+import shutil
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+from PIL import Image
+from playwright.async_api import async_playwright
+
+SITE = Path(__file__).resolve().parents[2] / "build" / "site"
+FAILURES = []
+
+
+def check(name, good, detail=""):
+    print(f"{'ok  ' if good else 'FAIL'}  {name}{f' — {detail}' if detail and not good else ''}", flush=True)
+    if not good:
+        FAILURES.append(name)
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *arguments):
+        pass
+
+
+def serve(folder):
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+class Calculator:
+    """One tab on the site."""
+
+    def __init__(self, context, address):
+        self.context, self.address, self.errors, self.fetched = context, address, [], []
+
+    async def open(self, model=None):
+        self.page = await self.context.new_page()
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.page.on("console", lambda message: message.type == "error" and self.errors.append(message.text))
+        self.page.on("request", lambda request: "/models/" in request.url and self.fetched.append(request.url.rsplit("/", 1)[1]))
+        self.page.on("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
+        await self.page.goto(self.address + (f"?model={model}" if model else ""))
+        await self.ready()
+        return self
+
+    async def js(self, expression):
+        return await self.page.evaluate(expression)
+
+    async def until(self, expression, seconds=90):
+        end = time.time() + seconds
+        while time.time() < end:
+            try:
+                if await self.js(expression):
+                    return True
+            except Exception:  # the page is being replaced
+                pass
+            await asyncio.sleep(.1)
+        return False
+
+    async def ready(self):
+        if not await self.until("document.getElementById('stage')?.dataset.running !== undefined && "
+                                "(globalThis.primeLite ?? globalThis.lite)?.booting() === false"):
+            raise RuntimeError("the calculator did not start: " + await self.js("document.getElementById('status').textContent"))
+        await asyncio.sleep(1)
+
+    def hooks(self):
+        return "(globalThis.primeLite ?? globalThis.lite)"
+
+    async def keys(self, *names, wait=.3):
+        await self.page.locator("#face").focus()
+        for name in names:
+            await self.page.keyboard.press(name)
+            await asyncio.sleep(wait)
+        await asyncio.sleep(1)
+
+    async def screen(self):
+        data = await self.js(f"{self.hooks()}.screen()")
+        return Image.open(io.BytesIO(base64.b64decode(data.split(",")[1]))).convert("RGB")
+
+    async def stored(self):
+        """Wait until what was typed is in the browser's storage."""
+        return await self.until(f"!{self.hooks()}.unsaved() && !!document.getElementById('stage').dataset.saved", 30)
+
+    async def point(self, x, y):
+        box = await self.page.locator("#lcd").bounding_box()
+        size = await self.screen()
+        return box["x"] + (x + .5) * box["width"] / size.width, box["y"] + (y + .5) * box["height"] / size.height
+
+    async def drag(self, start, end):
+        await self.page.mouse.move(*await self.point(*start))
+        await self.page.mouse.down()
+        for step in range(1, 13):
+            await self.page.mouse.move(*await self.point(start[0] + (end[0] - start[0]) * step / 12, start[1] + (end[1] - start[1]) * step / 12))
+            await asyncio.sleep(.05)
+        await self.page.mouse.up()
+        await asyncio.sleep(3)
+
+    async def touch(self, x, y):
+        await self.page.mouse.move(*await self.point(x, y))
+        await self.page.mouse.down()
+        await asyncio.sleep(.2)
+        await self.page.mouse.up()
+        await asyncio.sleep(2)
+
+    async def key(self, code):
+        key = next(k for k in await self.js(f"{self.hooks()}.keys()") if k["code"] == code)
+        box = await self.page.locator("#face").bounding_box()
+        width, height = await self.js("[face.width, face.height]")
+        await self.page.mouse.click(box["x"] + (key["x"] + key["w"] / 2) * box["width"] / width,
+                                    box["y"] + (key["y"] + key["h"] / 2) * box["height"] / height, delay=100)
+        await asyncio.sleep(2)
+
+
+# Each model: how to type 2 + 3, and how to tell that the glass shows the answer.
+
+async def financial(calc):
+    await calc.keys("2", "+", "3", "=")
+
+
+async def number_is_five(calc):
+    return (await calc.js("lite.display()") or {}).get("number") == "5.00"
+
+
+async def scientific(calc):
+    await calc.keys("2", "Enter", "3", "+")
+
+
+async def line_is_five(calc):
+    return (await calc.js("lite.text(1)") or "").replace(".", "").strip() == "50000"
+
+
+async def business(calc):
+    await calc.keys("5", "=")
+    calc.five = await calc.js("lite.display().cells")
+    await calc.keys("Escape", "2", "+", "3", "=")
+
+
+async def cells_are_five(calc):
+    return await calc.js("lite.display().cells") == calc.five
+
+
+def column(image, box):
+    part = image.crop(box)
+    return part.tobytes(), len(part.getcolors(10000)) > 1
+
+
+async def graphing39(calc):
+    await calc.keys("Enter", "Enter", "Enter", wait=2)  # language and welcome
+    await calc.keys("Escape", "Escape", wait=1)
+    await calc.keys("5", "Enter")
+    calc.five = column(await calc.screen(), (230, 79, 256, 92))
+    await calc.keys("2", "+", "3", "Enter")
+
+
+async def history39(calc):
+    return calc.five[1] and column(await calc.screen(), (230, 79, 256, 92))[0] == calc.five[0]
+
+
+async def prime(calc):
+    # The firmware's own first run: unlock, language, formats, time, welcome.
+    await calc.drag((160, 120), (310, 120))
+    for _ in range(4):
+        await calc.touch(297, 233)
+    await calc.key(5)  # Home
+    await calc.keys("5", "Enter")
+    calc.five = column(await calc.screen(), (220, 186, 320, 201))
+    await calc.keys("2", "+", "3", "Enter")
+
+
+async def history_prime(calc):
+    return calc.five[1] and column(await calc.screen(), (220, 186, 320, 201))[0] == calc.five[0]
+
+
+MODELS = {"prime": (prime, history_prime), "39gii": (graphing39, history39), "35s": (scientific, line_is_five),
+          "30b": (financial, number_is_five), "20b": (financial, number_is_five), "10bii": (business, cells_are_five)}
+
+
+async def shows(calc, right, seconds=15):
+    end = time.time() + seconds
+    while time.time() < end:
+        if await right(calc):
+            return True
+        await asyncio.sleep(.3)
+    return False
+
+
+async def model_test(browser, address, model, other, shots, engine):
+    context = await browser.new_context(viewport={"width": 1100, "height": 850})
+    calc = await Calculator(context, address).open(model)
+    enter, right = MODELS[model]
+    check(f"{model}: starts, fetching only its own files", calc.fetched == [f"{model}.json"], str(calc.fetched))
+    await enter(calc)
+    check(f"{model}: 2 + 3 is 5", await shows(calc, right))
+    if shots:
+        await calc.page.screenshot(path=str(shots / f"{engine}-{model}.png"))
+    check(f"{model}: saves", await calc.stored())
+    await calc.page.reload()
+    await calc.ready()
+    check(f"{model}: the result is there after a reload", await shows(calc, right))
+    await calc.page.select_option("#model", other)
+    check(f"{model}: switches to {other}", await calc.until(f"location.search === '?model={other}'", 30))
+    await calc.ready()
+    await calc.page.select_option("#model", model)
+    await calc.until(f"location.search === '?model={model}'", 30)
+    await calc.ready()
+    check(f"{model}: the result is there after a switch and back", await shows(calc, right))
+    check(f"{model}: no errors", not calc.errors, str(calc.errors[:3]))
+    await context.close()
+
+
+async def chrome_test(browser, address, root, models, shots, engine):
+    context = await browser.new_context(viewport={"width": 1100, "height": 850})
+    calc = await Calculator(context, address).open("30b")
+    page = calc.page
+    check("the name at the top left is the folder's, and leads up",
+          await calc.js("[home.hidden, home.textContent, home.getAttribute('href')]") == [False, "armulator", "../"])
+    check("the list has the full names in groups",
+          await calc.js("[...model.querySelectorAll('optgroup')].map(g => g.label)") ==
+          [g for g, m in (("Graphing", ("prime", "39gii")), ("Scientific", ("35s",)), ("Financial", ("30b", "20b", "10bii"))) if set(m) & set(models)])
+    check("no names on the keys while the keyboard panel is shut", await calc.js("labels.hidden"))
+    for button in ("#memory-button", "#keys-button"):
+        await page.click(button)
+    await asyncio.sleep(1)
+    check("names on the keys while it is open", await calc.js("!labels.hidden && labels.children.length > 10"))
+    check("two panels stand side by side",
+          await calc.js("(() => { const [a, b] = [...panels.children].map(p => p.getBoundingClientRect()); return !!b && a.right <= b.left + 1; })()"))
+    check("no panel scrolls sideways",
+          await calc.js("[...panels.querySelectorAll('.panel-body')].every(b => b.scrollWidth <= b.clientWidth)"))
+    check("the titles are on one line", await calc.js("[...panels.querySelectorAll('h2')].every(h => h.offsetHeight < 30)"))
+    await page.uncheck("#mappings")
+    check("the box takes the names off", await calc.js("labels.hidden"))
+    await page.check("#mappings")
+    await page.click("#program-button")
+    await asyncio.sleep(1)
+    check("the 30b has a program memory panel", "Program 0 is empty." in await page.inner_text("#program-body"))
+    grip = await page.locator("aside[data-panel=program] .grip").bounding_box()
+    before = await calc.js("document.querySelector('aside[data-panel=program]').offsetWidth")
+    await page.mouse.move(grip["x"] + 2, grip["y"] + 200)
+    await page.mouse.down()
+    await page.mouse.move(grip["x"] - 40, grip["y"] + 200)
+    await page.mouse.up()
+    after = await calc.js("document.querySelector('aside[data-panel=program]').offsetWidth")
+    check("a panel can be made wider", after >= before + 30, f"{before} -> {after}")
+    opened = await calc.js("[...panels.children].map(p => p.dataset.panel)")
+    await page.reload()
+    await calc.ready()
+    check("open panels and widths are remembered",
+          await calc.js("[...panels.children].map(p => p.dataset.panel)") == opened and
+          await calc.js("document.querySelector('aside[data-panel=program]').offsetWidth") == after,
+          f"{opened} {await calc.js('[...panels.children].map(p => p.dataset.panel)')}")
+    for name in await calc.js("[...panels.children].map(p => p.dataset.panel)"):
+        await page.click(f"aside[data-panel={name}] .panel-title button")
+    check("Close shuts a panel", await calc.js("panels.children.length === 0 && labels.hidden"))
+
+    await page.click("#settings-link")
+    said = await page.inner_text("aside[data-panel=settings]")
+    check("buttons are in sentence case", all(text in said for text in ("Load another", "Save state as", "Open state")), said)
+    check("the speed is shown", await calc.until("mips.textContent.includes('real time')", 10))
+    await page.click("#settings-link")
+    check("the settings button shuts its panel", await calc.js("panels.children.length === 0"))
+
+    width = "stage.getBoundingClientRect().width"
+    fit = await calc.js(width)
+    await page.select_option("#zoom", "0.5")
+    await asyncio.sleep(1)
+    half = await calc.js(width)
+    await page.select_option("#zoom", "2")
+    await asyncio.sleep(1)
+    double = await calc.js(width)
+    check("zoom sizes the calculator", abs(double / half - 4) < .1 and half != fit, f"{fit} {half} {double}")
+    await page.select_option("#zoom", "fit")
+    await asyncio.sleep(1)
+    check("and Fit goes back", abs(await calc.js(width) - fit) < 2)
+
+    await financial(calc)
+    await calc.stored()
+    await page.click("#reset-button")
+    check("a 30b has only the factory reset", await calc.js("resetdlg.open && restart.hidden && !reset.hidden"))
+    await page.click("#reset")
+    await calc.until("lite.booting() === false && lite.display()?.number !== '5.00'", 30)
+    check("Factory reset clears it", not await number_is_five(calc) and not await calc.js("resetdlg.open"))
+
+    await page.click("#theme")  # auto -> light
+    await page.click("#theme")  # light -> dark
+    await page.select_option("#model", "35s" if "35s" in models else models[0])
+    await calc.until("location.search !== '?model=30b'", 30)
+    await calc.ready()
+    check("the theme is the same on every model", await calc.js("document.documentElement.dataset.theme") == "dark")
+    await page.click("#appearance-button")
+    await page.select_option("#theme-choice", "light")
+    check("Appearance sets it too", await calc.js("document.documentElement.dataset.theme") == "light")
+    await page.click("#appearance button >> text=Close")
+    await page.click("#collapse-header")
+    await page.reload()
+    await calc.ready()
+    check("the header stays collapsed", await calc.js("document.getElementById('toolbar').hidden"))
+    await page.click("#expand-header")
+    await page.click("#about-link")
+    await page.click("#about details[data-notice] >> nth=0")
+    check("About has the license texts", await calc.until("!!document.querySelector('#about pre')?.textContent.includes('GNU GENERAL PUBLIC LICENSE')", 10))
+    check("no errors around the calculators", not calc.errors, str(calc.errors[:3]))
+    await context.close()
+
+    for model in ("prime", "39gii"):
+        if model not in models:
+            continue
+        context = await browser.new_context(viewport={"width": 1100, "height": 850})
+        calc = await Calculator(context, address).open(model)
+        page = calc.page
+        portrait = await calc.js("stage.getBoundingClientRect().width / stage.getBoundingClientRect().height")
+        await page.click("#rotate")
+        await asyncio.sleep(1)
+        check(f"{model}: Rotate shows the wide face",
+              await calc.js("stage.getBoundingClientRect().width / stage.getBoundingClientRect().height") > portrait)
+        await page.click("#rotate")
+        await page.click("#settings-link")
+        check(f"{model}: the speed is in MIPS", await calc.until("mips.textContent.includes('MIPS')", 10))
+        await page.click("#settings-link")
+        if model == "39gii":
+            await graphing39(calc)  # past the first run's questions
+        else:
+            await prime(calc)
+            await page.click("#load-link")
+            await page.set_input_files("#load-input", {"name": "hello.txt", "mimeType": "text/plain",
+                                                       "buffer": b"EXPORT HELLO()\nBEGIN\n  MSGBOX(1);\nEND;\n"})
+            check("Load files is a panel, and reads a chosen file", await calc.until(
+                "panels.querySelector('[data-panel=load]') && !document.getElementById('load-review').hidden", 20))
+            await page.click("aside[data-panel=load] .panel-title button")
+            await page.click("#save-link")
+            check("Save files is a panel that reads the calculator", await calc.until(
+                "panels.querySelector('[data-panel=save]') && !document.getElementById('save-zip').disabled || "
+                "document.getElementById('save-empty')?.hidden === false", 40))
+            await page.click("aside[data-panel=save] .panel-title button")
+        # A browser that does not give the page the clipboard (refused here, so both browsers behave alike).
+        await calc.js("void (navigator.clipboard.readText = () => Promise.reject(new Error('refused')))")
+        before = (await calc.screen()).tobytes()
+        await page.click("#paste")
+        check(f"{model}: Paste then opens a panel to paste into",
+              await calc.until("!!panels.querySelector('[data-panel=paste]')", 10))
+        await page.fill("#paste-text", "1234")
+        await page.click("#paste-type")
+        end = time.time() + 60
+        while time.time() < end and (await calc.screen()).tobytes() == before:
+            await asyncio.sleep(.5)
+        check(f"{model}: and types it into the calculator", (await calc.screen()).tobytes() != before and
+              await calc.js("!panels.querySelector('[data-panel=paste]')"))
+        await page.click("#reset-button")
+        check(f"{model}: has a reset that keeps the memory", await calc.js("!restart.hidden && !restart.disabled"))
+        await page.click("#restart")
+        await calc.until(f"{calc.hooks()}.booting()", 15)  # the new start has begun
+        await calc.ready()
+        check(f"{model}: no errors", not calc.errors, str(calc.errors[:3]))
+        await context.close()
+
+    context = await browser.new_context(viewport={"width": 390, "height": 760})
+    calc = await Calculator(context, address).open("30b")
+    check("a phone sees the whole calculator",
+          await calc.js("(() => { const s = stage.getBoundingClientRect(); return s.bottom <= innerHeight + 1 && s.right <= innerWidth + 1; })()"))
+    await calc.page.click("#keys-button")
+    await asyncio.sleep(1)
+    check("with a panel under it",
+          await calc.js("panels.getBoundingClientRect().top >= stage.getBoundingClientRect().bottom - 1 && document.documentElement.scrollWidth <= innerWidth"))
+    if shots:
+        await calc.page.screenshot(path=str(shots / f"{engine}-phone.png"))
+    await context.close()
+
+    context = await browser.new_context(viewport={"width": 1100, "height": 850})
+    calc = await Calculator(context, root).open("30b")
+    check("no name at the server's root", await calc.js("home.hidden"))
+    await context.close()
+
+
+async def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
+    parser.add_argument("--models", default=",".join(MODELS))
+    parser.add_argument("--shots", type=Path)
+    arguments = parser.parse_args()
+    models = arguments.models.split(",")
+    listed = [path.stem for path in (SITE / "models").glob("*.json")]
+    missing = set(models) - set(listed)
+    if missing:
+        raise SystemExit(f"build/site has no {', '.join(sorted(missing))}: python3 build.py site")
+    if arguments.shots:
+        arguments.shots.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as work:
+        shutil.copytree(SITE, Path(work) / "under" / "armulator")
+        under, root = serve(Path(work) / "under"), serve(SITE)
+        address = f"http://127.0.0.1:{under.server_port}/armulator/"
+        async with async_playwright() as playwright:
+            for engine in arguments.engines:
+                print(f"== {engine}", flush=True)
+                browser = await getattr(playwright, engine).launch()
+                for index, model in enumerate(models):
+                    other = models[(index + 1) % len(models)] if len(models) > 1 else model
+                    try:
+                        await model_test(browser, address, model, other, arguments.shots, engine)
+                    except Exception as error:
+                        check(f"{model}: ran", False, repr(error)[:300])
+                if "30b" in models:
+                    try:
+                        await chrome_test(browser, address, f"http://127.0.0.1:{root.server_port}/", models, arguments.shots, engine)
+                    except Exception as error:
+                        check("the page around the calculators ran", False, repr(error)[:400])
+                await browser.close()
+        under.shutdown()
+        root.shutdown()
+    print(f"\n{len(FAILURES)} failed" if FAILURES else "\nall passed")
+    raise SystemExit(bool(FAILURES))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

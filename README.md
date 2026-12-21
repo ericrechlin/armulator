@@ -37,9 +37,24 @@ PATH, or `EMSDK`).
     python3 build.py 30b                       # build/30b.html
     python3 build.py 20b                       # build/20b.html
 
+## Web site
+
+    python3 build.py site
+
+writes `build/site/`: one page with every calculator, to be put on a web server
+(it does not work from a file). Choose the model at the top left; its core and
+firmware are loaded only then, from `models/`. Each model's state is kept in the
+browser separately. Each calculator there is the one of its single-file page,
+with the same core, face and keys. The build needs what the six pages need, the
+Prime's files included.
+
+To try it on your own computer:
+
+    python3 -m http.server -d build/site
+
 ## Check
 
-    python3 check.py [prime|39gii|30b] [--firmware firmware.sb]
+    python3 check.py [prime|39gii|30b|10bii|35s|site] [--firmware firmware.sb]
                      [--rom30b HP30B.bin] [--rom20b HP20B.bin] [--release]
 
 builds, runs the cores' tests and the pages' tests in Chromium and Firefox
