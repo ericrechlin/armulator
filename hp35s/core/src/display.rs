@@ -76,6 +76,16 @@ impl Machine {
         let (byte, mask) = column(5 * cell + 4);
         self.bus.ram[0x3e00 + if line == 0 { 0 } else { 15 * 16 } + byte] & mask != 0
     }
+    /// Whether the tail that turns the point after `cell` into a comma is lit. The point and the tail are two segments,
+    /// at the pixel columns 5k+4 and 5k+5 of the line's own COM row (the tail is under the first column of the next
+    /// cell). A point alone is a period, point and tail a comma: radix '.' with digit grouping gives 1,234,567.8900 (two
+    /// commas, one point), radix ',' gives 1.234.567,8900 (two points, one comma), as HP's emulator draws them. The
+    /// tail of the last cell would be the pixel column 70, which the firmware has no address for: never lit.
+    pub fn comma(&self, line: usize, cell: usize) -> bool {
+        if self.off() || cell + 1 >= CELLS || line > 1 { return false; }
+        let (byte, mask) = column(5 * cell + 5);
+        self.radix(line, cell) && self.bus.ram[0x3e00 + if line == 0 { 0 } else { 15 * 16 } + byte] & mask != 0
+    }
     /// A pixel of the 5x7 cells (the radix marks and annunciators are not among them).
     pub fn pixel(&self, x: usize, y: usize) -> bool {
         if self.off() { return false; }
@@ -119,7 +129,7 @@ impl Machine {
     /// The line as text, with a '.' after the cells that have a radix mark (the glass does not tell a point from a comma).
     pub fn text(&self, line: usize) -> String {
         let mut s = String::new();
-        for i in 0..CELLS { s.push(self.char_at(line, i)); if self.radix(line, i) { s.push('.'); } }
+        for i in 0..CELLS { s.push(self.char_at(line, i)); if self.radix(line, i) { s.push(if self.comma(line, i) { ',' } else { '.' }); } }
         s.trim_end().to_string()
     }
 }
