@@ -11,7 +11,7 @@ function createModel(host) {
   const WIDTH = COLUMNS * DOT, HEIGHT = ROWS * DOT;
   const INK = "#141a12", PAPER = "#b9c4ac";
   const ROM_SIZE = 0x40000, MEMORY_SIZE = ROM_SIZE + 0x3FC0, FONT = 0x40EB;
-  const GLASS_WIDTH = 70, GLASS_HEIGHT = 14;
+  const GLASS_WIDTH = 70, GLASS_HEIGHT = 14, DOTS = GLASS_WIDTH * GLASS_HEIGHT, ANNUNCIATOR_COUNT = 30, RADIX_AT = DOTS + ANNUNCIATOR_COUNT;
   let page = null, coreModule = null, rom = null, romId = "";
 
   // The speed: the setting is the processor's clock as a multiple of the real calculator's (the core says what
@@ -131,8 +131,8 @@ function createModel(host) {
 
   // The annunciators the core has named (index into its list), at their places in the strip above the first line,
   // in dots: [column, text].
-  const NAMED = { 2: [34, "RPN?"] };
-  const ANNUNCIATORS = { 0: ["yellow", 1], 1: ["blue", 9], 3: ["RPN", 20], 4: ["EQN", 30], 12: ["ALPHA", 40], 18: ["ERROR", 52] };
+  const ANNUNCIATORS = { 0: ["yellow", 1], 1: ["blue", 9], 3: ["RPN", 20], 4: ["EQN", 30], 12: ["ALPHA", 40], 18: ["ERROR", 52],
+    23: ["up", 70], 24: ["down", 74], 25: ["left", 78], 26: ["right", 82] };
   function arrow(c, x, y, to) {
     c.fillStyle = INK;
     c.fillRect(x, y, DOT * 4, DOT * 3);
@@ -160,14 +160,30 @@ function createModel(host) {
           c.fillRect(column * DOT + gap / 2, row * DOT + gap / 2, DOT - gap, DOT - gap);
         }
     }
-    const lit = n => shown[GLASS_WIDTH * GLASS_HEIGHT + n];
+    const lit = n => shown[DOTS + n];
+    // the radix marks: a point at the bottom right of the cell, in the gap before the next one
+    for (let line = 0; line < 2; line++)
+      for (let cell = 0; cell < 14; cell++)
+        if (shown[RADIX_AT + line * 14 + cell]) {
+          const row = line ? 19 : 10;
+          c.fillRect((cell * 6 + 5) * DOT + gap / 2, row * DOT + gap / 2, DOT - gap, DOT - gap);
+        }
     c.font = `bold ${DOT * 2.6}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
     c.textBaseline = "alphabetic";
-    for (const [n, [name, column]] of Object.entries(ANNUNCIATORS)) {
-      if (!lit(n)) continue;
-      if (name === "yellow") arrow(c, column * DOT, DOT * .4, -1);
-      else if (name === "blue") arrow(c, column * DOT, DOT * .4, 1);
-      else c.fillText(name, column * DOT, DOT * 3.2);
+    for (const [key, [name, column]] of Object.entries(ANNUNCIATORS)) {
+      if (!lit(Number(key))) continue;
+      const x = column * DOT;
+      if (name === "yellow") arrow(c, x, DOT * .4, -1);
+      else if (name === "blue") arrow(c, x, DOT * .4, 1);
+      else if (["up", "down", "left", "right"].includes(name)) {   // the four segments of the scroll arrow
+        const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[name];
+        const cx = x + DOT * 1.5, cy = DOT * 2;
+        c.beginPath();
+        c.moveTo(cx + dx * DOT, cy + dy * DOT);
+        c.lineTo(cx - dy * DOT * .8 - dx * DOT * .2, cy + dx * DOT * .8 - dy * DOT * .2);
+        c.lineTo(cx + dy * DOT * .8 - dx * DOT * .2, cy - dx * DOT * .8 - dy * DOT * .2);
+        c.fill();
+      } else c.fillText(name, x, DOT * 3.2);
     }
     c.restore();
   }
@@ -358,20 +374,26 @@ function createModel(host) {
       /** The lit annunciators, as the core numbers them. */
       annunciators: () => {
         const shown = host.calc()?.display();
-        return shown ? [...shown.subarray(GLASS_WIDTH * GLASS_HEIGHT)].flatMap((v, n) => v ? [n] : []) : null;
+        return shown ? [...shown.subarray(DOTS, RADIX_AT)].flatMap((v, n) => v ? [n] : []) : null;
+      },
+      /** The radix marks that are lit, as "line,cell". */
+      radix: () => {
+        const shown = host.calc()?.display();
+        return shown ? [...shown.subarray(RADIX_AT)].flatMap((v, n) => v ? [`${Math.floor(n / 14)},${n % 14}`] : []) : null;
       },
       /** The dots as 14 strings of 70 characters. */
       dots: () => {
         const shown = host.calc()?.display();
         return shown && Array.from({ length: GLASS_HEIGHT }, (_, y) => [...shown.subarray(y * GLASS_WIDTH, (y + 1) * GLASS_WIDTH)].join(""));
       },
-      /** Show these dots (a 70 x 14 string of 0 and 1) and annunciators (their numbers) instead of the core's; null gives the glass back. */
-      glass: (dots, lit) => {
+      /** Show these dots (a 70 x 14 string of 0 and 1), annunciators (their numbers) and radix marks (0 to 27) instead of the core's; null gives the glass back. */
+      glass: (dots, lit, radix = []) => {
         if (!dots) forced = null;
         else {
-          forced = new Uint8Array(GLASS_WIDTH * GLASS_HEIGHT + 30);
+          forced = new Uint8Array(RADIX_AT + 28);
           for (let i = 0; i < dots.length; i++) forced[i] = dots[i] === "1" ? 1 : 0;
-          for (const n of lit) forced[GLASS_WIDTH * GLASS_HEIGHT + n] = 1;
+          for (const n of lit) forced[DOTS + n] = 1;
+          for (const n of radix) forced[RADIX_AT + n] = 1;
         }
         paint(host.calc(), true);
         page.paintScreen(true);

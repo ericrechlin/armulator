@@ -169,11 +169,37 @@ async def with_firmware(engine, arguments, work):
     browser, page, calc = await open_page(engine, arguments)
     await page.click("#face", position={"x": 2, "y": 2})
     check("the firmware starts and shows 0", await calc.until("lite.waiting()") and (await calc.bottom() or "").replace(" ", "").startswith("0"), str(await calc.lines()))
-    check("no annunciator is lit that the page does not know", True)
     await calc.type("3", "Enter", "4", "+")
     check("3 ENTER 4 + gives 7", (await calc.bottom() or "").replace(" ", "").startswith("7"), str(await calc.lines()))
     if arguments.shots:
         await page.screenshot(path=arguments.shots / f"35s-sum-{engine.name}.png")
+    # the annunciators and the radix point the core reports are drawn: RPN above the first line, a point after the 7
+    lit = await page.evaluate("lite.annunciators()")
+    check("the core reports the RPN annunciator (3) lit", 3 in lit, str(lit))
+    check("and the point after the 7 (lower line, cell 0)", "1,0" in await page.evaluate("lite.radix()"), str(await page.evaluate("lite.radix()")))
+    async def ink(x0, y0, x1, y1):
+        """Dark pixels of the glass picture in a rectangle given in dots of the canvas (84 by 22)."""
+        return await page.evaluate("""async ([x0, y0, x1, y1]) => {
+            const image = new Image(); image.src = lite.screen(); await image.decode();
+            const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
+            const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
+            const k = image.width / 84;
+            const data = c.getImageData(Math.floor(x0 * k), Math.floor(y0 * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)).data;
+            let dark = 0;
+            for (let i = 0; i < data.length; i += 4) if (data[i] < 100) dark++;
+            return dark;
+        }""", [x0, y0, x1, y1])
+    check("RPN is drawn in the strip above the first line", await ink(20, 0, 28, 4) > 30, str(await ink(20, 0, 28, 4)))
+    check("and the point is drawn at the bottom right of the 7", await ink(5, 19, 6, 20) > 20, str(await ink(5, 19, 6, 20)))
+    check("with nothing else in the gap above it", await ink(5, 13, 6, 18) == 0, str(await ink(5, 13, 6, 18)))
+    await page.evaluate("lite.glass('0'.repeat(980), [])")
+    await page.wait_for_timeout(100)
+    check("without them the strip and the point are empty", await ink(0, 0, 84, 4) == 0 and await ink(5, 19, 6, 20) == 0)
+    await page.evaluate("lite.glass('0'.repeat(980), [0, 1, 3, 4, 12, 18, 23, 24, 25, 26], [14])")
+    await page.wait_for_timeout(100)
+    check("every named annunciator draws something in its own place", all([await ink(a, 0, b, 4) > 10 for a, b in ((1, 5), (9, 13), (20, 28), (30, 37), (40, 50), (52, 62), (70, 73), (74, 77), (78, 81), (82, 85))]))
+    await page.evaluate("lite.glass(null, [])")
+    await calc.settled()
     dots = await page.evaluate("lite.dots()")
     check("the glass has 14 rows of 70 dots", len(dots) == 14 and all(len(r) == 70 for r in dots), str([len(r) for r in dots][:3]))
     check("and the dots of the seven are lit", sum(r.count("1") for r in dots) > 5)
@@ -181,7 +207,7 @@ async def with_firmware(engine, arguments, work):
     await calc.type("1", "2")
     check("keys typed on the keyboard enter digits", (await calc.bottom() or "").startswith("12"), str(await calc.lines()))
     # the glass: all dots and all annunciators, then the real glass back
-    await page.evaluate("lite.glass(Array(980).fill('1').join(''), [...Array(30).keys()])")
+    await page.evaluate("lite.glass('1'.repeat(980), [...Array(30).keys()], [...Array(28).keys()])")
     await page.wait_for_timeout(200)
     if arguments.shots:
         await page.screenshot(path=arguments.shots / f"35s-glass-all-{engine.name}.png", clip={"x": 20, "y": 80, "width": 660, "height": 200})
