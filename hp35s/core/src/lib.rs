@@ -14,8 +14,10 @@ pub struct Machine {
     pub bus: Mem,
 }
 
-/// The processor clock in cycles a second (to be calibrated against HP's calculator).
-pub const CPU_HZ: u64 = 3_000_000;
+/// The processor clock in cycles a second, as this core counts them (standard 6502 cycles). Calibrated against HP's
+/// emulator: 69! (about 4.4 million cycles here) takes it about 0.28 s, so 16 MHz; the simulator seems to run about one
+/// instruction per 6 MHz clock. Key latency and the cursor are timed by the two ticks below, which scale with it.
+pub const CPU_HZ: u64 = 16_000_000;
 
 pub struct Mem {
     pub rom: Vec<u8>,
@@ -46,7 +48,8 @@ pub struct Mem {
 }
 
 /// Periods of the two interrupt sources, in cycles (IRQ flag bits 2 and 5). Bit 2 is the time base the cursor blinks on:
-/// HP's emulator toggles the cursor every 0.5 s (measured), so 2 Hz. Bit 5 (the key scan) at 128 Hz is a guess.
+/// HP's emulator toggles the cursor every 0.5 s (measured), so 2 Hz. Bit 5 (the key scan) at 128 Hz is a guess that
+/// reproduces HP's key-to-display latency (about 0.09 s).
 pub const TICK_PERIOD: [u64; 2] = [CPU_HZ / 2, CPU_HZ / 128];
 
 impl Bus for Mem {

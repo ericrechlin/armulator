@@ -3,10 +3,10 @@
 A 6502 core plus the SPLB31A peripherals needed to run the HP 35s firmware (not included; the
 firmware image is never committed). GPL-2.0-or-later.
 
-Status: boots to the start screen, enters numbers, does arithmetic (`3 ENTER 4 +` gives 7).
-Not done yet: full key table (`data/keys-35s.tsv` lists confirmed and still ambiguous positions),
-ON/OFF/wake, annunciator names, timing calibration (`CPU_HZ` is a guess), state save/load,
-FFI and the Stack and Registers report.
+Status: boots to the start screen (MEMORY CLEAR until a key, as in HP's emulator), enters numbers, does arithmetic
+(`3 ENTER 4 +` shows 7.0000), OFF (yellow, C) and wake, state save/load, C interface. The key table is complete except
+two positions and the decimal point (`data/keys-35s.tsv`). Not done yet: the Stack and Registers report and most
+annunciator names.
 
 Compared against HP's emulator (run under Wine in Docker, no network, validation only): the boot
 screen, the digit, arithmetic, trig, SQRT, 1/x, x<>y, R-down, CHS, Sigma+, y^x keys and the two
@@ -27,6 +27,6 @@ then), draws the 70 by 14 dots and the annunciators on a canvas of its own, keep
 and in state files, and has a speed slider (the real clock is the core's `core35s_clock`). `faces/35s.face` is written by `tools/gen_face_35s.py`; the key numbers are the face's reading order (R/S 0 to + 38, then up, left, right, down 39 to 42; `data/keys-face.tsv`).
 The annunciators the core has not named yet are not drawn.
 
-The speed: the core's clock of 3 MHz is a guess and has not been calibrated against a real calculator, so the
-slider's "real calculator" setting, the blink and the automatic switch-off (about ten minutes) may run a little fast
-or slow until it is.
+The speed: the core's clock is 16 MHz in this core's cycle counts, calibrated against HP's emulator with one
+calculation (69! takes it about 0.28 s; the key latency, the 0.5 s cursor and the ten-minute switch-off come from the
+firmware's own ticks and agree). One calculation is a thin basis, so "real calculator" speed is good to about 20 %.

@@ -30,7 +30,7 @@ fn main() {
     if let Ok(s) = std::env::var("SCRIPT") { let mut at: u64 = std::env::var("START").ok().and_then(|s| s.parse().ok()).unwrap_or(25_000_000); for k in s.split(',') { let f: Vec<&str> = k.split(':').collect(); if f.len() == 2 { let (c, r): (usize, usize) = (f[0].parse().unwrap(), f[1].parse().unwrap()); events.push((at, c, r, true)); let hold: u64 = std::env::var("HOLD").ok().and_then(|h| h.parse().ok()).unwrap_or(1_500_000); events.push((at + hold, c, r, false)); at += hold + 3_000_000; } } }
     events.sort();
     let sample: u64 = std::env::var("SAMPLE").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
-    let mut next_sample: u64 = 60_000_000;
+    let mut next_sample: u64 = std::env::var("SFROM").ok().and_then(|s| s.parse().ok()).unwrap_or(60_000_000);
     let diff: Vec<u64> = std::env::var("DIFF").ok().map(|s| s.split(',').map(|x| x.parse().unwrap()).collect()).unwrap_or_default();
     let mut snap: Vec<u8> = Vec::new();
     let brk: Option<u16> = std::env::var("BREAK").ok().map(|s| u16::from_str_radix(&s, 16).unwrap());
