@@ -22,7 +22,7 @@ class NotAnImage(Exception):
 
 
 def compound_stream(data, wanted):
-    """One stream of a Windows compound file (version 3, 512-byte sectors), by name."""
+    """One stream of a Windows compound file (version 3, 512-byte sectors): by name, or the one that wanted(name, size) picks."""
     if data[:8] != OLE_SIGNATURE:
         raise NotAnImage("not a compound file")
     shift, mini_shift = struct.unpack_from("<HH", data, 30)
@@ -60,7 +60,7 @@ def compound_stream(data, wanted):
         start, size = struct.unpack_from("<I", directory, i + 116)[0], struct.unpack_from("<Q", directory, i + 120)[0]
         entries.append((name, kind, start, size))
     for name, kind, start, size in entries:
-        if name == wanted and kind == 2:
+        if kind == 2 and (wanted(name, size) if callable(wanted) else name == wanted):
             if size >= cutoff:
                 return read(start, size, sector)
             mini = read(entries[0][2], entries[0][3], sector)            # the root's stream holds the small ones

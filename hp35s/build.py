@@ -2,14 +2,16 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Build build/35s.html: the whole HP 35s in one file.
 
-    python3 build.py 35s --firmware FILE | --no-firmware
+    python3 build.py 35s [--firmware FILE | --no-firmware]
 
 Needs cargo with the wasm32-unknown-unknown target and Emscripten (emcc on PATH,
 or EMSDK pointing at an SDK).
 
-The page carries the 35s firmware (HP's), which the repository does not hold. For now the build takes a copy
-you have: --firmware FILE, which may be the 256 KB program image, a simulator's memory file or its model file
-(35s.sml; see tools/firmware.py). --no-firmware writes build/35s-nofw.html, a page that asks for the file.
+The page carries the 35s firmware (HP's), which the repository does not hold: the build fetches it from
+https://www.hpcalc.org/details/9899 (tools/fetch_firmware.py; downloaded once into ~/.cache/armulator, only the
+expected SHA-256 accepted). Offline, give a copy you have: --firmware FILE, which may be the 256 KB program image,
+a simulator's memory file or its model file (35s.sml; see tools/firmware.py). --no-firmware writes
+build/35s-nofw.html, a page that asks for the file.
 """
 import argparse
 import hashlib
@@ -21,7 +23,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lite"))
 sys.path.insert(0, str(HERE / "tools"))
 import build as lite  # noqa: E402
+import fetch_firmware  # noqa: E402
 import firmware  # noqa: E402
+from fetch import Refused  # noqa: E402
 
 FACES = HERE / "faces"
 FONTS = HERE.parent / "hp30b/faces"
@@ -38,7 +42,7 @@ version 2 or (at your option) any later version; it comes with no warranty.</p>
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    source = parser.add_mutually_exclusive_group(required=True)
+    source = parser.add_mutually_exclusive_group()
     source.add_argument("--firmware", type=Path, help="the firmware: the 256 KB image, a memory file or a 35s.sml")
     source.add_argument("--no-firmware", action="store_true", help="a page that asks for the file")
     arguments = parser.parse_args()
@@ -49,6 +53,11 @@ def main():
             files["rom.bin"] = firmware.image(arguments.firmware.read_bytes())
         except firmware.NotAnImage as error:
             sys.exit(f"{arguments.firmware}: {error}")
+    elif not arguments.no_firmware:
+        try:
+            files["rom.bin"] = fetch_firmware.image()
+        except Refused as error:
+            sys.exit(f"HP's 35s firmware could not be had from {fetch_firmware.PAGE}: {error}\nOffline, give a copy you have: --firmware FILE")
     faces = work / "faces"
     faces.mkdir(parents=True, exist_ok=True)
     for path in [*sorted(FACES.glob("*.face")), *FONTS.glob("*.ttf")]:

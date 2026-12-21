@@ -269,9 +269,9 @@ async def with_firmware(engine, arguments, work):
         const at = (fx, fy) => c.getImageData(Math.round(fx * (image.width - 1)), Math.round(fy * (image.height - 1)), 1, 1).data[0];
         return { top: at(.5, .004), faded: at(.5, .25), middle: at(.5, .5), left: at(.004, .5), inside: at(.12, .5) };
     }""")
-    check("the glass is clearly shadowed along its top edge (about .45 of the paper's light)", .38 < light["top"] / light["middle"] < .55, str(light))
+    check("the glass is shadowed along its top edge (about .72 of the paper's light, half the earlier shadow)", .65 < light["top"] / light["middle"] < .8, str(light))
     check("the shadow is gone by a quarter of the height", light["faded"] / light["middle"] > .97, str(light))
-    check("and a lighter one lies along the left edge", .6 < light["left"] / light["inside"] < .8, str(light))
+    check("and a lighter one lies along the left edge", .78 < light["left"] / light["inside"] < .92, str(light))
     # Eric: empty glass above the annunciator row, a quarter of the row's height at least, about half
     await page.evaluate("lite.glass('0'.repeat(980), [...Array(30).keys()], [], [])")
     await page.wait_for_timeout(100)
@@ -361,7 +361,7 @@ async def with_firmware(engine, arguments, work):
         const at = (fx, fy) => c.getImageData(Math.round(fx * (image.width - 1)), Math.round(fy * (image.height - 1)), 1, 1).data[0];
         return { top: at(.5, .004), middle: at(.5, .5), left: at(.004, .5), inside: at(.12, .5) };
     }""")
-    check("with the calculator off the frame's shadow still lies on the glass", .38 < off_light["top"] / off_light["middle"] < .55 and .6 < off_light["left"] / off_light["inside"] < .8, str(off_light))
+    check("with the calculator off the frame's shadow still lies on the glass", .65 < off_light["top"] / off_light["middle"] < .8 and .78 < off_light["left"] / off_light["inside"] < .92, str(off_light))
     check("and the page says so", "off" in await page.inner_text("#status"), await page.inner_text("#status"))
     await calc.until("!lite.unsaved()")
     await page.reload()

@@ -188,8 +188,8 @@ function createModel(host) {
     else if (n === 23 || n === 24) arrow(445, 146, 452, 156, "up");
     else if (n === 25 || n === 26) arrow(445, 163, 452, 173, "down");
   }
-  /** The shadow the frame throws on the glass, as in the photograph: deep along the top edge (the paper's light times
-      .45 there) and fading out over the top 22 % of the glass, a lighter one (times .7) along the left edge over 8 %. It goes on the paper, under the dots and marks. */
+  /** The shadow the frame throws on the glass, as in the photograph: strongest along the top edge (the paper's light times
+      about .72 there) and fading out over the top 22 % of the glass, a lighter one (times about .85) along the left edge over 8 %. It goes on the paper, under the dots and marks. */
   function shadow(c) {
     const ease = (x0, y0, x1, y1, strength) => {
       const g = c.createLinearGradient(x0, y0, x1, y1);
@@ -197,9 +197,9 @@ function createModel(host) {
       return g;
     };
     c.save();
-    c.fillStyle = ease(0, 0, 0, HEIGHT * .22, .63);
+    c.fillStyle = ease(0, 0, 0, HEIGHT * .22, .315);
     c.fillRect(0, 0, WIDTH, HEIGHT * .22);
-    c.fillStyle = ease(0, 0, WIDTH * .08, 0, .35);
+    c.fillStyle = ease(0, 0, WIDTH * .08, 0, .175);
     c.fillRect(0, 0, WIDTH * .08, HEIGHT);
     c.restore();
   }
