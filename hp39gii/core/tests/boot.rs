@@ -506,6 +506,79 @@ fn a_program_can_store_into_a_long_list_again_and_again() {
     assert_ne!(before, m.frame_hash().unwrap(), "a key is taken");
 }
 
+/// Keys for a program text typed in the program editor: capitals and the space with a single ALPHA, digits and a few signs as they are.
+fn program_keys(text: &str) -> Vec<u8> {
+    let letters = [16u8, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38, 39, 40, 42, 43, 44];
+    let mut k = vec![];
+    for c in text.chars() {
+        match c {
+            'A'..='Z' => { k.push(36); k.push(letters[(c as u8 - b'A') as usize]); }
+            ' ' => { k.push(36); k.push(45); }
+            '0' => k.push(47), '1' => k.push(42), '2' => k.push(43), '3' => k.push(44), '4' => k.push(37),
+            '5' => k.push(38), '6' => k.push(39), '7' => k.push(32), '8' => k.push(33), '9' => k.push(34),
+            '(' => k.push(28), ')' => k.push(29), '+' => k.push(45), '>' => k.push(0),
+            ';' => { k.push(36); k.push(49); }
+            '\n' => k.push(50),
+            _ => panic!("no key for {c:?}"),
+        }
+    }
+    k
+}
+
+/// ISKEYDOWN(k) reads bit k of a mask in the firmware's RAM that its key driver keeps; nothing kept it here, so a program
+/// that polls the keys (Tunnel moves with the up and down keys that way) never saw any. A key that is held, or was just pressed, is seen.
+#[test]
+fn a_program_that_polls_the_keys_sees_a_held_key() {
+    let Some(mut m) = boot() else { return; };
+    let mut setup: Vec<u8> = vec![41, 42, 1, 36, 36, 37, 38, 30, 30, 21, 28, 36, 50, 50, 41, 20, 5,       // Program catalog, NEW, name
+        36, 36, 21, 42, 32, 31, 34, 37, 36, 36, 45, 36, 37, 41, 36, 36, 38, 30, 30, 21, 28, 36, 28, 29, 50];  // EXPORT Tunnel()
+    setup.extend(program_keys("BEGIN\n0>A;\nFOR Z FROM 1 TO 20000 DO\nA+ISKEYDOWN(41)>A;\nEND;\nA;\nEND;\n"));
+    setup.extend([1, 5, 11]);                                                                               // check, OK, Home
+    let call: Vec<u8> = vec![36, 37, 41, 36, 36, 38, 30, 30, 21, 28, 36, 28, 29, 50];                   // Tunnel() ENTER
+    m.press(4, 1000);
+    let mut t = 1300;
+    for &k in &setup { m.press(k, t); t += 100; }
+    m.run_to_tick(t + 1000);
+    assert!(!m.busy(), "writing the program does not lose the calculator");
+    let mut result = |m: &mut Machine, held: Option<u8>| -> Vec<u8> {
+        let mut t = m.ticks() + 100;
+        for &k in &call { m.press(k, t); t += 100; }
+        m.run_to_tick(t - 95);                                                  // the program is running
+        if let Some(code) = held { m.key_down |= 1 << code; }                    // held down for the rest of the run (no key event)
+        m.run_to_tick(t + 3000);
+        m.key_down = 0;
+        assert!(!m.busy(), "the program ends");
+        let px = m.frame().unwrap();
+        (84..97).flat_map(|y| px[y * 258 + 128..y * 258 + 256].to_vec()).collect()
+    };
+    let none = result(&mut m, None);
+    let down = result(&mut m, Some(36));           // ALPHA is held, the program asks for SHIFT: still none
+    let up = result(&mut m, Some(41));
+    assert_eq!(none, down, "a key that is not asked for does not count");
+    assert_ne!(none, up, "the program counted the SHIFT key while it was held");
+    assert_eq!(m.bus.faults, 0);
+}
+
+/// The key-state mask the firmware reads for ISKEYDOWN: a tap shows for 100 ms, a held key for as long as it is held.
+#[test]
+fn the_key_state_mask_follows_taps_and_holds() {
+    let Some(mut m) = boot() else { return; };
+    let mask = |m: &mut Machine| m.bus.read32(0x42E0) as u64 | (m.bus.read32(0x42E4) as u64) << 32;
+    m.run_to_tick(300);
+    assert_eq!(mask(&mut m), 0, "no key down");
+    m.press(9, 305);                                    // a tap on Up
+    m.run_to_tick(308);
+    assert_eq!(mask(&mut m), 1 << 9, "Up shows while it was just pressed");
+    m.run_to_tick(330);
+    assert_eq!(mask(&mut m), 0, "and is gone 100 ms later");
+    m.key_press_hold(15);                               // Down goes down and stays
+    m.run_to_tick(600);
+    assert_eq!(mask(&mut m), 1 << 15, "Down stays down while it is held");
+    m.key_release(15);
+    m.run_to_tick(640);
+    assert_eq!(mask(&mut m), 0, "and goes up with the release");
+}
+
 /// Writes the program Tunnel(), which never ends (WHILE 1 DO END;), runs it so the calculator is lost in it, then
 /// resets: the program must still be there, and running it again must lose the calculator again.
 #[test]

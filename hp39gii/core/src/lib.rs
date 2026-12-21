@@ -11,6 +11,14 @@ use std::collections::HashMap;
 
 pub const IMAGE_BASE: u32 = 0xE8000;
 pub const RUNTIME_BASE: u32 = 0x70_0000;
+/// The firmware answers ISKEYDOWN(k) from bit k of a 64-bit mask in its RAM (low word at 0x42E0, high word at 0x42E4) that its
+/// key driver keeps up to date. Here the core keeps it: a key is down while it is held (core39_key_down .. core39_key_up) and for at
+/// least KEY_HOLD_MIN ticks (100 ms) after a key event, so that a tap is seen by a program that polls. Not for the modifier keys
+/// (ALPHA, SHIFT, ON): the firmware's own key handler asks whether they are down when the next key arrives, to tell "SHIFT, then a key"
+/// from "SHIFT and a key together", so they count as down only while they are held.
+pub const KEY_STATE: u32 = 0x42E0;
+pub const KEY_HOLD_MIN: u64 = 10;
+fn is_modifier(code: u8) -> bool { matches!(code, 36 | 41 | 46) }
 pub const LOW: u32 = 0x1000;
 pub const TICK_INSNS: u64 = 1_000_000;    // instructions to a tick unless set otherwise (100 MIPS)
 pub const FB_PTR_OBJ: u32 = 0x91A8;       // pointer to the screen object; its +0x10 is the bitmap
@@ -45,6 +53,7 @@ pub struct Machine {
     pub halted: bool,
     pub halt_fault: bool,             // debug: stop at the first bus fault
     pub pctrace: Option<(u64, u64)>,  // debug: print every executed pc from this tick, for this many ticks
+    pub key_hold_until: [u64; 64], pub key_down: u64, press_holds: Vec<(u64, u8, u64)>,   // which keys count as held (see KEY_STATE)
     pub watch: Vec<u32>,         // debug: print registers whenever one of these addresses is about to run
     pub stublog: Option<u64>,    // debug: print every call of a missing library function from this tick on
     image: Vec<u8>,              // the firmware image as loaded: saved states keep only what differs from it
@@ -91,7 +100,7 @@ impl Machine {
             }
         }
         let mut m = Machine {
-            cpu: Cpu::new(), bus: Bus::new(), redirects, inside, executed: 0, since_tick: 0, chunk: 20000,
+            cpu: Cpu::new(), bus: Bus::new(), key_hold_until: [0; 64], key_down: 0, press_holds: vec![], redirects, inside, executed: 0, since_tick: 0, chunk: 20000,
             tick_insns: TICK_INSNS,
             fast_idle: false, count_hooks: false, track_calls: false, redirect_hits: HashMap::new(), stub_callers: HashMap::new(), stubbed: HashMap::new(), sched: vec![], on_at: 30, on_for: 350, irqs: 0, stublog: None, watch: vec![], pctrace: None, halt_fault: false, halted: false, image: vec![], checkpoint: None, checkpoint_tick: 0,
         };
@@ -154,6 +163,13 @@ impl Machine {
         self.cpu = cpu; self.bus = bus; self.bus.last_idle = self.bus.ticks; self.executed = executed; self.since_tick = since_tick; self.irqs = irqs; self.sched = sched;
         Ok(())
     }
+    /// A key counts as held for at least `ticks` ticks from now.
+    pub fn hold_key(&mut self, code: u8, ticks: u64) { if is_modifier(code) { return; } let t = self.bus.ticks + ticks; let c = (code & 63) as usize; self.key_hold_until[c] = self.key_hold_until[c].max(t); }
+    /// Press and hold a key from `at_tick` for `hold` ticks (a key event is delivered once, at `at_tick`).
+    pub fn press_for(&mut self, code: u8, at_tick: u64, hold: u64) { self.press(code, at_tick); self.press_holds.push((at_tick, code, at_tick + hold)); }
+    /// The key goes down and stays down until key_release: one key event now, and ISKEYDOWN answers true meanwhile.
+    pub fn key_press_hold(&mut self, code: u8) { self.checkpoint_before_key(); self.bus.keyq.push_back(code); self.key_down |= 1 << (code & 63); }
+    pub fn key_release(&mut self, code: u8) { self.key_down &= !(1u64 << (code & 63)); self.hold_key(code, KEY_HOLD_MIN); }   // (a modifier does not linger)
     pub fn press(&mut self, code: u8, at_tick: u64) { self.sched.push((at_tick, code)); self.sched.sort_by_key(|k| k.0); }
     pub fn ticks(&self) -> u64 { self.bus.ticks }
 
@@ -183,7 +199,12 @@ impl Machine {
         let t = self.bus.ticks;
         let on = self.on_at <= t && t < self.on_at + self.on_for;
         self.bus.mmio.insert(0x8004_40B0, if on { 2 } else { 0 });
-        while let Some(&(at, c)) = self.sched.first() { if at <= t { self.bus.keyq.push_back(c); self.sched.remove(0); } else { break; } }
+        while let Some(&(at, c)) = self.sched.first() { if at <= t { self.bus.keyq.push_back(c); self.sched.remove(0); self.hold_key(c, KEY_HOLD_MIN); } else { break; } }
+        let mut i = 0;
+        while i < self.press_holds.len() { let (at, c, until) = self.press_holds[i]; if at <= t { self.key_hold_until[(c & 63) as usize] = self.key_hold_until[(c & 63) as usize].max(until); self.press_holds.remove(i); } else { i += 1; } }
+        let mut mask = self.key_down;
+        for c in 0..64 { if self.key_hold_until[c] > t { mask |= 1 << c; } }
+        self.bus.write32(KEY_STATE, mask as u32); self.bus.write32(KEY_STATE + 4, (mask >> 32) as u32);
         // A key is about to be taken while the firmware waits for input: this is the state a reset goes back to.
         if !self.bus.keyq.is_empty() { self.checkpoint_before_key(); }
     }
@@ -315,7 +336,11 @@ pub mod ffi {
     /// Press a key (logical key code, see data/keys.tsv); delivered at the next tick.
     /// Which annunciators the firmware has lit: bit 0 left arrow (SHIFT), 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 9 battery bars.
     #[no_mangle] pub extern "C" fn core39_annunciators() -> u32 { m().bus.annunciators() }
-    #[no_mangle] pub extern "C" fn core39_key(code: u32) { let mc = m(); mc.checkpoint_before_key(); mc.bus.keyq.push_back(code as u8); }
+    #[no_mangle] pub extern "C" fn core39_key(code: u32) { let mc = m(); mc.checkpoint_before_key(); mc.bus.keyq.push_back(code as u8); mc.hold_key(code as u8, KEY_HOLD_MIN); }
+    /// A key goes down (one key event, like core39_key) and counts as held for a program that polls (ISKEYDOWN) until core39_key_up.
+    /// A page that has no release event can keep using core39_key: the key then counts as held for 100 ms.
+    #[no_mangle] pub extern "C" fn core39_key_down(code: u32) { m().key_press_hold(code as u8); }
+    #[no_mangle] pub extern "C" fn core39_key_up(code: u32) { m().key_release(code as u8); }
     /// Save the whole machine; returns the address of the bytes, their count is core39_saved_len().
     #[no_mangle] #[allow(static_mut_refs)]
     pub extern "C" fn core39_save() -> *const u8 { unsafe { SAVED = m().save_state(); SAVED.as_ptr() } }
