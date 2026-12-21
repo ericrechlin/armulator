@@ -21,7 +21,6 @@ ROOT = os.path.join(HERE, '..', '..')
 for part in ('hp35s', 'hp30b', 'hp10bii'):
     sys.path.insert(0, os.path.join(ROOT, part, 'tools'))
 import gen_face as G  # noqa: E402
-import gen_face_10b as T  # noqa: E402
 import gen_face_35s as S35  # noqa: E402
 
 SCALE = 2
@@ -31,9 +30,11 @@ C = 345                                          # the centre line
 GLASS = (119, 160, 451, 154)                     # the 35s's glass shape (388 by 132)
 GLASS_RADIUS = 7
 TRAVEL = 3                                       # how far a pressed key slides up, in pixels
+SLANT = .2                                       # how far the letters for variables lean
 TILT = math.atan(.176)                           # the lean of the outer columns
 
-SILVER, RUBBER, GROOVE = '#c3c2c0', '#5b5a5c', '#232326'
+SILVER, RUBBER, GROOVE = '#d1d0ce', '#5b5a5c', '#2b2a2e'
+TOP, KEYPAD, FOOT, RIM = '#e6e6e3', '#d0cfcc', '#cbcac8', '#8e8d8c'
 TITLE, INK, TEAL, PURPLE, WHITE = '#37312c', '#3b3632', '#2c6472', '#573b84', S35.WHITE
 
 _fonts = {}
@@ -54,10 +55,13 @@ class Turned(G.Face):
     def __init__(self):
         super().__init__(SCALE)
         self.turn = None                         # (angle, x, y)
+        self.slant = None                        # the base line a slanted letter leans from
         self.coarse = False
         self.seen = None                         # collects the drawn points of a legend
 
     def at(self, x, y):
+        if self.slant is not None:
+            x += (self.slant - y) * SLANT
         if self.turn:
             a, cx, cy = self.turn
             x, y = cx + (x - cx) * math.cos(a) - (y - cy) * math.sin(a), cy + (x - cx) * math.sin(a) + (y - cy) * math.cos(a)
@@ -116,7 +120,7 @@ class Turned(G.Face):
         self.coarse = False
 
     def text(self, x, y, size, color, value, weight='medium', align='center'):
-        if not self.turn:                        # upright: the face's own text, in the same font
+        if not self.turn and self.slant is None: # upright: the face's own text, in the same font
             x, y = self.at(x, y)
             G.Face.text(self, x, y, size, color, value, weight, align)
             if self.seen is not None:
@@ -204,13 +208,88 @@ def fewer(commands, tolerance):
     return out
 
 
+class Lean(S35.Run):
+    """The 35s's legend line with the variables' letters as the 33s prints them: Jost, slanted. (Only the letters:
+    the signs are those of the 35s.)"""
+    # token: its letters as (letter, size, x, raise), all in units of the type size; then the token's advance
+    LETTERS = {'ix': (('x', 1, 0, 0),), 'iy': (('y', 1, 0, 0),), 'ir': (('r', 1, 0, 0),), 'ie': (('e', 1.05, 0, 0),),
+               'sx': (('x', .86, .02, .27),), 'iS': (('S', 1, 0, 0),), 'xb': (('x', 1, 0, 0),), 'yb': (('y', 1, 0, 0),)}
+
+    def advance(self, letter, size):
+        return G.advance(letter, self.weight) * size
+
+    def piece_width(self, piece):
+        braced, p = piece
+        if braced and p in self.LETTERS:
+            letter, size, x, up = self.LETTERS[p][0]
+            return (x + self.advance(letter, size) + (.07 if up else .03)) * self.size
+        if braced and p in ('s', 'pi', 'th'):
+            return {'s': .66, 'pi': .66, 'th': .52}[p] * self.size
+        if braced and p == 'sq':
+            return .56 * self.size
+        return super().piece_width(piece)
+
+    def one(self, piece, x, w, cy):
+        braced, p = piece
+        f, s = self.f, self.size
+        cap, lw = s * .7, s * (.095 if self.weight != 'Regular' else .082)
+        if braced and p in self.LETTERS:
+            for letter, size, dx, up in self.LETTERS[p]:
+                y = cy - up * s
+                f.slant = y + cap * size / 2
+                f.text(x + dx * s - .02 * s, y, size * s, self.color, letter, self.weight.lower(), 'left')
+                f.slant = None
+            if p[1:] == 'b':
+                f.line(x + .14 * s, cy - .3 * s, x + .5 * s, cy - .3 * s, lw * .8, self.color)
+        elif braced and p in ('s', 'pi', 'th'):
+            f.slant = cy + cap / 2
+            top, bottom = cy - cap * .24, cy + cap / 2
+            if p == 's':
+                f.ellipse(x + .27 * s, cy + cap * .15, s * .23, cap * .35, self.color)
+                f.ellipse(x + .27 * s, cy + cap * .15, s * .23 - lw, cap * .35 - lw, self.bg)
+                f.line(x + .27 * s, top + lw * .2, x + .62 * s, top + lw * .2, lw, self.color)
+            elif p == 'pi':
+                f.line(x + .03 * s, top, x + .6 * s, top, lw, self.color)
+                f.line(x + .2 * s, top, x + .17 * s, bottom, lw, self.color)
+                f.line(x + .43 * s, top, x + .45 * s, bottom, lw, self.color)
+            else:
+                f.ellipse(x + s * .25, cy, s * .21, cap * .5, self.color)
+                f.ellipse(x + s * .25, cy, s * .21 - lw, cap * .5 - lw, self.bg)
+                f.line(x + s * .07, cy, x + s * .43, cy, lw * .9, self.color)
+            f.slant = None
+        elif braced and p == 'sq':                  # the radical, its bar going on over what follows
+            top, bottom = cy - cap * .66, cy + cap * .52
+            f.line(x + .02 * s, cy + cap * .08, x + .13 * s, cy + cap * .02, lw * .8, self.color)
+            f.line(x + .13 * s, cy + cap * .02, x + .28 * s, bottom, lw * 1.3, self.color)
+            f.line(x + .28 * s, bottom, x + .5 * s, top, lw * .8, self.color)
+            self.bar = (x + .5 * s, top, lw * .8)
+        elif braced and p in ('yx', 'x2', 'ex'):
+            low, high = {'yx': ('y', 'x'), 'x2': ('x', '2'), 'ex': ('e', 'x')}[p]
+            end = x + self.advance(low, s) + .05 * s
+            f.slant = cy + cap / 2
+            f.text(x, cy, s, self.color, low, self.weight.lower(), 'left')
+            f.slant = None
+            size, up = (.86, .24) if high == 'x' else (.7, .36)
+            f.slant = cy - up * s + cap * size / 2 if high == 'x' else None
+            f.text(end, cy - up * s, s * size, self.color, high, self.weight.lower(), 'left')
+            f.slant = None
+        elif braced and p == '1x':
+            f.text(x, cy, s, self.color, '1', self.weight.lower(), 'left')
+            f.text(x + .5 * s, cy, s, self.color, '/', self.weight.lower(), 'left')
+            f.slant = cy + cap / 2
+            f.text(x + .92 * s, cy, s, self.color, 'x', self.weight.lower(), 'left')
+            f.slant = None
+        else:
+            super().one(piece, x, w, cy)
+
+
 # every legend drawn: (markup, its four corners in the photograph's pixels, the key it is on or None), for the test
 LEGENDS = []
 
 
 def say(f, cx, cy, size, color, markup, bg, weight='Medium', angle=0.0, fit=None, key=None):
     f.turn = (angle, cx, cy) if angle else None
-    run = S35.Run(f, size, color, bg, weight)
+    run = Lean(f, size, color, bg, weight)
     f.seen = []
     run.draw(cx, cy, markup, fit)
     ca, sa = math.cos(-angle), math.sin(-angle)
@@ -239,6 +318,16 @@ def mirrored(left):
 
 # ---- the case ------------------------------------------------------------------------------------------------
 
+def edge(points):
+    """the middle run of smooth(): an open curve from the first point to the last"""
+    out = [('L', *points[0])]
+    for i in range(1, len(points) - 1):
+        a, b = points[i], points[i + 1]
+        out.append(('Q', *a, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+    out.append(('L', *points[-1]))
+    return out
+
+
 def case(f):
     # the gray rubber, plain: its outline down the left side, mirrored
     rubber = [(100, 40), (58, 52), (50, 70), (46, 130), (40, 260), (35, 420), (34, 600), (38, 720), (46, 900),
@@ -249,12 +338,26 @@ def case(f):
             (93, 1050), (101, 1186), (112, 1194), (220, 1208)]
     top = [(C, 24), (200, 30), (92, 46)]
     outline = top + face + [(C, 1213)] + [(2 * C - x, y) for x, y in reversed(face)] + [(2 * C - x, y) for x, y in reversed(top[1:])]
-    f.path('#8e8d8c texture sheen 4 1 11 signed 90', smooth([(x + (x - C) * .006, y) for x, y in outline]))
-    f.path(SILVER + ' texture sheen 7 1 7 signed 120', smooth(outline))
-    # around the screen the metal is brushed, up and down, faintly
-    f.path(SILVER + ' texture brushed 90 5 2 33', smooth(
-        [(C, 40), (150, 46), (84, 62), (80, 150), (83, 300), (86, 368), (200, 392), (C, 406), (490, 392), (604, 368),
-         (607, 300), (610, 150), (606, 62), (540, 46)]))
+    rim = smooth([(x + (x - C) * .006, y) for x, y in outline])
+    f.path(RIM + ' texture sheen 4 1 11 signed 90', rim)
+    f.path(FOOT + ' texture sheen 7 1 7 signed 120', smooth(outline))
+    f.path(TOP + ' texture sheen 7 1 7 signed 120', [('M', 92, 46), ('Q', 200, 30, C, 24), ('Q', 490, 30, 598, 46),
+                                                     ('L', 617, 52), ('L', 618, 61), ('L', 72, 61), ('L', 73, 52)])
+    # light silver, bright at the top, a little deeper under the screen and light again round the keys; around the
+    # screen the metal is brushed, up and down, faintly
+    f.shade(71, 60, 548, 140, TOP, '#d4d3d1', 0, ' texture brushed 90 5 2 33')
+    f.shade(71, 200, 548, 200, '#d4d3d1', '#c8c7c5', 0, ' texture brushed 90 5 2 33')
+    f.shade(71, 400, 548, 150, '#c8c7c5', KEYPAD, 0, ' texture sheen 7 1 7 signed 120')
+    f.shade(71, 550, 548, 540, KEYPAD, FOOT, 0, ' texture sheen 7 1 7 signed 120')
+    # the rubber again, over what reaches past the face's sides
+    for side in (1, -1):
+        for colour, out in ((RIM, 0), (RUBBER, 2.4)):
+            # (the rim thins away towards the foot)
+            points = [(C + (x - (out if y < 1000 else 0) - C) * side, y) for x, y in face[:11]]
+            inner = 64 if out else 65.5        # (two edges in one place would show a faint seam)
+            f.path(colour, [('M', C + (inner - C) * side, 52)] + edge(points) +
+                   # (round the foot inside the rubber's own outline, or it would stick out of it)
+                   [('L', C + (x - C) * side, y) for x, y in ((80, 1186), (70, 1150), (inner, 1080))])
     # the light along the rounded top
     for y, a in ((0, 'd0'), (3, '90'), (6, '48')):
         f.path('#ffffff' + a, smooth([(C, 27 + y), (200, 33 + y), (90, 50 + y), (90, 54 + y), (200, 38 + y),
@@ -330,6 +433,20 @@ def grown(corners, by, dy=0.0):
     return [(cx + (x - cx) * (1 + 2 * by / w), cy + (y - cy) * (1 + 2 * by / h) + dy, r + by) for x, y, r in corners]
 
 
+def offset(corners, by):
+    """the outline moved outward by `by` everywhere (the corners go clockwise on the screen)"""
+    out = []
+    for i, (x, y, r) in enumerate(corners):
+        normals = []
+        for (ax, ay), (bx, by_) in ((corners[i - 1][:2], (x, y)), ((x, y), corners[(i + 1) % len(corners)][:2])):
+            length = math.hypot(bx - ax, by_ - ay)
+            normals.append(((by_ - ay) / length, -(bx - ax) / length))
+        (ax, ay), (bx, b_) = normals
+        k = by / max(.35, 1 + ax * bx + ay * b_)
+        out.append((x + (ax + bx) * k, y + (ay + b_) * k, r + by))
+    return out
+
+
 def lean(x):
     return TILT if x < 290 else -TILT if x > 400 else 0.0
 
@@ -355,12 +472,13 @@ def grid_key(f, code, key):
     cx, cy = centre(corners)
     digit = key['primary'] in tuple('0123456789') + ('.', 'C', '+', '-', '*', '/', 'ENTER', '{<-}', 'R/S', 'yellow', 'blue')
     body, top, light = ('#232a36', '#333c4a', '#6d7787') if digit else ('#2c3038', '#444a53', '#7c838e')
-    # the recess it sits in, and the plate's light below it
-    rim = grown(corners, 3.4)
-    f.shape(GROOVE, rim)
+    # the recess it sits in, and the plate's soft light below it
+    rim = offset(corners, 3)
     for p, q in ((rim[3], rim[4]), (rim[4], rim[5])) if col == 2 else ((rim[3], rim[2]),):
-        f.line(p[0] + (q[0] - p[0]) * .08, p[1] + (q[1] - p[1]) * .08 + 1, q[0] - (q[0] - p[0]) * .08,
-               q[1] - (q[1] - p[1]) * .08 + 1, 1.8, '#ffffffa0')
+        for width, down, alpha in ((5.5, 2, '26'), (2.6, 1, '40')):
+            f.line(p[0] + (q[0] - p[0]) * .09, p[1] + (q[1] - p[1]) * .09 + down, q[0] - (q[0] - p[0]) * .09,
+                   q[1] - (q[1] - p[1]) * .09 + down, width, '#ffffff' + alpha)
+    f.shape(GROOVE, rim)
 
     def draw():
         f.shape(body, corners)
@@ -386,17 +504,27 @@ def legend(f, key, corners, cx, cy, bg):
         f.fill(cx - 24, cy - 17, 48, 34, colour, 3)
         S35.shift_arrow(f, cx, cy + 3, value, 28)
         f.turn = None
-    elif value in ('/', '*', '-', '+', '{<-}'):
+    elif value in ('/', '*', '-', '+'):
         f.turn = (angle, cx, cy)
-        if value == '{<-}':
-            G.legend(f, cx, cy, 34, WHITE, '<-', bg, head=.6)
+        if value == '*':
+            for way in (1, -1):
+                f.line(cx - 7.5, cy - 7.5 * way, cx + 7.5, cy + 7.5 * way, 3.4, WHITE)
         else:
-            G.legend(f, cx, cy, 33, WHITE, value, bg)
+            f.line(cx - 10.5, cy, cx + 10.5, cy, 3.4, WHITE)
+            if value == '+':
+                f.line(cx, cy - 10.5, cx, cy + 10.5, 3.4, WHITE)
+            elif value == '/':
+                for way in (1, -1):
+                    f.ellipse(cx, cy + 8 * way, 2.6, 2.6, WHITE)
+        f.turn = None
+    elif value == '{<-}':
+        f.turn = (angle, cx, cy)
+        G.legend(f, cx, cy, 34, WHITE, '<-', bg, head=.6)
         f.turn = None
     elif value == '+/\u2212':                              # the photograph's minus sits low
-        say(f, cx - 7, cy - 7 * math.sin(angle), 24, WHITE, '+/', bg, 'Bold', angle, key=code)
+        say(f, cx - 7, cy - 7 * math.sin(angle), 24, WHITE, '+/', bg, 'Medium', angle, key=code)
         f.turn = (angle, cx, cy)
-        f.line(cx + 6, cy + 7.5, cx + 19, cy + 7.5, 3.6, WHITE)
+        f.line(cx + 6, cy + 7.5, cx + 19, cy + 7.5, 3, WHITE)
         f.turn = None
     elif value == '.':
         f.ellipse(cx, cy - 2, 3.6, 3.6, WHITE)
@@ -404,7 +532,7 @@ def legend(f, key, corners, cx, cy, bg):
         size = 31 if value in tuple('0123456789C') else 25 if value == 'R/S' else 21 if value == 'ENTER' else 22
         if value in ('{ie}{sx}', '{yx}', '{1x}', '{ix}{^2}', '{sq}{ix}', '{sx}{sq}{iy}', '{ix}{ta}{iy}'):
             size = 24
-        say(f, cx, cy, size, WHITE, value, bg, 'Bold', angle, fit=64, key=code)
+        say(f, cx, cy, size, WHITE, value, bg, 'Medium', angle, fit=64, key=code)
 
 
 # the four keys above the grid, left ones; the right ones are their mirror images
@@ -429,10 +557,8 @@ def bar_key(f, code, key):
         f.shape(colour + ' texture sheen 9 1 23 signed 130', corners)
         a, b = corners[0], corners[1]
         f.line(a[0] + 3, a[1] + 2.2, b[0] - 3, b[1] + 2.2, 2.4, '#ffffffc8' if tone == 'dark' else '#ffffffe0')
-        a, b = corners[3], corners[2]                  # the dark seam under it
-        f.line(a[0] + 3, a[1] - .6, b[0] - 3, b[1] - .6, 2.4, GROOVE if tone == 'light' else '#6f7073')
         x, y = BAR_AT[code]
-        say(f, x, y, 22, '#2e2c2b', key['primary'], colour, 'Medium', TILT * 1.15 * (1 if x < C else -1), key=code)
+        say(f, x, y, 22, '#34312f', key['primary'], colour, 'Regular', TILT * 1.15 * (1 if x < C else -1), key=code)
 
     twice(f, code, draw)
     return hot(f, code, corners, 2)
@@ -441,11 +567,15 @@ def bar_key(f, code, key):
 PAD = [(208.5, 397.5, 4), (C, 411.5, 6), (481.5, 397.5, 4), (466, 505, 6), (C, 522, 14), (224, 505, 6)]
 
 
+# the block of the four keys and the directional key: its outline follows theirs, so the gap round it is even
+BLOCK = [(83.5, 371, 5), (208, 397, 2), (C, 411.5, 6), (482, 397, 2), (606.5, 371, 5), (598, 466, 5), (466.5, 505, 3),
+         (C, 522, 14), (223.5, 505, 3), (92, 466, 5)]
+SEAM = '#47444a'
+
+
 def pad(f):
-    """the block's grooves, then the directional key: one dome that four keys share"""
-    block = [(82, 370.5, 7), (C, 411.5, 14), (608, 370.5, 7), (599, 466.5, 7), (C, 523, 16), (91, 466.5, 7)]
-    f.shape(GROOVE, grown(block, 2.6))
-    f.shape(GROOVE, grown(PAD, 3))
+    """the block's gap in the plate, then the directional key: one dome that four keys share"""
+    f.shape(SEAM, offset(BLOCK, 2.2))
     dome(f)
 
 
@@ -464,25 +594,19 @@ def dome(f):
 
 
 # the directional key's four parts: code, the rectangle that is pressed, the middle of the part that darkens
-ARROWS = {44: ((278, 399, 134, 52), (C, 434, 30, 17)),
-          45: ((211, 420, 66, 76), (246, 455, 25, 20)),
-          46: ((413, 420, 66, 76), (444, 455, 25, 20)),
-          47: ((278, 465, 134, 54), (C, 498, 30, 17))}
+ARROWS = {44: (278, 399, 134, 52), 45: (211, 420, 66, 76), 46: (413, 420, 66, 76), 47: (278, 465, 134, 54)}
 
 
 def arrows(f):
-    """a press slides the whole directional key up, as every key here moves, and shades the side pressed"""
+    """a press slides the whole directional key up, as every key here moves"""
     out = []
     left, top = 204, 390
     cover = G.Face.box(f, left - X0, top - Y0, 2 * (C - left), 140)
-    for code, ((x, y, w, h), mark) in ARROWS.items():
+    for code, (x, y, w, h) in ARROWS.items():
         f.when = 'when key %d 1 ' % code
-        # (what is drawn here is moved up by the travel: the groove goes back down to where it was)
-        f.shape(GROOVE, [(px, py + TRAVEL, r) for px, py, r in grown(PAD, 3)])
+        # (what is drawn here is moved up by the travel: the gap goes back down to where it was)
+        f.shape(SEAM, [(px, py + TRAVEL, r) for px, py, r in offset(PAD, 1.8)])
         dome(f)
-        cx, cy, rx, ry = mark
-        f.ellipse(cx, cy, rx, ry, '#0000000c')
-        f.ellipse(cx, cy, rx * .65, ry * .65, '#0000000c')
         f.when = ''
         out.append('key %d %s cover %s travel %s' % (code, G.Face.box(f, x - X0, y - Y0, w, h), cover, f.n(-TRAVEL)))
     return out
