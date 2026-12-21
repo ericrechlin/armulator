@@ -126,6 +126,7 @@ class Face:
 
     def text(self, x, y, size, color, value, weight='medium', align='center'):
         """y is the middle of the capitals; `self.yscale` stretches the type (a pressed key's front)"""
+        y = self._y(y)          # a raised or lowered letter (an exponent) moves with the stretch too
         self.add('text %s %s %s %s %s %s%s "%s"' % (
             self.n(x), self.n(y), self.n(size), color, align, '' if weight == 'regular' else weight,
             ' yscale %g' % self.yscale if getattr(self, 'yscale', None) else '', value))

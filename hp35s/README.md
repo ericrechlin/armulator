@@ -24,7 +24,5 @@ shifts.
 FILE is the 256 KB program image, a simulator's memory file or its model file (`35s.sml`); `tools/firmware.py` reads
 them. The page starts the core, runs about 20 million cycles and taps C (the firmware waits at MEMORY CLEAR until
 then), draws the 70 by 14 dots and the annunciators on a canvas of its own, keeps the calculator between visits
-and in state files, and has a speed slider (the real clock is the core's `core35s_clock`). `faces/35s.face` is a
-plain placeholder written by `tools/gen_face_35s_placeholder.py` until the drawn face replaces it; the key numbers
-are the face's reading order (R/S 0 to + 38, then up, left, right, down 39 to 42).
+and in state files, and has a speed slider (the real clock is the core's `core35s_clock`). `faces/35s.face` is written by `tools/gen_face_35s.py`; the key numbers are the face's reading order (R/S 0 to + 38, then up, left, right, down 39 to 42; `data/keys-face.tsv`).
 The annunciators the core has not named yet are not drawn.

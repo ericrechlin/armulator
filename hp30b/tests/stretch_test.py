@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Every legend on a key's front stretches with the key, as the Voyager keys' do.
 
-    python3 hp30b/tests/stretch_test.py [--30b DIR] [--10b DIR]
+    python3 hp30b/tests/stretch_test.py [--30b DIR] [--10b DIR] [--35s DIR]
 
 A pressed key's front is taller, and what is printed on it is stretched the same way (a letter by the text's
 yscale, a sign made of paths, lines and rectangles by being drawn stretched). For every key of the 30b, the
@@ -19,6 +19,9 @@ sys.path.insert(0, str(ROOT / "hp30b/tools"))
 sys.path.insert(0, str(ROOT / "hp10bii/tools"))
 import gen_face as G  # noqa: E402
 import gen_face_10b  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "hp35s/tools"))
+import gen_face_35s  # noqa: E402
 
 STRETCH = 1.095
 failures = []
@@ -105,12 +108,16 @@ def check_face(path, colour):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--30b", dest="d30", type=Path, default=ROOT / "hp30b/faces", help="the folder of the 30b's faces")
+    parser.add_argument("--35s", dest="d35", type=Path, default=ROOT / "hp35s/faces", help="the folder of the 35s's face")
     parser.add_argument("--10b", dest="d10", type=Path, default=ROOT / "hp10bii/faces", help="the folder of the 10bII+'s faces")
     arguments = parser.parse_args()
     for name, model in (("30b.face", "30b"), ("30b-overlay.face", "30b"), ("20b.face", "20b")):
         check_face(arguments.d30 / name, G.MODELS[model]["blue"])
     for name in ("10b.face", "10b-rpn.face"):
         check_face(arguments.d10 / name, gen_face_10b.ORANGE)
+    if (arguments.d35 / "35s.face").exists():
+        for colour in (gen_face_35s.BLUE, gen_face_35s.RED):
+            check_face(arguments.d35 / "35s.face", colour)
     sys.exit(1 if failures else 0)
 
 

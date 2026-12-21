@@ -643,9 +643,9 @@ when key 37 1 rect 348.89 2113.72 161.02 4.35 radius 2.61 fill #585657
 when key 37 1 rect 348.89 2115.46 2.66 114.88 radius 1.22 fill #1b191a
 when key 37 1 rect 507.25 2115.46 2.66 114.88 radius 1.22 fill #4d4b4c
 when key 37 1 rect 348.89 2182.93 161.02 57.86 radius 6.96 fill #272526
-when key 37 1 text 402.49 2213.83 32.84 #7cb8f4 left medium yscale 1.095 "n"
+when key 37 1 text 402.49 2214.14 32.84 #7cb8f4 left medium yscale 1.095 "n"
 when key 37 1 text 420.39 2210.55 41.05 #7cb8f4 left medium yscale 1.095 "P"
-when key 37 1 text 444.12 2213.83 32.84 #7cb8f4 left medium yscale 1.095 "r"
+when key 37 1 text 444.12 2214.14 32.84 #7cb8f4 left medium yscale 1.095 "r"
 when key 37 1 text 429.4 2152.85 48.87 #f2f2ee center bold "0"
 rect 548.35 2103.28 178.42 139.24 radius 17.41 gradient #1c1a1a #2c2a2a stroke #161414 1.3054166666666664
 when key 38 0 rect 555.31 2110.24 164.5 125.32 radius 12.18 fill #3f3d3e
@@ -662,9 +662,9 @@ when key 38 1 rect 557.05 2113.72 161.02 4.35 radius 2.61 fill #585657
 when key 38 1 rect 557.05 2115.46 2.66 114.88 radius 1.22 fill #1b191a
 when key 38 1 rect 715.41 2115.46 2.66 114.88 radius 1.22 fill #4d4b4c
 when key 38 1 rect 557.05 2182.93 161.02 57.86 radius 6.96 fill #272526
-when key 38 1 text 608.33 2213.83 32.84 #7cb8f4 left medium yscale 1.095 "n"
+when key 38 1 text 608.33 2214.14 32.84 #7cb8f4 left medium yscale 1.095 "n"
 when key 38 1 text 626.23 2210.55 41.05 #7cb8f4 left medium yscale 1.095 "C"
-when key 38 1 text 654.6 2213.83 32.84 #7cb8f4 left medium yscale 1.095 "r"
+when key 38 1 text 654.6 2214.14 32.84 #7cb8f4 left medium yscale 1.095 "r"
 when key 38 1 ellipse 631.74 2160.03 11.63 11.63 fill #f2f2ee
 rect 755.97 2103.28 178.42 139.24 radius 17.41 gradient #1c1a1a #2c2a2a stroke #161414 1.3054166666666664
 when key 39 0 rect 762.93 2110.24 164.5 125.32 radius 12.18 fill #3f3d3e
