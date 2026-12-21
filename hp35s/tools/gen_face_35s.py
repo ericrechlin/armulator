@@ -94,14 +94,15 @@ def case(f):
     f.path('#272421', silhouette(2.6, 2.6, 2.6, 2.6))
     f.path(PLATE, silhouette(4, 4, 4, 4))
     px, pw = 24, 482
-    # The plate is a warm dark brown-grey. Under the screen the upper part's plane gives way to the keyboard's: a
-    # lighter band that catches the light, a bright edge along its foot, and a soft dark crease below, then the
-    # keyboard's ground.
-    ramp(f, px, pw, [(12, '#3b3733'), (120, '#35312d'), (262, '#312d29'), (284, '#35312d'), (300, '#443f39'),
-                     (312, '#554f48'), (317, '#5a544d'), (326, '#44403a'), (342, '#322e2a'), (362, '#2b2825'),
-                     (700, '#2b2825'), (1006, '#232120')], steps=2)
-    f.shade(*D(px, 312.5, pw, 4.5), '#6b645c00', '#7a736a')            # a soft highlight where the slope meets the keyboard
-    f.shade(*D(px, 317, pw, 5), '#7a736a', '#6b645c00')
+    # The plate is a warm dark brown-grey. The upper part (the nameplate and the screen) stands raised above the
+    # keyboard, lit from above: its top is the lightest, a bright line runs along the edge where it turns down, the
+    # slope down to the keyboard faces away from the light and falls into shade, and the keyboard lies lower and
+    # darker, with a soft shadow the step casts on it.
+    ramp(f, px, pw, [(12, '#413d38'), (120, '#3b3733'), (262, '#37332f'), (283, '#35312d'), (287, '#2f2b28'),
+                     (300, '#252220'), (312, '#1c1a18'), (316, '#1a1816'), (322, '#211f1d'), (336, '#272422'),
+                     (356, '#2a2724'), (700, '#2a2724'), (1006, '#232120')], steps=2)
+    f.shade(*D(px, 281.5, pw, 2.5), '#6b655e00', '#7d766d')           # the bright line where the plateau's top turns down
+    f.shade(*D(px, 284, pw, 2.5), '#7d766d', '#6b655e00')
     # the plate curves away at the sides: darker towards the edges
     f.across(*D(px, 12, 70, 994), '#00000070', '#00000000')
     f.across(*D(px + pw - 70, 12, 70, 994), '#00000000', '#00000070')
