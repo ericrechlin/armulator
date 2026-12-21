@@ -32,22 +32,30 @@ OVERLAY = (
     {1: 'CALL', 2: 'RETURN', 3: 'MSG', 4: 'SOLVE'},
 )
 
+# ONE geometry for both calculators (they are the same case and the same keys): the case, the display and
+# the keys, in the units of the 30b's drawing. The case is the 30b's. The keys (shapes, sizes and places)
+# are the 20b's, measured on its photograph (1123 x 2177) and carried over by the fraction of the face
+# they fill. Each model below only has its own colours, textures and shading.
+SIZE, SCALE = (637, 1229), 2
+CASE = dict(outer=(0, 0, 637, 1229, 36, 71), inner=(4, 4, 629, 1221, 32, 67), front=(27, 22, 583, 1176, 32, 44))
+WINDOW = (62, 152, 514, 170)                  # the glass's place; its frame is FRAME's
+FRAME = (58, 148, 522, 178)
+_X, _Y = SIZE[0] / 1123, SIZE[1] / 2177
+KEYS_AT = dict(
+    rows=tuple(round(v * _Y, 2) for v in (714, 896, 1138, 1319, 1502, 1686, 1869)), height=round(111 * _Y, 2),
+    six=tuple(round(v * _X, 2) for v in (176, 330, 484.5, 638.5, 793, 947)), six_width=round(112 * _X, 2),
+    five=tuple(round(v * _X, 2) for v in (196, 378.5, 562, 745, 927.5)), five_width=round(145 * _X, 2))
+
 MODELS = {
     '30b': dict(
-        scale=2, size=(637, 1229), title='HP 30b Business Professional',
-        rows=(399, 502, 639, 743, 847, 951, 1055), height=67,
-        six=(99, 187, 275.5, 363.5, 451.5, 539), six_width=68,
-        five=(111.5, 216, 320, 423.5, 527.5), five_width=87,
-        front=.42, window=(62, 152, 514, 170), white='#f2f2ee', blue='#7cb8f4', bar=('#7cc6f8', '#2a78bd'),
+        title='HP 30b Business Professional',
+        front=.42, white='#f2f2ee', blue='#7cb8f4', bar=('#7cc6f8', '#2a78bd'),
         keys=dict(well=('#1c1a1a', '#2c2a2a', '#161414'),
                   up=dict(cap='#3f3d3e', high='#5e5c5d', left='#1c1a1b', right='#555354', front='#232122'),
                   down=dict(cap='#3b393a', high='#585657', left='#1b191a', right='#4d4b4c', front='#272526'))),
     '20b': dict(
-        scale=1, size=(1123, 2177), title='HP 20b Business Consultant',
-        rows=(714, 896, 1138, 1319, 1502, 1686, 1869), height=111,
-        six=(176, 330, 484.5, 638.5, 793, 947), six_width=112,
-        five=(196, 378.5, 562, 745, 927.5), five_width=145,
-        front=.42, window=WINDOW_20B, white='#eceae8', blue='#9fc0d8', bar=('#a9c8d6', '#93b3c4'),
+        title='HP 20b Business Consultant',
+        front=.42, white='#eceae8', blue='#9fc0d8', bar=('#a9c8d6', '#93b3c4'),
         keys=dict(well=('#07070a', '#16171e', '#06060a'),
                   up=dict(cap='#2b2c37', high='#4c4d5b', left='#111218', right='#3c3d49', front='#15161d'),
                   down=dict(cap='#282933', high='#474856', left='#101117', right='#373844', front='#191a21'))),
@@ -374,8 +382,8 @@ def case_30b(f):
     # The bottom corners are rounded to run beside the steel front's (radius 44, 27 in from the side):
     # 71 there, so the corner is as thick, along the diagonal, as the side.
     # The case is the 20b's grey (the same colours as case_20b's two outer sheets).
-    two_radii(f, 0, 0, 637, 1229, '#666e82', '#4a5062', 36, 71)
-    two_radii(f, 4, 4, 629, 1221, '#5b6276', '#5b6276', 32, 67, solid=True)
+    two_radii(f, *CASE['outer'][:4], '#666e82', '#4a5062', *CASE['outer'][4:])
+    two_radii(f, *CASE['inner'][:4], '#5b6276', '#5b6276', *CASE['inner'][4:], solid=True)
     # The steel, in bands as the light falls on it: (top, its colour), each brushed across.
     bands = ((22, '#dddad7'), (150, '#e4e4e2'), (340, '#c4c4c6'), (400, '#999a9f'), (480, '#858992'),
              (600, '#90939d'), (720, '#bcbdc1'), (830, '#a9a9ab'), (935, '#e6e6e7'), (1040, '#eae9e9'),
@@ -403,47 +411,57 @@ def case_30b(f):
     title = 'HP 30b Business Professional'
     f.text(80, 89, (429 - 80) / advance(title, 'Regular'), '#383436', title, 'regular', 'left')
     # the window
-    f.fill(58, 148, 522, 178, '#f2f1ee90', 14)
-    # The page's glass reaches 1.3 left of the paper, over the frame, and shows as a thin frame beside it but
-    # a thick one above and below it: the paper begins where the glass does, square as the glass is.
-    gx = display_box(MODELS['30b']['window'])[0]
-    f.fill(gx - 3, 150, 577 - gx + 3, 174, '#1b191a', 13)
-    f.fill(gx, 156, 574 - gx, 165, PAPER, 7)
-    f.shade(gx, 156, 574 - gx, 9, '#00000050', '#00000000', 4)
+    frame, bezel, paper, shadow = window_parts()
+    f.fill(*frame, '#f2f1ee90', 14)
+    f.fill(*bezel, '#1b191a', 13)
+    f.fill(*paper, PAPER, 7)
+    f.shade(*shadow, '#00000050', '#00000000', 4)
+
+
+def window_parts():
+    """The window's rectangles, the same on both calculators: the frame, the glass's bezel, the paper and the
+    shadow along its top. The page's glass reaches 1.3 left of the paper, over the frame, and shows as a thin
+    frame beside it but a thick one above and below it: the paper begins where the glass does, square as the
+    glass is."""
+    gx = display_box(WINDOW)[0]
+    return (FRAME, (gx - 3, 150, 577 - gx + 3, 174), (gx, 156, 574 - gx, 165), (gx, 156, 574 - gx, 9))
 
 
 def case_20b(f):
     """blue-grey surround, glossy black front with a slanting reflection"""
-    # The case is the 30b's shape, scaled (1.76 times): the same rounded corners, the same thin edge at the top.
-    two_radii(f, 0, 0, 1123, 2177, '#666e82', '#4a5062', 63, 125)
-    two_radii(f, 7, 7, 1109, 2163, '#5c6478', '#596074', 56, 118)
-    across_two_radii(f, 38, 30, 1046, 2087, '#8a8b9e', '#3a3d4a', 65, 87, DITHER % 13)
-    two_radii(f, 47, 39, 1030, 2069, '#111215', '#121316', 56, 78)      # the plate: its corners run beside the case's
+    # The case is the 30b's: the same outer and inner shapes, and the front (the plate) is the 30b's steel front.
+    # What is drawn inside the plate was drawn on the 20b's photograph (1123 x 2177): X and Y bring it here.
+    X, Y = lambda v: v * SIZE[0] / 1123, lambda v: v * SIZE[1] / 2177
+    two_radii(f, *CASE['outer'][:4], '#666e82', '#4a5062', *CASE['outer'][4:])
+    two_radii(f, *CASE['inner'][:4], '#5c6478', '#596074', *CASE['inner'][4:])
+    fx, fy, fw, fh, rt, rb = CASE['front']
+    across_two_radii(f, fx - 5.5, fy - 5, fw + 11, fh + 8, '#8a8b9e', '#3a3d4a', rt + 5, rb + 5, DITHER % 13)   # the rim
+    two_radii(f, *CASE['front'][:4], '#111215', '#121316', *CASE['front'][4:])      # the plate
     # The reflection: soft slanting sheets, one over another, over the lower right.
     for step in range(30):
         d = step * 7
         f.path('#8a8ca408' if step < 22 else '#8a8ca40d', [
-            ('M', 1077, 930 + d * 1.6), ('C', 860 + d * .4, 1180 + d, 600 + d, 1640 + d * .6, 390 + d * 1.5, 1990),
-            ('L', 1077, 1990)])
-    f.shade(47, 1700, 1030, 290, '#12131600', '#121316ff')     # the reflection dims toward the foot, not ending in a block
-    # The light down the left side. A rounded sheet takes the plate's corners (its radius), and a square one
-    # carries the same shading on from the middle of it, so nothing shows of the sheet's own corners.
+            ('M', X(1077), Y(930 + d * 1.6)), ('C', X(860 + d * .4), Y(1180 + d), X(600 + d), Y(1640 + d * .6), X(390 + d * 1.5), Y(1990)),
+            ('L', X(1077), Y(1990))])
+    f.shade(fx, Y(1700), fw, Y(290), '#12131600', '#121316ff')     # the reflection dims toward the foot, not ending in a block
+    # The light down the left side. A rounded sheet takes the plate's corners, and a square one carries the same
+    # shading on from the middle of it, so nothing shows of the sheet's own corners.
     light, plate = '#3c3d4b', '#111215'
-    across_two_radii(f, 47, 39, 106, 2069, light, _mix(light, plate, 106 / 106), 56, 78, DITHER % 14)
-    f.across(100, 39, 53, 2069, _mix(light, plate, 53 / 106), plate, 0, DITHER % 15)
-    f.shade(47, 39, 1030, 289, '#43454f', '#11121500', 56)   # the light on the top edge: long, so its lower corners do not show
+    across_two_radii(f, fx, fy, X(106), fh, light, plate, rt, rb, DITHER % 14)
+    f.across(fx + X(53), fy, X(53), fh, _mix(light, plate, .5), plate, 0, DITHER % 15)
+    f.shade(fx, fy, fw, Y(289), '#43454f', '#11121500', rt)   # the light on the top edge: long, so its lower corners do not show
     # the badge
-    emblem(f, 826, 126, 170, 170 * 98 / 155, {     # silver plate, black disc
+    emblem(f, X(826), Y(126), X(170), X(170) * 98 / 155, {     # silver plate, black disc
         '#121215': '#34363f', '#535355': '#5a5c66', '#252527': '#101013', '#f3f0ed': '#f3f3f5',
         '#a6a5a7': '#b3b4bc', '#f5f3f1': '#f4f4f6', '#77777a': '#80818c', '#262628': '#101013'})
     title = 'HP 20b Business Consultant'
-    f.text(143, 176, (662 - 143) / advance(title), '#f1f0ee', title, 'medium', 'left')
+    f.text(X(143), Y(176), X(662 - 143) / advance(title), '#f1f0ee', title, 'medium', 'left')
     # the window
-    f.fill(103, 281, 916, 313, '#2b2d36', 18)
-    gx = display_box(WINDOW_20B)[0]
-    f.fill(gx - 6, 286, 1015 - gx + 6, 303, '#050507', 14)
-    f.fill(gx, 292, 1007 - gx, 291, PAPER, 12)
-    f.shade(gx, 292, 1007 - gx, 14, '#00000058', '#00000000', 6)
+    frame, bezel, paper, shadow = window_parts()
+    f.fill(*frame, '#2b2d36', 14)
+    f.fill(*bezel, '#050507', 13)
+    f.fill(*paper, PAPER, 7)
+    f.shade(*shadow, '#00000058', '#00000000', 4)
 
 
 # ---- keys -------------------------------------------------------------------
@@ -458,12 +476,13 @@ def keys(model):
 
 def u_of(m):
     """one photo pixel of the 30b, in this photo's"""
-    return m['height'] / 67
+    return KEYS_AT['height'] / 67
 
 
 def key_box(m, key):
-    y, h = m['rows'][key['visual_row']], m['height']
-    centers, w = (m['six'], m['six_width']) if key['visual_row'] < 3 else (m['five'], m['five_width'])
+    k = KEYS_AT
+    y, h = k['rows'][key['visual_row']], k['height']
+    centers, w = (k['six'], k['six_width']) if key['visual_row'] < 3 else (k['five'], k['five_width'])
     left = centers[key['visual_slot']] - w / 2
     if key['width'] > 1:
         w = centers[key['visual_slot'] + key['width'] - 1] + w / 2 - left
@@ -513,16 +532,16 @@ def draw_key(f, m, model, key):
 
 def face(model, overlay=False):
     m = MODELS[model]
-    f = Face(m['scale'])
+    f = Face(SCALE)
     head = ['face 1',
             '# HP %s%s: our own drawing of the calculator.' % (model, ' with the programming overlay' if overlay else ''),
             '# Generated by tools/gen_face.py: edit that, not this file.',
-            'size %d %d' % (m['size'][0] * m['scale'], m['size'][1] * m['scale']),
+            'size %d %d' % (SIZE[0] * SCALE, SIZE[1] * SCALE),
             'aspect free', 'background #00000000']
     head += ['font %s "PrimeJost-%s.ttf"' % (name, style)
              for name, style in (('regular', 'Regular'), ('medium', 'Medium'), ('bold', 'Bold'))]
     # The face engine wants a dot matrix that divides the display into whole pixels.
-    x, y, w, h = (v * m['scale'] for v in display_box(m['window']))
+    x, y, w, h = (v * SCALE for v in display_box(WINDOW))
     w, h = 2 * round(w / 2), 2 * round(h / 2)
     head += ['display %d %d %d %d %s %s' % (round(x), round(y), w, h, PAPER, LCD_INK),
              'matrix %d %d' % (w // 2, h // 2)]

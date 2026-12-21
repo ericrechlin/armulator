@@ -95,6 +95,7 @@ def check_39gii(firmware, given):
 
 
 def check_30b(rom, rom20, given, given20):
+    step("30b and 20b faces share one geometry", sys.executable, "hp30b/tests/geometry_test.py")
     built = step("build 30b without the ROM", sys.executable, "build.py", "30b", "--no-rom")
     built &= step("build 30b", sys.executable, "build.py", "30b", *(["--rom", rom] if given else []))
     env = dict(os.environ, FIRMWARE30B=str(rom), FIRMWARE20B=str(rom20))
