@@ -168,7 +168,7 @@ impl Machine {
     /// Press and hold a key from `at_tick` for `hold` ticks (a key event is delivered once, at `at_tick`).
     pub fn press_for(&mut self, code: u8, at_tick: u64, hold: u64) { self.press(code, at_tick); self.press_holds.push((at_tick, code, at_tick + hold)); }
     /// The key goes down and stays down until key_release: one key event now, and ISKEYDOWN answers true meanwhile.
-    pub fn key_press_hold(&mut self, code: u8) { self.checkpoint_before_key(); self.bus.keyq.push_back(code); self.key_down |= 1 << (code & 63); }
+    pub fn key_press_hold(&mut self, code: u8) { self.checkpoint_before_key(); self.bus.queue_key(code); self.key_down |= 1 << (code & 63); }
     pub fn key_release(&mut self, code: u8) { self.key_down &= !(1u64 << (code & 63)); self.hold_key(code, KEY_HOLD_MIN); }   // (a modifier does not linger)
     pub fn press(&mut self, code: u8, at_tick: u64) { self.sched.push((at_tick, code)); self.sched.sort_by_key(|k| k.0); }
     pub fn ticks(&self) -> u64 { self.bus.ticks }
@@ -199,7 +199,7 @@ impl Machine {
         let t = self.bus.ticks;
         let on = self.on_at <= t && t < self.on_at + self.on_for;
         self.bus.mmio.insert(0x8004_40B0, if on { 2 } else { 0 });
-        while let Some(&(at, c)) = self.sched.first() { if at <= t { self.bus.keyq.push_back(c); self.sched.remove(0); self.hold_key(c, KEY_HOLD_MIN); } else { break; } }
+        while let Some(&(at, c)) = self.sched.first() { if at <= t { self.bus.queue_key(c); self.sched.remove(0); self.hold_key(c, KEY_HOLD_MIN); } else { break; } }
         let mut i = 0;
         while i < self.press_holds.len() { let (at, c, until) = self.press_holds[i]; if at <= t { self.key_hold_until[(c & 63) as usize] = self.key_hold_until[(c & 63) as usize].max(until); self.press_holds.remove(i); } else { i += 1; } }
         let mut mask = self.key_down;
@@ -336,7 +336,7 @@ pub mod ffi {
     /// Press a key (logical key code, see data/keys.tsv); delivered at the next tick.
     /// Which annunciators the firmware has lit: bit 0 left arrow (SHIFT), 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 9 battery bars.
     #[no_mangle] pub extern "C" fn core39_annunciators() -> u32 { m().bus.annunciators() }
-    #[no_mangle] pub extern "C" fn core39_key(code: u32) { let mc = m(); mc.checkpoint_before_key(); mc.bus.keyq.push_back(code as u8); mc.hold_key(code as u8, KEY_HOLD_MIN); }
+    #[no_mangle] pub extern "C" fn core39_key(code: u32) { let mc = m(); mc.checkpoint_before_key(); mc.bus.queue_key(code as u8); mc.hold_key(code as u8, KEY_HOLD_MIN); }
     /// A key goes down (one key event, like core39_key) and counts as held for a program that polls (ISKEYDOWN) until core39_key_up.
     /// A page that has no release event can keep using core39_key: the key then counts as held for 100 ms.
     #[no_mangle] pub extern "C" fn core39_key_down(code: u32) { m().key_press_hold(code as u8); }

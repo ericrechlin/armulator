@@ -233,10 +233,15 @@ function createModel(host) {
       Object.assign(this, { core, alive: true, off: false, last: null, debt: 0, sum: null,
         lastKey: -1, onHeld: false, onUsed: false, idle: 0, booted: 0, still: 0, bootSum: null });
       this.timers = new Map();
+      this.held = new Set();  // keys the core has been told are down (a program can ask with ISKEYDOWN)
     }
-    /** The core takes presses only; releases matter for ON/C and for repeating. */
+    /** A key goes down for the core when it goes down here and up when it comes up, so ISKEYDOWN sees it as long as it is held. */
+    letGo(code) {
+      if (!this.held.delete(code)) return;
+      this.core.core39_key_up?.(code);
+    }
     key(code, down) {
-      if (!down) this.stopRepeat(code);
+      if (!down) { this.stopRepeat(code); this.letGo(code); }
       if (this.off) {
         if (code === ON_KEY && down) this.powerOn();
         return;
@@ -254,14 +259,15 @@ function createModel(host) {
         setContrast(contrast + (code === 45 ? 1 : -1));
         return;
       }
-      this.fire(code);
+      this.fire(code, true);
       if (REPEATING_CODES.includes(code)) {
         this.stopRepeat(code);
         const timer = { delay: setTimeout(() => { timer.every = setInterval(() => this.fire(code), 90); }, 420) };
         this.timers.set(code, timer);
       }
     }
-    fire(code) {
+    /** `first`: the key has just gone down and stays down until key() is told it is up. A repeat is one more press of a key already down. */
+    fire(code, first = false) {
       if (this.off) return;
       this.touched();
       // OFF is Shift then ON/C: the Shift is taken back and the screen goes dark.
@@ -272,7 +278,10 @@ function createModel(host) {
         return;
       }
       this.lastKey = code;
-      this.core.core39_key(code);
+      if (first && code !== ON_KEY && this.core.core39_key_down && !this.held.has(code)) {
+        this.held.add(code);
+        this.core.core39_key_down(code);
+      } else this.core.core39_key(code);
     }
     stopRepeat(code) {
       const timer = this.timers.get(code);
@@ -288,6 +297,7 @@ function createModel(host) {
     powerOff() {
       clearTimeout(this.idle);
       for (const code of [...this.timers.keys()]) this.stopRepeat(code);
+      for (const code of [...this.held]) this.letGo(code);
       this.off = true;
     }
     powerOn() {
@@ -525,7 +535,9 @@ function createModel(host) {
     holdsFiles: () => false,
 
     drawKey: drawPad,
-    repeats: code => REPEATING_CODES.includes(code),
+    // A held arrow is a held key for the calculator, which repeats it itself (key() above), so the computer's repeat and the
+    // short release lite does before it would only interrupt it.
+    repeats: () => false,
     driving: () => !!pasting,
     stopDriving: () => { if (pasting) pasting.stopped = true; },
     types: character => Object.hasOwn(CHARS, character),

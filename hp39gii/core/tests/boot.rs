@@ -579,6 +579,18 @@ fn the_key_state_mask_follows_taps_and_holds() {
     assert_eq!(mask(&mut m), 0, "and goes up with the release");
 }
 
+/// A key held down for a long time sends a press now and then (the page repeats it). A program that only polls the keys never
+/// reads them, so only so many wait: they are not all typed when the program ends.
+#[test]
+fn key_events_nobody_reads_do_not_pile_up() {
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000);
+    m.run_to_tick(1300);
+    for _ in 0..500 { m.key_press_hold(15); }
+    assert!(m.bus.keyq.len() <= 16, "{} key events wait", m.bus.keyq.len());
+    assert!(!m.bus.keyq.is_empty());
+}
+
 /// 0▸Ln(size) ENTER for the list number n (1 to 9).
 fn store_list(n: usize, size: &str) -> Vec<u8> {
     let mut k = vec![47, 0, 36, 28, [42u8, 43, 44, 37, 38, 39, 32, 33, 34][n - 1]];

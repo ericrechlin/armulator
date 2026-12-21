@@ -586,6 +586,70 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         check("no page error", not calc.errors, str(calc.errors))
 
 
+HELD_PROGRAM = """LOCAL c:=0;
+WHILE ISKEYDOWN(9)==0 DO
+END;
+WHILE ISKEYDOWN(9) DO
+  c:=c+1;
+END;
+RETURN c;"""
+
+
+async def held_keys(browser, page_path, firmware, engine):
+    """A program that polls ISKEYDOWN(9) (Up) sees the key for as long as it is held, whether it is held on the computer's
+    keyboard (with its repeats) or with the mouse, and stops seeing it on release. Tunnel moves this way."""
+    async with await browser.new_context(viewport={"width": 900, "height": 1100}) as context:
+        calc = await Page(context, page_path).open()
+        await calc.start(firmware)
+        await calc.settle()
+        await calc.press(ENTER, wait=1.5)
+        await calc.press(ON, wait=1)
+        await calc.press(SHIFT, 42, 1, ALPHA, ALPHA, 27, 19, ENTER, ENTER, DOWN, DOWN)
+        await calc.js("text => lite.paste(text)", HELD_PROGRAM)
+        await calc.wait(2)
+        await calc.press(11, wait=1.5)
+        busy = "() => lite.calc().core.core39_busy()"
+        ticks = "() => lite.ticks()"
+
+        async def start():
+            await calc.js("text => lite.paste(text)", "KD()\n")
+            for _ in range(60):  # typed, entered, compiled: then it spins, waiting for the key
+                await calc.wait(.25)
+                if await calc.js(busy):
+                    break
+            await calc.wait(.5)
+            return await calc.js(busy)
+
+        async def watch(name, down, up, more=()):
+            check(f"{name}: the program waits for the key", await start() == 1)
+            first = await calc.js(ticks)
+            await down()
+            for extra in more:
+                await extra()
+            for _ in range(5):
+                await calc.wait(.3)
+                for extra in more:
+                    await extra()
+            seen = await calc.js(ticks) - first
+            check(f"{name}: held for 1.5 s, still seen", await calc.js(busy) == 1 and seen >= 100, f"{seen} ticks")
+            await up()
+            await calc.wait(1.2)
+            check(f"{name}: stops being seen on release", await calc.js(busy) == 0)
+            await calc.press(ON, wait=.5)
+
+        keyboard = calc.page.keyboard
+        await watch("computer keyboard", lambda: keyboard.down("ArrowUp"), lambda: keyboard.up("ArrowUp"),
+                    more=(lambda: keyboard.down("ArrowUp"),))   # the computer's own repeat: another down while down
+        mouse = calc.page.mouse
+        x, y = await calc.spot(UP)
+
+        async def press():
+            await mouse.move(x, y)
+            await mouse.down()
+        await watch("mouse", press, lambda: mouse.up())
+        check(f"no page error ({engine})", not calc.errors, str(calc.errors))
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("browsers", nargs="*")
@@ -605,6 +669,7 @@ async def main():
                 if arguments.firmware:
                     await with_firmware(browser, arguments.page, arguments.firmware, Path(work), arguments.shots, name)
                     await paste_and_speed(browser, arguments.page, arguments.firmware, arguments.shots, name)
+                    await held_keys(browser, arguments.page, arguments.firmware, name)
                 if arguments.included:
                     await included(browser, arguments.included)
             await browser.close()

@@ -10,6 +10,8 @@ const APBH: u32 = 0x8000_4000;
 const DEMAND_BASE: u32 = 0xEE00_0000;   // the firmware's pool lives at 0xEE700000; it never maps it (the real abort handler does it on first use)
 const DEMAND_SIZE: u32 = 0x0100_0000;
 
+pub const KEY_QUEUE_MAX: usize = 16;
+
 pub struct Bus {
     pub ram: Vec<u8>,
     sdram: HashMap<u32, Box<[u8; 4096]>>,
@@ -46,6 +48,10 @@ pub const DISK_SECTORS: u32 = 32768;
 fn reg_default(base: u32) -> u32 { if base & 0x1FFF == 0 { 0xC000_0000 } else { 0 } }
 
 impl Bus {
+    /// A key event for the firmware to read. Only so many wait: a program that polls ISKEYDOWN and never reads keys must not
+    /// collect every auto-repeat of a held key and have them all typed when it ends. A key pressed while the queue is full is lost.
+    pub fn queue_key(&mut self, code: u8) { if self.keyq.len() < KEY_QUEUE_MAX { self.keyq.push_back(code); } }
+
     pub fn new() -> Bus {
         let mut mmio = HashMap::new();
         for (a, v) in [
