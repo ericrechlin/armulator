@@ -413,6 +413,28 @@ async def with_firmware(engine, arguments, work):
         check(f"= shows the firmware version ({how})", await glass(page) == "167.167", str(await glass(page)))
         await calc.type("cc")
         check(f"C twice leaves it ({how})", await calc.text() in ("0.00", "0"), str(await calc.text()))
+    # RPN mode (blue shift, ON, until the face changes) takes the face with the RPN legends; the next mode brings the first back
+    async def next_mode():
+        await page.mouse.click(*at(20), delay=100)
+        await page.wait_for_timeout(300)
+        await page.mouse.click(*at(35), delay=100)
+        await calc.settled()
+        await page.wait_for_timeout(700)
+        return await page.evaluate("lite.face()")
+    seen = [await page.evaluate("lite.face()")]
+    check("it starts with the legends of Chain and Algebraic", seen[0] == "10b", str(seen))
+    for _ in range(4):
+        seen.append(await next_mode())
+        if seen[-1] == "10b-rpn":
+            break
+    check("the blue shift and ON bring in RPN and its legends", seen[-1] == "10b-rpn", str(seen))
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"10b-rpn-{engine.name}.png")
+    for _ in range(4):
+        if seen[-1] != "10b-rpn":
+            break
+        seen.append(await next_mode())
+    check("the next mode brings the first legends back", seen[-1] == "10b", str(seen))
     icons = await page.evaluate("""() => Promise.all([...document.querySelectorAll("link[rel=icon]")].map(link => new Promise(done => {
         const image = new Image(); image.onload = () => done(image.width); image.onerror = () => done(0); image.src = link.href; })))""")
     check("the page sets its icon: 16, 32 and 64 px", icons == [16, 32, 64], str(icons))

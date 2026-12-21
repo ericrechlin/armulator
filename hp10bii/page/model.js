@@ -222,9 +222,28 @@ function createModel(host) {
       const passed = Math.min(now - (this.last ?? now), 100) / 1000;
       this.last = now;
       if (passed > 0) this.run(passed);
+      if (now - (this.looked ?? 0) > 250) { this.looked = now; this.lookAtMode(); }
       return passed > 0;
     }
+    /** RPN has its own legends (R-down, LAST x, x<>y, 10^x and LOG): a face of its own, taken while the firmware is in RPN. */
+    lookAtMode() {
+      const at = this.core.core10b_memory(), length = this.core.core10b_memory_len();
+      const mode = /^state\tMode\t(\w+)$/m.exec(new TextDecoder().decode(new Uint8Array(this.core.memory.buffer, at, length)))?.[1];
+      if (!mode || mode === this.mode) return;
+      this.mode = mode;
+      showLegends(mode === "RPN");
+    }
     dispose() {}
+  }
+
+  const FACE = { portrait: "10b" };
+  let legends = false;
+  /** Take the face with the RPN legends or the one without. The two have the same geometry: nothing moves. */
+  function showLegends(rpn) {
+    if (rpn === legends) return;
+    legends = rpn;
+    FACE.portrait = rpn ? "10b-rpn" : "10b";
+    page?.reloadFace();
   }
 
   let forced = null;   // for the tests: a glass to show instead of the core's
@@ -361,7 +380,7 @@ function createModel(host) {
   return {
     namespace: "10b-lite",
     screen: [WIDTH, HEIGHT],
-    faces: { portrait: "10b" },
+    faces: FACE,
     stateName: "hp-10b",
     stateExtension: "10bstate",
     crashMessage: "The calculator stopped with an error. Reload the page to start it again.",
@@ -440,6 +459,8 @@ function createModel(host) {
         const shown = host.calc()?.display();
         return shown && { cells: shown.cells, lit: [...shown.lit] };
       },
+      /** The face on the page: the one with the RPN legends while the firmware is in RPN mode. */
+      face: () => FACE.portrait,
       /** Show these cells and indicators ("COM,bit") on the glass; null gives it back to the core. */
       glass: (cells, lit) => {
         forced = cells ? { cells, lit: new Set(lit) } : null;
