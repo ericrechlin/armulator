@@ -4,6 +4,7 @@ face 1
 size 1218 2607
 aspect free
 compact 89.2 196.5 1031.2 2281.5
+compact-collapse y 850 85
 background #00000000
 font regular "PrimeJost-Regular.ttf"
 font medium "PrimeJost-Medium.ttf"

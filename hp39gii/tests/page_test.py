@@ -161,7 +161,7 @@ class Page:
         await self.page.wait_for_function("() => !lite.unsaved()", timeout=15000)
 
 
-async def without_firmware(browser, page_path, work):
+async def without_firmware(browser, page_path, work, shots=None):
     async with await browser.new_context(viewport={"width": 480, "height": 900}) as context:
         calc = await Page(context, page_path).open()
         await calc.page.wait_for_selector("#loader", state="visible")
@@ -173,6 +173,20 @@ async def without_firmware(browser, page_path, work):
         async with await browser.new_context(viewport={"width": 1100, "height": 1300}, device_scale_factor=2) as large:
             shown = await Page(large, page_path).open()
             await shown.page.wait_for_selector("#stage[data-ready]")
+            # Compact takes out part of the space between the screen and the F1-F6 keys
+            gap = """() => { const f = document.querySelector('#face'), r = f.getBoundingClientRect();
+                const l = document.querySelector('#lcd').getBoundingClientRect(), k = lite.keys().find(k => k.code === 0);
+                return (r.top + k.y * r.width / f.width - l.bottom) / (k.h * r.width / f.width); }   // in key heights"""
+            before = await shown.js(gap)
+            await shown.page.click("#compact-button")
+            await shown.wait(.5)
+            after = await shown.js(gap)
+            check("Compact takes part of the space between the screen and F1-F6 out", 0 < after < .75 * before, f"{before:.3f} -> {after:.3f}")
+            check("but leaves some of it", after > .3 * before, f"{before:.3f} -> {after:.3f}")
+            if shots:
+                await shown.page.screenshot(path=shots / "39gii-compact.png")
+            await shown.page.click("#compact-button")
+            await shown.wait(.5)
             for face in ("39gii.face", "39gii-wide.face"):
                 if face == "39gii-wide.face":
                     await shown.page.click("#rotate")
@@ -587,7 +601,7 @@ async def main():
             print(f"== {name}", flush=True)
             browser = await getattr(playwright, name).launch()
             with tempfile.TemporaryDirectory() as work:
-                await without_firmware(browser, arguments.page, Path(work))
+                await without_firmware(browser, arguments.page, Path(work), arguments.shots)
                 if arguments.firmware:
                     await with_firmware(browser, arguments.page, arguments.firmware, Path(work), arguments.shots, name)
                     await paste_and_speed(browser, arguments.page, arguments.firmware, arguments.shots, name)
