@@ -374,7 +374,7 @@ async def with_firmware(engine, arguments, work):
         await page.click("#state-save")
     saved = work / "saved.10bstate"
     await (await download.value).save_as(saved)
-    await page.keyboard.press("Delete")
+    await page.keyboard.press("Escape")
     await calc.until("document.activeElement.id === 'face'")
     await calc.type("c9")
     check("typing goes on", await calc.text() == "9", str(await calc.text()))
@@ -514,7 +514,7 @@ async def speed_and_auto_off(engine, arguments):
         await page.focus("#speed")
         for key in keys:
             await page.keyboard.press(key)
-        await page.keyboard.press("Delete")
+        await page.keyboard.press("Escape")
         await page.clock.run_for(100)
     await slide("ArrowRight", "ArrowRight")
     fast = await rate()
