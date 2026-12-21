@@ -9,6 +9,9 @@ function createModel(host) {
   // the annunciators, the two lines of 7 dots with a gap between, and a margin.
   const DOT = 14, COLUMNS = 84, ROWS = 22;
   const WIDTH = COLUMNS * DOT, HEIGHT = ROWS * DOT;
+  // A character cell is CELL wide: five dots a little narrower than they are tall, and the rest is the gap
+  // between cells, in which the radix point stands.
+  const CELL = 6 * DOT, PITCH = DOT * 12 / 14;
   const INK = "#141a12", PAPER = "#b9c4ac";
   const ROM_SIZE = 0x40000, MEMORY_SIZE = ROM_SIZE + 0x3FC0, FONT = 0x40EB;
   const GLASS_WIDTH = 70, GLASS_HEIGHT = 14, DOTS = GLASS_WIDTH * GLASS_HEIGHT, ANNUNCIATOR_COUNT = 30, RADIX_AT = DOTS + ANNUNCIATOR_COUNT;
@@ -135,7 +138,7 @@ function createModel(host) {
   const TEXT = { 2: ["ALG", 18], 3: ["RPN", 18], 4: ["EQN", 10], 5: ["G", 27], 6: ["RAD", 28.4], 12: ["ALPHA", 75],
     13: ["PRGM", 40], 14: ["HEX", 48], 15: ["OCT", 53], 16: ["BIN", 58], 17: ["HYP", 35],
     7: ["0", 64], 8: ["1", 66], 9: ["2", 68], 10: ["3", 70], 11: ["4", 72] };
-  const MARKS = { 0: "yellow", 1: "blue", 18: "error", 19: "battery", 20: "busy", 23: "up", 24: "up", 25: "down", 26: "down" };
+  const MARKS = { 0: "yellow", 1: "blue", 18: "error", 19: "battery", 20: "busy", 21: "more-left", 22: "more-right", 23: "up", 24: "up", 25: "down", 26: "down" };
   /** The yellow or blue shift's arrow, in the strip. */
   function shift(c, column, to) {
     const x = column * DOT, y = DOT * .5;
@@ -149,7 +152,10 @@ function createModel(host) {
   function mark(c, name) {
     const y = 11 * DOT;
     c.beginPath();
-    if (name === "up" || name === "down") {
+    if (name === "more-left" || name === "more-right") {     // the line goes on beyond the glass: under the line's ends
+      const left = name === "more-left", x = (left ? .5 : 83.5) * DOT, v = 20 * DOT + DOT * 1.1;
+      c.moveTo(x + (left ? 0 : 0), v); c.lineTo(x + (left ? 1.6 : -1.6) * DOT, v - DOT * .8); c.lineTo(x + (left ? 1.6 : -1.6) * DOT, v + DOT * .8);
+    } else if (name === "up" || name === "down") {
       const x = (name === "up" ? 78.5 : 81.5) * DOT, up = name === "up";
       c.moveTo(x, y + DOT * (up ? 1.7 : .3)); c.lineTo(x + DOT * 2.4, y + DOT * (up ? 1.7 : .3)); c.lineTo(x + DOT * 1.2, y + DOT * (up ? .2 : 1.8));
     } else if (name === "error") {
@@ -173,8 +179,7 @@ function createModel(host) {
       const row = y < 7 ? 4 + y : 13 + y - 7;
       for (let x = 0; x < GLASS_WIDTH; x++)
         if (shown[y * GLASS_WIDTH + x]) {
-          const column = Math.floor(x / 5) * 6 + x % 5;
-          c.fillRect(column * DOT + gap / 2, row * DOT + gap / 2, DOT - gap, DOT - gap);
+          c.fillRect(Math.floor(x / 5) * CELL + x % 5 * PITCH + gap / 2, row * DOT + gap / 2, PITCH - gap, DOT - gap);
         }
     }
     const lit = n => shown[DOTS + n];
@@ -182,8 +187,11 @@ function createModel(host) {
     for (let line = 0; line < 2; line++)
       for (let cell = 0; cell < 14; cell++)
         if (shown[RADIX_AT + line * 14 + cell]) {
+          // a round point of its own size, close to the digit, at the foot of the line
           const row = line ? 19 : 10;
-          c.fillRect((cell * 6 + 5) * DOT + gap / 2, row * DOT + gap / 2, DOT - gap, DOT - gap);
+          c.beginPath();
+          c.arc(cell * CELL + 5 * PITCH + DOT * .8, (row + 1) * DOT - DOT * .6, DOT * .6, 0, 2 * Math.PI);
+          c.fill();
         }
     c.font = `bold ${DOT * 2.1}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
     c.textBaseline = "alphabetic";

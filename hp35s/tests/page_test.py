@@ -188,6 +188,7 @@ async def with_firmware(engine, arguments, work):
     rows.update({k.split("/")[1]: v for k, v in rows.items() if k.split("/")[0] in ("Stack", "State")})
     check("X is the 7 that 3 ENTER 4 + made, and Last x the 4", (rows.get("X"), rows.get("Last x")) == ("7", "4"), str({k: rows.get(k) for k in ("X", "Y", "Z", "T", "Last x")}))
     check("RPN, degrees, decimal", (rows.get("Mode"), rows.get("Angle"), rows.get("Base")) == ("RPN", "Degrees", "DEC"), str((rows.get("Mode"), rows.get("Angle"), rows.get("Base"))))
+    check("and the display format is shown (FIX 4 at the start)", rows.get("Display") == "FIX 4", str(rows.get("Display")))
     check("26 variables A to Z", all(f"Variables/{letter}" in rows for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
     if arguments.shots:
         await page.screenshot(path=arguments.shots / f"35s-memory-{engine.name}.png")
@@ -210,16 +211,16 @@ async def with_firmware(engine, arguments, work):
             return dark;
         }""", [x0, y0, x1, y1])
     check("RPN is drawn in the strip above the first line", await ink(18, 0, 24, 4) > 30, str(await ink(18, 0, 24, 4)))
-    check("and the point is drawn at the bottom right of the 7", await ink(5, 19, 6, 20) > 20, str(await ink(5, 19, 6, 20)))
-    check("with nothing else in the gap above it", await ink(5, 13, 6, 18) == 0, str(await ink(5, 13, 6, 18)))
+    check("and the point is drawn at the bottom right of the 7", await ink(4.3, 19, 6, 20) > 40, str(await ink(4.3, 19, 6, 20)))
+    check("with nothing else in the gap above it", await ink(4.4, 13, 6, 18) == 0, str(await ink(4.4, 13, 6, 18)))
     await page.evaluate("lite.glass('0'.repeat(980), [])")
     await page.wait_for_timeout(100)
-    check("without them the strip and the point are empty", await ink(0, 0, 84, 4) == 0 and await ink(5, 19, 6, 20) == 0)
+    check("without them the strip and the point are empty", await ink(0, 0, 84, 4) == 0 and await ink(4.3, 19, 6, 20) == 0)
     # every annunciator the core names, alone: ink in its own place and nowhere else of the strip and the rows between the lines
     places = {0: (1, 0, 4.5, 4), 1: (5, 0, 8.5, 4), 2: (18, 0, 24, 4), 3: (18, 0, 24, 4), 4: (10, 0, 15, 4), 5: (27, 0, 29, 4),
               6: (28.4, 0, 33, 4), 7: (64, 0, 65.5, 4), 8: (66, 0, 67.5, 4), 9: (68, 0, 69.5, 4), 10: (70, 0, 71.5, 4), 11: (72, 0, 73.5, 4),
               12: (75, 0, 83, 4), 13: (40, 0, 48, 4), 14: (48, 0, 53, 4), 15: (53, 0, 58, 4), 16: (58, 0, 62, 4), 17: (35, 0, 40, 4),
-              18: (0, 11, 3.5, 13), 19: (4, 11, 8, 13), 20: (9, 11, 12, 13), 23: (78, 11, 81, 13), 24: (78, 11, 81, 13),
+              18: (0, 11, 3.5, 13), 19: (4, 11, 8, 13), 20: (9, 11, 12, 13), 21: (0, 20, 3, 22), 22: (81, 20, 84, 22), 23: (78, 11, 81, 13), 24: (78, 11, 81, 13),
               25: (81, 11, 84, 13), 26: (81, 11, 84, 13)}
     empty = "'0'.repeat(980)"
     whole = (0, 0, 84, 4)
@@ -228,10 +229,10 @@ async def with_firmware(engine, arguments, work):
         await page.evaluate(f"lite.glass({empty}, [{n}])")
         await page.wait_for_timeout(60)
         inside = await ink(x0, y0, x1, y1)
-        everything = await ink(0, 0, 84, 4) + await ink(0, 11, 84, 13)
+        everything = await ink(0, 0, 84, 4) + await ink(0, 11, 84, 13) + await ink(0, 20, 84, 22)
         check(f"annunciator {n} draws in its own place and only there", inside > 8 and everything == inside, f"{inside} of {everything}")
         pictures[n] = await page.evaluate("lite.screen()")
-    check("and the ones that are different things look different", len({pictures[n] for n in (0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 23, 25)}) == 18)
+    check("and the ones that are different things look different", len({pictures[n] for n in (0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25)}) == 20)
     await page.evaluate("lite.glass('1'.repeat(980), [...Array(30).keys()], [...Array(28).keys()])")
     await page.wait_for_timeout(100)
     if arguments.shots:
