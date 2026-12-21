@@ -176,6 +176,17 @@ class Run(T.Run):
         if not braced and self.weight == 'Regular' and p not in '+\u2212':
             self.f.text(x, cy, self.size, self.color, p, 'regular', 'left')
             return
+        if braced and p == 'S' and not self.serif:        # the capital sigma: serifs turn inward only, none above or below
+            s = self.size
+            lw, l, r, t, b = s * .095, x + s * .04, x + s * .56, cy - s * .35, cy + s * .35
+            f, color = self.f, self.color
+            f.line(r - lw * .4, t + lw / 2, l, t + lw / 2, lw, color)
+            f.line(l, t + lw / 2, x + s * .32, cy, lw, color)
+            f.line(x + s * .32, cy, l, b - lw / 2, lw, color)
+            f.line(l, b - lw / 2, r - lw * .4, b - lw / 2, lw, color)
+            f.rect(r - lw * .8, t, lw * .8, s * .7 * .17 + lw / 2, 0, 'fill ' + color)
+            f.rect(r - lw * .8, b - s * .7 * .17 - lw / 2, lw * .8, s * .7 * .17 + lw / 2, 0, 'fill ' + color)
+            return
         if not (braced and p in self.EXTRA):
             return super().one(piece, x, w, cy)
         f, s, color = self.f, self.size, self.color
@@ -289,8 +300,8 @@ def draw_key(f, key):
     cx = x + w / 2
     shift = key['primary'] in ('yellow', 'blue')
     size = 23 if w < 80 else 35 if key['primary'] in tuple('0123456789C+-*/.') + ('{S}+',) else 24
-    if code == 14:
-        size = 23
+    if key['primary'] in ('i', '{yx}', '{1x}', '{sq}{ix}', '{ix}{ta}{iy}'):
+        size *= 1.2                                          # 1/x, y^x, the root, i and x<>y, a fifth bigger
     small = 16.5 if w < 80 else 18
     pad = D(6.5)
     for state in (0, 1):
@@ -322,7 +333,7 @@ def draw_key(f, key):
             f.ycentre = None
             shift_arrow(f, cx, ay + ah / 2, key['primary'], ah)
         else:
-            primary(f, cx, y + D(17.5), size, key['primary'], c['cap'], D(48) if code == 14 else w - 8 * u)
+            primary(f, cx, y + (h - band) / 2, size, key['primary'], c['cap'], 46.5 if key['primary'] == 'EQN' else w - 8 * u)     # EQN is narrower in the photograph
     f.when = ''
     return 'key %d %s cover %s travel %s' % (
         code, f.box(x, y, w, h), f.box(x - 12 * u, y - 24 * u, w + 24 * u, h + 38 * u), f.n(-travel))
@@ -441,9 +452,25 @@ def face():
     hot += arrow_keys(f)
     cluster_labels(f)
     # ab/c, under the point key
-    f.text(D(247), D(977), 24, '#e2503f', 'a', 'medium', 'left')
-    f.text(D(260), D(979), 18.5, '#e2503f', 'b/c', 'medium', 'left')
+    ab_c(f, 326, 1282, '#e2503f')
     return cool('\n'.join(head + hot + f.lines) + '\n')
+
+
+def ab_c(f, ox, oy, color):
+    """The a b/c legend under the point key, traced from the photograph (units of the face, from its top left):
+    a two-story a drawn with strokes, the b standing higher, a long slash and a c."""
+    import math
+    lw = 3.1
+    def stroke(points):
+        for (xa, ya), (xb, yb) in zip(points, points[1:]):
+            f.line(ox + xa, oy + ya, ox + xb, oy + yb, lw, color)
+    bowl = [(11.5 + 5.5 * math.cos(a * math.pi / 18), 19.8 + 4.4 * math.sin(a * math.pi / 18)) for a in range(0, 37)]
+    stroke(bowl)
+    stroke([(17.5, 10.8), (17.5, 24.6)])
+    stroke([(6.8, 13.0), (8.2, 10.8), (10.8, 9.5), (13.5, 9.5), (16.0, 10.6), (17.5, 12.5)])
+    f.text(ox + 20.3, oy + 13.1, 21.6, color, 'b', 'medium', 'left')
+    f.line(ox + 40.0, oy + 9.6, ox + 31.0, oy + 26.2, lw, color)
+    f.text(ox + 35.6, oy + 20.5, 21.6, color, 'c', 'medium', 'left')
 
 
 def cool_colour(match):
