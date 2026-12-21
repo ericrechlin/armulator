@@ -51,13 +51,17 @@ function createModel(host) {
   // a slow setting stretches them on the wall clock (a quarter of the speed makes them four times as long), so they are
   // kept near what the firmware needs: they were .05 and .03, which at 4 MHz held typing to about three keys a second.
   const HOLD = .02, GAP = .02, QUIET = .5, WAKE_HOLD = .3;
+  // A held backspace or arrow key: pressed and let go on the calculator at once, then pressed again by the page, after
+  // REPEAT_DELAY and then every REPEAT_PERIOD (calculator seconds) for as long as the key is held on the computer; the
+  // firmware's own repeat, which does not wait for a real calculator's, never gets the chance.
+  const REPEAT_DELAY = .5, REPEAT_PERIOD = .25, REPEATING = [18, 39, 40, 41, 42];
   // The start: the firmware runs for 20 million cycles, then C is tapped, as the core's own tests do.
   const BOOT_CYCLES = 20e6, BOOT_SETTLE = 1.5;
 
   class Calculator35 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, events: [], since: 1, waking: false,
-        shown: null, sum: "", elapsed: 0, credit: 0, tapped: false });
+        shown: null, sum: "", elapsed: 0, credit: 0, tapped: false, repeat: null });
       this.clock = core.core35s_clock();
       speed.real = this.clock / 1e6;
     }
@@ -66,6 +70,11 @@ function createModel(host) {
         // C wakes it; another key goes to the firmware too, without waking it.
         if (code !== ON_KEY) this.events.push([code, down]);
         else if (down) this.events.push([code, true], [code, false]);
+        return;
+      }
+      if (REPEATING.includes(code)) {
+        if (down) { this.events.push([code, true], [code, false]); this.repeat = { code, wait: REPEAT_DELAY }; }
+        else if (this.repeat?.code === code) this.repeat = null;      // it was let go on the calculator already
         return;
       }
       this.events.push([code, down]);
@@ -92,7 +101,7 @@ function createModel(host) {
       return new Uint8Array(this.core.memory.buffer, at, length).slice();
     }
     /** Run `seconds` of the calculator's time, in steps of up to 5 ms; returns how much of it was run. */
-    run(seconds, most = 6e6) {
+    run(seconds, most = 6e6, untilDelivered = false) {
       let done = 0, ran = 0;
       for (let left = seconds; left > 0 && done < most;) {
         if (this.events.length && this.ready(this.events[0][1])) {
@@ -108,6 +117,11 @@ function createModel(host) {
         done += step;
         this.since += passed;
         this.elapsed += passed;
+        if (this.repeat && !this.events.length && (this.repeat.wait -= passed) <= 0) {
+          this.events.push([this.repeat.code, true], [this.repeat.code, false]);
+          this.repeat.wait = REPEAT_PERIOD;
+        }
+        if (untilDelivered && !this.events.length) break;       // the last press or release is through: no further
       }
       this.off = !!this.core.core35s_off();
       return ran;
@@ -117,10 +131,11 @@ function createModel(host) {
       const passed = Math.min(now - (this.last ?? now), 100) / 1000;
       this.last = now;
       // what the wall clock gave, at the chosen speed; what a frame could not run waits for the next
-      // (while a key is waiting to be delivered the core catches up at full speed, so that a key gets through at once
-      // whatever the slider says)
-      const factor = this.events.length && !this.off && !this.waking ? Math.max(speedFactor(), 16) : speedFactor();
-      this.credit = Math.min(this.credit + passed * factor, 2);
+      // A press or release that waits to be delivered gets the core at full speed until it is through, whatever the slider
+      // says (not while the calculator is off or waking); a key that is merely held does not: the firmware's own repeat
+      // runs on the real clock.
+      if (this.events.length && !this.off && !this.waking) this.run(2, 6e6, true);
+      this.credit = Math.min(this.credit + passed * speedFactor(), 2);
       if (this.credit > 0) this.credit -= this.run(this.credit);
       return passed > 0;
     }
@@ -193,7 +208,8 @@ function createModel(host) {
     else if (n === 25 || n === 26) arrow(445, 163, 452, 173, "down");
   }
   /** The shadow the frame throws on the glass, as in the photograph: strongest along the top edge (the paper's light times
-      about .72 there) and fading out over the top 22 % of the glass, a lighter one (times about .85) along the left edge over 8 %. It goes on the paper, under the dots and marks. */
+      about .57 there) and gone by the top 11 % of the glass, a lighter one (times about .76) along the left edge over 4 %.
+      It goes on the paper, under the dots and marks. */
   function shadow(c) {
     const ease = (x0, y0, x1, y1, strength) => {
       const g = c.createLinearGradient(x0, y0, x1, y1);
@@ -201,10 +217,10 @@ function createModel(host) {
       return g;
     };
     c.save();
-    c.fillStyle = ease(0, 0, 0, HEIGHT * .22, .315);
-    c.fillRect(0, 0, WIDTH, HEIGHT * .22);
-    c.fillStyle = ease(0, 0, WIDTH * .08, 0, .175);
-    c.fillRect(0, 0, WIDTH * .08, HEIGHT);
+    c.fillStyle = ease(0, 0, 0, HEIGHT * .11, .5);
+    c.fillRect(0, 0, WIDTH, HEIGHT * .11);
+    c.fillStyle = ease(0, 0, WIDTH * .04, 0, .28);
+    c.fillRect(0, 0, WIDTH * .04, HEIGHT);
     c.restore();
   }
   /** Draw the glass: the dots of the two lines, the radix points and the annunciators. */

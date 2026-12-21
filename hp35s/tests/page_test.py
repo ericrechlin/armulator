@@ -267,11 +267,11 @@ async def with_firmware(engine, arguments, work):
         const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
         const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
         const at = (fx, fy) => c.getImageData(Math.round(fx * (image.width - 1)), Math.round(fy * (image.height - 1)), 1, 1).data[0];
-        return { top: at(.5, .004), faded: at(.5, .25), middle: at(.5, .5), left: at(.004, .5), inside: at(.12, .5) };
+        return { top: at(.5, .004), faded: at(.5, .25), nearly: at(.5, .14), middle: at(.5, .5), left: at(.004, .5), inside: at(.12, .5) };
     }""")
-    check("the glass is shadowed along its top edge (about .72 of the paper's light, half the earlier shadow)", .65 < light["top"] / light["middle"] < .8, str(light))
-    check("the shadow is gone by a quarter of the height", light["faded"] / light["middle"] > .97, str(light))
-    check("and a lighter one lies along the left edge", .78 < light["left"] / light["inside"] < .92, str(light))
+    check("the glass is shadowed along its top edge (about .57 of the paper's light)", .5 < light["top"] / light["middle"] < .64, str(light))
+    check("the shadow is gone by 14 % of the height (half as far as it was)", light["nearly"] / light["middle"] > .97 and light["faded"] / light["middle"] > .97, str(light))
+    check("and a lighter one lies along the left edge", .68 < light["left"] / light["inside"] < .82, str(light))
     # Eric: empty glass above the annunciator row, a quarter of the row's height at least, about half
     await page.evaluate("lite.glass('0'.repeat(980), [...Array(30).keys()], [], [])")
     await page.wait_for_timeout(100)
@@ -361,7 +361,7 @@ async def with_firmware(engine, arguments, work):
         const at = (fx, fy) => c.getImageData(Math.round(fx * (image.width - 1)), Math.round(fy * (image.height - 1)), 1, 1).data[0];
         return { top: at(.5, .004), middle: at(.5, .5), left: at(.004, .5), inside: at(.12, .5) };
     }""")
-    check("with the calculator off the frame's shadow still lies on the glass", .65 < off_light["top"] / off_light["middle"] < .8 and .78 < off_light["left"] / off_light["inside"] < .92, str(off_light))
+    check("with the calculator off the frame's shadow still lies on the glass", .5 < off_light["top"] / off_light["middle"] < .64 and .68 < off_light["left"] / off_light["inside"] < .82, str(off_light))
     check("and the page says so", "off" in await page.inner_text("#status"), await page.inner_text("#status"))
     await calc.until("!lite.unsaved()")
     await page.reload()
@@ -435,6 +435,25 @@ async def speed_and_auto_off(engine, arguments):
         return (await ev("lite.time()") - before) / 2
     real = await rate()
     check("at the real speed one second of the calculator takes a second", abs(real - 1) < .08, f"{real:.3f}")
+    # a held backspace at the real speed: it deletes one character at once, repeats after about half a second, then a few a second
+    await page.click("#face", position={"x": 2, "y": 2})
+    for digit in "123456789012":
+        await page.keyboard.press(digit)
+        await page.clock.run_for(150)
+    await page.clock.run_for(1000)
+    async def count():
+        return sum(c.isdigit() for c in await ev("lite.text(1)"))
+    start = await count()
+    await page.keyboard.down("Backspace")
+    gone = []
+    for ms in range(0, 1000, 100):
+        await page.clock.run_for(100)
+        gone.append(start - await count())
+    await page.keyboard.up("Backspace")
+    await page.clock.run_for(500)
+    check("holding backspace for a second at the real speed deletes 2 to 5 characters (one at once, nothing more for half a second, then a few a second)", 2 <= gone[-1] <= 5 and gone[3] == 1 and gone[0] == 1, str(gone))
+    await page.keyboard.press("Escape")
+    await page.clock.run_for(1000)
 
     async def slide(*keys):
         await page.click("#settings-link")
@@ -504,11 +523,11 @@ async def typing_speed(engine, arguments):
     await page.keyboard.down("Backspace")
     await page.clock.run_for(400)
     after_first = await digits()
-    await page.clock.run_for(1100)
+    await page.clock.run_for(3600)
     await page.keyboard.up("Backspace")
     await page.clock.run_for(300)
     line = await ev("lite.text(1)") or ""
-    check("a held backspace deletes at once and repeats: two or more gone in 0.4 s, twelve gone in 1.5 s", after_first <= 10 and line.replace(" ", "").startswith("0"), f"{after_first} left at 0.4 s, then {line!r}")
+    check("a held backspace deletes one at once, repeats after half a second a few times a second, and wipes twelve digits in about 4 s", after_first == 11 and line.replace(" ", "").startswith("0"), f"{after_first} left at 0.4 s, then {line!r}")
     await browser.close()
 
 
