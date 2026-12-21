@@ -1774,7 +1774,7 @@ when key 36 0 text 699.15 2516.89 36 #48a8de left  "P"
 when key 36 0 text 750.86 2516.89 36 #e2686a left  "("
 when key 36 0 text 762.06 2516.89 36 #e2686a left  "J"
 when key 36 0 text 770.84 2516.89 36 #e2686a left  ")"
-when key 36 0 ellipse 696.57 2470.79 16.66 16.66 fill #fcfdfe
+when key 36 0 ellipse 696.5 2452.1 16.8 16.8 fill #fcfdfe
 when key 36 1 rect 610.47 2413.95 188.86 141.31 radius 13.19 fill #3b393b
 when key 36 1 rect 612.35 2417.72 185.09 4.71 radius 2.83 fill #585658
 when key 36 1 rect 612.35 2419.6 2.88 124.35 radius 1.32 fill #1b191a
@@ -1788,7 +1788,7 @@ when key 36 1 text 699.15 2518.31 36 #48a8de left  yscale 1.095 "P"
 when key 36 1 text 750.86 2518.31 36 #e2686a left  yscale 1.095 "("
 when key 36 1 text 762.06 2518.31 36 #e2686a left  yscale 1.095 "J"
 when key 36 1 text 770.84 2518.31 36 #e2686a left  yscale 1.095 ")"
-when key 36 1 ellipse 696.57 2470.79 16.66 16.66 fill #fcfdfe
+when key 36 1 ellipse 696.5 2452.1 16.8 16.8 fill #fcfdfe
 line 944.98 2362.6 922.1 2362.6 4.18 #f0a828
 line 922.1 2362.6 934.42 2375.91 4.18 #f0a828
 line 934.42 2375.91 922.1 2389.22 4.18 #f0a828

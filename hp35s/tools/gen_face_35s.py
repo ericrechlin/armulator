@@ -329,8 +329,10 @@ def draw_key(f, key):
 
 
 def primary(f, cx, cy, size, value, bg, fit):
-    if value in ('/', '*', '-', '+', '.'):
-        G.legend(f, cx, cy, size * (1.05 if value != '.' else 1.0), WHITE, value, bg)
+    if value == '.':
+        f.ellipse(cx, cy, .12 * size, .12 * size, WHITE)          # the point is a dot at the centre of the cap, not on a text baseline
+    elif value in ('/', '*', '-', '+'):
+        G.legend(f, cx, cy, size * 1.05, WHITE, value, bg)
     elif value == '{<-}':
         G.legend(f, cx, cy, size * 1.7, WHITE, '<-', bg, head=.6)
     else:
