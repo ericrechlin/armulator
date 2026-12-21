@@ -191,7 +191,7 @@ def triangle(f, cx, cy, w, h, color, way):
     f.polygon(color, *[(cx + px, cy + py) for px, py in pts])
 
 
-def legend(f, x, y, size, color, value, bg='#202020'):
+def legend(f, x, y, size, color, value, bg='#202020', head=.75):
     """A key legend centred on (x, y); `size` is the type size, a capital is about .7 of it."""
     cap = size * .7
     sym = lambda shapes, cx, cy, height, **kw: symbol(f, shapes, cx, cy, height, color, bg, **kw)
@@ -199,7 +199,7 @@ def legend(f, x, y, size, color, value, bg='#202020'):
         triangle(f, x, y, cap * 1.15, cap * .62, color, value)
     elif value == '<-':
         f.rect(x - cap * .2, y - cap * .12, cap * .85, cap * .24, 0, 'fill ' + color)    # the bar starts at the head's base
-        triangle(f, x - cap * .45, y, cap * .5, cap * .75, color, 'left')
+        triangle(f, x - cap * .45, y, cap * .5, cap * head, color, 'left')       # head: how tall its barbs make it
     elif value == '/':
         f.fill(x - cap * .5, y - cap * .09, cap * 1.0, cap * .18, color, cap * .03)
         for dy in (-.36, .36):

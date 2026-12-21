@@ -75,8 +75,8 @@ LABEL_Y = ((291,) * 5, (379,) * 5, (462,) * 5, (543, 543, 543, 541, 541),
 OUTLINE = ((566, 24), (565, 120), (564, 180), (563, 240), (562, 300), (561, 360), (560, 420), (558, 480), (556, 540),
            (554, 600), (553, 660), (550, 720), (548, 780), (546, 840), (544, 900), (542, 932), (541, 948), (539, 956),
            (536, 964), (531, 972), (516, 980), (481, 988), (440, 996), (374, 1004), (283.5, 1008))
-PANEL_OUTLINE = ((538, 276), (537.5, 325), (536, 410), (535, 490), (533, 570), (531.5, 640), (528, 740), (524, 830),
-                 (521, 910), (520, 952), (515, 962), (492, 974), (457, 983), (417, 988), (347, 996), (283.5, 1001))
+PANEL_OUTLINE = ((536.5, 298), (537, 325), (536, 410), (535, 490), (533, 570), (531.5, 640), (528, 740), (524, 830),
+                 (521, 910), (520.5, 940), (517, 953), (508, 960.5), (484, 965.5), (445, 973), (401, 980.5), (353, 986), (310, 988.7), (283.5, 989))
 
 
 def smooth(points):
@@ -397,8 +397,8 @@ def case(f):
     f.shade(28, 6, 513, 28, '#ffffffd0', '#ffffff00', 0)
     f.fill(28, 252, 513, 2, '#6f6f72')
     # the keys' panel, with a darker edge
-    f.path('#252527', panel(PANEL_OUTLINE, 258))
-    f.path(PANEL, panel([(x - 1.2, y) for x, y in PANEL_OUTLINE], 259.2, inset=1.2))
+    f.path('#252527', panel(PANEL_OUTLINE, 275.8))
+    f.path(PANEL, panel([(x - 1.2, y if y < 940 else y - 2.2) for x, y in PANEL_OUTLINE], 278, inset=1.2))
     title = ('HP 10bII+', 'Financial Calculator')
     for i, (text, y) in enumerate(zip(title, (36.5, 66))):
         f.text(58, y, 17.5 / .7 if i == 0 else 17 / .7, INK, text, 'regular', 'left')
@@ -643,7 +643,7 @@ def legend_primary(f, cx, cy, value, bg, width, height, more=1):
     if value.startswith('LAST'):
         size *= .84        # the longest legend: smaller, to sit on the cap as the others do
     if value == '<-':
-        G.legend(f, cx, cy, size * 1.7, WHITE, value, bg)
+        G.legend(f, cx, cy, size * 1.7, WHITE, value, bg, head=.5)      # its barbs reach out half as far as the 30b's
     elif value in ('+', '-', '/', '*'):
         arithmetic(f, cx, cy, size * .95, value)
     elif value in ('=', '.', '+/-'):
@@ -657,23 +657,24 @@ def legend_primary(f, cx, cy, value, bg, width, height, more=1):
             f.text(cx + dx, cy, size * min(1, (width - 8) / w), WHITE, value, 'medium')
 
 
+# The two shift keys' arrows, traced from the photograph: each is a shaft, a stem and the two arms of a chevron, all
+# strokes of one width with round ends, in photo pixels (the key's middle is at x 97, the arrows' reference line at
+# y 645.8 for the first and 734.8 for the second).
+SHIFT_ARROW_WIDTH = 2.1
+SHIFT_ARROWS = {
+    'up': (645.8, [((85.9, 652.8), (101.7, 652.8), (101.7, 643.0)), ((96.6, 648.1), (101.7, 643.0), (106.8, 648.1))]),
+    'down': (734.8, [((85.9, 731.3), (101.9, 731.3), (101.9, 740.6)), ((96.7, 735.3), (101.9, 740.6), (107.2, 735.7))]),
+}
+
+
 def arrow(f, cx, cy, kind):
-    """The shift keys' signs: a line and an arrowhead, dark on the colour, up or down at its right."""
+    """The shift keys' signs, dark on the colour: a shaft turning into a stem, with a chevron head."""
     ink = '#243845' if kind == 'up' else '#4a2c20'
-    lw = 1.9
-    x0, x1 = cx - 11, cx + 7
-    # the arrowhead is two arms from the point, as drawn on the keys, not a solid triangle
-    arm, head = 4.6, 1.6
-    if kind == 'up':
-        f.line(x0, cy + 6, x1, cy + 6, lw, ink)
-        f.line(x1, cy + 6, x1, cy - 7.5, lw, ink)
-        f.line(x1, cy - 7.5, x1 - arm, cy - 7.5 + arm, head, ink)
-        f.line(x1, cy - 7.5, x1 + arm, cy - 7.5 + arm, head, ink)
-    else:
-        f.line(x0, cy - 6, x1, cy - 6, lw, ink)
-        f.line(x1, cy - 6, x1, cy + 7.5, lw, ink)
-        f.line(x1, cy + 7.5, x1 - arm, cy + 7.5 - arm, head, ink)
-        f.line(x1, cy + 7.5, x1 + arm, cy + 7.5 - arm, head, ink)
+    centre, strokes = SHIFT_ARROWS[kind]
+    for points in strokes:
+        moved = [(x - 97 + cx, y - centre + cy) for x, y in points]
+        for (x0, y0), (x1, y1) in zip(moved, moved[1:]):
+            f.line(x0, y0, x1, y1, SHIFT_ARROW_WIDTH, ink)
 
 
 def face(rpn=False):
