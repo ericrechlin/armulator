@@ -45,11 +45,12 @@ function createModel(host) {
     new Uint8Array(core.memory.buffer, at, bytes.length).set(bytes);
   }
 
-  // Times in the calculator's own seconds. The firmware looks at the keys at its own pace (it needs a key down for
-  // about 10 ms, see the core's tests/timing.rs), so a key stays down at least HOLD and the next one waits GAP;
-  // QUIET without a key is "waiting". These were .3 and .25 s, which held typing to under two keys a second and
-  // made a held key's auto-repeat start a fifth of a second late.
-  const HOLD = .05, GAP = .03, QUIET = .5, WAKE_HOLD = .3;
+  // Times in the calculator's own seconds. The firmware looks at the keys at its own pace and needs a key down for
+  // about 10 ms of its own time (the core's tests/timing.rs types at 20 ms down, 20 ms up), so a key stays down at least
+  // HOLD and the next one waits GAP; QUIET without a key is "waiting". Because these are the calculator's seconds,
+  // a slow setting stretches them on the wall clock (a quarter of the speed makes them four times as long), so they are
+  // kept near what the firmware needs: they were .05 and .03, which at 4 MHz held typing to about three keys a second.
+  const HOLD = .02, GAP = .02, QUIET = .5, WAKE_HOLD = .3;
   // The start: the firmware runs for 20 million cycles, then C is tapped, as the core's own tests do.
   const BOOT_CYCLES = 20e6, BOOT_SETTLE = 1.5;
 

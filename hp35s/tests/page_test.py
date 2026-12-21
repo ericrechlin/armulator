@@ -450,6 +450,20 @@ async def speed_and_auto_off(engine, arguments):
     await slide("ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowLeft")
     slow = await rate()
     check("two steps below the real speed it runs a quarter as many", abs(slow - .25) < .02 and (await ev("lite.speed()"))["factor"] == .25, f"{slow:.3f}")
+    # still at a quarter of the speed, typing is prompt: four digits typed 40 ms apart show within half a second of the last
+    await page.click("#face", position={"x": 2, "y": 2})
+    await page.keyboard.press("Backspace")
+    await page.clock.run_for(3000)
+    for digit in "1234":
+        await page.keyboard.press(digit)
+        await page.clock.run_for(40)
+    shown_at = None
+    for ms in range(0, 4000, 50):
+        if (await ev("lite.text(1)")).replace(",", "").replace("_", "").strip().endswith("1234"):
+            shown_at = ms
+            break
+        await page.clock.run_for(50)
+    check("at a quarter of the speed four digits typed 40 ms apart all show within half a second of the last key (a slower hold made it 800 ms)", shown_at is not None and shown_at <= 550, f"{shown_at} ms, {await ev('lite.text(1)')}")
     await slide("ArrowRight", "ArrowRight")
     check("back at the real speed", abs(await rate() - 1) < .05)
     # at 16 times the speed, ten minutes take 40 s
