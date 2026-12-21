@@ -579,6 +579,45 @@ fn the_key_state_mask_follows_taps_and_holds() {
     assert_eq!(mask(&mut m), 0, "and goes up with the release");
 }
 
+/// 0▸Ln(size) ENTER for the list number n (1 to 9).
+fn store_list(n: usize, size: &str) -> Vec<u8> {
+    let mut k = vec![47, 0, 36, 28, [42u8, 43, 44, 37, 38, 39, 32, 33, 34][n - 1]];
+    k.extend(typed(&format!("({size})")));
+    k
+}
+
+/// When the heap is really full the firmware reports "Insufficient memory" and goes on; it must not spin in its out-of-memory
+/// handler. Six lists of 1500 elements hold more than the heap does, so the last one fails; later, with the lists made small again,
+/// the same thing once more.
+#[test]
+fn running_out_of_memory_shows_an_error_and_the_calculator_goes_on() {
+    let Some(mut m) = boot() else { return; };
+    m.press(4, 1000);
+    let mut t = 1300;
+    let mut keys: Vec<u8> = vec![];
+    for _ in 0..2 {
+        for n in 1..=6 { keys.extend(store_list(n, "1500")); }
+        for n in 1..=6 { keys.extend(store_list(n, "1")); }
+    }
+    for &k in &keys { m.press(k, t); t += 100; }
+    m.run_to_tick(t + 500);
+    assert!(!m.busy(), "the calculator waits for keys after running out of memory twice");
+    assert_eq!(m.bus.faults, 0);
+    let before = m.frame_hash().unwrap();
+    m.press(37, m.ticks() + 50);                                         // a digit must appear in the entry line
+    m.run_to_tick(m.ticks() + 300);
+    assert_ne!(before, m.frame_hash().unwrap(), "a key is taken");
+    // the error itself: the sixth list of 1500 does not fit, the same store of 100 does, and the screens differ
+    let last = |size: &str| -> Option<Vec<u8>> {
+        let mut keys: Vec<u8> = vec![];
+        for n in 1..=5 { keys.extend(store_list(n, "1500")); }
+        keys.extend(store_list(6, size));
+        result_after(&keys, 800)
+    };
+    let (Some(full), Some(fits)) = (last("1500"), last("100")) else { return; };
+    assert_ne!(full, fits, "the store that does not fit shows something other than the one that does");
+}
+
 /// Writes the program Tunnel(), which never ends (WHILE 1 DO END;), runs it so the calculator is lost in it, then
 /// resets: the program must still be there, and running it again must lose the calculator again.
 #[test]
