@@ -7,7 +7,7 @@
 The repository holds no ROM. The 30b's is HP's firmware download
 (https://www.hpcalc.org/details/9898); the 20b's is in HP's development kit
 (https://www.hpcalc.org/details/9553); the 10bII+ firmware is the one on
-https://www.hpcalc.org/details/9880, which adds RPN to HP's. Each is downloaded once and kept in
+https://www.hpcalc.org/details/9880, which adds RPN to HP's (if hpcalc.org has moved the file on, it is tried under /historical/). Each is downloaded once and kept in
 ~/.cache/armulator. Only a download and a ROM with the expected SHA-256 are
 accepted, and only the ROM is read out of the ZIP: nothing in it is run.
 """
@@ -33,17 +33,25 @@ ROMS = {  # page on hpcalc.org, download, its SHA-256, the ROM's name in it, the
             "Developers/HP20b original ROM.bin",
             "449422257abf7226838ae7a31210fb701ecdd6ad8f3c16be03d2d5616aef0d36"),
     "10b": ("https://www.hpcalc.org/details/9880",
-            "https://www.hpcalc.org/other/pc/HP10bII-RPN-Mode-EDED.zip",
-            "b6ff685d226f18e6e4be6de5fa0865eec54fd2f1d0207c01437f22533b932b90",
-            "HP10bII-RPN-proto-EDED.bin",
-            "a0d901f674f63f2c2b33e0e82a4bfa2dd9504640d49201450ec28501eadee153"),
+            "https://www.hpcalc.org/other/pc/HP10bII-RPN-Mode-A7A7.zip",
+            "eedff19cfb0210b2ff52dac691573f5b3c8bd4bf7beafcd4dc3ae088cfa16638",
+            "HP10bII-RPN-Mode-A7A7.bin",
+            "d0fcafc22d10d56668cd340cf6df82b2a1971a80e002591e732c25121c3cd48c"),
 }
+# hpcalc.org moves a download that a newer version replaces to /historical/ with the same name
+HISTORICAL = ("10b",)
 
 
 def rom(model):
     """The model's ROM, or Refused."""
     _, url, archive_sha256, name, rom_sha256 = ROMS[model]
-    with zipfile.ZipFile(io.BytesIO(cached(url, archive_sha256))) as archive:
+    try:
+        data = cached(url, archive_sha256)
+    except Refused:
+        if model not in HISTORICAL:
+            raise
+        data = cached(url.replace("/other/pc/", "/historical/"), archive_sha256)
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
         return checked(archive.read(name), rom_sha256, name)
 
 

@@ -191,7 +191,7 @@ fn the_self_test_shows_the_firmware_version() {
     keys(&mut m, &[key::PLUS, key::PLUS]);
     assert!(m.text().starts_with("3 Ch"), "{}", m.text()); // "3 ChEcKSuM"
     tap(&mut m, key::EQUALS);
-    assert_eq!(m.text(), "237.237"); // firmware EDED; the standard firmware shows 181.181
+    assert_eq!(m.text(), "167.167"); // firmware A7A7 (0xA7 twice); the standard firmware shows 181.181
     keys(&mut m, &[key::CLEAR, key::CLEAR]);
     assert_eq!(m.text(), "0.00");
 }

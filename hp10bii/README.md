@@ -135,7 +135,7 @@ ERROR FULL); the setting flags 0x149 bit 7 (360), 0x14a bits 2, 6, 0 (BEG, SEMI,
 ## Self-test
 
 Hold ON, press PMT, release both: the display shows `1 ScrEEn`.  + twice reaches `3 ChEcKSuM`; = shows the firmware
-version, `237.237` for this image (the standard firmware shows 181.181); C twice leaves.  Tested in `calc.rs`.
+version, `167.167` for this image (A7A7) (the standard firmware shows 181.181); C twice leaves.  Tested in `calc.rs`.
 
 ## Not done yet
 

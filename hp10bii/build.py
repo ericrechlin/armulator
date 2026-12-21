@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build build/10b.html: the whole HP 10bII+ in one file.
+"""Build build/10biiplus.html: the whole HP 10bII+ in one file.
 
     python3 build.py 10bii [--rom 10b.bin | --no-rom]
 
@@ -10,7 +10,7 @@ or EMSDK pointing at an SDK).
 The page carries the 10bII+ firmware (HP's, with RPN added, from hpcalc.org), which the
 repository does not hold: the build gets it from there (hp30b/tools/fetch_rom.py; one
 download, kept in ~/.cache/armulator). --rom takes a file you have instead, for building
-offline. --no-rom writes build/10b-nofw.html, a page that asks for the file.
+offline. --no-rom writes build/10biiplus-nofw.html, a page that asks for the file.
 """
 import argparse
 import hashlib
@@ -44,7 +44,7 @@ def main():
     source.add_argument("--rom", type=Path, help="a firmware image you have, instead of fetching it")
     source.add_argument("--no-rom", action="store_true", help="a page that asks for the file")
     arguments = parser.parse_args()
-    work = lite.OUT / "10b"
+    work = lite.OUT / "10biiplus"
     files = {}
     if arguments.rom:
         data = arguments.rom.read_bytes()
@@ -75,11 +75,11 @@ def main():
     page = HERE / "page"
     parts = lite.fragments(page / "model.html")
     lite.assemble(
-        name="10b", title="HP 10bII+", namespace="10b-lite", parts=parts,
+        name="10biiplus", title="HP 10bII+", namespace="10b-lite", parts=parts,
         scripts=[lite.read(page / "keys.js"), lite.read(page / "model.js")], faces=faces,
         files={"core.wasm": core, **files}, credits=CREDITS, notices=notices,
         build=hashlib.sha256(core).hexdigest()[:24], unchecked=("rom.bin",),
-        output="10b-nofw" if arguments.no_rom else None)
+        output="10biiplus-nofw" if arguments.no_rom else None)
 
 
 if __name__ == "__main__":

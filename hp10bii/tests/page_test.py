@@ -4,7 +4,7 @@
 
     python3 hp10bii/tests/page_test.py [--rom 10b.bin] [--shots DIR]
 
-Needs build/10b-nofw.html (python3 build.py 10bii --no-rom). Looks at the fetch of the firmware (with a
+Needs build/10biiplus-nofw.html (python3 build.py 10bii --no-rom). Looks at the fetch of the firmware (with a
 made-up download, no network), the face, the computer keyboard's map, and the page in Chromium and Firefox
 as it is before it has the firmware. With --rom it then loads the firmware and calculates: sums, the loan
 payment, held keys, and the stack and registers.
@@ -41,6 +41,7 @@ def check(name, good, detail=""):
 def firmware_fetch():
     page, url, archive_sha, name, rom_sha = fetch_rom.ROMS["10b"]
     check("the firmware comes from hpcalc.org's page 9880", page.endswith("/details/9880") and url.startswith("https://www.hpcalc.org/"), url)
+    check("it is the A7A7 version", "A7A7" in url and "A7A7" in name, url)
     check("and both hashes are pinned", all(re.fullmatch("[0-9a-f]{64}", h) for h in (archive_sha, rom_sha)))
     image = bytes(range(256)) * 448                      # 114,688 bytes: made up
     buffer = io.BytesIO()
@@ -64,6 +65,15 @@ def firmware_fetch():
             check("an image that is not the pinned one is refused", True)
         fetch_rom.ROMS["10b"] = (page, url, hashlib.sha256(archive_bytes).hexdigest(), name, hashlib.sha256(image).hexdigest())
         check("the pinned one is taken out of the archive", fetch_rom.rom("10b") == image)
+        # the download moved to /historical/ on hpcalc.org: it is tried there when the first place fails
+        asked = []
+        def moved(where, expected):
+            asked.append(where)
+            if "/historical/" not in where:
+                raise fetch.Refused("the download failed: HTTP Error 404")
+            return fetch.checked(archive_bytes, expected, where)
+        fetch_rom.cached = moved
+        check("a moved download is taken from /historical/", fetch_rom.rom("10b") == image and asked[-1] == url.replace("/other/pc/", "/historical/"), str(asked))
     finally:
         fetch_rom.ROMS["10b"], fetch_rom.cached = original, cached
     check("the image has the size the page asks for", len(image) == 112 * 1024)
@@ -112,7 +122,7 @@ async def page_without_rom(engine, arguments, work):
     page = await browser.new_page(viewport={"width": 700, "height": 1100})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    await page.goto((ROOT / "build/10b-nofw.html").as_uri())
+    await page.goto((ROOT / "build/10biiplus-nofw.html").as_uri())
     await page.wait_for_selector("#loader", state="visible")
     check("the tab says what it is", await page.title() == "HP 10bII+", await page.title())
     text = await page.inner_text("#loader")
@@ -194,7 +204,7 @@ async def with_firmware(engine, arguments, work):
     browser = await engine.launch()
     page = await browser.new_page(viewport={"width": 700, "height": 1100})
     calc = Calculator(page)
-    await page.goto((ROOT / "build/10b-nofw.html").as_uri())
+    await page.goto((ROOT / "build/10biiplus-nofw.html").as_uri())
     await page.wait_for_selector("#loader", state="visible")
     await page.set_input_files("#rom-file", arguments.rom)
     await page.wait_for_selector("#stage[data-running]", timeout=60000)
@@ -354,7 +364,7 @@ async def with_firmware(engine, arguments, work):
         await calc.type("++")
         check(f"+ twice reaches the checksum ({how})", (await glass(page) or "").startswith("3 Ch"), str(await glass(page)))
         await calc.type("=")
-        check(f"= shows the firmware version ({how})", await glass(page) == "237.237", str(await glass(page)))
+        check(f"= shows the firmware version ({how})", await glass(page) == "167.167", str(await glass(page)))
         await calc.type("cc")
         check(f"C twice leaves it ({how})", await calc.text() in ("0.00", "0"), str(await calc.text()))
     icons = await page.evaluate("""() => Promise.all([...document.querySelectorAll("link[rel=icon]")].map(link => new Promise(done => {
