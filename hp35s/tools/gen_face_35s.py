@@ -30,7 +30,7 @@ SCALE = 2
 # units into the units this file draws in (about the size of the photograph's pixels, which the legend sizes use).
 G_ = 1.33
 SIZE = (round(531 * G_), round(1020 * G_))
-PLATE, WHITE, YELLOW, BLUE, RED = '#2a2a2b', '#f5f2ec', '#f0a828', '#4aa8d8', '#e2686a'
+PLATE, WHITE, YELLOW, BLUE, RED = '#2f2b27', '#f5f2ec', '#f0a828', '#4aa8d8', '#e2686a'
 PAPER, LCD_INK = '#96ab9d', '#141a12'
 
 
@@ -88,24 +88,30 @@ def case(f):
     """The case is the plate's own near-black charcoal all round, lit from the upper left: a gentle fall of tone down
     each part, a soft metallic sheen across it, the sides turning away, and a gradual rise where the upper part meets
     the keyboard. Only the two side strips are bright."""
-    f.path('#1c1c1e', silhouette())
-    f.path('#2a2a2d', silhouette(.8, .8, .8, .8))
-    f.path('#3a3a3e', silhouette(1.6, 1.6, 1.6, 1.6))              # the lit edge round the case
-    f.path('#262629', silhouette(2.6, 2.6, 2.6, 2.6))
+    f.path('#1d1b19', silhouette())
+    f.path('#2d2a27', silhouette(.8, .8, .8, .8))
+    f.path('#413d38', silhouette(1.6, 1.6, 1.6, 1.6))              # the lit edge round the case
+    f.path('#272421', silhouette(2.6, 2.6, 2.6, 2.6))
     f.path(PLATE, silhouette(4, 4, 4, 4))
     px, pw = 24, 482
-    ramp(f, px, pw, [(12, '#38383c'), (120, '#313134'), (270, '#2b2b2e'), (292, '#303034'), (308, '#3c3c40'),
-                     (322, '#36363a'), (345, '#2e2e31'), (700, '#29292c'), (1006, '#212123')])
+    # The plate is a warm dark brown-grey. Under the screen the upper part's plane gives way to the keyboard's: a
+    # lighter band that catches the light, a bright edge along its foot, and a soft dark crease below, then the
+    # keyboard's ground.
+    ramp(f, px, pw, [(12, '#3b3733'), (120, '#35312d'), (270, '#312d29'), (284, '#34302c'), (288, '#3f3a35'),
+                     (310, '#48433d'), (314, '#4d4842'), (316, '#2c2824'), (321, '#1d1b19'), (330, '#222020'),
+                     (350, '#2b2825'), (700, '#2b2825'), (1006, '#232120')])
+    f.fill(*D(px, 314.4, pw, 1.3), '#847c72')                       # the highlight along the band's lower edge
+    f.fill(*D(px, 283.6, pw, .8), '#22201d')
     # the plate curves away at the sides: darker towards the edges
     f.across(*D(px, 12, 70, 994), '#00000070', '#00000000')
     f.across(*D(px + pw - 70, 12, 70, 994), '#00000000', '#00000070')
-    # the soft metallic sheen: a broad light band down the plate and a fainter one beyond it, left to right
-    for y0, y1 in ((12, 280), (322, 1006)):
-        for cx, half, a in ((150, 130, 15), (370, 100, 8)):
-            f.across(*D(cx - half, y0, half, y1 - y0), '#ffffff00', '#ffffff%02x' % a)
-            f.across(*D(cx, y0, half, y1 - y0), '#ffffff%02x' % a, '#ffffff00')
-    # the bright rim along the top of the upper part and a thin dark line at the foot
-    f.shade(*D(30, 12.5, 470, 1.6), '#6a6a70', '#4a4a50', D(1))
+    # a soft sheen across the plate: broad faint light bands, warm, left to right
+    for y0, y1 in ((12, 280), (330, 1006)):
+        for cx, half, a in ((150, 130, 12), (370, 100, 7)):
+            f.across(*D(cx - half, y0, half, y1 - y0), '#fff0dc00', '#fff0dc%02x' % a)
+            f.across(*D(cx, y0, half, y1 - y0), '#fff0dc%02x' % a, '#fff0dc00')
+    # the bright rim along the top of the upper part
+    f.shade(*D(30, 12.5, 470, 1.6), '#6a655f', '#4a4540', D(1))
     trim(f)
 
 
@@ -132,7 +138,7 @@ def soft(f, x, y, w, h, radius, reach, strength, steps=14):
 def recess(f):
     x, y, w, h = D(*RECESS)
     soft(f, x, y, w, h, D(14), 20, .55)                                           # the shadow round the recess
-    f.shade(x, y, w, h, '#6a625c', '#48423d', D(14))
+    f.shade(x, y, w, h, '#74695f', '#4a423c', D(14))
     f.shade(*D(64, 107, 401, 146), '#37332f', '#46403b', D(10))
     gx, gy, gw, gh = D(*GLASS)
     f.fill(gx, gy, gw, gh, PAPER, 5)
@@ -287,10 +293,10 @@ def draw_key(f, key):
     band = .43 * h
     cx = x + w / 2
     shift = key['primary'] in ('yellow', 'blue')
-    size = 26.5 if w < 80 else 36 if key['primary'] in tuple('0123456789C+-*/.') + ('{S}+',) else 26
+    size = 23.5 if w < 80 else 36 if key['primary'] in tuple('0123456789C+-*/.') + ('{S}+',) else 24.5
     if code == 14:
-        size = 26
-    small = 18 if w < 80 else 19.5
+        size = 24
+    small = 16.5 if w < 80 else 18
     pad = D(6.5)
     r = 11 * u                                               # the cap's corners, a little rounder
     for state in (0, 1):
@@ -306,15 +312,15 @@ def draw_key(f, key):
         f.yscale = 1.095 if state else None                  # the front's type stretches with it
         f.ycentre = front_y
         if key['red']:
-            blue_run = Run(f, small, BLUE, c['front'])
-            red_run = Run(f, small, RED, c['front'])
+            blue_run = Run(f, small, BLUE, c['front'], 'Regular')
+            red_run = Run(f, small, RED, c['front'], 'Regular')
             wb, wr = blue_run.width(key['blue']), red_run.width(key['red'])
             room = w - 2 * pad - .45 * small               # what the two may take, with a gap between them
             k = min(1, room / (wb + wr))
-            say(f, x + pad, front_y, small * k, BLUE, key['blue'], c['front'], align='left')
-            say(f, x + w - pad, front_y, small * k, RED, key['red'], c['front'], align='right')
+            say(f, x + pad, front_y, small * k, BLUE, key['blue'], c['front'], align='left', weight='Regular')
+            say(f, x + w - pad, front_y, small * k, RED, key['red'], c['front'], align='right', weight='Regular')
         elif key['blue']:
-            say(f, cx, front_y, small, BLUE, key['blue'], c['front'], fit=w - 2 * pad)
+            say(f, cx, front_y, small, BLUE, key['blue'], c['front'], fit=w - 2 * pad, weight='Regular')
         f.yscale = f.ycentre = None
         if shift:
             colour = ('#eab94e', '#d49c36') if key['primary'] == 'yellow' else ('#62c8ee', '#3eaad8')
@@ -336,7 +342,7 @@ def primary(f, cx, cy, size, value, bg, fit):
     elif value == '{<-}':
         G.legend(f, cx, cy, size * 1.7, WHITE, '<-', bg, head=.6)
     else:
-        say(f, cx, cy, size, WHITE, value, bg, bold=True, fit=fit)
+        say(f, cx, cy, size, WHITE, value, bg, fit=fit, weight='Medium')
 
 
 def shift_arrow(f, cx, cy, kind, height):
@@ -364,7 +370,7 @@ def top_label(f, key):
     x, y, w, h = key_box(key)
     if key['yellow']:
         big = key['yellow'].startswith(('~', '{ix}?', '{ix}{lg}', '{int}'))
-        say(f, x + w / 2, y - D(14.3), 27 if big else 23, YELLOW, key['yellow'], PLATE, fit=w + D(8), weight='Regular')
+        say(f, x + w / 2, y - D(14.3), 26 if big else 22, YELLOW, key['yellow'], PLATE, fit=w + D(8), weight='Regular')
 
 
 # ---- the arrow keys ------------------------------------------------------------------------------------------
@@ -375,13 +381,13 @@ def arrow_keys(f):
     # code: (flat face box, the sloped face's points, chevron centre, way, flat colours, slope colour, key box)
     shapes = {
         39: ((388, 344, 56, 29), [(388, 373), (444, 373), (426, 388), (406, 388)], (416, 357.5), 'up',
-             ('#aba19b', '#938a84'), '#8c837e', (383, 339, 66, 54)),
+             ('#a39a94', '#948b86'), '#7e7671', (383, 339, 66, 54)),
         42: ((388, 445, 56, 29), [(388, 445), (444, 445), (426, 430), (406, 430)], (416, 459), 'down',
-             ('#9a918b', '#857c76'), '#d6cfca', (383, 425, 66, 54)),
+             ('#9a918b', '#8a817c'), '#b0a8a2', (383, 425, 66, 54)),
         40: ((351, 381, 29, 56), [(380, 381), (396, 397), (396, 421), (380, 437)], (366, 409), 'left',
-             ('#b0a7a1', '#9b928c'), '#9d948d', (346, 376, 54, 66)),
+             ('#a69d97', '#978e89'), '#847c77', (346, 376, 54, 66)),
         41: ((451, 381, 29, 56), [(451, 381), (435, 397), (435, 421), (451, 437)], (466, 409), 'right',
-             ('#968d87', '#8a817b'), '#cdc6c1', (431, 376, 54, 66)),
+             ('#968d87', '#8c837e'), '#aaa29c', (431, 376, 54, 66)),
     }
     out = []
     for code, (flat, slope, (cx, cy), way, (c0, c1), cs, key) in shapes.items():
@@ -397,28 +403,15 @@ def arrow_keys(f):
         for state in (0, 1):
             f.when = 'when key %d %d ' % (code, state)
             d = 1.8 * state
-            tone = .88 if state else 1
+            tone = .78 if state else .9                  # matte: a mid grey, darker pressed
 
             def col(c):
                 return '#%02x%02x%02x' % tuple(min(255, round(int(c[i:i + 2], 16) * tone)) for i in (1, 3, 5))
-            # the sloped face: nested shapes from the dark rim to the lit middle (a gradient made of steps too fine to see)
-            for n, (scale, lift) in enumerate(((1.0, 0), (.88, .08), (.74, .16), (.58, .24))):
-                f.polygon(col(T.mix(cs, '#f0eae6', lift)), *[(centre[0] + (px - centre[0]) * scale, centre[1] + d + (py - centre[1]) * scale)
-                                                              for px, py in pts0])
+            # matte mid-grey with crisp facets: the sloped face one flat tone, the flat face a faint fall of tone
+            f.polygon(col(cs), *[(px, py + d) for px, py in pts0])
             fx, fy, fw, fh = fx0, fy0 + d, fw0, fh0
-            horizontal = way in ('left', 'right')
-            clause = ' texture sheen 1 1 %d signed 140' % (code + 31)
-            (f.across if horizontal else f.shade)(fx, fy, fw, fh, col(c0), col(c1), 6, clause)
-            # a heavy metallic sheen: a bright band across the lit corner, a gloss over the upper half, a shaded foot
-            if horizontal:
-                f.across(fx + 1, fy + 1, fw * .55, fh - 2, '#ffffff58', '#ffffff00', 6)
-                f.shade(fx + 1, fy + 1, fw - 2, fh * .3, '#ffffff30', '#ffffff00', 6)
-                f.shade(fx + 1, fy + fh * .7, fw - 2, fh * .3 - 1, '#00000000', '#00000044', 6)
-            else:
-                f.across(fx + 1, fy + 1, fw * .6, fh - 2, '#ffffff4a', '#ffffff00', 6)
-                f.shade(fx + 1, fy + 1, fw - 2, fh * .45, '#ffffff54', '#ffffff00', 6)
-                f.shade(fx + 1, fy + fh * .75, fw - 2, fh * .25 - 1, '#00000000', '#00000040', 6)
-            f.fill(fx + 3, fy + .8, fw - 6, 1.2, col('#f4efeb'), .6)
+            (f.across if way in ('left', 'right') else f.shade)(fx, fy, fw, fh, col(c0), col(c1), 5)
+            f.fill(fx + 2, fy + .6, fw - 4, 1.1, col('#c9c2bc'), .5)               # a fine edge catching the light
             chevron(f, cx, cy + d, way)
         f.when = ''
         out.append('key %d %s cover %s' % (code, f.box(x, y, w, h), f.box(x - 12, y - 12, w + 24, h + 26)))
@@ -467,8 +460,7 @@ def cool_colour(match):
     if g > r and g > b:                      # the glass: greener and a little bluer
         r, g, b = r * .97, g, b * 1.03
     elif max(r, g, b) - min(r, g, b) < 40:
-        lum = (r + g + b) / 3
-        r, g, b = lum * .995, lum, lum * 1.012
+        r, g, b = r * .995, g, b * 1.01              # the warm greys stay warm
     elif b > r:
         r, g, b = r * .97, g, b * 1.03
     return '#%02x%02x%02x' % tuple(max(0, min(255, round(v))) for v in (r, g, b))
