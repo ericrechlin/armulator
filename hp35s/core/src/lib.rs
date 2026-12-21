@@ -70,6 +70,9 @@ impl Bus for Mem {
                 v
             }
             0x18 => (self.ram[0x18] & 0xfe) | self.keys.iter().any(|c| c[0]) as u8,
+            // the battery check: the firmware writes 0x8D / 0x8B and reads bit 5; 0 makes it count down to a low-battery
+            // event, so report a good battery
+            0x39 => self.ram[0x39] | 0x20,
             0x01 => self.irq_flags,
             0..=0x3fff => {
                 let mut v = self.ram[a as usize];

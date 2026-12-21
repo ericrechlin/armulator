@@ -5,8 +5,7 @@ fn machine() -> Option<Machine> {
     let p = std::env::var("CORE35S_ROM").ok()?;
     Some(Machine::new(core35s::rom_from_image(&std::fs::read(p).ok()?).ok()?))
 }
-/// Power on as the page does: the firmware shows MEMORY CLEAR and, if no key comes, switches itself off after a
-/// while (60 ticks); C then shows the calculator.
+/// Power on as the page does: the firmware shows MEMORY CLEAR until a key comes; C then shows the calculator.
 fn power_on(m: &mut Machine) { run(m, 20_000_000); tap(m, 0, 0); run(m, 10_000_000); }
 fn run(m: &mut Machine, cycles: u64) { let t = m.bus.cycles + cycles; while m.bus.cycles < t { m.step(); } }
 fn tap(m: &mut Machine, c: usize, r: usize) { m.set_key(c, r, true); run(m, 1_500_000); m.set_key(c, r, false); run(m, 3_000_000); }
@@ -33,10 +32,11 @@ fn three_enter_four_plus_is_seven() {
 fn booted() -> Option<Machine> { let mut m = machine()?; power_on(&mut m); Some(m) }
 
 #[test]
-fn switches_itself_off_when_left_at_memory_clear() {
+fn stays_on_memory_clear_until_a_key() {
     let Some(mut m) = machine() else { return };
-    run(&mut m, 200_000_000);
-    assert!(m.off());
+    run(&mut m, 400_000_000); // two minutes and more: HP's emulator shows MEMORY CLEAR as long as nobody presses a key
+    assert!(!m.off());
+    assert_eq!(m.text(1), "MEMORY CLEAR");
 }
 
 #[test]
@@ -57,16 +57,16 @@ fn off_blanks_and_c_wakes_with_the_entry_kept() {
 fn cursor_blinks_every_half_second() {
     let Some(mut m) = booted() else { return };
     tap(&mut m, 9, 4);
-    // the cursor stays solid for a while after a key (about 14 s here; HP's emulator under a second, still to be explained)
+    // the cursor is solid until the boot phase is over (about 23 s of emulated time after power-up)
     let mut changes = vec![];
     let mut last = m.text(1);
     let t0 = m.bus.cycles;
-    while m.bus.cycles < t0 + 25 * core35s::CPU_HZ {
+    while m.bus.cycles < t0 + 40 * core35s::CPU_HZ {
         run(&mut m, 20_000);
         let s = m.text(1);
         if s != last { changes.push(m.bus.cycles); last = s; }
     }
-    assert!(changes.len() >= 2, "{changes:?}"); // it then switches itself off (see the MEMORY CLEAR test)
+    assert!(changes.len() >= 8, "{changes:?}");
     for w in changes.windows(2) {
         let d = (w[1] - w[0]) as f64 / core35s::CPU_HZ as f64;
         assert!((0.4..0.6).contains(&d), "{d}");
