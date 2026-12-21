@@ -40,8 +40,8 @@ def D(*values):
 
 # the glass opening, the recess round it, in drawing units
 GLASS = (71, 115, 388, 132)           # the opening in the recess
-SHADOW = 7                               # the shade the frame casts on the glass: the band above the display
-DISPLAY = (71, 115 + SHADOW, 388, 132 - SHADOW)
+GLASS_RADIUS = 6                         # the opening's four corners; the page's canvas is clipped to the same
+DISPLAY = GLASS                          # the page draws the whole opening, and the frame's shadow on it
 RECESS = (60, 103, 409, 154)
 
 
@@ -139,16 +139,9 @@ def recess(f):
     x, y, w, h = D(*RECESS)
     soft(f, x, y, w, h, D(14), 20, .55)                                           # the shadow round the recess
     f.shade(x, y, w, h, '#74695f', '#4a423c', D(14))
-    f.shade(*D(64, 107, 401, 146), '#37332f', '#46403b', D(10))
+    f.shade(*D(64, 107, 401, 146), '#37332f', '#46403b', D(GLASS_RADIUS + 4))
     gx, gy, gw, gh = D(*GLASS)
-    f.fill(gx, gy, gw, gh, PAPER, 5)
-    # the shade the frame casts on the glass. The page's glass lies over the face from DISPLAY's top down, so the
-    # shadow is the band above it, and a soft edge on each side of that band.
-    sh = D(SHADOW)
-    f.shade(gx, gy, gw, sh + 1.5, '#000000b4', '#00000000', 5)
-    f.shade(gx, gy, gw, D(2.5), '#000000d0', '#000000a0', 5)
-    f.across(gx, gy, D(5), sh + 1.5, '#00000060', '#00000000', 5)
-    f.across(gx + gw - D(5), gy, D(5), sh + 1.5, '#00000000', '#00000060', 5)
+    f.fill(gx, gy, gw, gh, PAPER, D(GLASS_RADIUS))
 
 
 def titles(f):
@@ -278,19 +271,20 @@ def key_box(key):
     return D(left + RING, top + RING, w - 2 * RING, h - 2 * RING)
 
 
-CAP = dict(up=dict(cap='#2d2a27', capt='#47423e', high='#9a938c', left='#1e1c1a', right='#4a4540', front='#37332f', frontt='#3f3a36'),
-           down=dict(cap='#2a2724', capt='#403b37', high='#7e7771', left='#1c1a18', right='#433e39', front='#34302c', frontt='#3a3632'))
+# The keys are the 30b's and 20b's (their palette and proportions, resized to the 35s's key sizes): a well, a cap with a
+# light line along its top and a dark and a light line down its sides, and a front on the lower part.
+WELL = ('#1c1a1a', '#2c2a2a', '#161414')
+CAP = dict(up=dict(cap='#3f3d3e', high='#5e5c5d', left='#1c1a1b', right='#555354', front='#232122'),
+           down=dict(cap='#3b393a', high='#585657', left='#1b191a', right='#4d4b4c', front='#272526'))
 
 
 def draw_key(f, key):
     x, y, w, h = key_box(key)
-    u = h / 66.5
+    u = h / 72
     code = key['code']
-    travel = 3.2 * u
-    # the well, with a soft shadow round it so the key sits in the plate
-    soft(f, x - 3.5 * u, y - 2.5 * u, w + 7 * u, h + 7 * u, 13 * u, 4, .34, steps=4)
-    f.rect(x - 3.5 * u, y - 3.5 * u, w + 7 * u, h + 7 * u, 13 * u, 'gradient #151516 #343437', ' stroke #19191a %s' % (1.2 * u))
-    band = .43 * h
+    travel = 3 * u
+    f.rect(x - 4 * u, y - 4 * u, w + 8 * u, h + 8 * u, 10 * u, 'gradient %s %s' % WELL[:2], ' stroke %s %s' % (WELL[2], 1.5 * u))
+    band = .42 * h
     cx = x + w / 2
     shift = key['primary'] in ('yellow', 'blue')
     size = 23 if w < 80 else 35 if key['primary'] in tuple('0123456789C+-*/.') + ('{S}+',) else 24
@@ -298,16 +292,14 @@ def draw_key(f, key):
         size = 23
     small = 16.5 if w < 80 else 18
     pad = D(6.5)
-    r = 11 * u                                               # the cap's corners, a little rounder
     for state in (0, 1):
         c = CAP['down' if state else 'up']
         f.when = 'when key %d %d ' % (code, state)
-        f.shade(x, y, w, h + state * travel, c['capt'], c['cap'], r)
-        f.fill(x + 1.6 * u, y + 1.4 * u, w - 3.2 * u, 2.2 * u, c['high'], 1.4 * u)
-        f.fill(x + .8 * u, y + 4 * u, 1.4 * u, h - 8 * u, c['left'], .7 * u)
-        f.fill(x + w - 2.2 * u, y + 4 * u, 1.4 * u, h - 8 * u, c['right'], .7 * u)
-        f.shade(x + u, y + h - band, w - 2 * u, band + state * travel, c['frontt'], c['front'], 6 * u)
-        f.shade(x + 2.2 * u, y + 3.4 * u, w - 4.4 * u, (h - band) * .55, '#ffffff1a', '#ffffff00', 7 * u)      # the glare
+        f.fill(x, y, w, h + state * travel, c['cap'], 7 * u)
+        f.fill(x + u, y + 2 * u, w - 2 * u, 2.5 * u, c['high'], 1.5 * u)
+        f.fill(x + u, y + 3 * u, 1.53 * u, h - 6 * u, c['left'], .7 * u)
+        f.fill(x + w - 2.53 * u, y + 3 * u, 1.53 * u, h - 6 * u, c['right'], .7 * u)
+        f.fill(x + u, y + h - band, w - 2 * u, band + state * travel, c['front'], 4 * u)
         front_y = y + D(38.7) + state * .75 * u
         f.yscale = 1.095 if state else None                  # the front's type stretches with it
         f.ycentre = front_y
@@ -326,7 +318,6 @@ def draw_key(f, key):
             colour = ('#eab94e', '#d49c36') if key['primary'] == 'yellow' else ('#62c8ee', '#3eaad8')
             ax, ay, aw, ah = x + D(5.5), y + D(7.5), w - D(11), D(20.5)
             f.shade(ax, ay, aw, ah, *colour, radius=D(3))
-            f.shade(ax, ay, aw, ah * .45, '#ffffff38', '#ffffff00', D(3))
             f.ycentre = None
             shift_arrow(f, cx, ay + ah / 2, key['primary'], ah)
         else:

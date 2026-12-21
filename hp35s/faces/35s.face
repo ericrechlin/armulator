@@ -7,47 +7,47 @@ background #00000000
 font regular "PrimeJost-Regular.ttf"
 font medium "PrimeJost-Medium.ttf"
 font bold "PrimeJost-Bold.ttf"
-display 189 325 1032 332 #92aba2 #131a13
-matrix 516 166
-key 0 126.35 916.37 148.96 130.34 cover 102.83 869.33 196 204.82 travel -6.27
-key 1 328.51 916.37 148.96 130.34 cover 304.99 869.33 196 204.82 travel -6.27
-key 2 530.67 916.37 148.96 130.34 cover 507.15 869.33 196 204.82 travel -6.27
-key 3 730.17 916.37 148.96 130.34 cover 706.65 869.33 196 204.82 travel -6.27
-key 4 126.35 1129.17 148.96 127.68 cover 103.31 1083.09 195.04 200.64 travel -6.14
-key 5 328.51 1129.17 148.96 127.68 cover 305.47 1083.09 195.04 200.64 travel -6.14
-key 6 530.67 1129.17 148.96 127.68 cover 507.63 1083.09 195.04 200.64 travel -6.14
-key 7 730.17 1129.17 148.96 127.68 cover 707.13 1083.09 195.04 200.64 travel -6.14
-key 8 126.35 1339.31 148.96 130.34 cover 102.83 1292.27 196 204.82 travel -6.27
-key 9 328.51 1339.31 148.96 130.34 cover 304.99 1292.27 196 204.82 travel -6.27
-key 10 530.67 1339.31 148.96 130.34 cover 507.15 1292.27 196 204.82 travel -6.27
-key 11 730.17 1339.31 148.96 130.34 cover 706.65 1292.27 196 204.82 travel -6.27
-key 12 932.33 1339.31 148.96 130.34 cover 908.81 1292.27 196 204.82 travel -6.27
-key 13 1131.83 1339.31 148.96 130.34 cover 1108.31 1292.27 196 204.82 travel -6.27
-key 14 126.35 1552.11 351.12 130.34 cover 102.83 1505.07 398.16 204.82 travel -6.27
-key 15 530.67 1552.11 148.96 130.34 cover 507.15 1505.07 196 204.82 travel -6.27
-key 16 730.17 1552.11 148.96 130.34 cover 706.65 1505.07 196 204.82 travel -6.27
-key 17 932.33 1552.11 148.96 130.34 cover 908.81 1505.07 196 204.82 travel -6.27
-key 18 1131.83 1552.11 148.96 130.34 cover 1108.31 1505.07 196 204.82 travel -6.27
-key 19 126.35 1764.91 188.86 133 cover 102.35 1716.91 236.86 209 travel -6.4
-key 20 368.41 1764.91 188.86 133 cover 344.41 1716.91 236.86 209 travel -6.4
-key 21 610.47 1764.91 188.86 133 cover 586.47 1716.91 236.86 209 travel -6.4
-key 22 852.53 1764.91 188.86 133 cover 828.53 1716.91 236.86 209 travel -6.4
-key 23 1094.59 1764.91 188.86 133 cover 1070.59 1716.91 236.86 209 travel -6.4
-key 24 126.35 1980.37 188.86 135.66 cover 101.87 1931.41 237.82 213.18 travel -6.53
-key 25 368.41 1980.37 188.86 135.66 cover 343.93 1931.41 237.82 213.18 travel -6.53
-key 26 610.47 1980.37 188.86 135.66 cover 585.99 1931.41 237.82 213.18 travel -6.53
-key 27 852.53 1980.37 188.86 135.66 cover 828.05 1931.41 237.82 213.18 travel -6.53
-key 28 1094.59 1980.37 188.86 135.66 cover 1070.11 1931.41 237.82 213.18 travel -6.53
-key 29 126.35 2198.49 188.86 133 cover 102.35 2150.49 236.86 209 travel -6.4
-key 30 368.41 2198.49 188.86 133 cover 344.41 2150.49 236.86 209 travel -6.4
-key 31 610.47 2198.49 188.86 133 cover 586.47 2150.49 236.86 209 travel -6.4
-key 32 852.53 2198.49 188.86 133 cover 828.53 2150.49 236.86 209 travel -6.4
-key 33 1094.59 2198.49 188.86 133 cover 1070.59 2150.49 236.86 209 travel -6.4
-key 34 126.35 2413.95 188.86 135.66 cover 101.87 2364.99 237.82 213.18 travel -6.53
-key 35 368.41 2413.95 188.86 135.66 cover 343.93 2364.99 237.82 213.18 travel -6.53
-key 36 610.47 2413.95 188.86 135.66 cover 585.99 2364.99 237.82 213.18 travel -6.53
-key 37 852.53 2413.95 188.86 135.66 cover 828.05 2364.99 237.82 213.18 travel -6.53
-key 38 1094.59 2413.95 188.86 135.66 cover 1070.11 2364.99 237.82 213.18 travel -6.53
+display 189 306 1032 352 #92aba2 #131a13
+matrix 516 176
+key 0 126.35 916.37 148.96 130.34 cover 104.63 872.92 192.41 199.13 travel -5.43
+key 1 328.51 916.37 148.96 130.34 cover 306.79 872.92 192.41 199.13 travel -5.43
+key 2 530.67 916.37 148.96 130.34 cover 508.95 872.92 192.41 199.13 travel -5.43
+key 3 730.17 916.37 148.96 130.34 cover 708.45 872.92 192.41 199.13 travel -5.43
+key 4 126.35 1129.17 148.96 127.68 cover 105.07 1086.61 191.52 195.07 travel -5.32
+key 5 328.51 1129.17 148.96 127.68 cover 307.23 1086.61 191.52 195.07 travel -5.32
+key 6 530.67 1129.17 148.96 127.68 cover 509.39 1086.61 191.52 195.07 travel -5.32
+key 7 730.17 1129.17 148.96 127.68 cover 708.89 1086.61 191.52 195.07 travel -5.32
+key 8 126.35 1339.31 148.96 130.34 cover 104.63 1295.86 192.41 199.13 travel -5.43
+key 9 328.51 1339.31 148.96 130.34 cover 306.79 1295.86 192.41 199.13 travel -5.43
+key 10 530.67 1339.31 148.96 130.34 cover 508.95 1295.86 192.41 199.13 travel -5.43
+key 11 730.17 1339.31 148.96 130.34 cover 708.45 1295.86 192.41 199.13 travel -5.43
+key 12 932.33 1339.31 148.96 130.34 cover 910.61 1295.86 192.41 199.13 travel -5.43
+key 13 1131.83 1339.31 148.96 130.34 cover 1110.11 1295.86 192.41 199.13 travel -5.43
+key 14 126.35 1552.11 351.12 130.34 cover 104.63 1508.66 394.57 199.13 travel -5.43
+key 15 530.67 1552.11 148.96 130.34 cover 508.95 1508.66 192.41 199.13 travel -5.43
+key 16 730.17 1552.11 148.96 130.34 cover 708.45 1508.66 192.41 199.13 travel -5.43
+key 17 932.33 1552.11 148.96 130.34 cover 910.61 1508.66 192.41 199.13 travel -5.43
+key 18 1131.83 1552.11 148.96 130.34 cover 1110.11 1508.66 192.41 199.13 travel -5.43
+key 19 126.35 1764.91 188.86 133 cover 104.18 1720.58 233.19 203.19 travel -5.54
+key 20 368.41 1764.91 188.86 133 cover 346.24 1720.58 233.19 203.19 travel -5.54
+key 21 610.47 1764.91 188.86 133 cover 588.3 1720.58 233.19 203.19 travel -5.54
+key 22 852.53 1764.91 188.86 133 cover 830.36 1720.58 233.19 203.19 travel -5.54
+key 23 1094.59 1764.91 188.86 133 cover 1072.42 1720.58 233.19 203.19 travel -5.54
+key 24 126.35 1980.37 188.86 135.66 cover 103.74 1935.15 234.08 207.26 travel -5.65
+key 25 368.41 1980.37 188.86 135.66 cover 345.8 1935.15 234.08 207.26 travel -5.65
+key 26 610.47 1980.37 188.86 135.66 cover 587.86 1935.15 234.08 207.26 travel -5.65
+key 27 852.53 1980.37 188.86 135.66 cover 829.92 1935.15 234.08 207.26 travel -5.65
+key 28 1094.59 1980.37 188.86 135.66 cover 1071.98 1935.15 234.08 207.26 travel -5.65
+key 29 126.35 2198.49 188.86 133 cover 104.18 2154.16 233.19 203.19 travel -5.54
+key 30 368.41 2198.49 188.86 133 cover 346.24 2154.16 233.19 203.19 travel -5.54
+key 31 610.47 2198.49 188.86 133 cover 588.3 2154.16 233.19 203.19 travel -5.54
+key 32 852.53 2198.49 188.86 133 cover 830.36 2154.16 233.19 203.19 travel -5.54
+key 33 1094.59 2198.49 188.86 133 cover 1072.42 2154.16 233.19 203.19 travel -5.54
+key 34 126.35 2413.95 188.86 135.66 cover 103.74 2368.73 234.08 207.26 travel -5.65
+key 35 368.41 2413.95 188.86 135.66 cover 345.8 2368.73 234.08 207.26 travel -5.65
+key 36 610.47 2413.95 188.86 135.66 cover 587.86 2368.73 234.08 207.26 travel -5.65
+key 37 852.53 2413.95 188.86 135.66 cover 829.92 2368.73 234.08 207.26 travel -5.65
+key 38 1094.59 2413.95 188.86 135.66 cover 1071.98 2368.73 234.08 207.26 travel -5.65
 key 39 1018.78 901.74 175.56 143.64 cover 994.78 877.74 223.56 195.64
 key 42 1018.78 1130.5 175.56 143.64 cover 994.78 1106.5 223.56 195.64
 key 40 920.36 1000.16 143.64 175.56 cover 896.36 976.16 191.64 227.56
@@ -698,11 +698,7 @@ rect 153.89 269.41 1099.37 423.35 radius 42.95 fill #0000000a
 rect 156.74 271.69 1093.65 416.5 radius 40.1 fill #0000000a
 rect 159.6 273.98 1087.94 409.64 radius 37.24 gradient #736960 #4a423d
 rect 170.24 284.62 1066.66 388.36 radius 26.6 gradient #37332f #46403c
-rect 188.86 305.9 1032.08 351.12 radius 10 fill #92aba2
-rect 188.86 305.9 1032.08 21.62 radius 10 gradient #000000b4 #00000000
-rect 188.86 305.9 1032.08 6.65 radius 10 gradient #000000d0 #000000a0
-rect 188.86 305.9 13.3 21.62 radius 10 gradient #00000060 #00000000 horizontal
-rect 1207.64 305.9 13.3 21.62 radius 10 gradient #00000000 #00000060 horizontal
+rect 188.86 305.9 1032.08 351.12 radius 15.96 fill #92aba2
 text 187.53 148.96 60.8 #f3f1ec left medium "HP 35s"
 text 187.53 215.46 64.4 #f3f1ec left medium "Scientific Calculator"
 rect 1016.12 111.72 204.82 129.499 radius 14.536 gradient #202022 #5c5c61
@@ -726,17 +722,12 @@ path+ C 1162.89 161.789 1161.98 163.982 1161.08 166.44 M 1143.53 160.11 L 1131.3
 text 159.18 878.33 44 #f0a828 left  "F"
 text 181.27 878.33 44 #f0a828 left  "N"
 text 215.42 878.33 44 #f0a828 left  "="
-rect 111.49 905.07 178.68 163.26 radius 33.48 fill #00000016
-rect 113.49 906.67 174.68 158.46 radius 31.48 fill #00000016
-rect 115.49 908.27 170.68 153.66 radius 29.48 fill #00000016
-rect 117.49 909.87 166.68 148.86 radius 27.48 fill #00000016
-rect 119.49 909.51 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 0 0 rect 126.35 916.37 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 0 0 rect 129.49 919.11 142.69 4.31 radius 2.74 fill #99938d
-when key 0 0 rect 127.92 924.21 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 0 0 rect 271 924.21 2.74 114.66 radius 1.37 fill #4a4541
-when key 0 0 rect 128.31 990.66 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 0 0 rect 130.66 923.03 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 119.11 909.13 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 0 0 rect 126.35 916.37 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 0 0 rect 128.16 919.99 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 0 0 rect 128.16 921.8 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 0 0 rect 270.73 921.8 2.77 119.48 radius 1.27 fill #555355
+when key 0 0 rect 128.16 991.97 145.34 54.74 radius 7.24 fill #232122
 when key 0 0 text 143.64 1019.31 29.55 #48a8de left  "P"
 when key 0 0 text 159.92 1019.31 29.55 #48a8de left  "R"
 when key 0 0 text 176.59 1019.31 29.55 #48a8de left  "G"
@@ -745,34 +736,28 @@ when key 0 0 text 238.43 1019.31 29.55 #e2686a left  "A"
 when key 0 0 text 158.33 962.92 46 #fcfdfe left bold "R"
 when key 0 0 text 187.58 962.92 46 #fcfdfe left bold "/"
 when key 0 0 text 215.04 962.92 46 #fcfdfe left bold "S"
-when key 0 1 rect 126.35 916.37 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 0 1 rect 129.49 919.11 142.69 4.31 radius 2.74 fill #7d7772
-when key 0 1 rect 127.92 924.21 2.74 114.66 radius 1.37 fill #1c1a18
-when key 0 1 rect 271 924.21 2.74 114.66 radius 1.37 fill #433e3a
-when key 0 1 rect 128.31 990.66 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 0 1 rect 130.66 923.03 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 0 1 text 143.64 1020.78 29.55 #48a8de left  yscale 1.095 "P"
-when key 0 1 text 159.92 1020.78 29.55 #48a8de left  yscale 1.095 "R"
-when key 0 1 text 176.59 1020.78 29.55 #48a8de left  yscale 1.095 "G"
-when key 0 1 text 199.55 1020.78 29.55 #48a8de left  yscale 1.095 "M"
-when key 0 1 text 238.43 1020.78 29.55 #e2686a left  yscale 1.095 "A"
+when key 0 1 rect 126.35 916.37 148.96 135.77 radius 12.67 fill #3b393b
+when key 0 1 rect 128.16 919.99 145.34 4.53 radius 2.72 fill #585658
+when key 0 1 rect 128.16 921.8 2.77 119.48 radius 1.27 fill #1b191a
+when key 0 1 rect 270.73 921.8 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 0 1 rect 128.16 991.97 145.34 60.17 radius 7.24 fill #272526
+when key 0 1 text 143.64 1020.67 29.55 #48a8de left  yscale 1.095 "P"
+when key 0 1 text 159.92 1020.67 29.55 #48a8de left  yscale 1.095 "R"
+when key 0 1 text 176.59 1020.67 29.55 #48a8de left  yscale 1.095 "G"
+when key 0 1 text 199.55 1020.67 29.55 #48a8de left  yscale 1.095 "M"
+when key 0 1 text 238.43 1020.67 29.55 #e2686a left  yscale 1.095 "A"
 when key 0 1 text 158.33 962.92 46 #fcfdfe left bold "R"
 when key 0 1 text 187.58 962.92 46 #fcfdfe left bold "/"
 when key 0 1 text 215.04 962.92 46 #fcfdfe left bold "S"
 text 368.32 878.33 44 #f0a828 left  "I"
 text 379.23 878.33 44 #f0a828 left  "S"
 text 403.47 878.33 44 #f0a828 left  "G"
-rect 313.65 905.07 178.68 163.26 radius 33.48 fill #00000016
-rect 315.65 906.67 174.68 158.46 radius 31.48 fill #00000016
-rect 317.65 908.27 170.68 153.66 radius 29.48 fill #00000016
-rect 319.65 909.87 166.68 148.86 radius 27.48 fill #00000016
-rect 321.65 909.51 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 1 0 rect 328.51 916.37 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 1 0 rect 331.65 919.11 142.69 4.31 radius 2.74 fill #99938d
-when key 1 0 rect 330.08 924.21 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 1 0 rect 473.16 924.21 2.74 114.66 radius 1.37 fill #4a4541
-when key 1 0 rect 330.47 990.66 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 1 0 rect 332.82 923.03 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 321.27 909.13 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 1 0 rect 328.51 916.37 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 1 0 rect 330.32 919.99 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 1 0 rect 330.32 921.8 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 1 0 rect 472.89 921.8 2.77 119.48 radius 1.27 fill #555355
+when key 1 0 rect 330.32 991.97 145.34 54.74 radius 7.24 fill #232122
 when key 1 0 text 345.8 1019.31 33 #48a8de left  "D"
 when key 1 0 text 368.31 1019.31 33 #48a8de left  "S"
 when key 1 0 text 386.49 1019.31 33 #48a8de left  "E"
@@ -780,33 +765,27 @@ when key 1 0 text 441.63 1019.31 33 #e2686a left  "B"
 when key 1 0 text 352.97 962.92 46 #fcfdfe left bold "G"
 when key 1 0 text 390.18 962.92 46 #fcfdfe left bold "T"
 when key 1 0 text 415.43 962.92 46 #fcfdfe left bold "O"
-when key 1 1 rect 328.51 916.37 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 1 1 rect 331.65 919.11 142.69 4.31 radius 2.74 fill #7d7772
-when key 1 1 rect 330.08 924.21 2.74 114.66 radius 1.37 fill #1c1a18
-when key 1 1 rect 473.16 924.21 2.74 114.66 radius 1.37 fill #433e3a
-when key 1 1 rect 330.47 990.66 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 1 1 rect 332.82 923.03 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 1 1 text 345.8 1020.78 33 #48a8de left  yscale 1.095 "D"
-when key 1 1 text 368.31 1020.78 33 #48a8de left  yscale 1.095 "S"
-when key 1 1 text 386.49 1020.78 33 #48a8de left  yscale 1.095 "E"
-when key 1 1 text 441.63 1020.78 33 #e2686a left  yscale 1.095 "B"
+when key 1 1 rect 328.51 916.37 148.96 135.77 radius 12.67 fill #3b393b
+when key 1 1 rect 330.32 919.99 145.34 4.53 radius 2.72 fill #585658
+when key 1 1 rect 330.32 921.8 2.77 119.48 radius 1.27 fill #1b191a
+when key 1 1 rect 472.89 921.8 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 1 1 rect 330.32 991.97 145.34 60.17 radius 7.24 fill #272526
+when key 1 1 text 345.8 1020.67 33 #48a8de left  yscale 1.095 "D"
+when key 1 1 text 368.31 1020.67 33 #48a8de left  yscale 1.095 "S"
+when key 1 1 text 386.49 1020.67 33 #48a8de left  yscale 1.095 "E"
+when key 1 1 text 441.63 1020.67 33 #e2686a left  yscale 1.095 "B"
 when key 1 1 text 352.97 962.92 46 #fcfdfe left bold "G"
 when key 1 1 text 390.18 962.92 46 #fcfdfe left bold "T"
 when key 1 1 text 415.43 962.92 46 #fcfdfe left bold "O"
 text 565.35 878.33 44 #f0a828 left  "R"
 text 590.17 878.33 44 #f0a828 left  "T"
 text 610.8 878.33 44 #f0a828 left  "N"
-rect 515.81 905.07 178.68 163.26 radius 33.48 fill #00000016
-rect 517.81 906.67 174.68 158.46 radius 31.48 fill #00000016
-rect 519.81 908.27 170.68 153.66 radius 29.48 fill #00000016
-rect 521.81 909.87 166.68 148.86 radius 27.48 fill #00000016
-rect 523.81 909.51 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 2 0 rect 530.67 916.37 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 2 0 rect 533.81 919.11 142.69 4.31 radius 2.74 fill #99938d
-when key 2 0 rect 532.24 924.21 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 2 0 rect 675.32 924.21 2.74 114.66 radius 1.37 fill #4a4541
-when key 2 0 rect 532.63 990.66 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 2 0 rect 534.98 923.03 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 523.43 909.13 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 2 0 rect 530.67 916.37 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 2 0 rect 532.48 919.99 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 2 0 rect 532.48 921.8 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 2 0 rect 675.05 921.8 2.77 119.48 radius 1.27 fill #555355
+when key 2 0 rect 532.48 991.97 145.34 54.74 radius 7.24 fill #232122
 when key 2 0 text 547.96 1019.31 33 #48a8de left  "L"
 when key 2 0 text 562.91 1019.31 33 #48a8de left  "B"
 when key 2 0 text 581.46 1019.31 33 #48a8de left  "L"
@@ -814,16 +793,15 @@ when key 2 0 text 639.7 1019.31 33 #e2686a left  "C"
 when key 2 0 text 556.41 962.92 46 #fcfdfe left bold "X"
 when key 2 0 text 587.19 962.92 46 #fcfdfe left bold "E"
 when key 2 0 text 614.6 962.92 46 #fcfdfe left bold "Q"
-when key 2 1 rect 530.67 916.37 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 2 1 rect 533.81 919.11 142.69 4.31 radius 2.74 fill #7d7772
-when key 2 1 rect 532.24 924.21 2.74 114.66 radius 1.37 fill #1c1a18
-when key 2 1 rect 675.32 924.21 2.74 114.66 radius 1.37 fill #433e3a
-when key 2 1 rect 532.63 990.66 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 2 1 rect 534.98 923.03 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 2 1 text 547.96 1020.78 33 #48a8de left  yscale 1.095 "L"
-when key 2 1 text 562.91 1020.78 33 #48a8de left  yscale 1.095 "B"
-when key 2 1 text 581.46 1020.78 33 #48a8de left  yscale 1.095 "L"
-when key 2 1 text 639.7 1020.78 33 #e2686a left  yscale 1.095 "C"
+when key 2 1 rect 530.67 916.37 148.96 135.77 radius 12.67 fill #3b393b
+when key 2 1 rect 532.48 919.99 145.34 4.53 radius 2.72 fill #585658
+when key 2 1 rect 532.48 921.8 2.77 119.48 radius 1.27 fill #1b191a
+when key 2 1 rect 675.05 921.8 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 2 1 rect 532.48 991.97 145.34 60.17 radius 7.24 fill #272526
+when key 2 1 text 547.96 1020.67 33 #48a8de left  yscale 1.095 "L"
+when key 2 1 text 562.91 1020.67 33 #48a8de left  yscale 1.095 "B"
+when key 2 1 text 581.46 1020.67 33 #48a8de left  yscale 1.095 "L"
+when key 2 1 text 639.7 1020.67 33 #e2686a left  yscale 1.095 "C"
 when key 2 1 text 556.41 962.92 46 #fcfdfe left bold "X"
 when key 2 1 text 587.19 962.92 46 #fcfdfe left bold "E"
 when key 2 1 text 614.6 962.92 46 #fcfdfe left bold "Q"
@@ -831,73 +809,61 @@ path #f0a828 M 767.6 894.4 Q 767.6 895.11 768.66 895.39 L 768.46 896.53 L 763.76
 path+ L 778.87 896.53 L 774.63 886.38 L 770.29 890.54 Q 768.89 891.89 768.24 892.76 Q 767.6 893.64 767.6 894.4
 text 787.07 878.33 52 #f0a828 left  "?"
 path #f0a828 M 817.51 872.66 L 824.01 872.66 L 827.69 891.25 L 833.66 880.94 Q 835.28 878.1 835.28 876.04 Q 835.28 875.1 834.75 874.54 Q 834.22 873.99 833.61 873.81 L 833.81 872.66 L 838.64 872.66 Q 839.3 873.25 839.3 874.26 Q 839.3 876.27 837.19 879.85 L 827.13 896.79 Q 824.24 901.71 822.55 903.77 Q 820.86 905.82 819.21 906.79 Q 817.56 907.75 815.63 907.75 Q 813.57 907.75 811.85 907.3 L 812.79 902.14 L 813.93 902.14 L 814.34 904.58 Q 814.97 905.16 816.42 905.16 Q 819.85 905.16 823.65 898.31 L 824.8 896.23 L 820.15 874.44 L 817.31 873.81
-rect 715.31 905.07 178.68 163.26 radius 33.48 fill #00000016
-rect 717.31 906.67 174.68 158.46 radius 31.48 fill #00000016
-rect 719.31 908.27 170.68 153.66 radius 29.48 fill #00000016
-rect 721.31 909.87 166.68 148.86 radius 27.48 fill #00000016
-rect 723.31 909.51 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 3 0 rect 730.17 916.37 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 3 0 rect 733.31 919.11 142.69 4.31 radius 2.74 fill #99938d
-when key 3 0 rect 731.74 924.21 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 3 0 rect 874.82 924.21 2.74 114.66 radius 1.37 fill #4a4541
-when key 3 0 rect 732.13 990.66 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 3 0 rect 734.48 923.03 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 722.93 909.13 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 3 0 rect 730.17 916.37 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 3 0 rect 731.98 919.99 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 3 0 rect 731.98 921.8 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 3 0 rect 874.55 921.8 2.77 119.48 radius 1.27 fill #555355
+when key 3 0 rect 731.98 991.97 145.34 54.74 radius 7.24 fill #232122
 when key 3 0 path #48a8de M 749.75 1029.51 Q 749.75 1029.96 750.42 1030.14 L 750.3 1030.86 L 747.31 1030.86 Q 747.06 1030.65 747.06 1030.17 Q 747.06 1029.72 747.56 1029.06 Q 748.07 1028.4 749.26 1027.3 L 753.66 1023.21 L 750.89 1016.84 L 749.17 1016.44 L 749.3 1015.72 L 753.29 1015.72 L 755.63 1021.48 L 757.63 1019.58 Q 758.66 1018.6 759.08 1018.04 Q 759.5 1017.47 759.5 1017.07 Q 759.5 1016.91 759.35 1016.79 Q 759.21 1016.67 758.55 1016.44 L 758.67 1015.72 L 761.53 1015.72 Q 761.87 1015.97 761.87 1016.41 Q 761.87 1017.36 759.64 1019.47 L 756.19 1022.71 L 759.29 1029.8 L 761.16 1030.14 L 761.03 1030.86
 path+ L 756.9 1030.86 L 754.21 1024.42 L 751.46 1027.06 Q 750.57 1027.91 750.16 1028.47 Q 749.75 1029.03 749.75 1029.51
 when key 3 0 text 762.11 1019.31 33 #48a8de left  "?"
 when key 3 0 text 780.59 1019.31 33 #48a8de left  "0"
 when key 3 0 text 839.33 1019.31 33 #e2686a left  "D"
-when key 3 0 text 738.01 962.92 44.13 #fcfdfe left bold "M"
-when key 3 0 text 776.89 962.92 44.13 #fcfdfe left bold "O"
-when key 3 0 text 812.95 962.92 44.13 #fcfdfe left bold "D"
-when key 3 0 text 844.99 962.92 44.13 #fcfdfe left bold "E"
-when key 3 1 rect 730.17 916.37 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 3 1 rect 733.31 919.11 142.69 4.31 radius 2.74 fill #7d7772
-when key 3 1 rect 731.74 924.21 2.74 114.66 radius 1.37 fill #1c1a18
-when key 3 1 rect 874.82 924.21 2.74 114.66 radius 1.37 fill #433e3a
-when key 3 1 rect 732.13 990.66 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 3 1 rect 734.48 923.03 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 3 1 path #48a8de M 749.75 1031.95 Q 749.75 1032.44 750.42 1032.64 L 750.3 1033.43 L 747.31 1033.43 Q 747.06 1033.2 747.06 1032.67 Q 747.06 1032.18 747.56 1031.45 Q 748.07 1030.73 749.26 1029.53 L 753.66 1025.05 L 750.89 1018.08 L 749.17 1017.64 L 749.3 1016.84 L 753.29 1016.84 L 755.63 1023.16 L 757.63 1021.08 Q 758.66 1020 759.08 1019.38 Q 759.5 1018.77 759.5 1018.33 Q 759.5 1018.15 759.35 1018.02 Q 759.21 1017.88 758.55 1017.64 L 758.67 1016.84 L 761.53 1016.84 Q 761.87 1017.13 761.87 1017.6 Q 761.87 1018.64 759.64 1020.95 L 756.19 1024.5 L 759.29 1032.26 L 761.16 1032.64 L 761.03 1033.43
-path+ L 756.9 1033.43 L 754.21 1026.37 L 751.46 1029.27 Q 750.57 1030.2 750.16 1030.81 Q 749.75 1031.42 749.75 1031.95
-when key 3 1 text 762.11 1020.78 33 #48a8de left  yscale 1.095 "?"
-when key 3 1 text 780.59 1020.78 33 #48a8de left  yscale 1.095 "0"
-when key 3 1 text 839.33 1020.78 33 #e2686a left  yscale 1.095 "D"
-when key 3 1 text 738.01 962.92 44.13 #fcfdfe left bold "M"
-when key 3 1 text 776.89 962.92 44.13 #fcfdfe left bold "O"
-when key 3 1 text 812.95 962.92 44.13 #fcfdfe left bold "D"
-when key 3 1 text 844.99 962.92 44.13 #fcfdfe left bold "E"
+when key 3 0 text 737.41 962.92 44.53 #fcfdfe left bold "M"
+when key 3 0 text 776.64 962.92 44.53 #fcfdfe left bold "O"
+when key 3 0 text 813.02 962.92 44.53 #fcfdfe left bold "D"
+when key 3 0 text 845.35 962.92 44.53 #fcfdfe left bold "E"
+when key 3 1 rect 730.17 916.37 148.96 135.77 radius 12.67 fill #3b393b
+when key 3 1 rect 731.98 919.99 145.34 4.53 radius 2.72 fill #585658
+when key 3 1 rect 731.98 921.8 2.77 119.48 radius 1.27 fill #1b191a
+when key 3 1 rect 874.55 921.8 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 3 1 rect 731.98 991.97 145.34 60.17 radius 7.24 fill #272526
+when key 3 1 path #48a8de M 749.75 1031.83 Q 749.75 1032.33 750.42 1032.52 L 750.3 1033.32 L 747.31 1033.32 Q 747.06 1033.09 747.06 1032.56 Q 747.06 1032.06 747.56 1031.34 Q 748.07 1030.62 749.26 1029.42 L 753.66 1024.94 L 750.89 1017.97 L 749.17 1017.53 L 749.3 1016.73 L 753.29 1016.73 L 755.63 1023.05 L 757.63 1020.97 Q 758.66 1019.89 759.08 1019.27 Q 759.5 1018.65 759.5 1018.21 Q 759.5 1018.04 759.35 1017.9 Q 759.21 1017.77 758.55 1017.53 L 758.67 1016.73 L 761.53 1016.73 Q 761.87 1017.01 761.87 1017.49 Q 761.87 1018.53 759.64 1020.84 L 756.19 1024.39 L 759.29 1032.15 L 761.16 1032.52 L 761.03 1033.32
+path+ L 756.9 1033.32 L 754.21 1026.26 L 751.46 1029.15 Q 750.57 1030.09 750.16 1030.7 Q 749.75 1031.31 749.75 1031.83
+when key 3 1 text 762.11 1020.67 33 #48a8de left  yscale 1.095 "?"
+when key 3 1 text 780.59 1020.67 33 #48a8de left  yscale 1.095 "0"
+when key 3 1 text 839.33 1020.67 33 #e2686a left  yscale 1.095 "D"
+when key 3 1 text 737.41 962.92 44.53 #fcfdfe left bold "M"
+when key 3 1 text 776.64 962.92 44.53 #fcfdfe left bold "O"
+when key 3 1 text 813.02 962.92 44.53 #fcfdfe left bold "D"
+when key 3 1 text 845.35 962.92 44.53 #fcfdfe left bold "E"
 path #f0a828 M 174.18 1107.2 Q 174.18 1107.91 175.24 1108.19 L 175.04 1109.33 L 170.34 1109.33 Q 169.94 1109 169.94 1108.24 Q 169.94 1107.53 170.74 1106.49 Q 171.53 1105.45 173.41 1103.72 L 180.35 1097.27 L 175.98 1087.24 L 173.26 1086.61 L 173.46 1085.46 L 179.76 1085.46 L 183.44 1094.55 L 186.59 1091.56 Q 188.22 1090.01 188.88 1089.12 Q 189.54 1088.23 189.54 1087.6 Q 189.54 1087.34 189.31 1087.15 Q 189.08 1086.96 188.04 1086.61 L 188.24 1085.46 L 192.74 1085.46 Q 193.27 1085.87 193.27 1086.56 Q 193.27 1088.05 189.77 1091.38 L 184.33 1096.48 L 189.21 1107.66 L 192.15 1108.19 L 191.95 1109.33
 path+ L 185.45 1109.33 L 181.21 1099.18 L 176.87 1103.34 Q 175.47 1104.69 174.82 1105.56 Q 174.18 1106.44 174.18 1107.2
 line 220.69 1076.94 198.85 1083.12 4.99 #f0a828
 line 198.85 1083.12 220.69 1089.31 4.99 #f0a828
 line 198.85 1094.41 220.69 1100.6 4.99 #f0a828
 line 220.69 1100.6 198.85 1106.78 4.99 #f0a828
-rect 111.63 1117.97 178.4 160.32 radius 32.96 fill #00000016
-rect 113.63 1119.57 174.4 155.52 radius 30.96 fill #00000016
-rect 115.63 1121.17 170.4 150.72 radius 28.96 fill #00000016
-rect 117.63 1122.77 166.4 145.92 radius 26.96 fill #00000016
-rect 119.63 1122.45 162.4 141.12 radius 24.96 gradient #151516 #343438 stroke #19191a 1.1520000000000001
-when key 4 0 rect 126.35 1129.17 148.96 127.68 radius 21.12 gradient #47423f #2d2a27
-when key 4 0 rect 129.42 1131.86 142.82 4.22 radius 2.69 fill #99938d
-when key 4 0 rect 127.89 1136.85 2.69 112.32 radius 1.34 fill #1e1c1a
-when key 4 0 rect 271.09 1136.85 2.69 112.32 radius 1.34 fill #4a4541
-when key 4 0 rect 128.27 1201.95 145.12 54.9 radius 11.52 gradient #3f3a37 #37332f
-when key 4 0 rect 130.57 1135.7 140.51 40.03 radius 13.44 gradient #ffffff1a #ffffff00
+rect 119.26 1122.08 163.15 141.87 radius 17.73 gradient #1c1a1a #2c2a2a stroke #161414 1.33
+when key 4 0 rect 126.35 1129.17 148.96 127.68 radius 12.41 fill #3f3d3f
+when key 4 0 rect 128.12 1132.72 145.41 4.43 radius 2.66 fill #5e5c5e
+when key 4 0 rect 128.12 1134.49 2.71 117.04 radius 1.24 fill #1c1a1b
+when key 4 0 rect 270.82 1134.49 2.71 117.04 radius 1.24 fill #555355
+when key 4 0 rect 128.12 1203.22 145.41 53.63 radius 7.09 fill #232122
 when key 4 0 text 170.95 1232.11 33 #48a8de left  "S"
 when key 4 0 text 189.13 1232.11 33 #48a8de left  "T"
 when key 4 0 text 204.61 1232.11 33 #48a8de left  "O"
 when key 4 0 text 158.21 1175.72 46 #fcfdfe left bold "R"
 when key 4 0 text 187.47 1175.72 46 #fcfdfe left bold "C"
 when key 4 0 text 219.62 1175.72 46 #fcfdfe left bold "L"
-when key 4 1 rect 126.35 1129.17 148.96 133.82 radius 21.12 gradient #403b38 #2a2724
-when key 4 1 rect 129.42 1131.86 142.82 4.22 radius 2.69 fill #7d7772
-when key 4 1 rect 127.89 1136.85 2.69 112.32 radius 1.34 fill #1c1a18
-when key 4 1 rect 271.09 1136.85 2.69 112.32 radius 1.34 fill #433e3a
-when key 4 1 rect 128.27 1201.95 145.12 61.05 radius 11.52 gradient #3a3632 #34302c
-when key 4 1 rect 130.57 1135.7 140.51 40.03 radius 13.44 gradient #ffffff1a #ffffff00
-when key 4 1 text 170.95 1233.55 33 #48a8de left  yscale 1.095 "S"
-when key 4 1 text 189.13 1233.55 33 #48a8de left  yscale 1.095 "T"
-when key 4 1 text 204.61 1233.55 33 #48a8de left  yscale 1.095 "O"
+when key 4 1 rect 126.35 1129.17 148.96 133 radius 12.41 fill #3b393b
+when key 4 1 rect 128.12 1132.72 145.41 4.43 radius 2.66 fill #585658
+when key 4 1 rect 128.12 1134.49 2.71 117.04 radius 1.24 fill #1b191a
+when key 4 1 rect 270.82 1134.49 2.71 117.04 radius 1.24 fill #4d4b4d
+when key 4 1 rect 128.12 1203.22 145.41 58.95 radius 7.09 fill #272526
+when key 4 1 text 170.95 1233.44 33 #48a8de left  yscale 1.095 "S"
+when key 4 1 text 189.13 1233.44 33 #48a8de left  yscale 1.095 "T"
+when key 4 1 text 204.61 1233.44 33 #48a8de left  yscale 1.095 "O"
 when key 4 1 text 158.21 1175.72 46 #fcfdfe left bold "R"
 when key 4 1 text 187.47 1175.72 46 #fcfdfe left bold "C"
 when key 4 1 text 219.62 1175.72 46 #fcfdfe left bold "L"
@@ -905,17 +871,12 @@ text 348.96 1091.13 44 #f0a828 left  "V"
 text 378.13 1091.13 44 #f0a828 left  "I"
 text 389.04 1091.13 44 #f0a828 left  "E"
 text 413.33 1091.13 44 #f0a828 left  "W"
-rect 313.79 1117.97 178.4 160.32 radius 32.96 fill #00000016
-rect 315.79 1119.57 174.4 155.52 radius 30.96 fill #00000016
-rect 317.79 1121.17 170.4 150.72 radius 28.96 fill #00000016
-rect 319.79 1122.77 166.4 145.92 radius 26.96 fill #00000016
-rect 321.79 1122.45 162.4 141.12 radius 24.96 gradient #151516 #343438 stroke #19191a 1.1520000000000001
-when key 5 0 rect 328.51 1129.17 148.96 127.68 radius 21.12 gradient #47423f #2d2a27
-when key 5 0 rect 331.58 1131.86 142.82 4.22 radius 2.69 fill #99938d
-when key 5 0 rect 330.05 1136.85 2.69 112.32 radius 1.34 fill #1e1c1a
-when key 5 0 rect 473.25 1136.85 2.69 112.32 radius 1.34 fill #4a4541
-when key 5 0 rect 330.43 1201.95 145.12 54.9 radius 11.52 gradient #3f3a37 #37332f
-when key 5 0 rect 332.73 1135.7 140.51 40.03 radius 13.44 gradient #ffffff1a #ffffff00
+rect 321.42 1122.08 163.15 141.87 radius 17.73 gradient #1c1a1a #2c2a2a stroke #161414 1.33
+when key 5 0 rect 328.51 1129.17 148.96 127.68 radius 12.41 fill #3f3d3f
+when key 5 0 rect 330.28 1132.72 145.41 4.43 radius 2.66 fill #5e5c5e
+when key 5 0 rect 330.28 1134.49 2.71 117.04 radius 1.24 fill #1c1a1b
+when key 5 0 rect 472.98 1134.49 2.71 117.04 radius 1.24 fill #555355
+when key 5 0 rect 330.28 1203.22 145.41 53.63 radius 7.09 fill #232122
 when key 5 0 text 345.8 1232.11 33 #48a8de left  "R"
 when key 5 0 line 374.64 1225.64 374.64 1243.66 2.48 #48a8de
 when key 5 0 path #48a8de M 374.64 1220.56 L 368.64 1228.42 L 380.65 1228.42
@@ -923,16 +884,15 @@ when key 5 0 text 441.96 1232.11 33 #e2686a left  "E"
 when key 5 0 text 374.1 1175.72 46 #fcfdfe left bold "R"
 when key 5 0 line 417.62 1159.62 417.62 1184.74 3.45 #fcfdfe
 when key 5 0 path #fcfdfe M 417.62 1191.82 L 409.25 1180.87 L 425.99 1180.87
-when key 5 1 rect 328.51 1129.17 148.96 133.82 radius 21.12 gradient #403b38 #2a2724
-when key 5 1 rect 331.58 1131.86 142.82 4.22 radius 2.69 fill #7d7772
-when key 5 1 rect 330.05 1136.85 2.69 112.32 radius 1.34 fill #1c1a18
-when key 5 1 rect 473.25 1136.85 2.69 112.32 radius 1.34 fill #433e3a
-when key 5 1 rect 330.43 1201.95 145.12 61.05 radius 11.52 gradient #3a3632 #34302c
-when key 5 1 rect 332.73 1135.7 140.51 40.03 radius 13.44 gradient #ffffff1a #ffffff00
-when key 5 1 text 345.8 1233.55 33 #48a8de left  yscale 1.095 "R"
-when key 5 1 line 374.64 1226.47 374.64 1246.2 2.48 #48a8de
-when key 5 1 path #48a8de M 374.64 1220.9 L 368.64 1229.5 L 380.65 1229.5
-when key 5 1 text 441.96 1233.55 33 #e2686a left  yscale 1.095 "E"
+when key 5 1 rect 328.51 1129.17 148.96 133 radius 12.41 fill #3b393b
+when key 5 1 rect 330.28 1132.72 145.41 4.43 radius 2.66 fill #585658
+when key 5 1 rect 330.28 1134.49 2.71 117.04 radius 1.24 fill #1b191a
+when key 5 1 rect 472.98 1134.49 2.71 117.04 radius 1.24 fill #4d4b4d
+when key 5 1 rect 330.28 1203.22 145.41 58.95 radius 7.09 fill #272526
+when key 5 1 text 345.8 1233.44 33 #48a8de left  yscale 1.095 "R"
+when key 5 1 line 374.64 1226.36 374.64 1246.09 2.48 #48a8de
+when key 5 1 path #48a8de M 374.64 1220.79 L 368.64 1229.39 L 380.65 1229.39
+when key 5 1 text 441.96 1233.44 33 #e2686a left  yscale 1.095 "E"
 when key 5 1 text 374.1 1175.72 46 #fcfdfe left bold "R"
 when key 5 1 line 417.62 1159.62 417.62 1184.74 3.45 #fcfdfe
 when key 5 1 path #fcfdfe M 417.62 1191.82 L 409.25 1180.87 L 425.99 1180.87
@@ -941,17 +901,12 @@ text 557.26 1091.13 44 #f0a828 left  "N"
 text 591.4 1091.13 44 #f0a828 left  "P"
 text 615.64 1091.13 44 #f0a828 left  "U"
 text 643.32 1091.13 44 #f0a828 left  "T"
-rect 515.95 1117.97 178.4 160.32 radius 32.96 fill #00000016
-rect 517.95 1119.57 174.4 155.52 radius 30.96 fill #00000016
-rect 519.95 1121.17 170.4 150.72 radius 28.96 fill #00000016
-rect 521.95 1122.77 166.4 145.92 radius 26.96 fill #00000016
-rect 523.95 1122.45 162.4 141.12 radius 24.96 gradient #151516 #343438 stroke #19191a 1.1520000000000001
-when key 6 0 rect 530.67 1129.17 148.96 127.68 radius 21.12 gradient #47423f #2d2a27
-when key 6 0 rect 533.74 1131.86 142.82 4.22 radius 2.69 fill #99938d
-when key 6 0 rect 532.21 1136.85 2.69 112.32 radius 1.34 fill #1e1c1a
-when key 6 0 rect 675.41 1136.85 2.69 112.32 radius 1.34 fill #4a4541
-when key 6 0 rect 532.59 1201.95 145.12 54.9 radius 11.52 gradient #3f3a37 #37332f
-when key 6 0 rect 534.89 1135.7 140.51 40.03 radius 13.44 gradient #ffffff1a #ffffff00
+rect 523.58 1122.08 163.15 141.87 radius 17.73 gradient #1c1a1a #2c2a2a stroke #161414 1.33
+when key 6 0 rect 530.67 1129.17 148.96 127.68 radius 12.41 fill #3f3d3f
+when key 6 0 rect 532.44 1132.72 145.41 4.43 radius 2.66 fill #5e5c5e
+when key 6 0 rect 532.44 1134.49 2.71 117.04 radius 1.24 fill #1c1a1b
+when key 6 0 rect 675.14 1134.49 2.71 117.04 radius 1.24 fill #555355
+when key 6 0 rect 532.44 1203.22 145.41 53.63 radius 7.09 fill #232122
 when key 6 0 text 547.96 1232.11 33 #48a8de left  "P"
 when key 6 0 text 566.14 1232.11 33 #48a8de left  "S"
 when key 6 0 text 584.33 1232.11 33 #48a8de left  "E"
@@ -962,16 +917,15 @@ when key 6 0 path #fcfdfe M 588.13 1175.72 L 601.01 1167.99 L 601.01 1183.45
 when key 6 0 path #fcfdfe M 619.41 1175.72 L 606.53 1167.99 L 606.53 1183.45
 when key 6 0 path #fcfdfe M 640.88 1172.12 Q 640.88 1174.14 639.06 1177.06 L 629.2 1193.15 Q 627.05 1196.67 625.57 1198.34 Q 624.1 1200.02 622.58 1200.88 Q 621.05 1201.75 619.34 1201.75 Q 618.2 1201.75 617.51 1201.67 Q 616.83 1201.59 615.73 1201.32 L 616.67 1195.89 L 618.02 1195.89 L 618.47 1198.72 Q 619.03 1199.23 620.04 1199.23 Q 621.39 1199.23 622.98 1197.68 Q 624.58 1196.13 627.07 1191.93 L 622.26 1172.73 L 620.89 1172.19 L 621.14 1170.71 L 627.94 1170.71 L 631.36 1185.06 L 635.42 1178.32 Q 636.03 1177.33 636.45 1176.15 Q 636.86 1174.97 636.86 1174.28 Q 636.86 1173.69 636.67 1173.32 Q 636.48 1172.95 636.16 1172.71
 path+ Q 635.85 1172.46 634.84 1172.17 L 635.11 1170.71 L 640.3 1170.71 Q 640.88 1171.22 640.88 1172.12
-when key 6 1 rect 530.67 1129.17 148.96 133.82 radius 21.12 gradient #403b38 #2a2724
-when key 6 1 rect 533.74 1131.86 142.82 4.22 radius 2.69 fill #7d7772
-when key 6 1 rect 532.21 1136.85 2.69 112.32 radius 1.34 fill #1c1a18
-when key 6 1 rect 675.41 1136.85 2.69 112.32 radius 1.34 fill #433e3a
-when key 6 1 rect 532.59 1201.95 145.12 61.05 radius 11.52 gradient #3a3632 #34302c
-when key 6 1 rect 534.89 1135.7 140.51 40.03 radius 13.44 gradient #ffffff1a #ffffff00
-when key 6 1 text 547.96 1233.55 33 #48a8de left  yscale 1.095 "P"
-when key 6 1 text 566.14 1233.55 33 #48a8de left  yscale 1.095 "S"
-when key 6 1 text 584.33 1233.55 33 #48a8de left  yscale 1.095 "E"
-when key 6 1 text 645.77 1233.55 33 #e2686a left  yscale 1.095 "F"
+when key 6 1 rect 530.67 1129.17 148.96 133 radius 12.41 fill #3b393b
+when key 6 1 rect 532.44 1132.72 145.41 4.43 radius 2.66 fill #585658
+when key 6 1 rect 532.44 1134.49 2.71 117.04 radius 1.24 fill #1b191a
+when key 6 1 rect 675.14 1134.49 2.71 117.04 radius 1.24 fill #4d4b4d
+when key 6 1 rect 532.44 1203.22 145.41 58.95 radius 7.09 fill #272526
+when key 6 1 text 547.96 1233.44 33 #48a8de left  yscale 1.095 "P"
+when key 6 1 text 566.14 1233.44 33 #48a8de left  yscale 1.095 "S"
+when key 6 1 text 584.33 1233.44 33 #48a8de left  yscale 1.095 "E"
+when key 6 1 text 645.77 1233.44 33 #e2686a left  yscale 1.095 "F"
 when key 6 1 path #fcfdfe M 574.07 1183.42 L 570.36 1186.52 Q 569.56 1187.22 569.12 1187.7 Q 568.68 1188.18 568.49 1188.55 Q 568.3 1188.92 568.3 1189.48 Q 568.3 1190.16 569.24 1190.36 L 568.97 1191.82 L 564.01 1191.82 Q 563.65 1191.53 563.65 1190.85 Q 563.65 1190.07 564.38 1189.14 Q 565.11 1188.2 566.73 1186.86 L 573.1 1181.49 L 568.57 1172.73 L 566.64 1172.17 L 566.88 1170.71 L 573.6 1170.71 L 577.3 1178.01 L 579.6 1176.1 Q 580.7 1175.2 581.25 1174.47 Q 581.8 1173.74 581.8 1173.04 Q 581.8 1172.39 580.56 1172.17 L 580.83 1170.71 L 585.62 1170.71 Q 586.09 1171.07 586.09 1171.67 Q 586.09 1173.36 582.99 1175.94
 path+ L 578.32 1179.85 L 583.44 1189.89 L 585.37 1190.36 L 585.12 1191.82 L 578.34 1191.82
 when key 6 1 path #fcfdfe M 588.13 1175.72 L 601.01 1167.99 L 601.01 1183.45
@@ -981,47 +935,36 @@ path+ Q 635.85 1172.46 634.84 1172.17 L 635.11 1170.71 L 640.3 1170.71 Q 640.88 
 text 760.56 1091.13 44 #f0a828 left  "A"
 text 789.73 1091.13 44 #f0a828 left  "R"
 text 814.55 1091.13 44 #f0a828 left  "G"
-rect 715.45 1117.97 178.4 160.32 radius 32.96 fill #00000016
-rect 717.45 1119.57 174.4 155.52 radius 30.96 fill #00000016
-rect 719.45 1121.17 170.4 150.72 radius 28.96 fill #00000016
-rect 721.45 1122.77 166.4 145.92 radius 26.96 fill #00000016
-rect 723.45 1122.45 162.4 141.12 radius 24.96 gradient #151516 #343438 stroke #19191a 1.1520000000000001
-when key 7 0 rect 730.17 1129.17 148.96 127.68 radius 21.12 gradient #47423f #2d2a27
-when key 7 0 rect 733.24 1131.86 142.82 4.22 radius 2.69 fill #99938d
-when key 7 0 rect 731.71 1136.85 2.69 112.32 radius 1.34 fill #1e1c1a
-when key 7 0 rect 874.91 1136.85 2.69 112.32 radius 1.34 fill #4a4541
-when key 7 0 rect 732.09 1201.95 145.12 54.9 radius 11.52 gradient #3f3a37 #37332f
-when key 7 0 rect 734.39 1135.7 140.51 40.03 radius 13.44 gradient #ffffff1a #ffffff00
+rect 723.08 1122.08 163.15 141.87 radius 17.73 gradient #1c1a1a #2c2a2a stroke #161414 1.33
+when key 7 0 rect 730.17 1129.17 148.96 127.68 radius 12.41 fill #3f3d3f
+when key 7 0 rect 731.94 1132.72 145.41 4.43 radius 2.66 fill #5e5c5e
+when key 7 0 rect 731.94 1134.49 2.71 117.04 radius 1.24 fill #1c1a1b
+when key 7 0 rect 874.64 1134.49 2.71 117.04 radius 1.24 fill #555355
+when key 7 0 rect 731.94 1203.22 145.41 53.63 radius 7.09 fill #232122
 when key 7 0 ellipse 748.78 1220.56 13.86 23.1 fill #48a8de
-when key 7 0 ellipse 751.42 1223.2 8.58 17.82 fill #37332f
+when key 7 0 ellipse 751.42 1223.2 8.58 17.82 fill #232122
 when key 7 0 line 750.1 1232.11 761.32 1232.11 2.64 #48a8de
 when key 7 0 text 836.2 1232.11 33 #e2686a left  "G"
 when key 7 0 text 798.35 1175.72 46 #fcfdfe left bold "i"
-when key 7 1 rect 730.17 1129.17 148.96 133.82 radius 21.12 gradient #403b38 #2a2724
-when key 7 1 rect 733.24 1131.86 142.82 4.22 radius 2.69 fill #7d7772
-when key 7 1 rect 731.71 1136.85 2.69 112.32 radius 1.34 fill #1c1a18
-when key 7 1 rect 874.91 1136.85 2.69 112.32 radius 1.34 fill #433e3a
-when key 7 1 rect 732.09 1201.95 145.12 61.05 radius 11.52 gradient #3a3632 #34302c
-when key 7 1 rect 734.39 1135.7 140.51 40.03 radius 13.44 gradient #ffffff1a #ffffff00
-when key 7 1 ellipse 748.78 1220.9 13.86 25.29 fill #48a8de
-when key 7 1 ellipse 751.42 1223.8 8.58 19.51 fill #34302c
-when key 7 1 line 750.1 1233.55 761.32 1233.55 2.64 #48a8de
-when key 7 1 text 836.2 1233.55 33 #e2686a left  yscale 1.095 "G"
+when key 7 1 rect 730.17 1129.17 148.96 133 radius 12.41 fill #3b393b
+when key 7 1 rect 731.94 1132.72 145.41 4.43 radius 2.66 fill #585658
+when key 7 1 rect 731.94 1134.49 2.71 117.04 radius 1.24 fill #1b191a
+when key 7 1 rect 874.64 1134.49 2.71 117.04 radius 1.24 fill #4d4b4d
+when key 7 1 rect 731.94 1203.22 145.41 58.95 radius 7.09 fill #272526
+when key 7 1 ellipse 748.78 1220.79 13.86 25.29 fill #48a8de
+when key 7 1 ellipse 751.42 1223.69 8.58 19.51 fill #272526
+when key 7 1 line 750.1 1233.44 761.32 1233.44 2.64 #48a8de
+when key 7 1 text 836.2 1233.44 33 #e2686a left  yscale 1.095 "G"
 when key 7 1 text 798.35 1175.72 46 #fcfdfe left bold "i"
 text 160.48 1301.27 44 #f0a828 left  "H"
 text 192.07 1301.27 44 #f0a828 left  "Y"
 text 216.93 1301.27 44 #f0a828 left  "P"
-rect 111.49 1328.01 178.68 163.26 radius 33.48 fill #00000016
-rect 113.49 1329.61 174.68 158.46 radius 31.48 fill #00000016
-rect 115.49 1331.21 170.68 153.66 radius 29.48 fill #00000016
-rect 117.49 1332.81 166.68 148.86 radius 27.48 fill #00000016
-rect 119.49 1332.45 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 8 0 rect 126.35 1339.31 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 8 0 rect 129.49 1342.05 142.69 4.31 radius 2.74 fill #99938d
-when key 8 0 rect 127.92 1347.15 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 8 0 rect 271 1347.15 2.74 114.66 radius 1.37 fill #4a4541
-when key 8 0 rect 128.31 1413.6 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 8 0 rect 130.66 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 119.11 1332.07 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 8 0 rect 126.35 1339.31 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 8 0 rect 128.16 1342.93 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 8 0 rect 128.16 1344.74 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 8 0 rect 270.73 1344.74 2.77 119.48 radius 1.27 fill #555355
+when key 8 0 rect 128.16 1414.91 145.34 54.74 radius 7.24 fill #232122
 when key 8 0 text 143.64 1442.25 33 #48a8de left  "A"
 when key 8 0 text 165.52 1442.25 33 #48a8de left  "S"
 when key 8 0 text 183.7 1442.25 33 #48a8de left  "I"
@@ -1030,33 +973,27 @@ when key 8 0 text 234.33 1442.25 33 #e2686a left  "H"
 when key 8 0 text 161.36 1385.86 46 #fcfdfe left bold "S"
 when key 8 0 text 189.65 1385.86 46 #fcfdfe left bold "I"
 when key 8 0 text 203.91 1385.86 46 #fcfdfe left bold "N"
-when key 8 1 rect 126.35 1339.31 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 8 1 rect 129.49 1342.05 142.69 4.31 radius 2.74 fill #7d7772
-when key 8 1 rect 127.92 1347.15 2.74 114.66 radius 1.37 fill #1c1a18
-when key 8 1 rect 271 1347.15 2.74 114.66 radius 1.37 fill #433e3a
-when key 8 1 rect 128.31 1413.6 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 8 1 rect 130.66 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 8 1 text 143.64 1443.72 33 #48a8de left  yscale 1.095 "A"
-when key 8 1 text 165.52 1443.72 33 #48a8de left  yscale 1.095 "S"
-when key 8 1 text 183.7 1443.72 33 #48a8de left  yscale 1.095 "I"
-when key 8 1 text 191.89 1443.72 33 #48a8de left  yscale 1.095 "N"
-when key 8 1 text 234.33 1443.72 33 #e2686a left  yscale 1.095 "H"
+when key 8 1 rect 126.35 1339.31 148.96 135.77 radius 12.67 fill #3b393b
+when key 8 1 rect 128.16 1342.93 145.34 4.53 radius 2.72 fill #585658
+when key 8 1 rect 128.16 1344.74 2.77 119.48 radius 1.27 fill #1b191a
+when key 8 1 rect 270.73 1344.74 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 8 1 rect 128.16 1414.91 145.34 60.17 radius 7.24 fill #272526
+when key 8 1 text 143.64 1443.61 33 #48a8de left  yscale 1.095 "A"
+when key 8 1 text 165.52 1443.61 33 #48a8de left  yscale 1.095 "S"
+when key 8 1 text 183.7 1443.61 33 #48a8de left  yscale 1.095 "I"
+when key 8 1 text 191.89 1443.61 33 #48a8de left  yscale 1.095 "N"
+when key 8 1 text 234.33 1443.61 33 #e2686a left  yscale 1.095 "H"
 when key 8 1 text 161.36 1385.86 46 #fcfdfe left bold "S"
 when key 8 1 text 189.65 1385.86 46 #fcfdfe left bold "I"
 when key 8 1 text 203.91 1385.86 46 #fcfdfe left bold "N"
 path #f0a828 M 409.19 1313.88 Q 409.19 1315.02 409.64 1315.59 Q 410.1 1316.16 410.84 1316.16 Q 412.36 1316.16 413.98 1315.4 L 414.52 1316.6 Q 413.32 1317.51 411.94 1318.16 Q 410.56 1318.8 408.8 1318.8 Q 407 1318.8 405.97 1317.59 Q 404.95 1316.37 404.95 1314.18 Q 404.95 1313.02 405.35 1310.7 L 407.84 1296.56 L 400.58 1296.56 L 397.78 1308.06 Q 396.24 1314.49 394.89 1318.3 L 390.24 1318.3 L 390.45 1317.15 Q 392.43 1315.45 393.34 1313.73 Q 394.26 1312 395.17 1308.42 L 398.14 1296.56 L 394.74 1296.56 L 392.96 1299.81 L 391.51 1299.81 L 392.99 1294.43 L 417.21 1294.43 L 416.83 1296.56 L 412.05 1296.56
 path+ L 409.62 1310.5 Q 409.19 1312.66 409.19 1313.88
-rect 313.65 1328.01 178.68 163.26 radius 33.48 fill #00000016
-rect 315.65 1329.61 174.68 158.46 radius 31.48 fill #00000016
-rect 317.65 1331.21 170.68 153.66 radius 29.48 fill #00000016
-rect 319.65 1332.81 166.68 148.86 radius 27.48 fill #00000016
-rect 321.65 1332.45 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 9 0 rect 328.51 1339.31 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 9 0 rect 331.65 1342.05 142.69 4.31 radius 2.74 fill #99938d
-when key 9 0 rect 330.08 1347.15 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 9 0 rect 473.16 1347.15 2.74 114.66 radius 1.37 fill #4a4541
-when key 9 0 rect 330.47 1413.6 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 9 0 rect 332.82 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 321.27 1332.07 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 9 0 rect 328.51 1339.31 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 9 0 rect 330.32 1342.93 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 9 0 rect 330.32 1344.74 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 9 0 rect 472.89 1344.74 2.77 119.48 radius 1.27 fill #555355
+when key 9 0 rect 330.32 1414.91 145.34 54.74 radius 7.24 fill #232122
 when key 9 0 text 345.8 1442.25 33 #48a8de left  "A"
 when key 9 0 text 367.68 1442.25 33 #48a8de left  "C"
 when key 9 0 text 390.32 1442.25 33 #48a8de left  "O"
@@ -1065,17 +1002,16 @@ when key 9 0 text 452 1442.25 33 #e2686a left  "I"
 when key 9 0 text 353.98 1385.86 46 #fcfdfe left bold "C"
 when key 9 0 text 386.13 1385.86 46 #fcfdfe left bold "O"
 when key 9 0 text 423.71 1385.86 46 #fcfdfe left bold "S"
-when key 9 1 rect 328.51 1339.31 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 9 1 rect 331.65 1342.05 142.69 4.31 radius 2.74 fill #7d7772
-when key 9 1 rect 330.08 1347.15 2.74 114.66 radius 1.37 fill #1c1a18
-when key 9 1 rect 473.16 1347.15 2.74 114.66 radius 1.37 fill #433e3a
-when key 9 1 rect 330.47 1413.6 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 9 1 rect 332.82 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 9 1 text 345.8 1443.72 33 #48a8de left  yscale 1.095 "A"
-when key 9 1 text 367.68 1443.72 33 #48a8de left  yscale 1.095 "C"
-when key 9 1 text 390.32 1443.72 33 #48a8de left  yscale 1.095 "O"
-when key 9 1 text 416.42 1443.72 33 #48a8de left  yscale 1.095 "S"
-when key 9 1 text 452 1443.72 33 #e2686a left  yscale 1.095 "I"
+when key 9 1 rect 328.51 1339.31 148.96 135.77 radius 12.67 fill #3b393b
+when key 9 1 rect 330.32 1342.93 145.34 4.53 radius 2.72 fill #585658
+when key 9 1 rect 330.32 1344.74 2.77 119.48 radius 1.27 fill #1b191a
+when key 9 1 rect 472.89 1344.74 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 9 1 rect 330.32 1414.91 145.34 60.17 radius 7.24 fill #272526
+when key 9 1 text 345.8 1443.61 33 #48a8de left  yscale 1.095 "A"
+when key 9 1 text 367.68 1443.61 33 #48a8de left  yscale 1.095 "C"
+when key 9 1 text 390.32 1443.61 33 #48a8de left  yscale 1.095 "O"
+when key 9 1 text 416.42 1443.61 33 #48a8de left  yscale 1.095 "S"
+when key 9 1 text 452 1443.61 33 #e2686a left  yscale 1.095 "I"
 when key 9 1 text 353.98 1385.86 46 #fcfdfe left bold "C"
 when key 9 1 text 386.13 1385.86 46 #fcfdfe left bold "O"
 when key 9 1 text 423.71 1385.86 46 #fcfdfe left bold "S"
@@ -1083,17 +1019,12 @@ text 555.21 1301.27 44 #f0a828 left  "I"
 text 566.12 1301.27 44 #f0a828 left  "N"
 text 600.27 1301.27 44 #f0a828 left  "T"
 text 620.9 1301.27 44 #f0a828 left  "G"
-rect 515.81 1328.01 178.68 163.26 radius 33.48 fill #00000016
-rect 517.81 1329.61 174.68 158.46 radius 31.48 fill #00000016
-rect 519.81 1331.21 170.68 153.66 radius 29.48 fill #00000016
-rect 521.81 1332.81 166.68 148.86 radius 27.48 fill #00000016
-rect 523.81 1332.45 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 10 0 rect 530.67 1339.31 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 10 0 rect 533.81 1342.05 142.69 4.31 radius 2.74 fill #99938d
-when key 10 0 rect 532.24 1347.15 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 10 0 rect 675.32 1347.15 2.74 114.66 radius 1.37 fill #4a4541
-when key 10 0 rect 532.63 1413.6 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 10 0 rect 534.98 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 523.43 1332.07 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 10 0 rect 530.67 1339.31 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 10 0 rect 532.48 1342.93 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 10 0 rect 532.48 1344.74 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 10 0 rect 675.05 1344.74 2.77 119.48 radius 1.27 fill #555355
+when key 10 0 rect 532.48 1414.91 145.34 54.74 radius 7.24 fill #232122
 when key 10 0 text 547.96 1442.25 33 #48a8de left  "A"
 when key 10 0 text 569.84 1442.25 33 #48a8de left  "T"
 when key 10 0 text 585.32 1442.25 33 #48a8de left  "A"
@@ -1102,17 +1033,16 @@ when key 10 0 text 654.29 1442.25 33 #e2686a left  "J"
 when key 10 0 text 557.66 1385.86 46 #fcfdfe left bold "T"
 when key 10 0 text 582.91 1385.86 46 #fcfdfe left bold "A"
 when key 10 0 text 616.26 1385.86 46 #fcfdfe left bold "N"
-when key 10 1 rect 530.67 1339.31 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 10 1 rect 533.81 1342.05 142.69 4.31 radius 2.74 fill #7d7772
-when key 10 1 rect 532.24 1347.15 2.74 114.66 radius 1.37 fill #1c1a18
-when key 10 1 rect 675.32 1347.15 2.74 114.66 radius 1.37 fill #433e3a
-when key 10 1 rect 532.63 1413.6 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 10 1 rect 534.98 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 10 1 text 547.96 1443.72 33 #48a8de left  yscale 1.095 "A"
-when key 10 1 text 569.84 1443.72 33 #48a8de left  yscale 1.095 "T"
-when key 10 1 text 585.32 1443.72 33 #48a8de left  yscale 1.095 "A"
-when key 10 1 text 607.2 1443.72 33 #48a8de left  yscale 1.095 "N"
-when key 10 1 text 654.29 1443.72 33 #e2686a left  yscale 1.095 "J"
+when key 10 1 rect 530.67 1339.31 148.96 135.77 radius 12.67 fill #3b393b
+when key 10 1 rect 532.48 1342.93 145.34 4.53 radius 2.72 fill #585658
+when key 10 1 rect 532.48 1344.74 2.77 119.48 radius 1.27 fill #1b191a
+when key 10 1 rect 675.05 1344.74 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 10 1 rect 532.48 1414.91 145.34 60.17 radius 7.24 fill #272526
+when key 10 1 text 547.96 1443.61 33 #48a8de left  yscale 1.095 "A"
+when key 10 1 text 569.84 1443.61 33 #48a8de left  yscale 1.095 "T"
+when key 10 1 text 585.32 1443.61 33 #48a8de left  yscale 1.095 "A"
+when key 10 1 text 607.2 1443.61 33 #48a8de left  yscale 1.095 "N"
+when key 10 1 text 654.29 1443.61 33 #e2686a left  yscale 1.095 "J"
 when key 10 1 text 557.66 1385.86 46 #fcfdfe left bold "T"
 when key 10 1 text 582.91 1385.86 46 #fcfdfe left bold "A"
 when key 10 1 text 616.26 1385.86 46 #fcfdfe left bold "N"
@@ -1121,17 +1051,12 @@ path+ L 778 1316.67 L 774.41 1308.08 L 770.73 1311.6 Q 769.55 1312.74 769 1313.4
 path #f0a828 M 786.35 1300.52 Q 787.63 1298.6 790.83 1298.73 L 794.66 1299.24 L 799.78 1312.66 L 810.01 1289.01 Q 812.56 1286.45 817.36 1287.73 Q 818.64 1289.65 816.72 1291.25 L 812.88 1292.21 L 801.06 1319.69 Q 798.82 1322.25 795.62 1320.97 L 789.87 1304.35 Q 788.91 1302.75 786.67 1302.43 L 786.35 1300.52
 path #f0a828 M 820.37 1296.48 L 825.87 1296.48 L 828.99 1312.2 L 834.04 1303.48 Q 835.41 1301.07 835.41 1299.33 Q 835.41 1298.54 834.96 1298.07 Q 834.51 1297.59 833.99 1297.44 L 834.16 1296.48 L 838.25 1296.48 Q 838.81 1296.97 838.81 1297.83 Q 838.81 1299.53 837.02 1302.56 L 828.51 1316.89 Q 826.07 1321.05 824.64 1322.8 Q 823.21 1324.54 821.81 1325.35 Q 820.41 1326.17 818.78 1326.17 Q 817.04 1326.17 815.58 1325.78 L 816.38 1321.42 L 817.34 1321.42 L 817.69 1323.48 Q 818.22 1323.98 819.45 1323.98 Q 822.35 1323.98 825.57 1318.18 L 826.54 1316.41 L 822.61 1297.98 L 820.2 1297.44
 rect 814.55 1287.8 30.35 3.22 radius 1.61 fill #f0a828
-rect 715.31 1328.01 178.68 163.26 radius 33.48 fill #00000016
-rect 717.31 1329.61 174.68 158.46 radius 31.48 fill #00000016
-rect 719.31 1331.21 170.68 153.66 radius 29.48 fill #00000016
-rect 721.31 1332.81 166.68 148.86 radius 27.48 fill #00000016
-rect 723.31 1332.45 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 11 0 rect 730.17 1339.31 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 11 0 rect 733.31 1342.05 142.69 4.31 radius 2.74 fill #99938d
-when key 11 0 rect 731.74 1347.15 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 11 0 rect 874.82 1347.15 2.74 114.66 radius 1.37 fill #4a4541
-when key 11 0 rect 732.13 1413.6 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 11 0 rect 734.48 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 722.93 1332.07 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 11 0 rect 730.17 1339.31 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 11 0 rect 731.98 1342.93 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 11 0 rect 731.98 1344.74 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 11 0 rect 874.55 1344.74 2.77 119.48 radius 1.27 fill #555355
+when key 11 0 rect 731.98 1414.91 145.34 54.74 radius 7.24 fill #232122
 when key 11 0 path #48a8de M 749.75 1452.45 Q 749.75 1452.9 750.42 1453.08 L 750.3 1453.8 L 747.31 1453.8 Q 747.06 1453.59 747.06 1453.11 Q 747.06 1452.66 747.56 1452 Q 748.07 1451.34 749.26 1450.24 L 753.66 1446.15 L 750.89 1439.78 L 749.17 1439.38 L 749.3 1438.66 L 753.29 1438.66 L 755.63 1444.42 L 757.63 1442.52 Q 758.66 1441.54 759.08 1440.98 Q 759.5 1440.41 759.5 1440.01 Q 759.5 1439.85 759.35 1439.73 Q 759.21 1439.61 758.55 1439.38 L 758.67 1438.66 L 761.53 1438.66 Q 761.87 1438.91 761.87 1439.35 Q 761.87 1440.3 759.64 1442.41 L 756.19 1445.65 L 759.29 1452.74 L 761.16 1453.08 L 761.03 1453.8
 path+ L 756.9 1453.8 L 754.21 1447.36 L 751.46 1450 Q 750.57 1450.85 750.16 1451.41 Q 749.75 1451.97 749.75 1452.45
 when key 11 0 text 762.11 1430.7 21.78 #48a8de left medium "2"
@@ -1140,16 +1065,15 @@ when key 11 0 path #fcfdfe M 776.69 1385.07 Q 778.03 1383.07 781.37 1383.2 L 785
 when key 11 0 path #fcfdfe M 820.95 1393.56 L 817.24 1396.66 Q 816.44 1397.36 816 1397.84 Q 815.56 1398.32 815.37 1398.69 Q 815.18 1399.06 815.18 1399.62 Q 815.18 1400.3 816.12 1400.5 L 815.85 1401.96 L 810.89 1401.96 Q 810.53 1401.67 810.53 1400.99 Q 810.53 1400.21 811.26 1399.28 Q 811.99 1398.34 813.61 1397 L 819.98 1391.63 L 815.45 1382.87 L 813.52 1382.31 L 813.76 1380.85 L 820.48 1380.85 L 824.18 1388.15 L 826.48 1386.24 Q 827.58 1385.34 828.13 1384.61 Q 828.68 1383.88 828.68 1383.18 Q 828.68 1382.53 827.44 1382.31 L 827.71 1380.85 L 832.5 1380.85 Q 832.97 1381.21 832.97 1381.81 Q 832.97 1383.5 829.87 1386.08
 path+ L 825.2 1389.99 L 830.32 1400.03 L 832.25 1400.5 L 832 1401.96 L 825.22 1401.96
 when key 11 0 rect 806.26 1371.77 28.83 3.36 radius 1.68 fill #fcfdfe
-when key 11 1 rect 730.17 1339.31 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 11 1 rect 733.31 1342.05 142.69 4.31 radius 2.74 fill #7d7772
-when key 11 1 rect 731.74 1347.15 2.74 114.66 radius 1.37 fill #1c1a18
-when key 11 1 rect 874.82 1347.15 2.74 114.66 radius 1.37 fill #433e3a
-when key 11 1 rect 732.13 1413.6 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 11 1 rect 734.48 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 11 1 path #48a8de M 749.75 1454.89 Q 749.75 1455.38 750.42 1455.58 L 750.3 1456.37 L 747.31 1456.37 Q 747.06 1456.14 747.06 1455.61 Q 747.06 1455.12 747.56 1454.39 Q 748.07 1453.67 749.26 1452.47 L 753.66 1447.99 L 750.89 1441.02 L 749.17 1440.58 L 749.3 1439.78 L 753.29 1439.78 L 755.63 1446.1 L 757.63 1444.02 Q 758.66 1442.94 759.08 1442.32 Q 759.5 1441.71 759.5 1441.27 Q 759.5 1441.09 759.35 1440.96 Q 759.21 1440.82 758.55 1440.58 L 758.67 1439.78 L 761.53 1439.78 Q 761.87 1440.07 761.87 1440.54 Q 761.87 1441.58 759.64 1443.89 L 756.19 1447.44 L 759.29 1455.2 L 761.16 1455.58 L 761.03 1456.37
-path+ L 756.9 1456.37 L 754.21 1449.31 L 751.46 1452.21 Q 750.57 1453.14 750.16 1453.75 Q 749.75 1454.36 749.75 1454.89
-when key 11 1 text 762.11 1431.07 21.78 #48a8de left medium yscale 1.095 "2"
-when key 11 1 text 843.03 1443.72 33 #e2686a left  yscale 1.095 "K"
+when key 11 1 rect 730.17 1339.31 148.96 135.77 radius 12.67 fill #3b393b
+when key 11 1 rect 731.98 1342.93 145.34 4.53 radius 2.72 fill #585658
+when key 11 1 rect 731.98 1344.74 2.77 119.48 radius 1.27 fill #1b191a
+when key 11 1 rect 874.55 1344.74 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 11 1 rect 731.98 1414.91 145.34 60.17 radius 7.24 fill #272526
+when key 11 1 path #48a8de M 749.75 1454.77 Q 749.75 1455.27 750.42 1455.46 L 750.3 1456.26 L 747.31 1456.26 Q 747.06 1456.03 747.06 1455.5 Q 747.06 1455 747.56 1454.28 Q 748.07 1453.56 749.26 1452.36 L 753.66 1447.88 L 750.89 1440.91 L 749.17 1440.47 L 749.3 1439.67 L 753.29 1439.67 L 755.63 1445.99 L 757.63 1443.91 Q 758.66 1442.83 759.08 1442.21 Q 759.5 1441.59 759.5 1441.15 Q 759.5 1440.98 759.35 1440.84 Q 759.21 1440.71 758.55 1440.47 L 758.67 1439.67 L 761.53 1439.67 Q 761.87 1439.95 761.87 1440.43 Q 761.87 1441.47 759.64 1443.78 L 756.19 1447.33 L 759.29 1455.09 L 761.16 1455.46 L 761.03 1456.26
+path+ L 756.9 1456.26 L 754.21 1449.2 L 751.46 1452.09 Q 750.57 1453.03 750.16 1453.64 Q 749.75 1454.25 749.75 1454.77
+when key 11 1 text 762.11 1430.96 21.78 #48a8de left medium yscale 1.095 "2"
+when key 11 1 text 843.03 1443.61 33 #e2686a left  yscale 1.095 "K"
 when key 11 1 path #fcfdfe M 776.69 1385.07 Q 778.03 1383.07 781.37 1383.2 L 785.38 1383.73 L 790.73 1397.77 L 801.42 1373.04 Q 804.09 1370.37 809.11 1371.7 Q 810.44 1373.71 808.44 1375.38 L 804.43 1376.38 L 792.06 1405.12 Q 789.72 1407.79 786.38 1406.46 L 780.37 1389.08 Q 779.37 1387.41 777.03 1387.08 L 776.69 1385.07
 when key 11 1 path #fcfdfe M 820.95 1393.56 L 817.24 1396.66 Q 816.44 1397.36 816 1397.84 Q 815.56 1398.32 815.37 1398.69 Q 815.18 1399.06 815.18 1399.62 Q 815.18 1400.3 816.12 1400.5 L 815.85 1401.96 L 810.89 1401.96 Q 810.53 1401.67 810.53 1400.99 Q 810.53 1400.21 811.26 1399.28 Q 811.99 1398.34 813.61 1397 L 819.98 1391.63 L 815.45 1382.87 L 813.52 1382.31 L 813.76 1380.85 L 820.48 1380.85 L 824.18 1388.15 L 826.48 1386.24 Q 827.58 1385.34 828.13 1384.61 Q 828.68 1383.88 828.68 1383.18 Q 828.68 1382.53 827.44 1382.31 L 827.71 1380.85 L 832.5 1380.85 Q 832.97 1381.21 832.97 1381.81 Q 832.97 1383.5 829.87 1386.08
 path+ L 825.2 1389.99 L 830.32 1400.03 L 832.25 1400.5 L 832 1401.96 L 825.22 1401.96
@@ -1157,32 +1081,26 @@ when key 11 1 rect 806.26 1371.77 28.83 3.36 radius 1.68 fill #fcfdfe
 text 962.35 1301.27 44 #f0a828 left  "L"
 text 982.28 1301.27 44 #f0a828 left  "O"
 text 1017.08 1301.27 44 #f0a828 left  "G"
-rect 917.47 1328.01 178.68 163.26 radius 33.48 fill #00000016
-rect 919.47 1329.61 174.68 158.46 radius 31.48 fill #00000016
-rect 921.47 1331.21 170.68 153.66 radius 29.48 fill #00000016
-rect 923.47 1332.81 166.68 148.86 radius 27.48 fill #00000016
-rect 925.47 1332.45 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 12 0 rect 932.33 1339.31 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 12 0 rect 935.47 1342.05 142.69 4.31 radius 2.74 fill #99938d
-when key 12 0 rect 933.9 1347.15 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 12 0 rect 1076.98 1347.15 2.74 114.66 radius 1.37 fill #4a4541
-when key 12 0 rect 934.29 1413.6 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 12 0 rect 936.64 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 925.09 1332.07 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 12 0 rect 932.33 1339.31 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 12 0 rect 934.14 1342.93 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 12 0 rect 934.14 1344.74 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 12 0 rect 1076.71 1344.74 2.77 119.48 radius 1.27 fill #555355
+when key 12 0 rect 934.14 1414.91 145.34 54.74 radius 7.24 fill #232122
 when key 12 0 text 949.62 1442.25 33 #48a8de left  "L"
 when key 12 0 text 964.57 1442.25 33 #48a8de left  "N"
 when key 12 0 text 1049.05 1442.25 33 #e2686a left  "L"
 when key 12 0 path #fcfdfe M 987.45 1376.86 Q 991.02 1373.76 994.51 1373.48 Q 996.25 1373.56 996.91 1375.5 Q 998.78 1380.93 1000.52 1387.53 L 1004.4 1378.8 Q 1003.82 1377.05 1001.1 1377.36 L 1000.91 1375.5 Q 1004.21 1373.17 1008.09 1372.98 Q 1010.22 1373.56 1009.64 1375.5 Q 1005.76 1385.59 1000.33 1395.68 Q 995.67 1404.21 991.79 1405.18 Q 987.14 1405.76 983.84 1403.43 Q 983.45 1402.27 984.23 1401.11 L 986.36 1398.58 Q 987.52 1398 988.3 1399.17 Q 989.66 1400.72 991.02 1400.52 Q 994.12 1398.78 996.06 1395.68 Q 996.45 1394.12 995.67 1391.8 L 992.18 1380.16 Q 991.21 1377.64 989.85 1377.64 L 987.91 1377.64 Q 987.14 1377.25 987.45 1376.86
 when key 12 0 path #fcfdfe M 1011.48 1371.22 Q 1014.04 1369.33 1016.56 1368.79 Q 1017.49 1369 1018.24 1370.51 L 1020.26 1374.21 L 1022.2 1371.32 Q 1021.95 1370.43 1020.52 1370.59 L 1020.43 1369.33 Q 1023.8 1368.58 1026.49 1368.91 Q 1027.33 1369.16 1027.08 1370.09 Q 1025.14 1372.87 1021.27 1376.73 L 1022.79 1379.59 Q 1023.63 1381.45 1024.64 1381.7 L 1026.07 1381.28 Q 1026.74 1381.78 1026.4 1382.45 Q 1023.96 1384.64 1021.95 1384.89 Q 1020.77 1384.89 1019.76 1383.46 L 1017.99 1380.35 L 1015.55 1383.46 Q 1015.05 1384.14 1014.21 1384.1 L 1011.01 1384.73 Q 1010.17 1384.47 1010.51 1383.8 Q 1013.7 1381.11 1017.07 1377.58 L 1015.05 1372.87 Q 1014.37 1371.94 1013.2 1371.86
 path+ L 1011.68 1372.19 Q 1011.18 1371.69 1011.48 1371.22
-when key 12 1 rect 932.33 1339.31 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 12 1 rect 935.47 1342.05 142.69 4.31 radius 2.74 fill #7d7772
-when key 12 1 rect 933.9 1347.15 2.74 114.66 radius 1.37 fill #1c1a18
-when key 12 1 rect 1076.98 1347.15 2.74 114.66 radius 1.37 fill #433e3a
-when key 12 1 rect 934.29 1413.6 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 12 1 rect 936.64 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 12 1 text 949.62 1443.72 33 #48a8de left  yscale 1.095 "L"
-when key 12 1 text 964.57 1443.72 33 #48a8de left  yscale 1.095 "N"
-when key 12 1 text 1049.05 1443.72 33 #e2686a left  yscale 1.095 "L"
+when key 12 1 rect 932.33 1339.31 148.96 135.77 radius 12.67 fill #3b393b
+when key 12 1 rect 934.14 1342.93 145.34 4.53 radius 2.72 fill #585658
+when key 12 1 rect 934.14 1344.74 2.77 119.48 radius 1.27 fill #1b191a
+when key 12 1 rect 1076.71 1344.74 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 12 1 rect 934.14 1414.91 145.34 60.17 radius 7.24 fill #272526
+when key 12 1 text 949.62 1443.61 33 #48a8de left  yscale 1.095 "L"
+when key 12 1 text 964.57 1443.61 33 #48a8de left  yscale 1.095 "N"
+when key 12 1 text 1049.05 1443.61 33 #e2686a left  yscale 1.095 "L"
 when key 12 1 path #fcfdfe M 987.45 1376.86 Q 991.02 1373.76 994.51 1373.48 Q 996.25 1373.56 996.91 1375.5 Q 998.78 1380.93 1000.52 1387.53 L 1004.4 1378.8 Q 1003.82 1377.05 1001.1 1377.36 L 1000.91 1375.5 Q 1004.21 1373.17 1008.09 1372.98 Q 1010.22 1373.56 1009.64 1375.5 Q 1005.76 1385.59 1000.33 1395.68 Q 995.67 1404.21 991.79 1405.18 Q 987.14 1405.76 983.84 1403.43 Q 983.45 1402.27 984.23 1401.11 L 986.36 1398.58 Q 987.52 1398 988.3 1399.17 Q 989.66 1400.72 991.02 1400.52 Q 994.12 1398.78 996.06 1395.68 Q 996.45 1394.12 995.67 1391.8 L 992.18 1380.16 Q 991.21 1377.64 989.85 1377.64 L 987.91 1377.64 Q 987.14 1377.25 987.45 1376.86
 when key 12 1 path #fcfdfe M 1011.48 1371.22 Q 1014.04 1369.33 1016.56 1368.79 Q 1017.49 1369 1018.24 1370.51 L 1020.26 1374.21 L 1022.2 1371.32 Q 1021.95 1370.43 1020.52 1370.59 L 1020.43 1369.33 Q 1023.8 1368.58 1026.49 1368.91 Q 1027.33 1369.16 1027.08 1370.09 Q 1025.14 1372.87 1021.27 1376.73 L 1022.79 1379.59 Q 1023.63 1381.45 1024.64 1381.7 L 1026.07 1381.28 Q 1026.74 1381.78 1026.4 1382.45 Q 1023.96 1384.64 1021.95 1384.89 Q 1020.77 1384.89 1019.76 1383.46 L 1017.99 1380.35 L 1015.55 1383.46 Q 1015.05 1384.14 1014.21 1384.1 L 1011.01 1384.73 Q 1010.17 1384.47 1010.51 1383.8 Q 1013.7 1381.11 1017.07 1377.58 L 1015.05 1372.87 Q 1014.37 1371.94 1013.2 1371.86
 path+ L 1011.68 1372.19 Q 1011.18 1371.69 1011.48 1371.22
@@ -1190,17 +1108,12 @@ text 1171 1301.27 44 #f0a828 left  "1"
 text 1190.89 1301.27 44 #f0a828 left  "0"
 path #f0a828 M 1224.97 1295.72 L 1222.13 1298.1 Q 1221.51 1298.63 1221.18 1299 Q 1220.84 1299.37 1220.69 1299.65 Q 1220.55 1299.93 1220.55 1300.36 Q 1220.55 1300.88 1221.27 1301.03 L 1221.06 1302.15 L 1217.27 1302.15 Q 1216.99 1301.93 1216.99 1301.41 Q 1216.99 1300.81 1217.55 1300.1 Q 1218.11 1299.38 1219.35 1298.35 L 1224.23 1294.25 L 1220.75 1287.54 L 1219.28 1287.11 L 1219.47 1286 L 1224.6 1286 L 1227.44 1291.58 L 1229.19 1290.12 Q 1230.04 1289.43 1230.46 1288.87 Q 1230.88 1288.32 1230.88 1287.78 Q 1230.88 1287.28 1229.93 1287.11 L 1230.14 1286 L 1233.8 1286 Q 1234.16 1286.27 1234.16 1286.73 Q 1234.16 1288.02 1231.79 1290
 path+ L 1228.21 1292.99 L 1232.13 1300.67 L 1233.61 1301.03 L 1233.42 1302.15 L 1228.23 1302.15
-rect 1116.97 1328.01 178.68 163.26 radius 33.48 fill #00000016
-rect 1118.97 1329.61 174.68 158.46 radius 31.48 fill #00000016
-rect 1120.97 1331.21 170.68 153.66 radius 29.48 fill #00000016
-rect 1122.97 1332.81 166.68 148.86 radius 27.48 fill #00000016
-rect 1124.97 1332.45 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 13 0 rect 1131.83 1339.31 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 13 0 rect 1134.97 1342.05 142.69 4.31 radius 2.74 fill #99938d
-when key 13 0 rect 1133.4 1347.15 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 13 0 rect 1276.48 1347.15 2.74 114.66 radius 1.37 fill #4a4541
-when key 13 0 rect 1133.79 1413.6 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 13 0 rect 1136.14 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 1124.59 1332.07 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 13 0 rect 1131.83 1339.31 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 13 0 rect 1133.64 1342.93 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 13 0 rect 1133.64 1344.74 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 13 0 rect 1276.21 1344.74 2.77 119.48 radius 1.27 fill #555355
+when key 13 0 rect 1133.64 1414.91 145.34 54.74 radius 7.24 fill #232122
 when key 13 0 path #48a8de M 1150.56 1446.83 Q 1151.1 1441.02 1156.28 1437.5 Q 1159.6 1435.22 1162.92 1435.55 Q 1167.27 1436.05 1167.48 1439.78 Q 1166.85 1444.75 1161.26 1446.83 L 1156.91 1448.28 Q 1156.28 1450.56 1159.6 1450.47 Q 1162.09 1449.73 1165.61 1447.45 L 1167.06 1448.9 Q 1163.33 1453.46 1157.94 1454.5 Q 1150.9 1455.12 1150.56 1446.83 M 1156.28 1444.13 Q 1158.36 1443.72 1160.01 1441.44 Q 1161.67 1439.37 1160.01 1438.95 Q 1157.32 1439.78 1156.28 1444.13
 when key 13 0 path #48a8de M 1174.58 1438.09 L 1172.45 1439.87 Q 1171.99 1440.27 1171.74 1440.55 Q 1171.49 1440.82 1171.38 1441.04 Q 1171.27 1441.25 1171.27 1441.57 Q 1171.27 1441.96 1171.81 1442.07 L 1171.65 1442.91 L 1168.8 1442.91 Q 1168.6 1442.74 1168.6 1442.36 Q 1168.6 1441.91 1169.02 1441.37 Q 1169.44 1440.84 1170.36 1440.06 L 1174.02 1436.98 L 1171.42 1431.95 L 1170.31 1431.63 L 1170.45 1430.79 L 1174.31 1430.79 L 1176.44 1434.98 L 1177.75 1433.89 Q 1178.38 1433.37 1178.7 1432.95 Q 1179.01 1432.54 1179.01 1432.14 Q 1179.01 1431.76 1178.3 1431.63 L 1178.46 1430.79 L 1181.2 1430.79 Q 1181.48 1431 1181.48 1431.35 Q 1181.48 1432.32 1179.7 1433.8
 path+ L 1177.02 1436.04 L 1179.95 1441.8 L 1181.06 1442.07 L 1180.92 1442.91 L 1177.03 1442.91
@@ -1209,16 +1122,15 @@ when key 13 0 path #fcfdfe M 1174.99 1376.29 Q 1180.62 1375.04 1183.57 1372.18 L
 when key 13 0 path #fcfdfe M 1209.93 1369.85 Q 1211.39 1368.15 1213.58 1368.15 L 1214.21 1368.54 L 1198.26 1402.21 Q 1196.8 1403.67 1194.61 1403.57 L 1194.27 1402.94 L 1209.93 1369.85
 when key 13 0 path #fcfdfe M 1214.2 1378.47 Q 1218.29 1375.45 1222.33 1374.59 Q 1223.81 1374.91 1225.02 1377.34 L 1228.25 1383.26 L 1231.34 1378.63 Q 1230.94 1377.2 1228.65 1377.47 L 1228.52 1375.45 Q 1233.9 1374.24 1238.21 1374.78 Q 1239.55 1375.18 1239.15 1376.66 Q 1236.05 1381.1 1229.86 1387.3 L 1232.29 1391.87 Q 1233.63 1394.83 1235.25 1395.24 L 1237.54 1394.56 Q 1238.61 1395.37 1238.07 1396.45 Q 1234.17 1399.95 1230.94 1400.35 Q 1229.06 1400.35 1227.44 1398.06 L 1224.62 1393.08 L 1220.71 1398.06 Q 1219.9 1399.14 1218.56 1399.08 L 1213.44 1400.08 Q 1212.1 1399.68 1212.64 1398.6 Q 1217.75 1394.29 1223.13 1388.64 L 1219.9 1381.1 Q 1218.83 1379.62 1216.94 1379.49
 path+ L 1214.52 1380.03 Q 1213.71 1379.22 1214.2 1378.47
-when key 13 1 rect 1131.83 1339.31 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 13 1 rect 1134.97 1342.05 142.69 4.31 radius 2.74 fill #7d7772
-when key 13 1 rect 1133.4 1347.15 2.74 114.66 radius 1.37 fill #1c1a18
-when key 13 1 rect 1276.48 1347.15 2.74 114.66 radius 1.37 fill #433e3a
-when key 13 1 rect 1133.79 1413.6 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 13 1 rect 1136.14 1345.97 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 13 1 path #48a8de M 1150.56 1448.73 Q 1151.1 1442.38 1156.28 1438.52 Q 1159.6 1436.02 1162.92 1436.39 Q 1167.27 1436.93 1167.48 1441.02 Q 1166.85 1446.46 1161.26 1448.73 L 1156.91 1450.32 Q 1156.28 1452.82 1159.6 1452.73 Q 1162.09 1451.91 1165.61 1449.41 L 1167.06 1451 Q 1163.33 1455.99 1157.94 1457.13 Q 1150.9 1457.81 1150.56 1448.73 M 1156.28 1445.78 Q 1158.36 1445.33 1160.01 1442.83 Q 1161.67 1440.56 1160.01 1440.11 Q 1157.32 1441.02 1156.28 1445.78
-when key 13 1 path #48a8de M 1174.58 1439.17 L 1172.45 1441.11 Q 1171.99 1441.55 1171.74 1441.85 Q 1171.49 1442.16 1171.38 1442.39 Q 1171.27 1442.62 1171.27 1442.98 Q 1171.27 1443.4 1171.81 1443.53 L 1171.65 1444.44 L 1168.8 1444.44 Q 1168.6 1444.26 1168.6 1443.84 Q 1168.6 1443.34 1169.02 1442.76 Q 1169.44 1442.17 1170.36 1441.33 L 1174.02 1437.95 L 1171.42 1432.45 L 1170.31 1432.09 L 1170.45 1431.18 L 1174.31 1431.18 L 1176.44 1435.76 L 1177.75 1434.56 Q 1178.38 1434 1178.7 1433.54 Q 1179.01 1433.08 1179.01 1432.64 Q 1179.01 1432.24 1178.3 1432.09 L 1178.46 1431.18 L 1181.2 1431.18 Q 1181.48 1431.4 1181.48 1431.78 Q 1181.48 1432.84 1179.7 1434.47
-path+ L 1177.02 1436.92 L 1179.95 1443.23 L 1181.06 1443.53 L 1180.92 1444.44 L 1177.03 1444.44
-when key 13 1 text 1236.67 1443.72 33 #e2686a left  yscale 1.095 "M"
+when key 13 1 rect 1131.83 1339.31 148.96 135.77 radius 12.67 fill #3b393b
+when key 13 1 rect 1133.64 1342.93 145.34 4.53 radius 2.72 fill #585658
+when key 13 1 rect 1133.64 1344.74 2.77 119.48 radius 1.27 fill #1b191a
+when key 13 1 rect 1276.21 1344.74 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 13 1 rect 1133.64 1414.91 145.34 60.17 radius 7.24 fill #272526
+when key 13 1 path #48a8de M 1150.56 1448.62 Q 1151.1 1442.27 1156.28 1438.41 Q 1159.6 1435.91 1162.92 1436.27 Q 1167.27 1436.82 1167.48 1440.9 Q 1166.85 1446.35 1161.26 1448.62 L 1156.91 1450.21 Q 1156.28 1452.7 1159.6 1452.61 Q 1162.09 1451.8 1165.61 1449.3 L 1167.06 1450.89 Q 1163.33 1455.88 1157.94 1457.02 Q 1150.9 1457.7 1150.56 1448.62 M 1156.28 1445.67 Q 1158.36 1445.22 1160.01 1442.72 Q 1161.67 1440.45 1160.01 1440 Q 1157.32 1440.9 1156.28 1445.67
+when key 13 1 path #48a8de M 1174.58 1439.05 L 1172.45 1441 Q 1171.99 1441.44 1171.74 1441.74 Q 1171.49 1442.05 1171.38 1442.28 Q 1171.27 1442.51 1171.27 1442.86 Q 1171.27 1443.29 1171.81 1443.41 L 1171.65 1444.33 L 1168.8 1444.33 Q 1168.6 1444.15 1168.6 1443.73 Q 1168.6 1443.23 1169.02 1442.65 Q 1169.44 1442.06 1170.36 1441.21 L 1174.02 1437.84 L 1171.42 1432.33 L 1170.31 1431.98 L 1170.45 1431.06 L 1174.31 1431.06 L 1176.44 1435.65 L 1177.75 1434.45 Q 1178.38 1433.89 1178.7 1433.43 Q 1179.01 1432.97 1179.01 1432.53 Q 1179.01 1432.12 1178.3 1431.98 L 1178.46 1431.06 L 1181.2 1431.06 Q 1181.48 1431.29 1181.48 1431.67 Q 1181.48 1432.73 1179.7 1434.35
+path+ L 1177.02 1436.81 L 1179.95 1443.12 L 1181.06 1443.41 L 1180.92 1444.33 L 1177.03 1444.33
+when key 13 1 text 1236.67 1443.61 33 #e2686a left  yscale 1.095 "M"
 when key 13 1 path #fcfdfe M 1174.99 1376.29 Q 1180.62 1375.04 1183.57 1372.18 L 1186.43 1372.53 L 1186.43 1394 Q 1187.33 1395.79 1191.35 1396.24 Q 1192.25 1398.92 1188.67 1399.55 L 1177.49 1399.55 Q 1174.36 1398.92 1174.81 1396.24 Q 1178.83 1395.79 1179.28 1394 L 1179.28 1377.18 L 1175.88 1378.79 L 1174.99 1376.29
 when key 13 1 path #fcfdfe M 1209.93 1369.85 Q 1211.39 1368.15 1213.58 1368.15 L 1214.21 1368.54 L 1198.26 1402.21 Q 1196.8 1403.67 1194.61 1403.57 L 1194.27 1402.94 L 1209.93 1369.85
 when key 13 1 path #fcfdfe M 1214.2 1378.47 Q 1218.29 1375.45 1222.33 1374.59 Q 1223.81 1374.91 1225.02 1377.34 L 1228.25 1383.26 L 1231.34 1378.63 Q 1230.94 1377.2 1228.65 1377.47 L 1228.52 1375.45 Q 1233.9 1374.24 1238.21 1374.78 Q 1239.55 1375.18 1239.15 1376.66 Q 1236.05 1381.1 1229.86 1387.3 L 1232.29 1391.87 Q 1233.63 1394.83 1235.25 1395.24 L 1237.54 1394.56 Q 1238.61 1395.37 1238.07 1396.45 Q 1234.17 1399.95 1230.94 1400.35 Q 1229.06 1400.35 1227.44 1398.06 L 1224.62 1393.08 L 1220.71 1398.06 Q 1219.9 1399.14 1218.56 1399.08 L 1213.44 1400.08 Q 1212.1 1399.68 1212.64 1398.6 Q 1217.75 1394.29 1223.13 1388.64 L 1219.9 1381.1 Q 1218.83 1379.62 1216.94 1379.49
@@ -1227,17 +1139,12 @@ text 234.74 1514.07 44 #f0a828 left  "S"
 text 258.99 1514.07 44 #f0a828 left  "H"
 text 290.58 1514.07 44 #f0a828 left  "O"
 text 325.38 1514.07 44 #f0a828 left  "W"
-rect 111.49 1540.81 380.84 163.26 radius 33.48 fill #00000016
-rect 113.49 1542.41 376.84 158.46 radius 31.48 fill #00000016
-rect 115.49 1544.01 372.84 153.66 radius 29.48 fill #00000016
-rect 117.49 1545.61 368.84 148.86 radius 27.48 fill #00000016
-rect 119.49 1545.25 364.84 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 14 0 rect 126.35 1552.11 351.12 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 14 0 rect 129.49 1554.85 344.85 4.31 radius 2.74 fill #99938d
-when key 14 0 rect 127.92 1559.95 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 14 0 rect 473.16 1559.95 2.74 114.66 radius 1.37 fill #4a4541
-when key 14 0 rect 128.31 1626.4 347.2 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 14 0 rect 130.66 1558.77 342.5 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 119.11 1544.87 365.6 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 14 0 rect 126.35 1552.11 351.12 130.34 radius 12.67 fill #3f3d3f
+when key 14 0 rect 128.16 1555.73 347.5 4.53 radius 2.72 fill #5e5c5e
+when key 14 0 rect 128.16 1557.54 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 14 0 rect 472.89 1557.54 2.77 119.48 radius 1.27 fill #555355
+when key 14 0 rect 128.16 1627.71 347.5 54.74 radius 7.24 fill #232122
 when key 14 0 text 255.47 1655.05 36 #48a8de left  "L"
 when key 14 0 text 271.78 1655.05 36 #48a8de left  "A"
 when key 14 0 text 295.65 1655.05 36 #48a8de left  "S"
@@ -1249,35 +1156,29 @@ when key 14 0 text 262.09 1598.66 40.3 #fcfdfe left bold "N"
 when key 14 0 text 293.97 1598.66 40.3 #fcfdfe left bold "T"
 when key 14 0 text 316.1 1598.66 40.3 #fcfdfe left bold "E"
 when key 14 0 text 340.12 1598.66 40.3 #fcfdfe left bold "R"
-when key 14 1 rect 126.35 1552.11 351.12 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 14 1 rect 129.49 1554.85 344.85 4.31 radius 2.74 fill #7d7772
-when key 14 1 rect 127.92 1559.95 2.74 114.66 radius 1.37 fill #1c1a18
-when key 14 1 rect 473.16 1559.95 2.74 114.66 radius 1.37 fill #433e3a
-when key 14 1 rect 128.31 1626.4 347.2 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 14 1 rect 130.66 1558.77 342.5 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 14 1 text 255.47 1656.52 36 #48a8de left  yscale 1.095 "L"
-when key 14 1 text 271.78 1656.52 36 #48a8de left  yscale 1.095 "A"
-when key 14 1 text 295.65 1656.52 36 #48a8de left  yscale 1.095 "S"
-when key 14 1 text 315.48 1656.52 36 #48a8de left  yscale 1.095 "T"
-when key 14 1 path #48a8de M 334.86 1668.7 Q 334.86 1669.24 335.6 1669.45 L 335.46 1670.32 L 332.21 1670.32 Q 331.93 1670.07 331.93 1669.49 Q 331.93 1668.95 332.48 1668.16 Q 333.04 1667.37 334.34 1666.07 L 339.14 1661.18 L 336.11 1653.57 L 334.23 1653.09 L 334.37 1652.23 L 338.73 1652.23 L 341.28 1659.12 L 343.46 1656.85 Q 344.59 1655.67 345.04 1655 Q 345.5 1654.32 345.5 1653.84 Q 345.5 1653.65 345.34 1653.51 Q 345.18 1653.36 344.46 1653.09 L 344.6 1652.23 L 347.71 1652.23 Q 348.08 1652.53 348.08 1653.05 Q 348.08 1654.19 345.66 1656.71 L 341.9 1660.58 L 345.27 1669.05 L 347.31 1669.45 L 347.17 1670.32
-path+ L 342.67 1670.32 L 339.73 1662.62 L 336.73 1665.78 Q 335.76 1666.8 335.31 1667.46 Q 334.86 1668.12 334.86 1668.7
+when key 14 1 rect 126.35 1552.11 351.12 135.77 radius 12.67 fill #3b393b
+when key 14 1 rect 128.16 1555.73 347.5 4.53 radius 2.72 fill #585658
+when key 14 1 rect 128.16 1557.54 2.77 119.48 radius 1.27 fill #1b191a
+when key 14 1 rect 472.89 1557.54 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 14 1 rect 128.16 1627.71 347.5 60.17 radius 7.24 fill #272526
+when key 14 1 text 255.47 1656.41 36 #48a8de left  yscale 1.095 "L"
+when key 14 1 text 271.78 1656.41 36 #48a8de left  yscale 1.095 "A"
+when key 14 1 text 295.65 1656.41 36 #48a8de left  yscale 1.095 "S"
+when key 14 1 text 315.48 1656.41 36 #48a8de left  yscale 1.095 "T"
+when key 14 1 path #48a8de M 334.86 1668.59 Q 334.86 1669.13 335.6 1669.34 L 335.46 1670.21 L 332.21 1670.21 Q 331.93 1669.96 331.93 1669.38 Q 331.93 1668.84 332.48 1668.05 Q 333.04 1667.26 334.34 1665.95 L 339.14 1661.06 L 336.11 1653.46 L 334.23 1652.98 L 334.37 1652.11 L 338.73 1652.11 L 341.28 1659 L 343.46 1656.73 Q 344.59 1655.56 345.04 1654.89 Q 345.5 1654.21 345.5 1653.73 Q 345.5 1653.54 345.34 1653.39 Q 345.18 1653.25 344.46 1652.98 L 344.6 1652.11 L 347.71 1652.11 Q 348.08 1652.42 348.08 1652.94 Q 348.08 1654.08 345.66 1656.6 L 341.9 1660.47 L 345.27 1668.94 L 347.31 1669.34 L 347.17 1670.21
+path+ L 342.67 1670.21 L 339.73 1662.51 L 336.73 1665.66 Q 335.76 1666.68 335.31 1667.35 Q 334.86 1668.01 334.86 1668.59
 when key 14 1 text 238.07 1598.66 40.3 #fcfdfe left bold "E"
 when key 14 1 text 262.09 1598.66 40.3 #fcfdfe left bold "N"
 when key 14 1 text 293.97 1598.66 40.3 #fcfdfe left bold "T"
 when key 14 1 text 316.1 1598.66 40.3 #fcfdfe left bold "E"
 when key 14 1 text 340.12 1598.66 40.3 #fcfdfe left bold "R"
 text 591.62 1514.07 44 #f0a828 left  "="
-rect 515.81 1540.81 178.68 163.26 radius 33.48 fill #00000016
-rect 517.81 1542.41 174.68 158.46 radius 31.48 fill #00000016
-rect 519.81 1544.01 170.68 153.66 radius 29.48 fill #00000016
-rect 521.81 1545.61 166.68 148.86 radius 27.48 fill #00000016
-rect 523.81 1545.25 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 15 0 rect 530.67 1552.11 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 15 0 rect 533.81 1554.85 142.69 4.31 radius 2.74 fill #99938d
-when key 15 0 rect 532.24 1559.95 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 15 0 rect 675.32 1559.95 2.74 114.66 radius 1.37 fill #4a4541
-when key 15 0 rect 532.63 1626.4 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 15 0 rect 534.98 1558.77 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 523.43 1544.87 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 15 0 rect 530.67 1552.11 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 15 0 rect 532.48 1555.73 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 15 0 rect 532.48 1557.54 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 15 0 rect 675.05 1557.54 2.77 119.48 radius 1.27 fill #555355
+when key 15 0 rect 532.48 1627.71 145.34 54.74 radius 7.24 fill #232122
 when key 15 0 text 547.96 1655.05 33 #48a8de left  "A"
 when key 15 0 text 569.84 1655.05 33 #48a8de left  "B"
 when key 15 0 text 588.39 1655.05 33 #48a8de left  "S"
@@ -1286,16 +1187,15 @@ when key 15 0 rect 565.41 1596.02 23.46 5.29 radius 0.79 fill #fcfdfe
 when key 15 0 rect 574.49 1586.93 5.29 23.46 radius 0.79 fill #fcfdfe
 when key 15 0 text 593.12 1598.66 46 #fcfdfe left bold "/"
 when key 15 0 rect 623.57 1596.25 21.21 4.83 radius 0.72 fill #fcfdfe
-when key 15 1 rect 530.67 1552.11 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 15 1 rect 533.81 1554.85 142.69 4.31 radius 2.74 fill #7d7772
-when key 15 1 rect 532.24 1559.95 2.74 114.66 radius 1.37 fill #1c1a18
-when key 15 1 rect 675.32 1559.95 2.74 114.66 radius 1.37 fill #433e3a
-when key 15 1 rect 532.63 1626.4 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 15 1 rect 534.98 1558.77 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 15 1 text 547.96 1656.52 33 #48a8de left  yscale 1.095 "A"
-when key 15 1 text 569.84 1656.52 33 #48a8de left  yscale 1.095 "B"
-when key 15 1 text 588.39 1656.52 33 #48a8de left  yscale 1.095 "S"
-when key 15 1 text 636.73 1656.52 33 #e2686a left  yscale 1.095 "N"
+when key 15 1 rect 530.67 1552.11 148.96 135.77 radius 12.67 fill #3b393b
+when key 15 1 rect 532.48 1555.73 145.34 4.53 radius 2.72 fill #585658
+when key 15 1 rect 532.48 1557.54 2.77 119.48 radius 1.27 fill #1b191a
+when key 15 1 rect 675.05 1557.54 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 15 1 rect 532.48 1627.71 145.34 60.17 radius 7.24 fill #272526
+when key 15 1 text 547.96 1656.41 33 #48a8de left  yscale 1.095 "A"
+when key 15 1 text 569.84 1656.41 33 #48a8de left  yscale 1.095 "B"
+when key 15 1 text 588.39 1656.41 33 #48a8de left  yscale 1.095 "S"
+when key 15 1 text 636.73 1656.41 33 #e2686a left  yscale 1.095 "N"
 when key 15 1 rect 565.41 1596.02 23.46 5.29 radius 0.79 fill #fcfdfe
 when key 15 1 rect 574.49 1586.93 5.29 23.46 radius 0.79 fill #fcfdfe
 when key 15 1 text 593.12 1598.66 46 #fcfdfe left bold "/"
@@ -1305,49 +1205,38 @@ path #f0a828 M 740.3 1514.07 L 756.14 1504.61 L 756.14 1523.53
 text 779.9 1514.07 44 #f0a828 left  "E"
 text 804.19 1514.07 44 #f0a828 left  "N"
 text 838.33 1514.07 44 #f0a828 left  "G"
-rect 715.31 1540.81 178.68 163.26 radius 33.48 fill #00000016
-rect 717.31 1542.41 174.68 158.46 radius 31.48 fill #00000016
-rect 719.31 1544.01 170.68 153.66 radius 29.48 fill #00000016
-rect 721.31 1545.61 166.68 148.86 radius 27.48 fill #00000016
-rect 723.31 1545.25 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 16 0 rect 730.17 1552.11 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 16 0 rect 733.31 1554.85 142.69 4.31 radius 2.74 fill #99938d
-when key 16 0 rect 731.74 1559.95 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 16 0 rect 874.82 1559.95 2.74 114.66 radius 1.37 fill #4a4541
-when key 16 0 rect 732.13 1626.4 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 16 0 rect 734.48 1558.77 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 722.93 1544.87 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 16 0 rect 730.17 1552.11 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 16 0 rect 731.98 1555.73 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 16 0 rect 731.98 1557.54 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 16 0 rect 874.55 1557.54 2.77 119.48 radius 1.27 fill #555355
+when key 16 0 rect 731.98 1627.71 145.34 54.74 radius 7.24 fill #232122
 when key 16 0 text 747.46 1655.05 33 #48a8de left  "R"
 when key 16 0 text 766.07 1655.05 33 #48a8de left  "N"
 when key 16 0 text 791.68 1655.05 33 #48a8de left  "D"
 when key 16 0 text 835.74 1655.05 33 #e2686a left  "O"
 when key 16 0 text 790.94 1598.66 46 #fcfdfe left bold "E"
-when key 16 1 rect 730.17 1552.11 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 16 1 rect 733.31 1554.85 142.69 4.31 radius 2.74 fill #7d7772
-when key 16 1 rect 731.74 1559.95 2.74 114.66 radius 1.37 fill #1c1a18
-when key 16 1 rect 874.82 1559.95 2.74 114.66 radius 1.37 fill #433e3a
-when key 16 1 rect 732.13 1626.4 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 16 1 rect 734.48 1558.77 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 16 1 text 747.46 1656.52 33 #48a8de left  yscale 1.095 "R"
-when key 16 1 text 766.07 1656.52 33 #48a8de left  yscale 1.095 "N"
-when key 16 1 text 791.68 1656.52 33 #48a8de left  yscale 1.095 "D"
-when key 16 1 text 835.74 1656.52 33 #e2686a left  yscale 1.095 "O"
+when key 16 1 rect 730.17 1552.11 148.96 135.77 radius 12.67 fill #3b393b
+when key 16 1 rect 731.98 1555.73 145.34 4.53 radius 2.72 fill #585658
+when key 16 1 rect 731.98 1557.54 2.77 119.48 radius 1.27 fill #1b191a
+when key 16 1 rect 874.55 1557.54 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 16 1 rect 731.98 1627.71 145.34 60.17 radius 7.24 fill #272526
+when key 16 1 text 747.46 1656.41 33 #48a8de left  yscale 1.095 "R"
+when key 16 1 text 766.07 1656.41 33 #48a8de left  yscale 1.095 "N"
+when key 16 1 text 791.68 1656.41 33 #48a8de left  yscale 1.095 "D"
+when key 16 1 text 835.74 1656.41 33 #e2686a left  yscale 1.095 "O"
 when key 16 1 text 790.94 1598.66 46 #fcfdfe left bold "E"
 text 938.94 1514.07 44 #f0a828 left  "E"
 text 963.23 1514.07 44 #f0a828 left  "N"
 text 997.37 1514.07 44 #f0a828 left  "G"
 rect 1033.2 1509.67 22.12 8.8 fill #f0a828
 path #f0a828 M 1071.16 1514.07 L 1055.32 1504.61 L 1055.32 1523.53
-rect 917.47 1540.81 178.68 163.26 radius 33.48 fill #00000016
-rect 919.47 1542.41 174.68 158.46 radius 31.48 fill #00000016
-rect 921.47 1544.01 170.68 153.66 radius 29.48 fill #00000016
-rect 923.47 1545.61 166.68 148.86 radius 27.48 fill #00000016
-rect 925.47 1545.25 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 17 0 rect 932.33 1552.11 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 17 0 rect 935.47 1554.85 142.69 4.31 radius 2.74 fill #99938d
-when key 17 0 rect 933.9 1559.95 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 17 0 rect 1076.98 1559.95 2.74 114.66 radius 1.37 fill #4a4541
-when key 17 0 rect 934.29 1626.4 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 17 0 rect 936.64 1558.77 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 925.09 1544.87 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 17 0 rect 932.33 1552.11 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 17 0 rect 934.14 1555.73 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 17 0 rect 934.14 1557.54 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 17 0 rect 1076.71 1557.54 2.77 119.48 radius 1.27 fill #555355
+when key 17 0 rect 934.14 1627.71 145.34 54.74 radius 7.24 fill #232122
 when key 17 0 text 949.62 1655.05 33 #48a8de left  "["
 when key 17 0 text 959.62 1655.05 33 #48a8de left  " "
 when key 17 0 text 969.52 1655.05 33 #48a8de left  "]"
@@ -1355,16 +1244,15 @@ when key 17 0 text 1045.82 1655.05 33 #e2686a left  "P"
 when key 17 0 text 984.41 1598.66 46 #fcfdfe left bold "("
 when key 17 0 text 999.91 1598.66 46 #fcfdfe left bold " "
 when key 17 0 text 1013.71 1598.66 46 #fcfdfe left bold ")"
-when key 17 1 rect 932.33 1552.11 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 17 1 rect 935.47 1554.85 142.69 4.31 radius 2.74 fill #7d7772
-when key 17 1 rect 933.9 1559.95 2.74 114.66 radius 1.37 fill #1c1a18
-when key 17 1 rect 1076.98 1559.95 2.74 114.66 radius 1.37 fill #433e3a
-when key 17 1 rect 934.29 1626.4 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 17 1 rect 936.64 1558.77 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 17 1 text 949.62 1656.52 33 #48a8de left  yscale 1.095 "["
-when key 17 1 text 959.62 1656.52 33 #48a8de left  yscale 1.095 " "
-when key 17 1 text 969.52 1656.52 33 #48a8de left  yscale 1.095 "]"
-when key 17 1 text 1045.82 1656.52 33 #e2686a left  yscale 1.095 "P"
+when key 17 1 rect 932.33 1552.11 148.96 135.77 radius 12.67 fill #3b393b
+when key 17 1 rect 934.14 1555.73 145.34 4.53 radius 2.72 fill #585658
+when key 17 1 rect 934.14 1557.54 2.77 119.48 radius 1.27 fill #1b191a
+when key 17 1 rect 1076.71 1557.54 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 17 1 rect 934.14 1627.71 145.34 60.17 radius 7.24 fill #272526
+when key 17 1 text 949.62 1656.41 33 #48a8de left  yscale 1.095 "["
+when key 17 1 text 959.62 1656.41 33 #48a8de left  yscale 1.095 " "
+when key 17 1 text 969.52 1656.41 33 #48a8de left  yscale 1.095 "]"
+when key 17 1 text 1045.82 1656.41 33 #e2686a left  yscale 1.095 "P"
 when key 17 1 text 984.41 1598.66 46 #fcfdfe left bold "("
 when key 17 1 text 999.91 1598.66 46 #fcfdfe left bold " "
 when key 17 1 text 1013.71 1598.66 46 #fcfdfe left bold ")"
@@ -1372,17 +1260,12 @@ text 1142.99 1514.07 44 #f0a828 left  "U"
 text 1170.67 1514.07 44 #f0a828 left  "N"
 text 1204.81 1514.07 44 #f0a828 left  "D"
 text 1234.82 1514.07 44 #f0a828 left  "O"
-rect 1116.97 1540.81 178.68 163.26 radius 33.48 fill #00000016
-rect 1118.97 1542.41 174.68 158.46 radius 31.48 fill #00000016
-rect 1120.97 1544.01 170.68 153.66 radius 29.48 fill #00000016
-rect 1122.97 1545.61 166.68 148.86 radius 27.48 fill #00000016
-rect 1124.97 1545.25 162.68 144.06 radius 25.48 gradient #151516 #343438 stroke #19191a 1.176
-when key 18 0 rect 1131.83 1552.11 148.96 130.34 radius 21.56 gradient #47423f #2d2a27
-when key 18 0 rect 1134.97 1554.85 142.69 4.31 radius 2.74 fill #99938d
-when key 18 0 rect 1133.4 1559.95 2.74 114.66 radius 1.37 fill #1e1c1a
-when key 18 0 rect 1276.48 1559.95 2.74 114.66 radius 1.37 fill #4a4541
-when key 18 0 rect 1133.79 1626.4 145.04 56.05 radius 11.76 gradient #3f3a37 #37332f
-when key 18 0 rect 1136.14 1558.77 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
+rect 1124.59 1544.87 163.44 144.82 radius 18.1 gradient #1c1a1a #2c2a2a stroke #161414 1.3577083333333335
+when key 18 0 rect 1131.83 1552.11 148.96 130.34 radius 12.67 fill #3f3d3f
+when key 18 0 rect 1133.64 1555.73 145.34 4.53 radius 2.72 fill #5e5c5e
+when key 18 0 rect 1133.64 1557.54 2.77 119.48 radius 1.27 fill #1c1a1b
+when key 18 0 rect 1276.21 1557.54 2.77 119.48 radius 1.27 fill #555355
+when key 18 0 rect 1133.64 1627.71 145.34 54.74 radius 7.24 fill #232122
 when key 18 0 text 1158.16 1655.05 33 #48a8de left  "C"
 when key 18 0 text 1180.8 1655.05 33 #48a8de left  "L"
 when key 18 0 text 1195.75 1655.05 33 #48a8de left  "E"
@@ -1390,33 +1273,27 @@ when key 18 0 text 1213.97 1655.05 33 #48a8de left  "A"
 when key 18 0 text 1235.85 1655.05 33 #48a8de left  "R"
 when key 18 0 rect 1195.36 1592.09 46.53 13.14 fill #fcfdfe
 when key 18 0 path #fcfdfe M 1195.36 1582.24 L 1167.99 1598.66 L 1195.36 1615.08
-when key 18 1 rect 1131.83 1552.11 148.96 136.61 radius 21.56 gradient #403b38 #2a2724
-when key 18 1 rect 1134.97 1554.85 142.69 4.31 radius 2.74 fill #7d7772
-when key 18 1 rect 1133.4 1559.95 2.74 114.66 radius 1.37 fill #1c1a18
-when key 18 1 rect 1276.48 1559.95 2.74 114.66 radius 1.37 fill #433e3a
-when key 18 1 rect 1133.79 1626.4 145.04 62.32 radius 11.76 gradient #3a3632 #34302c
-when key 18 1 rect 1136.14 1558.77 140.34 40.86 radius 13.72 gradient #ffffff1a #ffffff00
-when key 18 1 text 1158.16 1656.52 33 #48a8de left  yscale 1.095 "C"
-when key 18 1 text 1180.8 1656.52 33 #48a8de left  yscale 1.095 "L"
-when key 18 1 text 1195.75 1656.52 33 #48a8de left  yscale 1.095 "E"
-when key 18 1 text 1213.97 1656.52 33 #48a8de left  yscale 1.095 "A"
-when key 18 1 text 1235.85 1656.52 33 #48a8de left  yscale 1.095 "R"
+when key 18 1 rect 1131.83 1552.11 148.96 135.77 radius 12.67 fill #3b393b
+when key 18 1 rect 1133.64 1555.73 145.34 4.53 radius 2.72 fill #585658
+when key 18 1 rect 1133.64 1557.54 2.77 119.48 radius 1.27 fill #1b191a
+when key 18 1 rect 1276.21 1557.54 2.77 119.48 radius 1.27 fill #4d4b4d
+when key 18 1 rect 1133.64 1627.71 145.34 60.17 radius 7.24 fill #272526
+when key 18 1 text 1158.16 1656.41 33 #48a8de left  yscale 1.095 "C"
+when key 18 1 text 1180.8 1656.41 33 #48a8de left  yscale 1.095 "L"
+when key 18 1 text 1195.75 1656.41 33 #48a8de left  yscale 1.095 "E"
+when key 18 1 text 1213.97 1656.41 33 #48a8de left  yscale 1.095 "A"
+when key 18 1 text 1235.85 1656.41 33 #48a8de left  yscale 1.095 "R"
 when key 18 1 rect 1195.36 1592.09 46.53 13.14 fill #fcfdfe
 when key 18 1 path #fcfdfe M 1195.36 1582.24 L 1167.99 1598.66 L 1195.36 1615.08
 line 214.02 1749.44 227.54 1705.76 4.58 #f0a828
 ellipse 226.24 1701.86 7.8 7.8 fill #f0a828
 ellipse 207.52 1746.27 7.8 7.8 fill #f0a828
-rect 111.35 1753.51 218.86 166.2 radius 34 fill #00000016
-rect 113.35 1755.11 214.86 161.4 radius 32 fill #00000016
-rect 115.35 1756.71 210.86 156.6 radius 30 fill #00000016
-rect 117.35 1758.31 206.86 151.8 radius 28 fill #00000016
-rect 119.35 1757.91 202.86 147 radius 26 gradient #151516 #343438 stroke #19191a 1.2
-when key 19 0 rect 126.35 1764.91 188.86 133 radius 22 gradient #47423f #2d2a27
-when key 19 0 rect 129.55 1767.71 182.46 4.4 radius 2.8 fill #99938d
-when key 19 0 rect 127.95 1772.91 2.8 117 radius 1.4 fill #1e1c1a
-when key 19 0 rect 310.81 1772.91 2.8 117 radius 1.4 fill #4a4541
-when key 19 0 rect 128.35 1840.72 184.86 57.19 radius 12 gradient #3f3a37 #37332f
-when key 19 0 rect 130.75 1771.71 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+rect 118.96 1757.52 203.64 147.78 radius 18.47 gradient #1c1a1a #2c2a2a stroke #161414 1.3854166666666667
+when key 19 0 rect 126.35 1764.91 188.86 133 radius 12.93 fill #3f3d3f
+when key 19 0 rect 128.2 1768.6 185.17 4.62 radius 2.77 fill #5e5c5e
+when key 19 0 rect 128.2 1770.45 2.83 121.92 radius 1.29 fill #1c1a1b
+when key 19 0 rect 310.54 1770.45 2.83 121.92 radius 1.29 fill #555355
+when key 19 0 rect 128.2 1842.05 185.17 55.86 radius 7.39 fill #232122
 when key 19 0 text 143.64 1867.85 36 #48a8de left  "S"
 when key 19 0 text 163.48 1867.85 36 #48a8de left  "O"
 when key 19 0 text 191.95 1867.85 36 #48a8de left  "L"
@@ -1426,18 +1303,17 @@ when key 19 0 text 269.37 1867.85 36 #e2686a left  "Q"
 when key 19 0 text 167 1811.46 48 #fcfdfe left bold "E"
 when key 19 0 text 195.6 1811.46 48 #fcfdfe left bold "Q"
 when key 19 0 text 236.6 1811.46 48 #fcfdfe left bold "N"
-when key 19 1 rect 126.35 1764.91 188.86 139.4 radius 22 gradient #403b38 #2a2724
-when key 19 1 rect 129.55 1767.71 182.46 4.4 radius 2.8 fill #7d7772
-when key 19 1 rect 127.95 1772.91 2.8 117 radius 1.4 fill #1c1a18
-when key 19 1 rect 310.81 1772.91 2.8 117 radius 1.4 fill #433e3a
-when key 19 1 rect 128.35 1840.72 184.86 63.59 radius 12 gradient #3a3632 #34302c
-when key 19 1 rect 130.75 1771.71 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
-when key 19 1 text 143.64 1869.35 36 #48a8de left  yscale 1.095 "S"
-when key 19 1 text 163.48 1869.35 36 #48a8de left  yscale 1.095 "O"
-when key 19 1 text 191.95 1869.35 36 #48a8de left  yscale 1.095 "L"
-when key 19 1 text 208.26 1869.35 36 #48a8de left  yscale 1.095 "V"
-when key 19 1 text 232.13 1869.35 36 #48a8de left  yscale 1.095 "E"
-when key 19 1 text 269.37 1869.35 36 #e2686a left  yscale 1.095 "Q"
+when key 19 1 rect 126.35 1764.91 188.86 138.54 radius 12.93 fill #3b393b
+when key 19 1 rect 128.2 1768.6 185.17 4.62 radius 2.77 fill #585658
+when key 19 1 rect 128.2 1770.45 2.83 121.92 radius 1.29 fill #1b191a
+when key 19 1 rect 310.54 1770.45 2.83 121.92 radius 1.29 fill #4d4b4d
+when key 19 1 rect 128.2 1842.05 185.17 61.4 radius 7.39 fill #272526
+when key 19 1 text 143.64 1869.24 36 #48a8de left  yscale 1.095 "S"
+when key 19 1 text 163.48 1869.24 36 #48a8de left  yscale 1.095 "O"
+when key 19 1 text 191.95 1869.24 36 #48a8de left  yscale 1.095 "L"
+when key 19 1 text 208.26 1869.24 36 #48a8de left  yscale 1.095 "V"
+when key 19 1 text 232.13 1869.24 36 #48a8de left  yscale 1.095 "E"
+when key 19 1 text 269.37 1869.24 36 #e2686a left  yscale 1.095 "Q"
 when key 19 1 text 167 1811.46 48 #fcfdfe left bold "E"
 when key 19 1 text 195.6 1811.46 48 #fcfdfe left bold "Q"
 when key 19 1 text 236.6 1811.46 48 #fcfdfe left bold "N"
@@ -1446,53 +1322,42 @@ path #f0a828 M 461.04 1726.87 L 445.2 1717.41 L 445.2 1736.33
 ellipse 467.2 1709.93 12.32 12.32 fill #f0a828
 ellipse 470.36 1713.1 5.98 5.98 fill #2f2b27
 text 482.16 1726.87 44 #f0a828 left  "F"
-rect 353.41 1753.51 218.86 166.2 radius 34 fill #00000016
-rect 355.41 1755.11 214.86 161.4 radius 32 fill #00000016
-rect 357.41 1756.71 210.86 156.6 radius 30 fill #00000016
-rect 359.41 1758.31 206.86 151.8 radius 28 fill #00000016
-rect 361.41 1757.91 202.86 147 radius 26 gradient #151516 #343438 stroke #19191a 1.2
-when key 20 0 rect 368.41 1764.91 188.86 133 radius 22 gradient #47423f #2d2a27
-when key 20 0 rect 371.61 1767.71 182.46 4.4 radius 2.8 fill #99938d
-when key 20 0 rect 370.01 1772.91 2.8 117 radius 1.4 fill #1e1c1a
-when key 20 0 rect 552.87 1772.91 2.8 117 radius 1.4 fill #4a4541
-when key 20 0 rect 370.41 1840.72 184.86 57.19 radius 12 gradient #3f3a37 #37332f
-when key 20 0 rect 372.81 1771.71 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+rect 361.02 1757.52 203.64 147.78 radius 18.47 gradient #1c1a1a #2c2a2a stroke #161414 1.3854166666666667
+when key 20 0 rect 368.41 1764.91 188.86 133 radius 12.93 fill #3f3d3f
+when key 20 0 rect 370.26 1768.6 185.17 4.62 radius 2.77 fill #5e5c5e
+when key 20 0 rect 370.26 1770.45 2.83 121.92 radius 1.29 fill #1c1a1b
+when key 20 0 rect 552.6 1770.45 2.83 121.92 radius 1.29 fill #555355
+when key 20 0 rect 370.26 1842.05 185.17 55.86 radius 7.39 fill #232122
 when key 20 0 rect 386.86 1864.25 18.28 7.2 fill #48a8de
 when key 20 0 path #48a8de M 418.1 1867.85 L 405.14 1860.11 L 405.14 1875.59
 when key 20 0 ellipse 423.14 1853.99 10.08 10.08 fill #48a8de
-when key 20 0 ellipse 425.73 1856.58 4.9 4.9 fill #37332f
+when key 20 0 ellipse 425.73 1856.58 4.9 4.9 fill #232122
 when key 20 0 text 435.38 1867.85 36 #48a8de left  "C"
 when key 20 0 text 519.68 1867.85 36 #e2686a left  "R"
 when key 20 0 text 442.09 1811.46 70 #fcfdfe left bold "7"
-when key 20 1 rect 368.41 1764.91 188.86 139.4 radius 22 gradient #403b38 #2a2724
-when key 20 1 rect 371.61 1767.71 182.46 4.4 radius 2.8 fill #7d7772
-when key 20 1 rect 370.01 1772.91 2.8 117 radius 1.4 fill #1c1a18
-when key 20 1 rect 552.87 1772.91 2.8 117 radius 1.4 fill #433e3a
-when key 20 1 rect 370.41 1840.72 184.86 63.59 radius 12 gradient #3a3632 #34302c
-when key 20 1 rect 372.81 1771.71 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
-when key 20 1 rect 386.86 1865.41 18.28 7.88 fill #48a8de
-when key 20 1 path #48a8de M 418.1 1869.35 L 405.14 1860.88 L 405.14 1877.83
-when key 20 1 ellipse 423.14 1854.18 10.08 11.04 fill #48a8de
-when key 20 1 ellipse 425.73 1857.01 4.9 5.36 fill #34302c
-when key 20 1 text 435.38 1869.35 36 #48a8de left  yscale 1.095 "C"
-when key 20 1 text 519.68 1869.35 36 #e2686a left  yscale 1.095 "R"
+when key 20 1 rect 368.41 1764.91 188.86 138.54 radius 12.93 fill #3b393b
+when key 20 1 rect 370.26 1768.6 185.17 4.62 radius 2.77 fill #585658
+when key 20 1 rect 370.26 1770.45 2.83 121.92 radius 1.29 fill #1b191a
+when key 20 1 rect 552.6 1770.45 2.83 121.92 radius 1.29 fill #4d4b4d
+when key 20 1 rect 370.26 1842.05 185.17 61.4 radius 7.39 fill #272526
+when key 20 1 rect 386.86 1865.3 18.28 7.88 fill #48a8de
+when key 20 1 path #48a8de M 418.1 1869.24 L 405.14 1860.76 L 405.14 1877.71
+when key 20 1 ellipse 423.14 1854.06 10.08 11.04 fill #48a8de
+when key 20 1 ellipse 425.73 1856.9 4.9 5.36 fill #272526
+when key 20 1 text 435.38 1869.24 36 #48a8de left  yscale 1.095 "C"
+when key 20 1 text 519.68 1869.24 36 #e2686a left  yscale 1.095 "R"
 when key 20 1 text 442.09 1811.46 70 #fcfdfe left bold "7"
 text 637.54 1726.87 44 #f0a828 left  "H"
 text 669.13 1726.87 44 #f0a828 left  "M"
 text 704.9 1726.87 44 #f0a828 left  "S"
 rect 730.78 1722.47 22.12 8.8 fill #f0a828
 path #f0a828 M 768.74 1726.87 L 752.9 1717.41 L 752.9 1736.33
-rect 595.47 1753.51 218.86 166.2 radius 34 fill #00000016
-rect 597.47 1755.11 214.86 161.4 radius 32 fill #00000016
-rect 599.47 1756.71 210.86 156.6 radius 30 fill #00000016
-rect 601.47 1758.31 206.86 151.8 radius 28 fill #00000016
-rect 603.47 1757.91 202.86 147 radius 26 gradient #151516 #343438 stroke #19191a 1.2
-when key 21 0 rect 610.47 1764.91 188.86 133 radius 22 gradient #47423f #2d2a27
-when key 21 0 rect 613.67 1767.71 182.46 4.4 radius 2.8 fill #99938d
-when key 21 0 rect 612.07 1772.91 2.8 117 radius 1.4 fill #1e1c1a
-when key 21 0 rect 794.93 1772.91 2.8 117 radius 1.4 fill #4a4541
-when key 21 0 rect 612.47 1840.72 184.86 57.19 radius 12 gradient #3f3a37 #37332f
-when key 21 0 rect 614.87 1771.71 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+rect 603.08 1757.52 203.64 147.78 radius 18.47 gradient #1c1a1a #2c2a2a stroke #161414 1.3854166666666667
+when key 21 0 rect 610.47 1764.91 188.86 133 radius 12.93 fill #3f3d3f
+when key 21 0 rect 612.32 1768.6 185.17 4.62 radius 2.77 fill #5e5c5e
+when key 21 0 rect 612.32 1770.45 2.83 121.92 radius 1.29 fill #1c1a1b
+when key 21 0 rect 794.66 1770.45 2.83 121.92 radius 1.29 fill #555355
+when key 21 0 rect 612.32 1842.05 185.17 55.86 radius 7.39 fill #232122
 when key 21 0 rect 628.92 1864.25 18.28 7.2 fill #48a8de
 when key 21 0 path #48a8de M 660.16 1867.85 L 647.2 1860.11 L 647.2 1875.59
 when key 21 0 text 663.04 1867.85 36 #48a8de left  "H"
@@ -1500,35 +1365,29 @@ when key 21 0 text 688.89 1867.85 36 #48a8de left  "M"
 when key 21 0 text 718.16 1867.85 36 #48a8de left  "S"
 when key 21 0 text 762.2 1867.85 36 #e2686a left  "S"
 when key 21 0 text 683.31 1811.46 70 #fcfdfe left bold "8"
-when key 21 1 rect 610.47 1764.91 188.86 139.4 radius 22 gradient #403b38 #2a2724
-when key 21 1 rect 613.67 1767.71 182.46 4.4 radius 2.8 fill #7d7772
-when key 21 1 rect 612.07 1772.91 2.8 117 radius 1.4 fill #1c1a18
-when key 21 1 rect 794.93 1772.91 2.8 117 radius 1.4 fill #433e3a
-when key 21 1 rect 612.47 1840.72 184.86 63.59 radius 12 gradient #3a3632 #34302c
-when key 21 1 rect 614.87 1771.71 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
-when key 21 1 rect 628.92 1865.41 18.28 7.88 fill #48a8de
-when key 21 1 path #48a8de M 660.16 1869.35 L 647.2 1860.88 L 647.2 1877.83
-when key 21 1 text 663.04 1869.35 36 #48a8de left  yscale 1.095 "H"
-when key 21 1 text 688.89 1869.35 36 #48a8de left  yscale 1.095 "M"
-when key 21 1 text 718.16 1869.35 36 #48a8de left  yscale 1.095 "S"
-when key 21 1 text 762.2 1869.35 36 #e2686a left  yscale 1.095 "S"
+when key 21 1 rect 610.47 1764.91 188.86 138.54 radius 12.93 fill #3b393b
+when key 21 1 rect 612.32 1768.6 185.17 4.62 radius 2.77 fill #585658
+when key 21 1 rect 612.32 1770.45 2.83 121.92 radius 1.29 fill #1b191a
+when key 21 1 rect 794.66 1770.45 2.83 121.92 radius 1.29 fill #4d4b4d
+when key 21 1 rect 612.32 1842.05 185.17 61.4 radius 7.39 fill #272526
+when key 21 1 rect 628.92 1865.3 18.28 7.88 fill #48a8de
+when key 21 1 path #48a8de M 660.16 1869.24 L 647.2 1860.76 L 647.2 1877.71
+when key 21 1 text 663.04 1869.24 36 #48a8de left  yscale 1.095 "H"
+when key 21 1 text 688.89 1869.24 36 #48a8de left  yscale 1.095 "M"
+when key 21 1 text 718.16 1869.24 36 #48a8de left  yscale 1.095 "S"
+when key 21 1 text 762.2 1869.24 36 #e2686a left  yscale 1.095 "S"
 when key 21 1 text 683.31 1811.46 70 #fcfdfe left bold "8"
 rect 885.04 1722.47 22.12 8.8 fill #f0a828
 path #f0a828 M 923 1726.87 L 907.16 1717.41 L 907.16 1736.33
 text 926.52 1726.87 44 #f0a828 left  "R"
 text 951.34 1726.87 44 #f0a828 left  "A"
 text 980.51 1726.87 44 #f0a828 left  "D"
-rect 837.53 1753.51 218.86 166.2 radius 34 fill #00000016
-rect 839.53 1755.11 214.86 161.4 radius 32 fill #00000016
-rect 841.53 1756.71 210.86 156.6 radius 30 fill #00000016
-rect 843.53 1758.31 206.86 151.8 radius 28 fill #00000016
-rect 845.53 1757.91 202.86 147 radius 26 gradient #151516 #343438 stroke #19191a 1.2
-when key 22 0 rect 852.53 1764.91 188.86 133 radius 22 gradient #47423f #2d2a27
-when key 22 0 rect 855.73 1767.71 182.46 4.4 radius 2.8 fill #99938d
-when key 22 0 rect 854.13 1772.91 2.8 117 radius 1.4 fill #1e1c1a
-when key 22 0 rect 1036.99 1772.91 2.8 117 radius 1.4 fill #4a4541
-when key 22 0 rect 854.53 1840.72 184.86 57.19 radius 12 gradient #3f3a37 #37332f
-when key 22 0 rect 856.93 1771.71 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+rect 845.14 1757.52 203.64 147.78 radius 18.47 gradient #1c1a1a #2c2a2a stroke #161414 1.3854166666666667
+when key 22 0 rect 852.53 1764.91 188.86 133 radius 12.93 fill #3f3d3f
+when key 22 0 rect 854.38 1768.6 185.17 4.62 radius 2.77 fill #5e5c5e
+when key 22 0 rect 854.38 1770.45 2.83 121.92 radius 1.29 fill #1c1a1b
+when key 22 0 rect 1036.72 1770.45 2.83 121.92 radius 1.29 fill #555355
+when key 22 0 rect 854.38 1842.05 185.17 55.86 radius 7.39 fill #232122
 when key 22 0 rect 870.98 1864.25 18.28 7.2 fill #48a8de
 when key 22 0 path #48a8de M 902.22 1867.85 L 889.26 1860.11 L 889.26 1875.59
 when key 22 0 text 905.1 1867.85 36 #48a8de left  "D"
@@ -1536,61 +1395,48 @@ when key 22 0 text 929.65 1867.85 36 #48a8de left  "E"
 when key 22 0 text 949.52 1867.85 36 #48a8de left  "G"
 when key 22 0 text 1007.22 1867.85 36 #e2686a left  "T"
 when key 22 0 text 923.93 1811.46 70 #fcfdfe left bold "9"
-when key 22 1 rect 852.53 1764.91 188.86 139.4 radius 22 gradient #403b38 #2a2724
-when key 22 1 rect 855.73 1767.71 182.46 4.4 radius 2.8 fill #7d7772
-when key 22 1 rect 854.13 1772.91 2.8 117 radius 1.4 fill #1c1a18
-when key 22 1 rect 1036.99 1772.91 2.8 117 radius 1.4 fill #433e3a
-when key 22 1 rect 854.53 1840.72 184.86 63.59 radius 12 gradient #3a3632 #34302c
-when key 22 1 rect 856.93 1771.71 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
-when key 22 1 rect 870.98 1865.41 18.28 7.88 fill #48a8de
-when key 22 1 path #48a8de M 902.22 1869.35 L 889.26 1860.88 L 889.26 1877.83
-when key 22 1 text 905.1 1869.35 36 #48a8de left  yscale 1.095 "D"
-when key 22 1 text 929.65 1869.35 36 #48a8de left  yscale 1.095 "E"
-when key 22 1 text 949.52 1869.35 36 #48a8de left  yscale 1.095 "G"
-when key 22 1 text 1007.22 1869.35 36 #e2686a left  yscale 1.095 "T"
+when key 22 1 rect 852.53 1764.91 188.86 138.54 radius 12.93 fill #3b393b
+when key 22 1 rect 854.38 1768.6 185.17 4.62 radius 2.77 fill #585658
+when key 22 1 rect 854.38 1770.45 2.83 121.92 radius 1.29 fill #1b191a
+when key 22 1 rect 1036.72 1770.45 2.83 121.92 radius 1.29 fill #4d4b4d
+when key 22 1 rect 854.38 1842.05 185.17 61.4 radius 7.39 fill #272526
+when key 22 1 rect 870.98 1865.3 18.28 7.88 fill #48a8de
+when key 22 1 path #48a8de M 902.22 1869.24 L 889.26 1860.76 L 889.26 1877.71
+when key 22 1 text 905.1 1869.24 36 #48a8de left  yscale 1.095 "D"
+when key 22 1 text 929.65 1869.24 36 #48a8de left  yscale 1.095 "E"
+when key 22 1 text 949.52 1869.24 36 #48a8de left  yscale 1.095 "G"
+when key 22 1 text 1007.22 1869.24 36 #e2686a left  yscale 1.095 "T"
 when key 22 1 text 923.93 1811.46 70 #fcfdfe left bold "9"
 text 1124.36 1726.87 44 #f0a828 left  "%"
 text 1157.71 1726.87 44 #f0a828 left  "C"
 text 1187.9 1726.87 44 #f0a828 left  "H"
 text 1219.49 1726.87 44 #f0a828 left  "G"
-rect 1079.59 1753.51 218.86 166.2 radius 34 fill #00000016
-rect 1081.59 1755.11 214.86 161.4 radius 32 fill #00000016
-rect 1083.59 1756.71 210.86 156.6 radius 30 fill #00000016
-rect 1085.59 1758.31 206.86 151.8 radius 28 fill #00000016
-rect 1087.59 1757.91 202.86 147 radius 26 gradient #151516 #343438 stroke #19191a 1.2
-when key 23 0 rect 1094.59 1764.91 188.86 133 radius 22 gradient #47423f #2d2a27
-when key 23 0 rect 1097.79 1767.71 182.46 4.4 radius 2.8 fill #99938d
-when key 23 0 rect 1096.19 1772.91 2.8 117 radius 1.4 fill #1e1c1a
-when key 23 0 rect 1279.05 1772.91 2.8 117 radius 1.4 fill #4a4541
-when key 23 0 rect 1096.59 1840.72 184.86 57.19 radius 12 gradient #3f3a37 #37332f
-when key 23 0 rect 1098.99 1771.71 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+rect 1087.2 1757.52 203.64 147.78 radius 18.47 gradient #1c1a1a #2c2a2a stroke #161414 1.3854166666666667
+when key 23 0 rect 1094.59 1764.91 188.86 133 radius 12.93 fill #3f3d3f
+when key 23 0 rect 1096.44 1768.6 185.17 4.62 radius 2.77 fill #5e5c5e
+when key 23 0 rect 1096.44 1770.45 2.83 121.92 radius 1.29 fill #1c1a1b
+when key 23 0 rect 1278.78 1770.45 2.83 121.92 radius 1.29 fill #555355
+when key 23 0 rect 1096.44 1842.05 185.17 55.86 radius 7.39 fill #232122
 when key 23 0 text 1175.38 1867.85 36 #48a8de left  "%"
 when key 23 0 rect 1163.3 1806.83 51.45 9.26 radius 1.54 fill #fcfdfe
 when key 23 0 ellipse 1183.36 1787.28 11.32 11.32 fill #fcfdfe
 when key 23 0 ellipse 1183.36 1824.32 11.32 11.32 fill #fcfdfe
-when key 23 1 rect 1094.59 1764.91 188.86 139.4 radius 22 gradient #403b38 #2a2724
-when key 23 1 rect 1097.79 1767.71 182.46 4.4 radius 2.8 fill #7d7772
-when key 23 1 rect 1096.19 1772.91 2.8 117 radius 1.4 fill #1c1a18
-when key 23 1 rect 1279.05 1772.91 2.8 117 radius 1.4 fill #433e3a
-when key 23 1 rect 1096.59 1840.72 184.86 63.59 radius 12 gradient #3a3632 #34302c
-when key 23 1 rect 1098.99 1771.71 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
-when key 23 1 text 1175.38 1869.35 36 #48a8de left  yscale 1.095 "%"
+when key 23 1 rect 1094.59 1764.91 188.86 138.54 radius 12.93 fill #3b393b
+when key 23 1 rect 1096.44 1768.6 185.17 4.62 radius 2.77 fill #585658
+when key 23 1 rect 1096.44 1770.45 2.83 121.92 radius 1.29 fill #1b191a
+when key 23 1 rect 1278.78 1770.45 2.83 121.92 radius 1.29 fill #4d4b4d
+when key 23 1 rect 1096.44 1842.05 185.17 61.4 radius 7.39 fill #272526
+when key 23 1 text 1175.38 1869.24 36 #48a8de left  yscale 1.095 "%"
 when key 23 1 rect 1163.3 1806.83 51.45 9.26 radius 1.54 fill #fcfdfe
 when key 23 1 ellipse 1183.36 1787.28 11.32 11.32 fill #fcfdfe
 when key 23 1 ellipse 1183.36 1824.32 11.32 11.32 fill #fcfdfe
-rect 111.21 1968.87 219.14 169.14 radius 34.52 fill #00000016
-rect 113.21 1970.47 215.14 164.34 radius 32.52 fill #00000016
-rect 115.21 1972.07 211.14 159.54 radius 30.52 fill #00000016
-rect 117.21 1973.67 207.14 154.74 radius 28.52 fill #00000016
-rect 119.21 1973.23 203.14 149.94 radius 26.52 gradient #151516 #343438 stroke #19191a 1.224
-when key 24 0 rect 126.35 1980.37 188.86 135.66 radius 22.44 gradient #47423f #2d2a27
-when key 24 0 rect 129.61 1983.23 182.33 4.49 radius 2.86 fill #99938d
-when key 24 0 rect 127.98 1988.53 2.86 119.34 radius 1.43 fill #1e1c1a
-when key 24 0 rect 310.72 1988.53 2.86 119.34 radius 1.43 fill #4a4541
-when key 24 0 rect 128.39 2057.7 184.78 58.33 radius 12.24 gradient #3f3a37 #37332f
-when key 24 0 rect 130.84 1987.31 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+rect 118.81 1972.83 203.93 150.73 radius 18.84 gradient #1c1a1a #2c2a2a stroke #161414 1.413125
+when key 24 0 rect 126.35 1980.37 188.86 135.66 radius 13.19 fill #3f3d3f
+when key 24 0 rect 128.23 1984.14 185.09 4.71 radius 2.83 fill #5e5c5e
+when key 24 0 rect 128.23 1986.02 2.88 124.35 radius 1.32 fill #1c1a1b
+when key 24 0 rect 310.44 1986.02 2.88 124.35 radius 1.32 fill #555355
+when key 24 0 rect 128.23 2059.05 185.09 56.98 radius 7.54 fill #232122
 when key 24 0 rect 140.98 2000.32 159.6 54.53 radius 7.98 gradient #eab94e #d49c36
-when key 24 0 rect 140.98 2000.32 159.6 24.54 radius 7.98 gradient #ffffff38 #ffffff00
 when key 24 0 line 191.53 2025.11 240.61 2025.11 8.72 #2b2522
 when key 24 0 line 240.61 2025.11 243.48 2025.48 8.72 #2b2522
 when key 24 0 line 243.48 2025.48 246.16 2026.59 8.72 #2b2522
@@ -1601,14 +1447,12 @@ when key 24 0 line 251.34 2033.34 251.71 2036.21 8.72 #2b2522
 when key 24 0 line 251.71 2036.21 251.71 2054.85 8.72 #2b2522
 when key 24 0 line 191.53 2025.11 220.78 2010.23 8.72 #2b2522
 when key 24 0 line 191.53 2025.11 220.78 2042.46 8.72 #2b2522
-when key 24 1 rect 126.35 1980.37 188.86 142.19 radius 22.44 gradient #403b38 #2a2724
-when key 24 1 rect 129.61 1983.23 182.33 4.49 radius 2.86 fill #7d7772
-when key 24 1 rect 127.98 1988.53 2.86 119.34 radius 1.43 fill #1c1a18
-when key 24 1 rect 310.72 1988.53 2.86 119.34 radius 1.43 fill #433e3a
-when key 24 1 rect 128.39 2057.7 184.78 64.86 radius 12.24 gradient #3a3632 #34302c
-when key 24 1 rect 130.84 1987.31 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+when key 24 1 rect 126.35 1980.37 188.86 141.31 radius 13.19 fill #3b393b
+when key 24 1 rect 128.23 1984.14 185.09 4.71 radius 2.83 fill #585658
+when key 24 1 rect 128.23 1986.02 2.88 124.35 radius 1.32 fill #1b191a
+when key 24 1 rect 310.44 1986.02 2.88 124.35 radius 1.32 fill #4d4b4d
+when key 24 1 rect 128.23 2059.05 185.09 62.63 radius 7.54 fill #272526
 when key 24 1 rect 140.98 2000.32 159.6 54.53 radius 7.98 gradient #eab94e #d49c36
-when key 24 1 rect 140.98 2000.32 159.6 24.54 radius 7.98 gradient #ffffff38 #ffffff00
 when key 24 1 line 191.53 2025.11 240.61 2025.11 8.72 #2b2522
 when key 24 1 line 240.61 2025.11 243.48 2025.48 8.72 #2b2522
 when key 24 1 line 243.48 2025.48 246.16 2026.59 8.72 #2b2522
@@ -1623,34 +1467,28 @@ rect 425.23 1937.93 22.12 8.8 fill #f0a828
 path #f0a828 M 463.19 1942.33 L 447.35 1932.87 L 447.35 1951.79
 text 466.71 1942.33 44 #f0a828 left  "l"
 text 476.92 1942.33 44 #f0a828 left  "b"
-rect 353.27 1968.87 219.14 169.14 radius 34.52 fill #00000016
-rect 355.27 1970.47 215.14 164.34 radius 32.52 fill #00000016
-rect 357.27 1972.07 211.14 159.54 radius 30.52 fill #00000016
-rect 359.27 1973.67 207.14 154.74 radius 28.52 fill #00000016
-rect 361.27 1973.23 203.14 149.94 radius 26.52 gradient #151516 #343438 stroke #19191a 1.224
-when key 25 0 rect 368.41 1980.37 188.86 135.66 radius 22.44 gradient #47423f #2d2a27
-when key 25 0 rect 371.67 1983.23 182.33 4.49 radius 2.86 fill #99938d
-when key 25 0 rect 370.04 1988.53 2.86 119.34 radius 1.43 fill #1e1c1a
-when key 25 0 rect 552.78 1988.53 2.86 119.34 radius 1.43 fill #4a4541
-when key 25 0 rect 370.45 2057.7 184.78 58.33 radius 12.24 gradient #3f3a37 #37332f
-when key 25 0 rect 372.9 1987.31 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+rect 360.87 1972.83 203.93 150.73 radius 18.84 gradient #1c1a1a #2c2a2a stroke #161414 1.413125
+when key 25 0 rect 368.41 1980.37 188.86 135.66 radius 13.19 fill #3f3d3f
+when key 25 0 rect 370.29 1984.14 185.09 4.71 radius 2.83 fill #5e5c5e
+when key 25 0 rect 370.29 1986.02 2.88 124.35 radius 1.32 fill #1c1a1b
+when key 25 0 rect 552.5 1986.02 2.88 124.35 radius 1.32 fill #555355
+when key 25 0 rect 370.29 2059.05 185.09 56.98 radius 7.54 fill #232122
 when key 25 0 rect 386.86 2079.71 18.28 7.2 fill #48a8de
 when key 25 0 path #48a8de M 418.1 2083.31 L 405.14 2075.57 L 405.14 2091.05
 when key 25 0 text 420.98 2083.31 36 #48a8de left  "k"
 when key 25 0 text 437.04 2083.31 36 #48a8de left  "g"
 when key 25 0 text 517.34 2083.31 36 #e2686a left  "U"
 when key 25 0 text 438.9 2026.92 70 #fcfdfe left bold "4"
-when key 25 1 rect 368.41 1980.37 188.86 142.19 radius 22.44 gradient #403b38 #2a2724
-when key 25 1 rect 371.67 1983.23 182.33 4.49 radius 2.86 fill #7d7772
-when key 25 1 rect 370.04 1988.53 2.86 119.34 radius 1.43 fill #1c1a18
-when key 25 1 rect 552.78 1988.53 2.86 119.34 radius 1.43 fill #433e3a
-when key 25 1 rect 370.45 2057.7 184.78 64.86 radius 12.24 gradient #3a3632 #34302c
-when key 25 1 rect 372.9 1987.31 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
-when key 25 1 rect 386.86 2080.9 18.28 7.88 fill #48a8de
-when key 25 1 path #48a8de M 418.1 2084.84 L 405.14 2076.37 L 405.14 2093.32
-when key 25 1 text 420.98 2084.84 36 #48a8de left  yscale 1.095 "k"
-when key 25 1 text 437.04 2084.84 36 #48a8de left  yscale 1.095 "g"
-when key 25 1 text 517.34 2084.84 36 #e2686a left  yscale 1.095 "U"
+when key 25 1 rect 368.41 1980.37 188.86 141.31 radius 13.19 fill #3b393b
+when key 25 1 rect 370.29 1984.14 185.09 4.71 radius 2.83 fill #585658
+when key 25 1 rect 370.29 1986.02 2.88 124.35 radius 1.32 fill #1b191a
+when key 25 1 rect 552.5 1986.02 2.88 124.35 radius 1.32 fill #4d4b4d
+when key 25 1 rect 370.29 2059.05 185.09 62.63 radius 7.54 fill #272526
+when key 25 1 rect 386.86 2080.78 18.28 7.88 fill #48a8de
+when key 25 1 path #48a8de M 418.1 2084.73 L 405.14 2076.25 L 405.14 2093.2
+when key 25 1 text 420.98 2084.73 36 #48a8de left  yscale 1.095 "k"
+when key 25 1 text 437.04 2084.73 36 #48a8de left  yscale 1.095 "g"
+when key 25 1 text 517.34 2084.73 36 #e2686a left  yscale 1.095 "U"
 when key 25 1 text 438.9 2026.92 70 #fcfdfe left bold "4"
 rect 639.53 1937.93 22.12 8.8 fill #f0a828
 path #f0a828 M 677.49 1942.33 L 661.65 1932.87 L 661.65 1951.79
@@ -1658,111 +1496,87 @@ text 681.01 1942.33 44 #f0a828 left  "M"
 text 716.78 1942.33 44 #f0a828 left  "I"
 text 727.69 1942.33 44 #f0a828 left  "L"
 text 747.62 1942.33 44 #f0a828 left  "E"
-rect 595.33 1968.87 219.14 169.14 radius 34.52 fill #00000016
-rect 597.33 1970.47 215.14 164.34 radius 32.52 fill #00000016
-rect 599.33 1972.07 211.14 159.54 radius 30.52 fill #00000016
-rect 601.33 1973.67 207.14 154.74 radius 28.52 fill #00000016
-rect 603.33 1973.23 203.14 149.94 radius 26.52 gradient #151516 #343438 stroke #19191a 1.224
-when key 26 0 rect 610.47 1980.37 188.86 135.66 radius 22.44 gradient #47423f #2d2a27
-when key 26 0 rect 613.73 1983.23 182.33 4.49 radius 2.86 fill #99938d
-when key 26 0 rect 612.1 1988.53 2.86 119.34 radius 1.43 fill #1e1c1a
-when key 26 0 rect 794.84 1988.53 2.86 119.34 radius 1.43 fill #4a4541
-when key 26 0 rect 612.51 2057.7 184.78 58.33 radius 12.24 gradient #3f3a37 #37332f
-when key 26 0 rect 614.96 1987.31 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+rect 602.93 1972.83 203.93 150.73 radius 18.84 gradient #1c1a1a #2c2a2a stroke #161414 1.413125
+when key 26 0 rect 610.47 1980.37 188.86 135.66 radius 13.19 fill #3f3d3f
+when key 26 0 rect 612.35 1984.14 185.09 4.71 radius 2.83 fill #5e5c5e
+when key 26 0 rect 612.35 1986.02 2.88 124.35 radius 1.32 fill #1c1a1b
+when key 26 0 rect 794.56 1986.02 2.88 124.35 radius 1.32 fill #555355
+when key 26 0 rect 612.35 2059.05 185.09 56.98 radius 7.54 fill #232122
 when key 26 0 rect 628.92 2079.71 18.28 7.2 fill #48a8de
 when key 26 0 path #48a8de M 660.16 2083.31 L 647.2 2075.57 L 647.2 2091.05
 when key 26 0 text 663.04 2083.31 36 #48a8de left  "K"
 when key 26 0 text 683.56 2083.31 36 #48a8de left  "M"
 when key 26 0 text 758.17 2083.31 36 #e2686a left  "V"
 when key 26 0 text 682.68 2026.92 70 #fcfdfe left bold "5"
-when key 26 1 rect 610.47 1980.37 188.86 142.19 radius 22.44 gradient #403b38 #2a2724
-when key 26 1 rect 613.73 1983.23 182.33 4.49 radius 2.86 fill #7d7772
-when key 26 1 rect 612.1 1988.53 2.86 119.34 radius 1.43 fill #1c1a18
-when key 26 1 rect 794.84 1988.53 2.86 119.34 radius 1.43 fill #433e3a
-when key 26 1 rect 612.51 2057.7 184.78 64.86 radius 12.24 gradient #3a3632 #34302c
-when key 26 1 rect 614.96 1987.31 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
-when key 26 1 rect 628.92 2080.9 18.28 7.88 fill #48a8de
-when key 26 1 path #48a8de M 660.16 2084.84 L 647.2 2076.37 L 647.2 2093.32
-when key 26 1 text 663.04 2084.84 36 #48a8de left  yscale 1.095 "K"
-when key 26 1 text 683.56 2084.84 36 #48a8de left  yscale 1.095 "M"
-when key 26 1 text 758.17 2084.84 36 #e2686a left  yscale 1.095 "V"
+when key 26 1 rect 610.47 1980.37 188.86 141.31 radius 13.19 fill #3b393b
+when key 26 1 rect 612.35 1984.14 185.09 4.71 radius 2.83 fill #585658
+when key 26 1 rect 612.35 1986.02 2.88 124.35 radius 1.32 fill #1b191a
+when key 26 1 rect 794.56 1986.02 2.88 124.35 radius 1.32 fill #4d4b4d
+when key 26 1 rect 612.35 2059.05 185.09 62.63 radius 7.54 fill #272526
+when key 26 1 rect 628.92 2080.78 18.28 7.88 fill #48a8de
+when key 26 1 path #48a8de M 660.16 2084.73 L 647.2 2076.25 L 647.2 2093.2
+when key 26 1 text 663.04 2084.73 36 #48a8de left  yscale 1.095 "K"
+when key 26 1 text 683.56 2084.73 36 #48a8de left  yscale 1.095 "M"
+when key 26 1 text 758.17 2084.73 36 #e2686a left  yscale 1.095 "V"
 when key 26 1 text 682.68 2026.92 70 #fcfdfe left bold "5"
 rect 909.7 1937.93 22.12 8.8 fill #f0a828
 path #f0a828 M 947.66 1942.33 L 931.82 1932.87 L 931.82 1951.79
 text 951.18 1942.33 44 #f0a828 left  "i"
 text 962.67 1942.33 44 #f0a828 left  "n"
-rect 837.39 1968.87 219.14 169.14 radius 34.52 fill #00000016
-rect 839.39 1970.47 215.14 164.34 radius 32.52 fill #00000016
-rect 841.39 1972.07 211.14 159.54 radius 30.52 fill #00000016
-rect 843.39 1973.67 207.14 154.74 radius 28.52 fill #00000016
-rect 845.39 1973.23 203.14 149.94 radius 26.52 gradient #151516 #343438 stroke #19191a 1.224
-when key 27 0 rect 852.53 1980.37 188.86 135.66 radius 22.44 gradient #47423f #2d2a27
-when key 27 0 rect 855.79 1983.23 182.33 4.49 radius 2.86 fill #99938d
-when key 27 0 rect 854.16 1988.53 2.86 119.34 radius 1.43 fill #1e1c1a
-when key 27 0 rect 1036.9 1988.53 2.86 119.34 radius 1.43 fill #4a4541
-when key 27 0 rect 854.57 2057.7 184.78 58.33 radius 12.24 gradient #3f3a37 #37332f
-when key 27 0 rect 857.02 1987.31 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+rect 844.99 1972.83 203.93 150.73 radius 18.84 gradient #1c1a1a #2c2a2a stroke #161414 1.413125
+when key 27 0 rect 852.53 1980.37 188.86 135.66 radius 13.19 fill #3f3d3f
+when key 27 0 rect 854.41 1984.14 185.09 4.71 radius 2.83 fill #5e5c5e
+when key 27 0 rect 854.41 1986.02 2.88 124.35 radius 1.32 fill #1c1a1b
+when key 27 0 rect 1036.62 1986.02 2.88 124.35 radius 1.32 fill #555355
+when key 27 0 rect 854.41 2059.05 185.09 56.98 radius 7.54 fill #232122
 when key 27 0 rect 870.98 2079.71 18.28 7.2 fill #48a8de
 when key 27 0 path #48a8de M 902.22 2083.31 L 889.26 2075.57 L 889.26 2091.05
 when key 27 0 text 905.1 2083.31 36 #48a8de left  "c"
 when key 27 0 text 922.34 2083.31 36 #48a8de left  "m"
 when key 27 0 text 988.35 2083.31 36 #e2686a left  "W"
 when key 27 0 text 923.93 2026.92 70 #fcfdfe left bold "6"
-when key 27 1 rect 852.53 1980.37 188.86 142.19 radius 22.44 gradient #403b38 #2a2724
-when key 27 1 rect 855.79 1983.23 182.33 4.49 radius 2.86 fill #7d7772
-when key 27 1 rect 854.16 1988.53 2.86 119.34 radius 1.43 fill #1c1a18
-when key 27 1 rect 1036.9 1988.53 2.86 119.34 radius 1.43 fill #433e3a
-when key 27 1 rect 854.57 2057.7 184.78 64.86 radius 12.24 gradient #3a3632 #34302c
-when key 27 1 rect 857.02 1987.31 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
-when key 27 1 rect 870.98 2080.9 18.28 7.88 fill #48a8de
-when key 27 1 path #48a8de M 902.22 2084.84 L 889.26 2076.37 L 889.26 2093.32
-when key 27 1 text 905.1 2084.84 36 #48a8de left  yscale 1.095 "c"
-when key 27 1 text 922.34 2084.84 36 #48a8de left  yscale 1.095 "m"
-when key 27 1 text 988.35 2084.84 36 #e2686a left  yscale 1.095 "W"
+when key 27 1 rect 852.53 1980.37 188.86 141.31 radius 13.19 fill #3b393b
+when key 27 1 rect 854.41 1984.14 185.09 4.71 radius 2.83 fill #585658
+when key 27 1 rect 854.41 1986.02 2.88 124.35 radius 1.32 fill #1b191a
+when key 27 1 rect 1036.62 1986.02 2.88 124.35 radius 1.32 fill #4d4b4d
+when key 27 1 rect 854.41 2059.05 185.09 62.63 radius 7.54 fill #272526
+when key 27 1 rect 870.98 2080.78 18.28 7.88 fill #48a8de
+when key 27 1 path #48a8de M 902.22 2084.73 L 889.26 2076.25 L 889.26 2093.2
+when key 27 1 text 905.1 2084.73 36 #48a8de left  yscale 1.095 "c"
+when key 27 1 text 922.34 2084.73 36 #48a8de left  yscale 1.095 "m"
+when key 27 1 text 988.35 2084.73 36 #e2686a left  yscale 1.095 "W"
 when key 27 1 text 923.93 2026.92 70 #fcfdfe left bold "6"
 text 1154.72 1942.33 44 #f0a828 left  "n"
 text 1177.91 1942.33 44 #f0a828 left  "C"
 text 1208.09 1942.33 44 #f0a828 left  "r"
-rect 1079.45 1968.87 219.14 169.14 radius 34.52 fill #00000016
-rect 1081.45 1970.47 215.14 164.34 radius 32.52 fill #00000016
-rect 1083.45 1972.07 211.14 159.54 radius 30.52 fill #00000016
-rect 1085.45 1973.67 207.14 154.74 radius 28.52 fill #00000016
-rect 1087.45 1973.23 203.14 149.94 radius 26.52 gradient #151516 #343438 stroke #19191a 1.224
-when key 28 0 rect 1094.59 1980.37 188.86 135.66 radius 22.44 gradient #47423f #2d2a27
-when key 28 0 rect 1097.85 1983.23 182.33 4.49 radius 2.86 fill #99938d
-when key 28 0 rect 1096.22 1988.53 2.86 119.34 radius 1.43 fill #1e1c1a
-when key 28 0 rect 1278.96 1988.53 2.86 119.34 radius 1.43 fill #4a4541
-when key 28 0 rect 1096.63 2057.7 184.78 58.33 radius 12.24 gradient #3f3a37 #37332f
-when key 28 0 rect 1099.08 1987.31 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+rect 1087.05 1972.83 203.93 150.73 radius 18.84 gradient #1c1a1a #2c2a2a stroke #161414 1.413125
+when key 28 0 rect 1094.59 1980.37 188.86 135.66 radius 13.19 fill #3f3d3f
+when key 28 0 rect 1096.47 1984.14 185.09 4.71 radius 2.83 fill #5e5c5e
+when key 28 0 rect 1096.47 1986.02 2.88 124.35 radius 1.32 fill #1c1a1b
+when key 28 0 rect 1278.68 1986.02 2.88 124.35 radius 1.32 fill #555355
+when key 28 0 rect 1096.47 2059.05 185.09 56.98 radius 7.54 fill #232122
 when key 28 0 text 1163.39 2083.31 36 #48a8de left  "n"
 when key 28 0 text 1182.36 2083.31 36 #48a8de left  "P"
 when key 28 0 text 1202.2 2083.31 36 #48a8de left  "r"
 when key 28 0 line 1170.5 2008.4 1207.54 2045.44 9.78 #fcfdfe
 when key 28 0 line 1170.5 2045.44 1207.54 2008.4 9.78 #fcfdfe
-when key 28 1 rect 1094.59 1980.37 188.86 142.19 radius 22.44 gradient #403b38 #2a2724
-when key 28 1 rect 1097.85 1983.23 182.33 4.49 radius 2.86 fill #7d7772
-when key 28 1 rect 1096.22 1988.53 2.86 119.34 radius 1.43 fill #1c1a18
-when key 28 1 rect 1278.96 1988.53 2.86 119.34 radius 1.43 fill #433e3a
-when key 28 1 rect 1096.63 2057.7 184.78 64.86 radius 12.24 gradient #3a3632 #34302c
-when key 28 1 rect 1099.08 1987.31 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
-when key 28 1 text 1163.39 2084.84 36 #48a8de left  yscale 1.095 "n"
-when key 28 1 text 1182.36 2084.84 36 #48a8de left  yscale 1.095 "P"
-when key 28 1 text 1202.2 2084.84 36 #48a8de left  yscale 1.095 "r"
+when key 28 1 rect 1094.59 1980.37 188.86 141.31 radius 13.19 fill #3b393b
+when key 28 1 rect 1096.47 1984.14 185.09 4.71 radius 2.83 fill #585658
+when key 28 1 rect 1096.47 1986.02 2.88 124.35 radius 1.32 fill #1b191a
+when key 28 1 rect 1278.68 1986.02 2.88 124.35 radius 1.32 fill #4d4b4d
+when key 28 1 rect 1096.47 2059.05 185.09 62.63 radius 7.54 fill #272526
+when key 28 1 text 1163.39 2084.73 36 #48a8de left  yscale 1.095 "n"
+when key 28 1 text 1182.36 2084.73 36 #48a8de left  yscale 1.095 "P"
+when key 28 1 text 1202.2 2084.73 36 #48a8de left  yscale 1.095 "r"
 when key 28 1 line 1170.5 2008.4 1207.54 2045.44 9.78 #fcfdfe
 when key 28 1 line 1170.5 2045.44 1207.54 2008.4 9.78 #fcfdfe
-rect 111.35 2187.09 218.86 166.2 radius 34 fill #00000016
-rect 113.35 2188.69 214.86 161.4 radius 32 fill #00000016
-rect 115.35 2190.29 210.86 156.6 radius 30 fill #00000016
-rect 117.35 2191.89 206.86 151.8 radius 28 fill #00000016
-rect 119.35 2191.49 202.86 147 radius 26 gradient #151516 #343438 stroke #19191a 1.2
-when key 29 0 rect 126.35 2198.49 188.86 133 radius 22 gradient #47423f #2d2a27
-when key 29 0 rect 129.55 2201.29 182.46 4.4 radius 2.8 fill #99938d
-when key 29 0 rect 127.95 2206.49 2.8 117 radius 1.4 fill #1e1c1a
-when key 29 0 rect 310.81 2206.49 2.8 117 radius 1.4 fill #4a4541
-when key 29 0 rect 128.35 2274.3 184.86 57.19 radius 12 gradient #3f3a37 #37332f
-when key 29 0 rect 130.75 2205.29 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+rect 118.96 2191.1 203.64 147.78 radius 18.47 gradient #1c1a1a #2c2a2a stroke #161414 1.3854166666666667
+when key 29 0 rect 126.35 2198.49 188.86 133 radius 12.93 fill #3f3d3f
+when key 29 0 rect 128.2 2202.18 185.17 4.62 radius 2.77 fill #5e5c5e
+when key 29 0 rect 128.2 2204.03 2.83 121.92 radius 1.29 fill #1c1a1b
+when key 29 0 rect 310.54 2204.03 2.83 121.92 radius 1.29 fill #555355
+when key 29 0 rect 128.2 2275.63 185.17 55.86 radius 7.39 fill #232122
 when key 29 0 rect 140.98 2218.44 159.6 54.53 radius 7.98 gradient #5fc8f5 #3caade
-when key 29 0 rect 140.98 2218.44 159.6 24.54 radius 7.98 gradient #ffffff38 #ffffff00
 when key 29 0 line 250.03 2243.23 200.95 2243.23 8.72 #15232b
 when key 29 0 line 200.95 2243.23 198.08 2243.6 8.72 #15232b
 when key 29 0 line 198.08 2243.6 195.4 2244.71 8.72 #15232b
@@ -1773,14 +1587,12 @@ when key 29 0 line 190.22 2251.46 189.85 2254.33 8.72 #15232b
 when key 29 0 line 189.85 2254.33 189.85 2272.97 8.72 #15232b
 when key 29 0 line 250.03 2243.23 220.78 2228.35 8.72 #15232b
 when key 29 0 line 250.03 2243.23 220.78 2260.58 8.72 #15232b
-when key 29 1 rect 126.35 2198.49 188.86 139.4 radius 22 gradient #403b38 #2a2724
-when key 29 1 rect 129.55 2201.29 182.46 4.4 radius 2.8 fill #7d7772
-when key 29 1 rect 127.95 2206.49 2.8 117 radius 1.4 fill #1c1a18
-when key 29 1 rect 310.81 2206.49 2.8 117 radius 1.4 fill #433e3a
-when key 29 1 rect 128.35 2274.3 184.86 63.59 radius 12 gradient #3a3632 #34302c
-when key 29 1 rect 130.75 2205.29 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+when key 29 1 rect 126.35 2198.49 188.86 138.54 radius 12.93 fill #3b393b
+when key 29 1 rect 128.2 2202.18 185.17 4.62 radius 2.77 fill #585658
+when key 29 1 rect 128.2 2204.03 2.83 121.92 radius 1.29 fill #1b191a
+when key 29 1 rect 310.54 2204.03 2.83 121.92 radius 1.29 fill #4d4b4d
+when key 29 1 rect 128.2 2275.63 185.17 61.4 radius 7.39 fill #272526
 when key 29 1 rect 140.98 2218.44 159.6 54.53 radius 7.98 gradient #5fc8f5 #3caade
-when key 29 1 rect 140.98 2218.44 159.6 24.54 radius 7.98 gradient #ffffff38 #ffffff00
 when key 29 1 line 250.03 2243.23 200.95 2243.23 8.72 #15232b
 when key 29 1 line 200.95 2243.23 198.08 2243.6 8.72 #15232b
 when key 29 1 line 198.08 2243.6 195.4 2244.71 8.72 #15232b
@@ -1796,168 +1608,133 @@ text 417.76 2160.45 44 #f0a828 left  "O"
 text 452.57 2160.45 44 #f0a828 left  "G"
 text 486.75 2160.45 44 #f0a828 left  "I"
 text 497.67 2160.45 44 #f0a828 left  "C"
-rect 353.41 2187.09 218.86 166.2 radius 34 fill #00000016
-rect 355.41 2188.69 214.86 161.4 radius 32 fill #00000016
-rect 357.41 2190.29 210.86 156.6 radius 30 fill #00000016
-rect 359.41 2191.89 206.86 151.8 radius 28 fill #00000016
-rect 361.41 2191.49 202.86 147 radius 26 gradient #151516 #343438 stroke #19191a 1.2
-when key 30 0 rect 368.41 2198.49 188.86 133 radius 22 gradient #47423f #2d2a27
-when key 30 0 rect 371.61 2201.29 182.46 4.4 radius 2.8 fill #99938d
-when key 30 0 rect 370.01 2206.49 2.8 117 radius 1.4 fill #1e1c1a
-when key 30 0 rect 552.87 2206.49 2.8 117 radius 1.4 fill #4a4541
-when key 30 0 rect 370.41 2274.3 184.86 57.19 radius 12 gradient #3f3a37 #37332f
-when key 30 0 rect 372.81 2205.29 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+rect 361.02 2191.1 203.64 147.78 radius 18.47 gradient #1c1a1a #2c2a2a stroke #161414 1.3854166666666667
+when key 30 0 rect 368.41 2198.49 188.86 133 radius 12.93 fill #3f3d3f
+when key 30 0 rect 370.26 2202.18 185.17 4.62 radius 2.77 fill #5e5c5e
+when key 30 0 rect 370.26 2204.03 2.83 121.92 radius 1.29 fill #1c1a1b
+when key 30 0 rect 552.6 2204.03 2.83 121.92 radius 1.29 fill #555355
+when key 30 0 rect 370.26 2275.63 185.17 55.86 radius 7.39 fill #232122
 when key 30 0 text 385.7 2301.43 36 #48a8de left  "B"
 when key 30 0 text 405.93 2301.43 36 #48a8de left  "A"
 when key 30 0 text 429.8 2301.43 36 #48a8de left  "S"
 when key 30 0 text 449.64 2301.43 36 #48a8de left  "E"
 when key 30 0 text 519.82 2301.43 36 #e2686a left  "X"
 when key 30 0 text 445.27 2245.04 70 #fcfdfe left bold "1"
-when key 30 1 rect 368.41 2198.49 188.86 139.4 radius 22 gradient #403b38 #2a2724
-when key 30 1 rect 371.61 2201.29 182.46 4.4 radius 2.8 fill #7d7772
-when key 30 1 rect 370.01 2206.49 2.8 117 radius 1.4 fill #1c1a18
-when key 30 1 rect 552.87 2206.49 2.8 117 radius 1.4 fill #433e3a
-when key 30 1 rect 370.41 2274.3 184.86 63.59 radius 12 gradient #3a3632 #34302c
-when key 30 1 rect 372.81 2205.29 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
-when key 30 1 text 385.7 2302.93 36 #48a8de left  yscale 1.095 "B"
-when key 30 1 text 405.93 2302.93 36 #48a8de left  yscale 1.095 "A"
-when key 30 1 text 429.8 2302.93 36 #48a8de left  yscale 1.095 "S"
-when key 30 1 text 449.64 2302.93 36 #48a8de left  yscale 1.095 "E"
-when key 30 1 text 519.82 2302.93 36 #e2686a left  yscale 1.095 "X"
+when key 30 1 rect 368.41 2198.49 188.86 138.54 radius 12.93 fill #3b393b
+when key 30 1 rect 370.26 2202.18 185.17 4.62 radius 2.77 fill #585658
+when key 30 1 rect 370.26 2204.03 2.83 121.92 radius 1.29 fill #1b191a
+when key 30 1 rect 552.6 2204.03 2.83 121.92 radius 1.29 fill #4d4b4d
+when key 30 1 rect 370.26 2275.63 185.17 61.4 radius 7.39 fill #272526
+when key 30 1 text 385.7 2302.82 36 #48a8de left  yscale 1.095 "B"
+when key 30 1 text 405.93 2302.82 36 #48a8de left  yscale 1.095 "A"
+when key 30 1 text 429.8 2302.82 36 #48a8de left  yscale 1.095 "S"
+when key 30 1 text 449.64 2302.82 36 #48a8de left  yscale 1.095 "E"
+when key 30 1 text 519.82 2302.82 36 #e2686a left  yscale 1.095 "X"
 when key 30 1 text 445.27 2245.04 70 #fcfdfe left bold "1"
 rect 654.71 2156.05 22.12 8.8 fill #f0a828
 path #f0a828 M 692.67 2160.45 L 676.83 2150.99 L 676.83 2169.91
 text 696.19 2160.45 44 #f0a828 left  "g"
 text 721.36 2160.45 44 #f0a828 left  "a"
 text 746.52 2160.45 44 #f0a828 left  "l"
-rect 595.47 2187.09 218.86 166.2 radius 34 fill #00000016
-rect 597.47 2188.69 214.86 161.4 radius 32 fill #00000016
-rect 599.47 2190.29 210.86 156.6 radius 30 fill #00000016
-rect 601.47 2191.89 206.86 151.8 radius 28 fill #00000016
-rect 603.47 2191.49 202.86 147 radius 26 gradient #151516 #343438 stroke #19191a 1.2
-when key 31 0 rect 610.47 2198.49 188.86 133 radius 22 gradient #47423f #2d2a27
-when key 31 0 rect 613.67 2201.29 182.46 4.4 radius 2.8 fill #99938d
-when key 31 0 rect 612.07 2206.49 2.8 117 radius 1.4 fill #1e1c1a
-when key 31 0 rect 794.93 2206.49 2.8 117 radius 1.4 fill #4a4541
-when key 31 0 rect 612.47 2274.3 184.86 57.19 radius 12 gradient #3f3a37 #37332f
-when key 31 0 rect 614.87 2205.29 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+rect 603.08 2191.1 203.64 147.78 radius 18.47 gradient #1c1a1a #2c2a2a stroke #161414 1.3854166666666667
+when key 31 0 rect 610.47 2198.49 188.86 133 radius 12.93 fill #3f3d3f
+when key 31 0 rect 612.32 2202.18 185.17 4.62 radius 2.77 fill #5e5c5e
+when key 31 0 rect 612.32 2204.03 2.83 121.92 radius 1.29 fill #1c1a1b
+when key 31 0 rect 794.66 2204.03 2.83 121.92 radius 1.29 fill #555355
+when key 31 0 rect 612.32 2275.63 185.17 55.86 radius 7.39 fill #232122
 when key 31 0 rect 628.92 2297.83 18.28 7.2 fill #48a8de
 when key 31 0 path #48a8de M 660.16 2301.43 L 647.2 2293.69 L 647.2 2309.17
 when key 31 0 text 663.04 2301.43 36 #48a8de left  "l"
 when key 31 0 text 761.7 2301.43 36 #e2686a left  "Y"
 when key 31 0 text 682.33 2245.04 70 #fcfdfe left bold "2"
-when key 31 1 rect 610.47 2198.49 188.86 139.4 radius 22 gradient #403b38 #2a2724
-when key 31 1 rect 613.67 2201.29 182.46 4.4 radius 2.8 fill #7d7772
-when key 31 1 rect 612.07 2206.49 2.8 117 radius 1.4 fill #1c1a18
-when key 31 1 rect 794.93 2206.49 2.8 117 radius 1.4 fill #433e3a
-when key 31 1 rect 612.47 2274.3 184.86 63.59 radius 12 gradient #3a3632 #34302c
-when key 31 1 rect 614.87 2205.29 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
-when key 31 1 rect 628.92 2298.99 18.28 7.88 fill #48a8de
-when key 31 1 path #48a8de M 660.16 2302.93 L 647.2 2294.46 L 647.2 2311.41
-when key 31 1 text 663.04 2302.93 36 #48a8de left  yscale 1.095 "l"
-when key 31 1 text 761.7 2302.93 36 #e2686a left  yscale 1.095 "Y"
+when key 31 1 rect 610.47 2198.49 188.86 138.54 radius 12.93 fill #3b393b
+when key 31 1 rect 612.32 2202.18 185.17 4.62 radius 2.77 fill #585658
+when key 31 1 rect 612.32 2204.03 2.83 121.92 radius 1.29 fill #1b191a
+when key 31 1 rect 794.66 2204.03 2.83 121.92 radius 1.29 fill #4d4b4d
+when key 31 1 rect 612.32 2275.63 185.17 61.4 radius 7.39 fill #272526
+when key 31 1 rect 628.92 2298.88 18.28 7.88 fill #48a8de
+when key 31 1 path #48a8de M 660.16 2302.82 L 647.2 2294.34 L 647.2 2311.29
+when key 31 1 text 663.04 2302.82 36 #48a8de left  yscale 1.095 "l"
+when key 31 1 text 761.7 2302.82 36 #e2686a left  yscale 1.095 "Y"
 when key 31 1 text 682.33 2245.04 70 #fcfdfe left bold "2"
 text 895.55 2160.45 44 #f0a828 left  "S"
 text 919.79 2160.45 44 #f0a828 left  "E"
 text 944.08 2160.45 44 #f0a828 left  "E"
 text 968.37 2160.45 44 #f0a828 left  "D"
-rect 837.53 2187.09 218.86 166.2 radius 34 fill #00000016
-rect 839.53 2188.69 214.86 161.4 radius 32 fill #00000016
-rect 841.53 2190.29 210.86 156.6 radius 30 fill #00000016
-rect 843.53 2191.89 206.86 151.8 radius 28 fill #00000016
-rect 845.53 2191.49 202.86 147 radius 26 gradient #151516 #343438 stroke #19191a 1.2
-when key 32 0 rect 852.53 2198.49 188.86 133 radius 22 gradient #47423f #2d2a27
-when key 32 0 rect 855.73 2201.29 182.46 4.4 radius 2.8 fill #99938d
-when key 32 0 rect 854.13 2206.49 2.8 117 radius 1.4 fill #1e1c1a
-when key 32 0 rect 1036.99 2206.49 2.8 117 radius 1.4 fill #4a4541
-when key 32 0 rect 854.53 2274.3 184.86 57.19 radius 12 gradient #3f3a37 #37332f
-when key 32 0 rect 856.93 2205.29 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+rect 845.14 2191.1 203.64 147.78 radius 18.47 gradient #1c1a1a #2c2a2a stroke #161414 1.3854166666666667
+when key 32 0 rect 852.53 2198.49 188.86 133 radius 12.93 fill #3f3d3f
+when key 32 0 rect 854.38 2202.18 185.17 4.62 radius 2.77 fill #5e5c5e
+when key 32 0 rect 854.38 2204.03 2.83 121.92 radius 1.29 fill #1c1a1b
+when key 32 0 rect 1036.72 2204.03 2.83 121.92 radius 1.29 fill #555355
+when key 32 0 rect 854.38 2275.63 185.17 55.86 radius 7.39 fill #232122
 when key 32 0 text 869.82 2301.43 36 #48a8de left  "R"
 when key 32 0 text 890.12 2301.43 36 #48a8de left  "A"
 when key 32 0 text 913.99 2301.43 36 #48a8de left  "N"
 when key 32 0 text 941.93 2301.43 36 #48a8de left  "D"
 when key 32 0 text 1004.37 2301.43 36 #e2686a left  "Z"
 when key 32 0 text 925.58 2245.04 70 #fcfdfe left bold "3"
-when key 32 1 rect 852.53 2198.49 188.86 139.4 radius 22 gradient #403b38 #2a2724
-when key 32 1 rect 855.73 2201.29 182.46 4.4 radius 2.8 fill #7d7772
-when key 32 1 rect 854.13 2206.49 2.8 117 radius 1.4 fill #1c1a18
-when key 32 1 rect 1036.99 2206.49 2.8 117 radius 1.4 fill #433e3a
-when key 32 1 rect 854.53 2274.3 184.86 63.59 radius 12 gradient #3a3632 #34302c
-when key 32 1 rect 856.93 2205.29 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
-when key 32 1 text 869.82 2302.93 36 #48a8de left  yscale 1.095 "R"
-when key 32 1 text 890.12 2302.93 36 #48a8de left  yscale 1.095 "A"
-when key 32 1 text 913.99 2302.93 36 #48a8de left  yscale 1.095 "N"
-when key 32 1 text 941.93 2302.93 36 #48a8de left  yscale 1.095 "D"
-when key 32 1 text 1004.37 2302.93 36 #e2686a left  yscale 1.095 "Z"
+when key 32 1 rect 852.53 2198.49 188.86 138.54 radius 12.93 fill #3b393b
+when key 32 1 rect 854.38 2202.18 185.17 4.62 radius 2.77 fill #585658
+when key 32 1 rect 854.38 2204.03 2.83 121.92 radius 1.29 fill #1b191a
+when key 32 1 rect 1036.72 2204.03 2.83 121.92 radius 1.29 fill #4d4b4d
+when key 32 1 rect 854.38 2275.63 185.17 61.4 radius 7.39 fill #272526
+when key 32 1 text 869.82 2302.82 36 #48a8de left  yscale 1.095 "R"
+when key 32 1 text 890.12 2302.82 36 #48a8de left  yscale 1.095 "A"
+when key 32 1 text 913.99 2302.82 36 #48a8de left  yscale 1.095 "N"
+when key 32 1 text 941.93 2302.82 36 #48a8de left  yscale 1.095 "D"
+when key 32 1 text 1004.37 2302.82 36 #e2686a left  yscale 1.095 "Z"
 when key 32 1 text 925.58 2245.04 70 #fcfdfe left bold "3"
 text 1160.02 2160.45 44 #f0a828 left  "L"
 text 1179.96 2160.45 44 #f0a828 left  "."
 text 1193.2 2160.45 44 #f0a828 left  "R"
-rect 1079.59 2187.09 218.86 166.2 radius 34 fill #00000016
-rect 1081.59 2188.69 214.86 161.4 radius 32 fill #00000016
-rect 1083.59 2190.29 210.86 156.6 radius 30 fill #00000016
-rect 1085.59 2191.89 206.86 151.8 radius 28 fill #00000016
-rect 1087.59 2191.49 202.86 147 radius 26 gradient #151516 #343438 stroke #19191a 1.2
-when key 33 0 rect 1094.59 2198.49 188.86 133 radius 22 gradient #47423f #2d2a27
-when key 33 0 rect 1097.79 2201.29 182.46 4.4 radius 2.8 fill #99938d
-when key 33 0 rect 1096.19 2206.49 2.8 117 radius 1.4 fill #1e1c1a
-when key 33 0 rect 1279.05 2206.49 2.8 117 radius 1.4 fill #4a4541
-when key 33 0 rect 1096.59 2274.3 184.86 57.19 radius 12 gradient #3f3a37 #37332f
-when key 33 0 rect 1098.99 2205.29 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
+rect 1087.2 2191.1 203.64 147.78 radius 18.47 gradient #1c1a1a #2c2a2a stroke #161414 1.3854166666666667
+when key 33 0 rect 1094.59 2198.49 188.86 133 radius 12.93 fill #3f3d3f
+when key 33 0 rect 1096.44 2202.18 185.17 4.62 radius 2.77 fill #5e5c5e
+when key 33 0 rect 1096.44 2204.03 2.83 121.92 radius 1.29 fill #1c1a1b
+when key 33 0 rect 1278.78 2204.03 2.83 121.92 radius 1.29 fill #555355
+when key 33 0 rect 1096.44 2275.63 185.17 55.86 radius 7.39 fill #232122
 when key 33 0 text 1143.23 2301.43 36 #48a8de left  "S"
 when key 33 0 text 1163.06 2301.43 36 #48a8de left  "U"
 when key 33 0 text 1185.71 2301.43 36 #48a8de left  "M"
 when key 33 0 text 1214.98 2301.43 36 #48a8de left  "S"
 when key 33 0 rect 1163.3 2239.9 51.45 10.29 radius 2.06 fill #fcfdfe
-when key 33 1 rect 1094.59 2198.49 188.86 139.4 radius 22 gradient #403b38 #2a2724
-when key 33 1 rect 1097.79 2201.29 182.46 4.4 radius 2.8 fill #7d7772
-when key 33 1 rect 1096.19 2206.49 2.8 117 radius 1.4 fill #1c1a18
-when key 33 1 rect 1279.05 2206.49 2.8 117 radius 1.4 fill #433e3a
-when key 33 1 rect 1096.59 2274.3 184.86 63.59 radius 12 gradient #3a3632 #34302c
-when key 33 1 rect 1098.99 2205.29 180.06 41.7 radius 14 gradient #ffffff1a #ffffff00
-when key 33 1 text 1143.23 2302.93 36 #48a8de left  yscale 1.095 "S"
-when key 33 1 text 1163.06 2302.93 36 #48a8de left  yscale 1.095 "U"
-when key 33 1 text 1185.71 2302.93 36 #48a8de left  yscale 1.095 "M"
-when key 33 1 text 1214.98 2302.93 36 #48a8de left  yscale 1.095 "S"
+when key 33 1 rect 1094.59 2198.49 188.86 138.54 radius 12.93 fill #3b393b
+when key 33 1 rect 1096.44 2202.18 185.17 4.62 radius 2.77 fill #585658
+when key 33 1 rect 1096.44 2204.03 2.83 121.92 radius 1.29 fill #1b191a
+when key 33 1 rect 1278.78 2204.03 2.83 121.92 radius 1.29 fill #4d4b4d
+when key 33 1 rect 1096.44 2275.63 185.17 61.4 radius 7.39 fill #272526
+when key 33 1 text 1143.23 2302.82 36 #48a8de left  yscale 1.095 "S"
+when key 33 1 text 1163.06 2302.82 36 #48a8de left  yscale 1.095 "U"
+when key 33 1 text 1185.71 2302.82 36 #48a8de left  yscale 1.095 "M"
+when key 33 1 text 1214.98 2302.82 36 #48a8de left  yscale 1.095 "S"
 when key 33 1 rect 1163.3 2239.9 51.45 10.29 radius 2.06 fill #fcfdfe
 text 181.29 2375.91 44 #f0a828 left  "O"
 text 216.09 2375.91 44 #f0a828 left  "F"
 text 238.18 2375.91 44 #f0a828 left  "F"
-rect 111.21 2402.45 219.14 169.14 radius 34.52 fill #00000016
-rect 113.21 2404.05 215.14 164.34 radius 32.52 fill #00000016
-rect 115.21 2405.65 211.14 159.54 radius 30.52 fill #00000016
-rect 117.21 2407.25 207.14 154.74 radius 28.52 fill #00000016
-rect 119.21 2406.81 203.14 149.94 radius 26.52 gradient #151516 #343438 stroke #19191a 1.224
-when key 34 0 rect 126.35 2413.95 188.86 135.66 radius 22.44 gradient #47423f #2d2a27
-when key 34 0 rect 129.61 2416.81 182.33 4.49 radius 2.86 fill #99938d
-when key 34 0 rect 127.98 2422.11 2.86 119.34 radius 1.43 fill #1e1c1a
-when key 34 0 rect 310.72 2422.11 2.86 119.34 radius 1.43 fill #4a4541
-when key 34 0 rect 128.39 2491.28 184.78 58.33 radius 12.24 gradient #3f3a37 #37332f
-when key 34 0 rect 130.84 2420.89 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+rect 118.81 2406.41 203.93 150.73 radius 18.84 gradient #1c1a1a #2c2a2a stroke #161414 1.413125
+when key 34 0 rect 126.35 2413.95 188.86 135.66 radius 13.19 fill #3f3d3f
+when key 34 0 rect 128.23 2417.72 185.09 4.71 radius 2.83 fill #5e5c5e
+when key 34 0 rect 128.23 2419.6 2.88 124.35 radius 1.32 fill #1c1a1b
+when key 34 0 rect 310.44 2419.6 2.88 124.35 radius 1.32 fill #555355
+when key 34 0 rect 128.23 2492.63 185.09 56.98 radius 7.54 fill #232122
 when key 34 0 text 192.57 2516.89 36 #48a8de left  "O"
 when key 34 0 text 221.05 2516.89 36 #48a8de left  "N"
 when key 34 0 text 196.32 2460.5 70 #fcfdfe left bold "C"
-when key 34 1 rect 126.35 2413.95 188.86 142.19 radius 22.44 gradient #403b38 #2a2724
-when key 34 1 rect 129.61 2416.81 182.33 4.49 radius 2.86 fill #7d7772
-when key 34 1 rect 127.98 2422.11 2.86 119.34 radius 1.43 fill #1c1a18
-when key 34 1 rect 310.72 2422.11 2.86 119.34 radius 1.43 fill #433e3a
-when key 34 1 rect 128.39 2491.28 184.78 64.86 radius 12.24 gradient #3a3632 #34302c
-when key 34 1 rect 130.84 2420.89 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
-when key 34 1 text 192.57 2518.42 36 #48a8de left  yscale 1.095 "O"
-when key 34 1 text 221.05 2518.42 36 #48a8de left  yscale 1.095 "N"
+when key 34 1 rect 126.35 2413.95 188.86 141.31 radius 13.19 fill #3b393b
+when key 34 1 rect 128.23 2417.72 185.09 4.71 radius 2.83 fill #585658
+when key 34 1 rect 128.23 2419.6 2.88 124.35 radius 1.32 fill #1b191a
+when key 34 1 rect 310.44 2419.6 2.88 124.35 radius 1.32 fill #4d4b4d
+when key 34 1 rect 128.23 2492.63 185.09 62.63 radius 7.54 fill #272526
+when key 34 1 text 192.57 2518.31 36 #48a8de left  yscale 1.095 "O"
+when key 34 1 text 221.05 2518.31 36 #48a8de left  yscale 1.095 "N"
 when key 34 1 text 196.32 2460.5 70 #fcfdfe left bold "C"
 text 456.04 2375.91 44 #f0a828 left  ","
-rect 353.27 2402.45 219.14 169.14 radius 34.52 fill #00000016
-rect 355.27 2404.05 215.14 164.34 radius 32.52 fill #00000016
-rect 357.27 2405.65 211.14 159.54 radius 30.52 fill #00000016
-rect 359.27 2407.25 207.14 154.74 radius 28.52 fill #00000016
-rect 361.27 2406.81 203.14 149.94 radius 26.52 gradient #151516 #343438 stroke #19191a 1.224
-when key 35 0 rect 368.41 2413.95 188.86 135.66 radius 22.44 gradient #47423f #2d2a27
-when key 35 0 rect 371.67 2416.81 182.33 4.49 radius 2.86 fill #99938d
-when key 35 0 rect 370.04 2422.11 2.86 119.34 radius 1.43 fill #1e1c1a
-when key 35 0 rect 552.78 2422.11 2.86 119.34 radius 1.43 fill #4a4541
-when key 35 0 rect 370.45 2491.28 184.78 58.33 radius 12.24 gradient #3f3a37 #37332f
-when key 35 0 rect 372.9 2420.89 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+rect 360.87 2406.41 203.93 150.73 radius 18.84 gradient #1c1a1a #2c2a2a stroke #161414 1.413125
+when key 35 0 rect 368.41 2413.95 188.86 135.66 radius 13.19 fill #3f3d3f
+when key 35 0 rect 370.29 2417.72 185.09 4.71 radius 2.83 fill #5e5c5e
+when key 35 0 rect 370.29 2419.6 2.88 124.35 radius 1.32 fill #1c1a1b
+when key 35 0 rect 552.5 2419.6 2.88 124.35 radius 1.32 fill #555355
+when key 35 0 rect 370.29 2492.63 185.09 56.98 radius 7.54 fill #232122
 when key 35 0 text 385.7 2516.89 35.65 #48a8de left  "S"
 when key 35 0 text 405.34 2516.89 35.65 #48a8de left  "P"
 when key 35 0 text 424.99 2516.89 35.65 #48a8de left  "A"
@@ -1967,34 +1744,28 @@ when key 35 0 text 508.96 2516.89 35.65 #e2686a left  "("
 when key 35 0 text 520.05 2516.89 35.65 #e2686a left  "I"
 when key 35 0 text 528.89 2516.89 35.65 #e2686a left  ")"
 when key 35 0 text 439.95 2460.5 70 #fcfdfe left bold "0"
-when key 35 1 rect 368.41 2413.95 188.86 142.19 radius 22.44 gradient #403b38 #2a2724
-when key 35 1 rect 371.67 2416.81 182.33 4.49 radius 2.86 fill #7d7772
-when key 35 1 rect 370.04 2422.11 2.86 119.34 radius 1.43 fill #1c1a18
-when key 35 1 rect 552.78 2422.11 2.86 119.34 radius 1.43 fill #433e3a
-when key 35 1 rect 370.45 2491.28 184.78 64.86 radius 12.24 gradient #3a3632 #34302c
-when key 35 1 rect 372.9 2420.89 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
-when key 35 1 text 385.7 2518.42 35.65 #48a8de left  yscale 1.095 "S"
-when key 35 1 text 405.34 2518.42 35.65 #48a8de left  yscale 1.095 "P"
-when key 35 1 text 424.99 2518.42 35.65 #48a8de left  yscale 1.095 "A"
-when key 35 1 text 448.63 2518.42 35.65 #48a8de left  yscale 1.095 "C"
-when key 35 1 text 473.08 2518.42 35.65 #48a8de left  yscale 1.095 "E"
-when key 35 1 text 508.96 2518.42 35.65 #e2686a left  yscale 1.095 "("
-when key 35 1 text 520.05 2518.42 35.65 #e2686a left  yscale 1.095 "I"
-when key 35 1 text 528.89 2518.42 35.65 #e2686a left  yscale 1.095 ")"
+when key 35 1 rect 368.41 2413.95 188.86 141.31 radius 13.19 fill #3b393b
+when key 35 1 rect 370.29 2417.72 185.09 4.71 radius 2.83 fill #585658
+when key 35 1 rect 370.29 2419.6 2.88 124.35 radius 1.32 fill #1b191a
+when key 35 1 rect 552.5 2419.6 2.88 124.35 radius 1.32 fill #4d4b4d
+when key 35 1 rect 370.29 2492.63 185.09 62.63 radius 7.54 fill #272526
+when key 35 1 text 385.7 2518.31 35.65 #48a8de left  yscale 1.095 "S"
+when key 35 1 text 405.34 2518.31 35.65 #48a8de left  yscale 1.095 "P"
+when key 35 1 text 424.99 2518.31 35.65 #48a8de left  yscale 1.095 "A"
+when key 35 1 text 448.63 2518.31 35.65 #48a8de left  yscale 1.095 "C"
+when key 35 1 text 473.08 2518.31 35.65 #48a8de left  yscale 1.095 "E"
+when key 35 1 text 508.96 2518.31 35.65 #e2686a left  yscale 1.095 "("
+when key 35 1 text 520.05 2518.31 35.65 #e2686a left  yscale 1.095 "I"
+when key 35 1 text 528.89 2518.31 35.65 #e2686a left  yscale 1.095 ")"
 when key 35 1 text 439.95 2460.5 70 #fcfdfe left bold "0"
 text 682.94 2375.91 44 #f0a828 left  "/"
 text 705.78 2375.91 44 #f0a828 left  "c"
-rect 595.33 2402.45 219.14 169.14 radius 34.52 fill #00000016
-rect 597.33 2404.05 215.14 164.34 radius 32.52 fill #00000016
-rect 599.33 2405.65 211.14 159.54 radius 30.52 fill #00000016
-rect 601.33 2407.25 207.14 154.74 radius 28.52 fill #00000016
-rect 603.33 2406.81 203.14 149.94 radius 26.52 gradient #151516 #343438 stroke #19191a 1.224
-when key 36 0 rect 610.47 2413.95 188.86 135.66 radius 22.44 gradient #47423f #2d2a27
-when key 36 0 rect 613.73 2416.81 182.33 4.49 radius 2.86 fill #99938d
-when key 36 0 rect 612.1 2422.11 2.86 119.34 radius 1.43 fill #1e1c1a
-when key 36 0 rect 794.84 2422.11 2.86 119.34 radius 1.43 fill #4a4541
-when key 36 0 rect 612.51 2491.28 184.78 58.33 radius 12.24 gradient #3f3a37 #37332f
-when key 36 0 rect 614.96 2420.89 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+rect 602.93 2406.41 203.93 150.73 radius 18.84 gradient #1c1a1a #2c2a2a stroke #161414 1.413125
+when key 36 0 rect 610.47 2413.95 188.86 135.66 radius 13.19 fill #3f3d3f
+when key 36 0 rect 612.35 2417.72 185.09 4.71 radius 2.83 fill #5e5c5e
+when key 36 0 rect 612.35 2419.6 2.88 124.35 radius 1.32 fill #1c1a1b
+when key 36 0 rect 794.56 2419.6 2.88 124.35 radius 1.32 fill #555355
+when key 36 0 rect 612.35 2492.63 185.09 56.98 radius 7.54 fill #232122
 when key 36 0 text 627.76 2516.89 36 #48a8de left  "F"
 when key 36 0 text 645.83 2516.89 36 #48a8de left  "D"
 when key 36 0 text 670.38 2516.89 36 #48a8de left  "I"
@@ -2004,20 +1775,19 @@ when key 36 0 text 750.86 2516.89 36 #e2686a left  "("
 when key 36 0 text 762.06 2516.89 36 #e2686a left  "J"
 when key 36 0 text 770.84 2516.89 36 #e2686a left  ")"
 when key 36 0 ellipse 696.57 2470.79 16.66 16.66 fill #fcfdfe
-when key 36 1 rect 610.47 2413.95 188.86 142.19 radius 22.44 gradient #403b38 #2a2724
-when key 36 1 rect 613.73 2416.81 182.33 4.49 radius 2.86 fill #7d7772
-when key 36 1 rect 612.1 2422.11 2.86 119.34 radius 1.43 fill #1c1a18
-when key 36 1 rect 794.84 2422.11 2.86 119.34 radius 1.43 fill #433e3a
-when key 36 1 rect 612.51 2491.28 184.78 64.86 radius 12.24 gradient #3a3632 #34302c
-when key 36 1 rect 614.96 2420.89 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
-when key 36 1 text 627.76 2518.42 36 #48a8de left  yscale 1.095 "F"
-when key 36 1 text 645.83 2518.42 36 #48a8de left  yscale 1.095 "D"
-when key 36 1 text 670.38 2518.42 36 #48a8de left  yscale 1.095 "I"
-when key 36 1 text 679.31 2518.42 36 #48a8de left  yscale 1.095 "S"
-when key 36 1 text 699.15 2518.42 36 #48a8de left  yscale 1.095 "P"
-when key 36 1 text 750.86 2518.42 36 #e2686a left  yscale 1.095 "("
-when key 36 1 text 762.06 2518.42 36 #e2686a left  yscale 1.095 "J"
-when key 36 1 text 770.84 2518.42 36 #e2686a left  yscale 1.095 ")"
+when key 36 1 rect 610.47 2413.95 188.86 141.31 radius 13.19 fill #3b393b
+when key 36 1 rect 612.35 2417.72 185.09 4.71 radius 2.83 fill #585658
+when key 36 1 rect 612.35 2419.6 2.88 124.35 radius 1.32 fill #1b191a
+when key 36 1 rect 794.56 2419.6 2.88 124.35 radius 1.32 fill #4d4b4d
+when key 36 1 rect 612.35 2492.63 185.09 62.63 radius 7.54 fill #272526
+when key 36 1 text 627.76 2518.31 36 #48a8de left  yscale 1.095 "F"
+when key 36 1 text 645.83 2518.31 36 #48a8de left  yscale 1.095 "D"
+when key 36 1 text 670.38 2518.31 36 #48a8de left  yscale 1.095 "I"
+when key 36 1 text 679.31 2518.31 36 #48a8de left  yscale 1.095 "S"
+when key 36 1 text 699.15 2518.31 36 #48a8de left  yscale 1.095 "P"
+when key 36 1 text 750.86 2518.31 36 #e2686a left  yscale 1.095 "("
+when key 36 1 text 762.06 2518.31 36 #e2686a left  yscale 1.095 "J"
+when key 36 1 text 770.84 2518.31 36 #e2686a left  yscale 1.095 ")"
 when key 36 1 ellipse 696.57 2470.79 16.66 16.66 fill #fcfdfe
 line 944.98 2362.6 922.1 2362.6 4.18 #f0a828
 line 922.1 2362.6 934.42 2375.91 4.18 #f0a828
@@ -2026,17 +1796,12 @@ line 922.1 2389.22 944.98 2389.22 4.18 #f0a828
 line 944.98 2360.51 944.98 2365.75 3.34 #f0a828
 line 944.98 2391.31 944.98 2386.08 3.34 #f0a828
 rect 950.48 2373.78 20.28 4.27 radius 0.64 fill #f0a828
-rect 837.39 2402.45 219.14 169.14 radius 34.52 fill #00000016
-rect 839.39 2404.05 215.14 164.34 radius 32.52 fill #00000016
-rect 841.39 2405.65 211.14 159.54 radius 30.52 fill #00000016
-rect 843.39 2407.25 207.14 154.74 radius 28.52 fill #00000016
-rect 845.39 2406.81 203.14 149.94 radius 26.52 gradient #151516 #343438 stroke #19191a 1.224
-when key 37 0 rect 852.53 2413.95 188.86 135.66 radius 22.44 gradient #47423f #2d2a27
-when key 37 0 rect 855.79 2416.81 182.33 4.49 radius 2.86 fill #99938d
-when key 37 0 rect 854.16 2422.11 2.86 119.34 radius 1.43 fill #1e1c1a
-when key 37 0 rect 1036.9 2422.11 2.86 119.34 radius 1.43 fill #4a4541
-when key 37 0 rect 854.57 2491.28 184.78 58.33 radius 12.24 gradient #3f3a37 #37332f
-when key 37 0 rect 857.02 2420.89 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+rect 844.99 2406.41 203.93 150.73 radius 18.84 gradient #1c1a1a #2c2a2a stroke #161414 1.413125
+when key 37 0 rect 852.53 2413.95 188.86 135.66 radius 13.19 fill #3f3d3f
+when key 37 0 rect 854.41 2417.72 185.09 4.71 radius 2.83 fill #5e5c5e
+when key 37 0 rect 854.41 2419.6 2.88 124.35 radius 1.32 fill #1c1a1b
+when key 37 0 rect 1036.62 2419.6 2.88 124.35 radius 1.32 fill #555355
+when key 37 0 rect 854.41 2492.63 185.09 56.98 radius 7.54 fill #232122
 when key 37 0 text 941.52 2516.89 36 #48a8de left  "!"
 when key 37 0 line 941.12 2439.33 904.72 2439.33 6.65 #fcfdfe
 when key 37 0 line 904.72 2439.33 924.32 2460.5 6.65 #fcfdfe
@@ -2046,13 +1811,12 @@ when key 37 0 line 941.12 2436 941.12 2444.33 5.32 #fcfdfe
 when key 37 0 line 941.12 2485 941.12 2476.67 5.32 #fcfdfe
 when key 37 0 rect 949.83 2456.48 35.7 8.05 radius 1.21 fill #fcfdfe
 when key 37 0 rect 963.66 2442.65 8.05 35.7 radius 1.21 fill #fcfdfe
-when key 37 1 rect 852.53 2413.95 188.86 142.19 radius 22.44 gradient #403b38 #2a2724
-when key 37 1 rect 855.79 2416.81 182.33 4.49 radius 2.86 fill #7d7772
-when key 37 1 rect 854.16 2422.11 2.86 119.34 radius 1.43 fill #1c1a18
-when key 37 1 rect 1036.9 2422.11 2.86 119.34 radius 1.43 fill #433e3a
-when key 37 1 rect 854.57 2491.28 184.78 64.86 radius 12.24 gradient #3a3632 #34302c
-when key 37 1 rect 857.02 2420.89 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
-when key 37 1 text 941.52 2518.42 36 #48a8de left  yscale 1.095 "!"
+when key 37 1 rect 852.53 2413.95 188.86 141.31 radius 13.19 fill #3b393b
+when key 37 1 rect 854.41 2417.72 185.09 4.71 radius 2.83 fill #585658
+when key 37 1 rect 854.41 2419.6 2.88 124.35 radius 1.32 fill #1b191a
+when key 37 1 rect 1036.62 2419.6 2.88 124.35 radius 1.32 fill #4d4b4d
+when key 37 1 rect 854.41 2492.63 185.09 62.63 radius 7.54 fill #272526
+when key 37 1 text 941.52 2518.31 36 #48a8de left  yscale 1.095 "!"
 when key 37 1 line 941.12 2439.33 904.72 2439.33 6.65 #fcfdfe
 when key 37 1 line 904.72 2439.33 924.32 2460.5 6.65 #fcfdfe
 when key 37 1 line 924.32 2460.5 904.72 2481.68 6.65 #fcfdfe
@@ -2067,33 +1831,27 @@ line 1161.73 2360.23 1182.53 2360.23 3.38 #f0a828
 text 1182.52 2375.91 52 #f0a828 left  ","
 path #f0a828 M 1196.84 2369.07 L 1203.34 2369.07 L 1207.02 2387.66 L 1212.99 2377.35 Q 1214.61 2374.5 1214.61 2372.45 Q 1214.61 2371.51 1214.08 2370.95 Q 1213.55 2370.39 1212.94 2370.21 L 1213.14 2369.07 L 1217.97 2369.07 Q 1218.63 2369.65 1218.63 2370.67 Q 1218.63 2372.67 1216.52 2376.25 L 1206.46 2393.19 Q 1203.57 2398.12 1201.88 2400.17 Q 1200.19 2402.23 1198.54 2403.19 Q 1196.89 2404.16 1194.96 2404.16 Q 1192.9 2404.16 1191.18 2403.7 L 1192.12 2398.55 L 1193.26 2398.55 L 1193.67 2400.99 Q 1194.3 2401.57 1195.75 2401.57 Q 1199.18 2401.57 1202.98 2394.71 L 1204.13 2392.63 L 1199.48 2370.85 L 1196.64 2370.21
 line 1197.81 2360.23 1218.61 2360.23 3.38 #f0a828
-rect 1079.45 2402.45 219.14 169.14 radius 34.52 fill #00000016
-rect 1081.45 2404.05 215.14 164.34 radius 32.52 fill #00000016
-rect 1083.45 2405.65 211.14 159.54 radius 30.52 fill #00000016
-rect 1085.45 2407.25 207.14 154.74 radius 28.52 fill #00000016
-rect 1087.45 2406.81 203.14 149.94 radius 26.52 gradient #151516 #343438 stroke #19191a 1.224
-when key 38 0 rect 1094.59 2413.95 188.86 135.66 radius 22.44 gradient #47423f #2d2a27
-when key 38 0 rect 1097.85 2416.81 182.33 4.49 radius 2.86 fill #99938d
-when key 38 0 rect 1096.22 2422.11 2.86 119.34 radius 1.43 fill #1e1c1a
-when key 38 0 rect 1278.96 2422.11 2.86 119.34 radius 1.43 fill #4a4541
-when key 38 0 rect 1096.63 2491.28 184.78 58.33 radius 12.24 gradient #3f3a37 #37332f
-when key 38 0 rect 1099.08 2420.89 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
+rect 1087.05 2406.41 203.93 150.73 radius 18.84 gradient #1c1a1a #2c2a2a stroke #161414 1.413125
+when key 38 0 rect 1094.59 2413.95 188.86 135.66 radius 13.19 fill #3f3d3f
+when key 38 0 rect 1096.47 2417.72 185.09 4.71 radius 2.83 fill #5e5c5e
+when key 38 0 rect 1096.47 2419.6 2.88 124.35 radius 1.32 fill #1c1a1b
+when key 38 0 rect 1278.68 2419.6 2.88 124.35 radius 1.32 fill #555355
+when key 38 0 rect 1096.47 2492.63 185.09 56.98 radius 7.54 fill #232122
 when key 38 0 text 1166.64 2516.89 36 #48a8de left  "S"
 when key 38 0 text 1184.64 2516.89 36 #48a8de left  ","
 when key 38 0 path #48a8de M 1201.34 2527.64 Q 1202.84 2527.64 1204.01 2526.49 Q 1205.19 2525.34 1205.88 2523.19 Q 1206.56 2521.05 1206.56 2518.71 Q 1206.56 2515.76 1205.67 2513.63 Q 1201.98 2513.63 1199.88 2515.88 Q 1197.79 2518.13 1197.79 2522.21 Q 1197.79 2524.79 1198.72 2526.22 Q 1199.65 2527.64 1201.34 2527.64 M 1207.74 2513.63 L 1207.72 2513.75 Q 1209.67 2516.3 1209.67 2519.48 Q 1209.67 2522.19 1208.6 2524.39 Q 1207.53 2526.59 1205.58 2527.81 Q 1203.63 2529.03 1201.24 2529.03 Q 1198.23 2529.03 1196.47 2527.14 Q 1194.72 2525.25 1194.72 2522.05 Q 1194.72 2517.39 1197.35 2514.77 Q 1199.99 2512.15 1204.75 2512.15 L 1210.2 2512.15 L 1211.54 2510.12 L 1212.54 2510.12
 path+ L 1211.63 2513.63
 when key 38 0 rect 1163.3 2455.36 51.45 10.29 radius 2.06 fill #fcfdfe
 when key 38 0 rect 1183.88 2434.78 10.29 51.45 radius 2.06 fill #fcfdfe
-when key 38 1 rect 1094.59 2413.95 188.86 142.19 radius 22.44 gradient #403b38 #2a2724
-when key 38 1 rect 1097.85 2416.81 182.33 4.49 radius 2.86 fill #7d7772
-when key 38 1 rect 1096.22 2422.11 2.86 119.34 radius 1.43 fill #1c1a18
-when key 38 1 rect 1278.96 2422.11 2.86 119.34 radius 1.43 fill #433e3a
-when key 38 1 rect 1096.63 2491.28 184.78 64.86 radius 12.24 gradient #3a3632 #34302c
-when key 38 1 rect 1099.08 2420.89 179.88 42.53 radius 14.28 gradient #ffffff1a #ffffff00
-when key 38 1 text 1166.64 2518.42 36 #48a8de left  yscale 1.095 "S"
-when key 38 1 text 1184.64 2518.42 36 #48a8de left  yscale 1.095 ","
-when key 38 1 path #48a8de M 1201.34 2530.19 Q 1202.84 2530.19 1204.01 2528.93 Q 1205.19 2527.67 1205.88 2525.32 Q 1206.56 2522.97 1206.56 2520.41 Q 1206.56 2517.18 1205.67 2514.85 Q 1201.98 2514.85 1199.88 2517.32 Q 1197.79 2519.78 1197.79 2524.24 Q 1197.79 2527.07 1198.72 2528.63 Q 1199.65 2530.19 1201.34 2530.19 M 1207.74 2514.85 L 1207.72 2514.99 Q 1209.67 2517.78 1209.67 2521.26 Q 1209.67 2524.23 1208.6 2526.63 Q 1207.53 2529.04 1205.58 2530.38 Q 1203.63 2531.71 1201.24 2531.71 Q 1198.23 2531.71 1196.47 2529.64 Q 1194.72 2527.57 1194.72 2524.07 Q 1194.72 2518.97 1197.35 2516.1 Q 1199.99 2513.23 1204.75 2513.23 L 1210.2 2513.23 L 1211.54 2511 L 1212.54 2511
-path+ L 1211.63 2514.85
+when key 38 1 rect 1094.59 2413.95 188.86 141.31 radius 13.19 fill #3b393b
+when key 38 1 rect 1096.47 2417.72 185.09 4.71 radius 2.83 fill #585658
+when key 38 1 rect 1096.47 2419.6 2.88 124.35 radius 1.32 fill #1b191a
+when key 38 1 rect 1278.68 2419.6 2.88 124.35 radius 1.32 fill #4d4b4d
+when key 38 1 rect 1096.47 2492.63 185.09 62.63 radius 7.54 fill #272526
+when key 38 1 text 1166.64 2518.31 36 #48a8de left  yscale 1.095 "S"
+when key 38 1 text 1184.64 2518.31 36 #48a8de left  yscale 1.095 ","
+when key 38 1 path #48a8de M 1201.34 2530.08 Q 1202.84 2530.08 1204.01 2528.81 Q 1205.19 2527.55 1205.88 2525.21 Q 1206.56 2522.86 1206.56 2520.3 Q 1206.56 2517.06 1205.67 2514.73 Q 1201.98 2514.73 1199.88 2517.2 Q 1197.79 2519.66 1197.79 2524.13 Q 1197.79 2526.96 1198.72 2528.52 Q 1199.65 2530.08 1201.34 2530.08 M 1207.74 2514.73 L 1207.72 2514.87 Q 1209.67 2517.66 1209.67 2521.14 Q 1209.67 2524.11 1208.6 2526.51 Q 1207.53 2528.92 1205.58 2530.26 Q 1203.63 2531.6 1201.24 2531.6 Q 1198.23 2531.6 1196.47 2529.53 Q 1194.72 2527.46 1194.72 2523.95 Q 1194.72 2518.85 1197.35 2515.99 Q 1199.99 2513.12 1204.75 2513.12 L 1210.2 2513.12 L 1211.54 2510.89 L 1212.54 2510.89
+path+ L 1211.63 2514.73
 when key 38 1 rect 1163.3 2455.36 51.45 10.29 radius 2.06 fill #fcfdfe
 when key 38 1 rect 1183.88 2434.78 10.29 51.45 radius 2.06 fill #fcfdfe
 rect 1018.08 907.44 176.96 109.94 radius 28 fill #0000001c
