@@ -14,7 +14,7 @@ code	primary
 9	R{dn}
 10	{ix}{^2}
 11	{sq}{ix}
-12	{sx}{sq}{iy}
+12	{xroot}{iy}
 13	%
 14	STO
 15	RCL

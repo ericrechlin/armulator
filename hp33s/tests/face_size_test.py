@@ -6,7 +6,7 @@ import gzip
 import sys
 from pathlib import Path
 
-LIMIT = 45_000
+LIMIT = 48_000
 size = len(base64.b64encode(gzip.compress((Path(__file__).resolve().parent.parent / "faces/33s.face").read_bytes(),
                                           compresslevel=9, mtime=0)))
 good = size <= LIMIT

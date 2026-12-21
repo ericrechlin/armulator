@@ -21,6 +21,7 @@ ROOT = os.path.join(HERE, '..', '..')
 for part in ('hp35s', 'hp30b', 'hp10bii'):
     sys.path.insert(0, os.path.join(ROOT, part, 'tools'))
 import gen_face as G  # noqa: E402
+import gen_face_10b as T  # noqa: E402
 import gen_face_35s as S35  # noqa: E402
 
 SCALE = 2
@@ -209,14 +210,39 @@ def fewer(commands, tolerance):
 
 
 class Lean(S35.Run):
-    """The 35s's legend line with the variables' letters as the 33s prints them: Jost, slanted. (Only the letters:
-    the signs are those of the 35s.)"""
+    """The 35s's legend line with the variables' letters as the 33s prints them: a curly italic x, the others Jost,
+    slanted. (The other signs are those of the 35s.)"""
     # token: its letters as (letter, size, x, raise), all in units of the type size; then the token's advance
     LETTERS = {'ix': (('x', 1, 0, 0),), 'iy': (('y', 1, 0, 0),), 'ir': (('r', 1, 0, 0),), 'ie': (('e', 1.05, 0, 0),),
-               'sx': (('x', .86, .02, .27),), 'iS': (('S', 1, 0, 0),), 'xb': (('x', 1, 0, 0),), 'yb': (('y', 1, 0, 0),)}
+               'sx': (('x', .82, .02, .27),), 'iS': (('S', 1, 0, 0),), 'xb': (('x', 1, 0, 0),), 'yb': (('y', 1, 0, 0),)}
+
+    CURLY = 1.14                                    # the x's size, in units of the type size
 
     def advance(self, letter, size):
+        if letter == 'x':
+            return T.serif_advance('x', False) * size * self.CURLY
         return G.advance(letter, self.weight) * size
+
+    def letter(self, letter, x, cy, size):
+        """one variable's letter from x, on the line whose capitals are centred at cy"""
+        base = cy + size * .35
+        if letter == 'x':                           # (medium: between the italic and the bold italic)
+            T.draw_glyph(self.f, 'x', x, base, size * self.CURLY, self.color, False, True)
+            return
+        self.f.slant = base
+        self.f.text(x, cy, size, self.color, letter, self.weight.lower(), 'left')
+        self.f.slant = None
+
+    def radical(self, x, cy, left, lw):
+        """the root sign whose short tick starts `left` after x; its bar goes on over what follows"""
+        s, cap = self.size, self.size * .7
+        top, bottom = cy - cap * .66, cy + cap * .52
+        x += left * s
+        f = self.f
+        f.line(x, cy + cap * .12, x + .1 * s, cy + cap * .05, lw * .8, self.color)
+        f.line(x + .1 * s, cy + cap * .05, x + .22 * s, bottom, lw * 1.3, self.color)
+        f.line(x + .22 * s, bottom, x + .46 * s, top, lw * .8, self.color)
+        self.bar = (x + .46 * s, top, lw * .8)
 
     def piece_width(self, piece):
         braced, p = piece
@@ -225,8 +251,8 @@ class Lean(S35.Run):
             return (x + self.advance(letter, size) + (.07 if up else .03)) * self.size
         if braced and p in ('s', 'pi', 'th'):
             return {'s': .66, 'pi': .66, 'th': .52}[p] * self.size
-        if braced and p == 'sq':
-            return .56 * self.size
+        if braced and p in ('sq', 'cube', 'xroot'):
+            return {'sq': .5, 'cube': .72, 'xroot': .76}[p] * self.size
         return super().piece_width(piece)
 
     def one(self, piece, x, w, cy):
@@ -235,10 +261,7 @@ class Lean(S35.Run):
         cap, lw = s * .7, s * (.095 if self.weight != 'Regular' else .082)
         if braced and p in self.LETTERS:
             for letter, size, dx, up in self.LETTERS[p]:
-                y = cy - up * s
-                f.slant = y + cap * size / 2
-                f.text(x + dx * s - .02 * s, y, size * s, self.color, letter, self.weight.lower(), 'left')
-                f.slant = None
+                self.letter(letter, x + dx * s - .02 * s, cy - up * s, size * s)
             if p[1:] == 'b':
                 f.line(x + .14 * s, cy - .3 * s, x + .5 * s, cy - .3 * s, lw * .8, self.color)
         elif braced and p in ('s', 'pi', 'th'):
@@ -257,28 +280,26 @@ class Lean(S35.Run):
                 f.ellipse(x + s * .25, cy, s * .21 - lw, cap * .5 - lw, self.bg)
                 f.line(x + s * .07, cy, x + s * .43, cy, lw * .9, self.color)
             f.slant = None
-        elif braced and p == 'sq':                  # the radical, its bar going on over what follows
-            top, bottom = cy - cap * .66, cy + cap * .52
-            f.line(x + .02 * s, cy + cap * .08, x + .13 * s, cy + cap * .02, lw * .8, self.color)
-            f.line(x + .13 * s, cy + cap * .02, x + .28 * s, bottom, lw * 1.3, self.color)
-            f.line(x + .28 * s, bottom, x + .5 * s, top, lw * .8, self.color)
-            self.bar = (x + .5 * s, top, lw * .8)
+        elif braced and p == 'sq':
+            self.radical(x, cy, .02, lw)
+        elif braced and p in ('cube', 'xroot'):     # a small index sits in the crook, above the short tick
+            self.radical(x, cy, .24, lw)
+            if p == 'cube':
+                f.text(x + .04 * s, cy - .25 * s, s * .66, self.color, '3', self.weight.lower(), 'left')
+            else:
+                self.letter('x', x + .02 * s, cy - .22 * s, s * .62)
         elif braced and p in ('yx', 'x2', 'ex'):
             low, high = {'yx': ('y', 'x'), 'x2': ('x', '2'), 'ex': ('e', 'x')}[p]
-            end = x + self.advance(low, s) + .05 * s
-            f.slant = cy + cap / 2
-            f.text(x, cy, s, self.color, low, self.weight.lower(), 'left')
-            f.slant = None
-            size, up = (.86, .24) if high == 'x' else (.7, .36)
-            f.slant = cy - up * s + cap * size / 2 if high == 'x' else None
-            f.text(end, cy - up * s, s * size, self.color, high, self.weight.lower(), 'left')
-            f.slant = None
+            end = x + self.advance(low, s) + (.1 if high == 'x' else .04) * s
+            self.letter(low, x, cy, s)
+            if high == 'x':
+                self.letter('x', end, cy - .22 * s, s * .8)
+            else:
+                f.text(end, cy - .36 * s, s * .7, self.color, high, self.weight.lower(), 'left')
         elif braced and p == '1x':
             f.text(x, cy, s, self.color, '1', self.weight.lower(), 'left')
             f.text(x + .5 * s, cy, s, self.color, '/', self.weight.lower(), 'left')
-            f.slant = cy + cap / 2
-            f.text(x + .92 * s, cy, s, self.color, 'x', self.weight.lower(), 'left')
-            f.slant = None
+            self.letter('x', x + .9 * s, cy, s)
         else:
             super().one(piece, x, w, cy)
 
@@ -548,6 +569,18 @@ def bar_corners(code):
     return left, tone
 
 
+FADE = 12                                       # layers of a fade: too many and too faint for steps to show
+
+
+def bar_fade(f, corners):
+    """the lower part of SOLVE or DISPLAY, lighter and lighter towards its bottom edge"""
+    tl, tr, br, bl = [(x, y) for x, y, _ in corners]
+    for k in range(FADE):
+        t = .22 + k * .062
+        a, b = [(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t) for p, q in ((tl, bl), (tr, br))]
+        f.shape('#ffffff10', [(*a, 0), (*b, 0), (br[0], br[1], corners[2][2]), (bl[0], bl[1], corners[3][2])])
+
+
 def bar_key(f, code, key):
     corners, tone = bar_corners(code)
     cx, cy = centre(corners)
@@ -557,8 +590,10 @@ def bar_key(f, code, key):
         f.shape(colour + ' texture sheen 9 1 23 signed 130', corners)
         a, b = corners[0], corners[1]
         f.line(a[0] + 3, a[1] + 2.2, b[0] - 3, b[1] + 2.2, 2.4, '#ffffffc8' if tone == 'dark' else '#ffffffe0')
+        if tone == 'light':
+            bar_fade(f, corners)
         x, y = BAR_AT[code]
-        say(f, x, y, 22, '#34312f', key['primary'], colour, 'Regular', TILT * 1.15 * (1 if x < C else -1), key=code)
+        say(f, x, y, 22, '#47423f', key['primary'], colour, 'Medium', TILT * 1.15 * (1 if x < C else -1), key=code)
 
     twice(f, code, draw)
     return hot(f, code, corners, 2)
@@ -585,6 +620,12 @@ def dome(f):
             [(210, 399, 3), (C, 413, 3), (480, 399, 3), (472.5, 451, 2), (C, 471, 8), (217.5, 451, 2)])
     f.path('#ffffffd8', [('M', 210, 398.5), ('L', C, 412.5), ('L', 480, 398.5), ('L', 479.5, 401.5), ('L', C, 417),
                          ('L', 210.5, 401.5)])
+    # the lower half fades to nearly white
+    for k in range(FADE):
+        y = 452 + k * 4.2
+        side = lambda v: 208.5 + (v - 397.5) * .145
+        f.shape('#ffffff10', [(side(y), y, 0), (C, y + 20, 8), (2 * C - side(y), y, 0), (466, 505, 6), (C, 521, 14),
+                              (224, 505, 6)])
     # the marks that tell the four directions apart: a tick above and below, a ridge to each side
     for y0, y1 in ((423, 446), (498, 517)):
         f.path('#ffffffe0', [('M', C, y0), ('Q', C + 3.6, (y0 + y1) / 2, C, y1), ('Q', C - 3.6, (y0 + y1) / 2, C, y0)])
@@ -642,7 +683,8 @@ def labels(f, table):
             f.turn = None
             continue
         # a single letter beside a key is so small that its lean cannot be seen: upright text, which costs little
-        say(f, x, y, size * .9, colours[name], markup, SILVER, 'Medium', 0 if len(markup) == 1 else lean(x))
+        weight = 'Medium' if name == 'ink' else 'Regular'
+        say(f, x, y, size * .9, colours[name], markup, SILVER, weight, 0 if len(markup) == 1 else lean(x))
 
 
 def data(name):
