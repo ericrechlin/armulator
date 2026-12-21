@@ -26,3 +26,7 @@ them. The page starts the core, runs about 20 million cycles and taps C (the fir
 then), draws the 70 by 14 dots and the annunciators on a canvas of its own, keeps the calculator between visits
 and in state files, and has a speed slider (the real clock is the core's `core35s_clock`). `faces/35s.face` is written by `tools/gen_face_35s.py`; the key numbers are the face's reading order (R/S 0 to + 38, then up, left, right, down 39 to 42; `data/keys-face.tsv`).
 The annunciators the core has not named yet are not drawn.
+
+The speed: the core's clock of 3 MHz is a guess and has not been calibrated against a real calculator, so the
+slider's "real calculator" setting, the blink and the automatic switch-off (about ten minutes) may run a little fast
+or slow until it is.
