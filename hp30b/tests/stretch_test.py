@@ -116,7 +116,7 @@ def main():
     for name in ("10b.face", "10b-rpn.face"):
         check_face(arguments.d10 / name, gen_face_10b.ORANGE)
     if (arguments.d35 / "35s.face").exists():
-        for colour in (gen_face_35s.BLUE, gen_face_35s.RED):
+        for colour in (gen_face_35s.cool(gen_face_35s.BLUE), gen_face_35s.cool(gen_face_35s.RED)):
             check_face(arguments.d35 / "35s.face", colour)
     sys.exit(1 if failures else 0)
 

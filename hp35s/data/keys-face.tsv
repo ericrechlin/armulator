@@ -20,7 +20,7 @@ code	row	slot	primary	yellow	blue	red
 14	3	0	ENTER	SHOW	LAST{ix}	
 15	3	1	+/−	=	ABS	N
 16	3	2	E	{<-}ENG	RND	O
-17	3	3	()	ENG{->}	[]	P
+17	3	3	( )	ENG{->}	[ ]	P
 18	3	4	{<-}	UNDO	CLEAR	
 19	4	0	EQN	{int}	SOLVE	Q
 20	4	1	7	{->}{deg}F	{->}{deg}C	R

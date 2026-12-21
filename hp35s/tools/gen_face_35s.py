@@ -28,7 +28,7 @@ G.advance = functools.lru_cache(None)(G.advance)
 SCALE = 2
 SIZE = (774, 1443)
 PLATE, WHITE, YELLOW, BLUE, RED = '#2e2a25', '#f5f2ec', '#f2b81c', '#4aa8d8', '#e2686a'
-PAPER, LCD_INK = '#98a993', '#141a12'
+PAPER, LCD_INK = '#96ab9d', '#141a12'
 # The glass the page paints (hp35s/page: 84 by 22 dots, so 3.818 to 1), in photo pixels, centred in the photo's window.
 WINDOW = (130, 182, 520, 181)            # the glass opening in the photograph
 GLASS_W = 500
@@ -89,20 +89,43 @@ def case(f):
     # a lighter band down the middle of each side of the frame, where it turns away
     f.path('#625a54', silhouette(8, 8, 7, 6, 22))
     f.path('#2d2925', silhouette(19.5, 21, 19.5, 17.5, 22))                   # the shadow at the plate's edge
-    f.path('#d3cbc4', silhouette(29.5, 30, 22, 17.5, 20))                     # the bright line round the plate
-    f.path(PLATE, silhouette(38.5, 38.5, 31, 33, 18))
-    # the foot of the line is a greyer band
-    f.shade(110, 1364, 556, 13.5, '#aaa098', '#8f867f', 4)
+    f.path(PLATE, silhouette(29.5, 30, 22, 17.5, 20))
+    trim(f)
     # the plate, with faint vertical brushing
     f.shade(86, 72, 604, 1282, '#2f2b26', '#2d2924', 18, ' texture brushed 90 3 2 35')
 
 
+def trim(f):
+    """The silver line runs down the left and the right side only (what looks like trim at the top and the
+    foot of the photograph is reflection)."""
+    y0, y1 = TOP + 44, BOTTOM - 40
+    ys = [y0 + i * 8 for i in range(int((y1 - y0) / 8) + 1)] + [y1]
+    for side in (0, 1):
+        edge = [(edges(y)[side] + (31.5, -32)[side], y) for y in ys]
+        inner = [(edges(y)[side] + (38, -38.5)[side], y) for y in ys]
+        pts = edge + inner[::-1]
+        f.path('#cdced0', [('M' if i == 0 else 'L', x, y) for i, (x, y) in enumerate(pts)])
+
+
+def soft(f, x, y, w, h, radius, reach, strength, steps=14):
+    """a blurred dark halo round a rect: many faint layers, the widest first"""
+    for i in range(steps):
+        t = (steps - i) / steps
+        grow = reach * t
+        alpha = max(1, round(strength * 255 / steps * (1.0 + .0 * t)))
+        f.fill(x - grow, y - grow * .8, w + 2 * grow, h + 2 * grow * 1.2, '#000000%02x' % alpha, radius + grow)
+
+
 def recess(f):
     x, y, w, h = WINDOW
+    soft(f, x - 11, y - 12, w + 22, h + 24, 15, 22, .55)                          # the shadow round the recess
     f.shade(x - 11, y - 12, w + 22, h + 24, '#6a625c', '#48423d', 15)
-    f.shade(x - 3.5, y - 4.5, w + 7, h + 9, '#2f2a26', '#46403b', 8)
+    f.shade(x - 4.5, y - 5.5, w + 9, h + 11, '#37332f', '#46403b', 9)
     f.fill(x, y, w, h, PAPER, 5)
-    f.shade(x, y, w, 12, '#00000060', '#00000000', 5)
+    # the shade the frame casts on the glass: soft at the top and the sides
+    f.shade(x, y, w, 30, '#00000058', '#00000000', 5)
+    f.across(x, y, 16, h, '#00000040', '#00000000', 5)
+    f.across(x + w - 16, y, 16, h, '#00000000', '#00000040', 5)
 
 
 def titles(f):
@@ -356,7 +379,27 @@ def face():
     # ab/c, under the point key
     f.text(366, 1335, 28, '#e2503f', 'a', 'medium', 'left')
     f.text(384, 1338, 22, '#e2503f', 'b/c', 'medium', 'left')
-    return '\n'.join(head + hot + f.lines) + '\n'
+    return cool('\n'.join(head + hot + f.lines) + '\n')
+
+
+def cool_colour(match):
+    """Eric's colours: the brown-grey of the plate, the keys and the frame is neutral to a little cool; the glass
+    and the coloured legends move a little the same way."""
+    h = match.group(1)
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    if g > r and g > b:                      # the glass: greener and a little bluer
+        r, g, b = r * .97, g, b * 1.03
+    elif max(r, g, b) - min(r, g, b) < 40:
+        lum = (r + g + b) / 3
+        r, g, b = lum * .985, lum, lum * 1.025
+    else:
+        r, g, b = r * .97, g, b * 1.03
+    return '#%02x%02x%02x' % tuple(max(0, min(255, round(v))) for v in (r, g, b))
+
+
+def cool(text):
+    import re
+    return re.sub(r'#([0-9a-fA-F]{6})(?![0-9a-fA-F])', cool_colour, text)
 
 
 def cluster_labels(f):
