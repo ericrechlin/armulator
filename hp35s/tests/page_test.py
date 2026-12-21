@@ -416,6 +416,28 @@ async def with_firmware(engine, arguments, work):
     check("a right click holds a key", await held() == [25], str(await held()))
     await page.mouse.click(*at(25), button="right")
     check("and another lets it go", await held() == [], str(await held()))
+    # complex numbers: 3 i 4 ENTER is 3+4i; stored in A, inverted (Last x keeps it), then shown in polar form
+    await calc.type("Escape", "3", "g", "4", "Enter", "]", "a")
+    await page.click("#memory-button") if await page.locator("#memory-panel").is_hidden() else None
+    async def rows():
+        await page.wait_for_timeout(700)
+        section, found = "", {}
+        for line in (await page.inner_text("#memory-panel")).splitlines():
+            if "\t" in line:
+                found.setdefault(section + "/" + line.split("\t")[0], line.split("\t")[1])
+            elif line.strip():
+                section = line.strip()
+        return found
+    found = await rows()
+    check("a complex number shows in the stack as the calculator shows it", found.get("Stack/X") == "3+4i", str({k: v for k, v in found.items() if k.startswith("Stack")}))
+    check("and in the variable it was stored in", found.get("Variables/A") == "3+4i", str(found.get("Variables/A")))
+    check("the setting says rectangular", found.get("State/Complex") == "Rectangular", str(found.get("State/Complex")))
+    await calc.type("\\")
+    found = await rows()
+    check("1/x of it is 0.12-0.16i and Last x keeps 3+4i", (found.get("Stack/X"), found.get("Stack/Last x")) == ("0.12-0.16i", "3+4i"), str((found.get("Stack/X"), found.get("Stack/Last x"))))
+    await calc.type("Backquote", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowRight", "Enter")
+    found = await rows()
+    check("in polar form the values read radius, an angle sign and the angle", found.get("State/Complex") == "Polar" and "\u2220" in (found.get("Stack/X") or "") and "\u2220" in (found.get("Variables/A") or ""), str((found.get("State/Complex"), found.get("Stack/X"), found.get("Variables/A"))))
     check("no page error with the firmware", not calc.errors, str(calc.errors))
     await browser.close()
 
@@ -451,7 +473,7 @@ async def speed_and_auto_off(engine, arguments):
         gone.append(start - await count())
     await page.keyboard.up("Backspace")
     await page.clock.run_for(500)
-    check("holding backspace for a second at the real speed deletes 2 to 5 characters (one at once, nothing more for half a second, then a few a second)", 2 <= gone[-1] <= 5 and gone[3] == 1 and gone[0] == 1, str(gone))
+    check("holding backspace for a second at the real speed deletes 3 to 6 characters (one at once, nothing more for about 0.4 s, then the firmware's repeat)", 3 <= gone[-1] <= 6 and gone[1] == 1 and gone[0] == 1, str(gone))
     await page.keyboard.press("Escape")
     await page.clock.run_for(1000)
 
@@ -527,7 +549,7 @@ async def typing_speed(engine, arguments):
     await page.keyboard.up("Backspace")
     await page.clock.run_for(300)
     line = await ev("lite.text(1)") or ""
-    check("a held backspace deletes one at once, repeats after half a second a few times a second, and wipes twelve digits in about 4 s", after_first == 11 and line.replace(" ", "").startswith("0"), f"{after_first} left at 0.4 s, then {line!r}")
+    check("a held backspace deletes one at once, repeats after half a second, and wipes twelve digits in 4 s", after_first == 11 and line.replace(" ", "").startswith("0"), f"{after_first} left at 0.4 s, then {line!r}")
     await browser.close()
 
 

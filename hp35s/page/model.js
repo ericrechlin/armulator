@@ -51,17 +51,13 @@ function createModel(host) {
   // a slow setting stretches them on the wall clock (a quarter of the speed makes them four times as long), so they are
   // kept near what the firmware needs: they were .05 and .03, which at 4 MHz held typing to about three keys a second.
   const HOLD = .02, GAP = .02, QUIET = .5, WAKE_HOLD = .3;
-  // A held backspace or arrow key: pressed and let go on the calculator at once, then pressed again by the page, after
-  // REPEAT_DELAY and then every REPEAT_PERIOD (calculator seconds) for as long as the key is held on the computer; the
-  // firmware's own repeat, which does not wait for a real calculator's, never gets the chance.
-  const REPEAT_DELAY = .5, REPEAT_PERIOD = .25, REPEATING = [18, 39, 40, 41, 42];
   // The start: the firmware runs for 20 million cycles, then C is tapped, as the core's own tests do.
   const BOOT_CYCLES = 20e6, BOOT_SETTLE = 1.5;
 
   class Calculator35 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, events: [], since: 1, waking: false,
-        shown: null, sum: "", elapsed: 0, credit: 0, tapped: false, repeat: null });
+        shown: null, sum: "", elapsed: 0, credit: 0, tapped: false });
       this.clock = core.core35s_clock();
       speed.real = this.clock / 1e6;
     }
@@ -70,11 +66,6 @@ function createModel(host) {
         // C wakes it; another key goes to the firmware too, without waking it.
         if (code !== ON_KEY) this.events.push([code, down]);
         else if (down) this.events.push([code, true], [code, false]);
-        return;
-      }
-      if (REPEATING.includes(code)) {
-        if (down) { this.events.push([code, true], [code, false]); this.repeat = { code, wait: REPEAT_DELAY }; }
-        else if (this.repeat?.code === code) this.repeat = null;      // it was let go on the calculator already
         return;
       }
       this.events.push([code, down]);
@@ -117,10 +108,6 @@ function createModel(host) {
         done += step;
         this.since += passed;
         this.elapsed += passed;
-        if (this.repeat && !this.events.length && (this.repeat.wait -= passed) <= 0) {
-          this.events.push([this.repeat.code, true], [this.repeat.code, false]);
-          this.repeat.wait = REPEAT_PERIOD;
-        }
         if (untilDelivered && !this.events.length) break;       // the last press or release is through: no further
       }
       this.off = !!this.core.core35s_off();
@@ -487,8 +474,8 @@ function createModel(host) {
     files: () => null,
     holdsFiles: () => false,
 
-    // A held backspace or arrow is a held key for the calculator, which repeats it itself (about 0.1 s after the press, then
-    // several a second, as HP's emulator does); the computer's repeat as one slow tap each (HOLD and GAP) gave one a second.
+    // A held backspace or arrow is a held key for the calculator, which repeats it itself (after about half a second, then
+    // several a second); the computer's repeat as one slow tap each gave one a second.
     repeats: () => false,
     mayRepeat: calc => !calc.events.length,
 
