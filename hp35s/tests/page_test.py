@@ -531,6 +531,9 @@ async def typing_speed(engine, arguments):
     """Typing is not held back, and a held backspace repeats (the firmware repeats it), on a clock the test moves."""
     browser, page, calc = await open_page(engine, arguments, clock=True)
     ev = page.evaluate
+    # an installed clock still runs with the wall's, so that how long the machine takes to draw would count as the
+    # calculator's time: stop it, and only run_for moves it
+    await page.clock.pause_at(await ev("Date.now()") + 1000)
     await page.clock.run_for(4000)
     await page.click("#face", position={"x": 2, "y": 2})
     await page.clock.run_for(3000)
@@ -542,14 +545,24 @@ async def typing_speed(engine, arguments):
     await page.clock.run_for(300)
     shown = await digits()
     check("twelve digits typed ten to the second are all there 0.3 s after the last", shown == 12, f"{shown} digits, {await ev('lite.time()') - before:.2f} s")
+    # a held backspace, watched every 20 ms for 4 s: when each of the twelve digits goes, in the calculator's seconds
+    started, gone, left, line = await ev("lite.time()"), [], 12, ""
     await page.keyboard.down("Backspace")
-    await page.clock.run_for(400)
-    after_first = await digits()
-    await page.clock.run_for(3600)
+    for _ in range(200):
+        await page.clock.run_for(20)
+        line = (await ev("lite.text(1)") or "").replace(" ", "")
+        now = 0 if line.startswith("0") else await digits()      # the last one leaves 0.0000
+        gone += [round(await ev("lite.time()") - started, 2)] * (left - now)
+        left = now
+        if not now:
+            break
     await page.keyboard.up("Backspace")
     await page.clock.run_for(300)
-    line = await ev("lite.text(1)") or ""
-    check("a held backspace deletes one at once, repeats after half a second, and wipes twelve digits in 4 s", after_first == 11 and line.replace(" ", "").startswith("0"), f"{after_first} left at 0.4 s, then {line!r}")
+    check("a held backspace deletes one at once", len(gone) > 0 and gone[0] <= .15, str(gone))
+    check("repeats after about half a second", len(gone) > 1 and .35 <= gone[1] <= .65, str(gone))
+    steps = [b - a for a, b in zip(gone[1:], gone[2:])]
+    check("and then 5 to 8 a second", len(steps) > 0 and 5 <= len(steps) / sum(steps) <= 8 and max(steps) <= .25 and min(steps) >= .1, str(gone))
+    check("twelve digits are wiped within 4 s", len(gone) == 12 and gone[-1] <= 4 and line.startswith("0"), f"{gone}, then {line!r}")
     await browser.close()
 
 
