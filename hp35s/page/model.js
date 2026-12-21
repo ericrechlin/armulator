@@ -5,13 +5,13 @@ function createModel(host) {
   "use strict";
   const { $, payload } = host;
   const sourcePaint = host.screen.paint;
-  // The glass, in dots of 14 units: 14 characters of 5 dots and a gap (84 columns), and 22 rows: a strip for
-  // the annunciators, the two lines of 7 dots with a gap between, and a margin.
-  const DOT = 14, COLUMNS = 84, ROWS = 22;
-  const WIDTH = COLUMNS * DOT, HEIGHT = ROWS * DOT;
-  // A character cell is CELL wide: five dots a little narrower than they are tall, and the rest is the gap
-  // between cells, in which the radix point stands.
-  const CELL = 6 * DOT, PITCH = DOT * 12 / 14;
+  // The glass is drawn from the dimension drawing of the calculator: its window is 388 by 132 units of the drawing
+  // (the picture's pixels), and the canvas is three times that. Positions below are the drawing's own, measured from
+  // the window's top left corner (X0, Y0 in the picture).
+  const K = 3, X0 = 72, Y0 = 116;
+  const WIDTH = 388 * K, HEIGHT = 132 * K;
+  // The characters: cell k's left edge, the dots 3 units apart across and 5.9 down, and the two lines' top rows.
+  const CELL_X = k => 91 + 24.9 * k, DOT_W = 3, DOT_PITCH = 3, ROW_PITCH = 5.9, ROW_H = 5.5, LINE_Y = [145, 197];
   const INK = "#141a12", PAPER = "#b9c4ac";
   const ROM_SIZE = 0x40000, MEMORY_SIZE = ROM_SIZE + 0x3FC0, FONT = 0x40EB;
   const GLASS_WIDTH = 70, GLASS_HEIGHT = 14, DOTS = GLASS_WIDTH * GLASS_HEIGHT, ANNUNCIATOR_COUNT = 30, RADIX_AT = DOTS + ANNUNCIATOR_COUNT;
@@ -132,40 +132,52 @@ function createModel(host) {
 
   // ------------------------------------------------------------ the glass
 
-  // The annunciators, by the core's number. Text ones are written in the strip above the first line, at a column
-  // (in dots); RPN and RAD are where the photograph has them. GRAD lights G (5) with RAD (6). The marks without
-  // words go in the rows between the lines: the error triangle, the low battery, the busy mark, and the up and down arrows.
-  const TEXT = { 2: ["ALG", 18], 3: ["RPN", 18], 4: ["EQN", 10], 5: ["G", 27], 6: ["RAD", 28.4], 12: ["ALPHA", 75],
-    13: ["PRGM", 40], 14: ["HEX", 48], 15: ["OCT", 53], 16: ["BIN", 58], 17: ["HYP", 35],
-    7: ["0", 64], 8: ["1", 66], 9: ["2", 68], 10: ["3", 70], 11: ["4", 72] };
-  const MARKS = { 0: "yellow", 1: "blue", 18: "error", 19: "battery", 20: "busy", 21: "more-left", 22: "more-right", 23: "up", 24: "up", 25: "down", 26: "down" };
-  /** The yellow or blue shift's arrow, in the strip. */
-  function shift(c, column, to) {
-    const x = column * DOT, y = DOT * .5;
-    c.fillRect(x, y + DOT * 1.1, DOT * 2.4, DOT * .8);
-    c.beginPath();
-    c.moveTo(x + (to < 0 ? 0 : DOT * 3.2), y + DOT * 1.5);
-    c.lineTo(x + (to < 0 ? DOT * 1.2 : DOT * 2), y + DOT * .2);
-    c.lineTo(x + (to < 0 ? DOT * 1.2 : DOT * 2), y + DOT * 2.8);
-    c.fill();
-  }
-  function mark(c, name) {
-    const y = 11 * DOT;
-    c.beginPath();
-    if (name === "more-left" || name === "more-right") {     // the line goes on beyond the glass: under the line's ends
-      const left = name === "more-left", x = (left ? .5 : 83.5) * DOT, v = 20 * DOT + DOT * 1.1;
-      c.moveTo(x + (left ? 0 : 0), v); c.lineTo(x + (left ? 1.6 : -1.6) * DOT, v - DOT * .8); c.lineTo(x + (left ? 1.6 : -1.6) * DOT, v + DOT * .8);
-    } else if (name === "up" || name === "down") {
-      const x = (name === "up" ? 78.5 : 81.5) * DOT, up = name === "up";
-      c.moveTo(x, y + DOT * (up ? 1.7 : .3)); c.lineTo(x + DOT * 2.4, y + DOT * (up ? 1.7 : .3)); c.lineTo(x + DOT * 1.2, y + DOT * (up ? .2 : 1.8));
-    } else if (name === "error") {
-      c.moveTo(.5 * DOT, y + DOT * 1.8); c.lineTo(2.9 * DOT, y + DOT * 1.8); c.lineTo(1.7 * DOT, y + DOT * .1);
-    } else if (name === "battery") {
-      c.rect(4 * DOT, y + DOT * .4, DOT * 3.4, DOT * 1.2); c.rect(7.4 * DOT, y + DOT * .75, DOT * .5, DOT * .5);
-    } else {     // busy: an hourglass
-      c.moveTo(9 * DOT, y + DOT * .1); c.lineTo(11 * DOT, y + DOT * .1); c.lineTo(9 * DOT, y + DOT * 1.9); c.lineTo(11 * DOT, y + DOT * 1.9);
-    }
-    c.fill();
+  // The annunciators, by the core's number, as the drawing has them: one row along the top, the words squeezed into
+  // the spans [left, right] the drawing gives them (in the picture's units), 123 to 136 high.
+  const WORDS = { 2: ["ALG", 126, 145], 3: ["RPN", 151, 170], 4: ["EQN", 176, 196], 5: ["G", 201, 207], 6: ["RAD", 209, 228],
+    7: ["0", 233, 237], 8: ["1", 241, 245], 9: ["2", 248, 252], 10: ["3", 256, 260], 11: ["4", 264, 268], 12: ["A..Z", 274, 292],
+    13: ["PRGM", 298, 325], 14: ["HEX", 331, 350], 15: ["OCT", 355, 375], 16: ["BIN", 381, 396], 17: ["HYP", 403, 421] };
+  /** A mark of the drawing, by the core's number; all in the picture's units. */
+  function mark(c, n) {
+    const paper = PAPER;
+    const arrow = (x0, y0, x1, y1, to) => {          // a thick arrow in the box, pointing "up", "down", "left" or "right"
+      const w = x1 - x0, h = y1 - y0;
+      c.beginPath();
+      if (to === "up" || to === "down") {
+        const mid = x0 + w / 2, head = h * .5, tip = to === "up" ? y0 : y1, base = to === "up" ? y0 + head : y1 - head, end = to === "up" ? y1 : y0;
+        c.moveTo(mid, tip); c.lineTo(x1, base); c.lineTo(mid + w * .18, base); c.lineTo(mid + w * .18, end);
+        c.lineTo(mid - w * .18, end); c.lineTo(mid - w * .18, base); c.lineTo(x0, base);
+      } else {
+        const mid = y0 + h / 2, head = w * .45, tip = to === "left" ? x0 : x1, base = to === "left" ? x0 + head : x1 - head, end = to === "left" ? x1 : x0;
+        c.moveTo(tip, mid); c.lineTo(base, y0); c.lineTo(base, mid - h * .2); c.lineTo(end, mid - h * .2);
+        c.lineTo(end, mid + h * .2); c.lineTo(base, mid + h * .2); c.lineTo(base, y1);
+      }
+      c.closePath(); c.fill();
+    };
+    const box = (x0, y0, x1, y1) => { c.beginPath(); c.roundRect(x0, y0, x1 - x0, y1 - y0, 2.5); c.fill(); };
+    const hook = (x0, y0, x1, y1, right) => {       // a shift key: a dark box with a turning arrow in it
+      box(x0, y0, x1, y1);
+      c.save(); c.fillStyle = paper; c.strokeStyle = paper; c.lineWidth = 2.2;
+      const mid = (y0 + y1) / 2, a = right ? x1 - 4 : x0 + 4, b = right ? x0 + 4 : x1 - 4, head = right ? -4.5 : 4.5;
+      c.beginPath(); c.moveTo(b, y0 + 3.5); c.lineTo(b, mid); c.lineTo(a, mid); c.stroke();
+      c.beginPath(); c.moveTo(a, mid - 4.2); c.lineTo(a + head * -1, mid); c.lineTo(a, mid + 4.2); c.closePath(); c.fill();
+      c.restore();
+    };
+    if (n === 0) hook(75, 123, 95, 136, false);
+    else if (n === 1) hook(101, 123, 121, 136, true);
+    else if (n === 18) {                                   // the warning triangle
+      c.beginPath(); c.moveTo(423, 136); c.lineTo(436, 136); c.lineTo(429.5, 123); c.closePath(); c.fill();
+      c.save(); c.fillStyle = paper; c.fillRect(428.7, 128, 1.6, 4); c.fillRect(428.7, 133, 1.6, 1.6); c.restore();
+    } else if (n === 19) {                                 // the battery
+      c.save(); c.lineWidth = 1.4; c.strokeStyle = INK; c.strokeRect(440.7, 125.7, 10.6, 7.6); c.restore();
+      c.fillRect(452, 128, 2, 3);
+    } else if (n === 20) {                                 // the small box at the left of the upper line: B
+      box(75, 146, 86, 156);
+      c.save(); c.fillStyle = paper; c.font = 'bold 9px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = "center"; c.fillText("B", 80.5, 154.2); c.restore();
+    } else if (n === 21) arrow(76, 188, 86, 196, "left");
+    else if (n === 22) arrow(444, 188, 454, 196, "right");
+    else if (n === 23 || n === 24) arrow(445, 146, 452, 156, "up");
+    else if (n === 25 || n === 26) arrow(445, 163, 452, 173, "down");
   }
   /** Draw the glass: the dots of the two lines, the radix points and the annunciators. */
   function draw(shown) {
@@ -173,33 +185,30 @@ function createModel(host) {
     c.save();
     c.fillStyle = PAPER;
     c.fillRect(0, 0, WIDTH, HEIGHT);
+    c.scale(K, K);
+    c.translate(-X0, -Y0);
     c.fillStyle = INK;
-    const gap = 1.3;
     for (let y = 0; y < GLASS_HEIGHT; y++) {
-      const row = y < 7 ? 4 + y : 13 + y - 7;
+      const line = y < 7 ? 0 : 1, row = y % 7;
       for (let x = 0; x < GLASS_WIDTH; x++)
-        if (shown[y * GLASS_WIDTH + x]) {
-          c.fillRect(Math.floor(x / 5) * CELL + x % 5 * PITCH + gap / 2, row * DOT + gap / 2, PITCH - gap, DOT - gap);
-        }
+        if (shown[y * GLASS_WIDTH + x])
+          c.fillRect(CELL_X(Math.floor(x / 5)) + x % 5 * DOT_PITCH, LINE_Y[line] + row * ROW_PITCH, DOT_W - .3, ROW_H);
     }
     const lit = n => shown[DOTS + n];
-    // the radix marks: a point at the bottom right of the cell, in the gap before the next one
+    // the radix point: a round dot at the foot of the line, after the digit
     for (let line = 0; line < 2; line++)
       for (let cell = 0; cell < 14; cell++)
         if (shown[RADIX_AT + line * 14 + cell]) {
-          // a round point of its own size, close to the digit, at the foot of the line
-          const row = line ? 19 : 10;
           c.beginPath();
-          c.arc(cell * CELL + 5 * PITCH + DOT * .8, (row + 1) * DOT - DOT * .6, DOT * .6, 0, 2 * Math.PI);
+          c.arc(CELL_X(cell) + 19, LINE_Y[line] + 6 * ROW_PITCH + ROW_H / 2 - .5, 1.9, 0, 2 * Math.PI);
           c.fill();
         }
-    c.font = `bold ${DOT * 2.1}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
     c.textBaseline = "alphabetic";
-    for (const [n, [text, column]] of Object.entries(TEXT))
-      if (lit(Number(n))) c.fillText(text, column * DOT, DOT * 3.1);
-    if (lit(0)) shift(c, 1, -1);
-    if (lit(1)) shift(c, 5, 1);
-    for (const name of new Set(Object.entries(MARKS).filter(([n, name]) => Number(n) > 1 && lit(Number(n))).map(([, name]) => name))) mark(c, name);
+    c.font = 'bold 18px "Arial Narrow", "Helvetica Neue", Helvetica, Arial, sans-serif';
+    c.textAlign = "center";
+    for (const [n, [text, left, right]] of Object.entries(WORDS))
+      if (lit(Number(n))) c.fillText(text, (left + right) / 2, 136, right - left);
+    for (const n of [0, 1, 18, 19, 20, 21, 22, 23, 25]) if (lit(n) || (n === 23 && lit(24)) || (n === 25 && lit(26))) mark(c, n);
     c.restore();
   }
   /** The text of a glass line, read back through the firmware's own font (for the tests). */

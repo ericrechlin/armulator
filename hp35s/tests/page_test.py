@@ -62,9 +62,9 @@ def face_file():
     check("no two keys overlap (the arrow pad's petals aside)", not touching, str(touching[:3]))
     display = next(line.split() for line in text.splitlines() if line.startswith("display "))
     model = (ROOT / "hp35s/page/model.js").read_text(encoding="utf-8")
-    dot, columns, rows = (int(v) for v in re.search(r"DOT = (\d+), COLUMNS = (\d+), ROWS = (\d+)", model).groups())
+    width, height = (int(v) for v in re.search(r"WIDTH = (\d+) \* K, HEIGHT = (\d+) \* K", model).groups())
     ratio = float(display[3]) / float(display[4])
-    check("the glass is the shape the page draws", abs(ratio / (columns / rows) - 1) < .05, f"{ratio:.2f} against {columns / rows:.2f}")
+    check("the glass is the shape the page draws (the drawing's window, 388 by 132)", abs(ratio / (width / height) - 1) < .02, f"{ratio:.3f} against {width / height:.3f}")
     check("the face names no font but ours", set(re.findall(r'font \w+ "([^"]+)"', text)) <= {f"PrimeJost-{w}.ttf" for w in ("Regular", "Medium", "Bold")})
     check("hp35s/faces/35s.face is what tools/gen_face_35s.py writes", text == gen_face_35s.face())
 
@@ -199,29 +199,30 @@ async def with_firmware(engine, arguments, work):
     check("the core reports the RPN annunciator (3) lit", 3 in lit, str(lit))
     check("and the point after the 7 (lower line, cell 0)", "1,0" in await page.evaluate("lite.radix()"), str(await page.evaluate("lite.radix()")))
     async def ink(x0, y0, x1, y1):
-        """Dark pixels of the glass picture in a rectangle given in dots of the canvas (84 by 22)."""
+        """Dark pixels of the glass picture in a rectangle given in the dimension drawing's pixels (the window is 388 by 132 from 72, 116)."""
         return await page.evaluate("""async ([x0, y0, x1, y1]) => {
             const image = new Image(); image.src = lite.screen(); await image.decode();
             const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
             const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
-            const k = image.width / 84;
-            const data = c.getImageData(Math.floor(x0 * k), Math.floor(y0 * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)).data;
+            const k = image.width / 388;
+            const data = c.getImageData(Math.floor((x0 - 72) * k), Math.floor((y0 - 116) * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)).data;
             let dark = 0;
             for (let i = 0; i < data.length; i += 4) if (data[i] < 100) dark++;
             return dark;
         }""", [x0, y0, x1, y1])
-    check("RPN is drawn in the strip above the first line", await ink(18, 0, 24, 4) > 30, str(await ink(18, 0, 24, 4)))
-    check("and the point is drawn at the bottom right of the 7", await ink(4.3, 19, 6, 20) > 40, str(await ink(4.3, 19, 6, 20)))
-    check("with nothing else in the gap above it", await ink(4.4, 13, 6, 18) == 0, str(await ink(4.4, 13, 6, 18)))
+    check("RPN is drawn in the strip above the first line", await ink(150, 122, 171, 137) > 40, str(await ink(150, 122, 171, 137)))
+    check("and the point is drawn at the bottom right of the 7", await ink(108, 231, 113, 238) > 20, str(await ink(108, 231, 113, 238)))
+    check("with nothing else in the gap above it", await ink(108, 206, 114, 226) == 0, str(await ink(108, 206, 114, 226)))
     await page.evaluate("lite.glass('0'.repeat(980), [])")
     await page.wait_for_timeout(100)
-    check("without them the strip and the point are empty", await ink(0, 0, 84, 4) == 0 and await ink(4.3, 19, 6, 20) == 0)
+    check("without them the strip and the point are empty", await ink(72, 117, 460, 143) == 0 and await ink(108, 231, 113, 238) == 0)
     # every annunciator the core names, alone: ink in its own place and nowhere else of the strip and the rows between the lines
-    places = {0: (1, 0, 4.5, 4), 1: (5, 0, 8.5, 4), 2: (18, 0, 24, 4), 3: (18, 0, 24, 4), 4: (10, 0, 15, 4), 5: (27, 0, 29, 4),
-              6: (28.4, 0, 33, 4), 7: (64, 0, 65.5, 4), 8: (66, 0, 67.5, 4), 9: (68, 0, 69.5, 4), 10: (70, 0, 71.5, 4), 11: (72, 0, 73.5, 4),
-              12: (75, 0, 83, 4), 13: (40, 0, 48, 4), 14: (48, 0, 53, 4), 15: (53, 0, 58, 4), 16: (58, 0, 62, 4), 17: (35, 0, 40, 4),
-              18: (0, 11, 3.5, 13), 19: (4, 11, 8, 13), 20: (9, 11, 12, 13), 21: (0, 20, 3, 22), 22: (81, 20, 84, 22), 23: (78, 11, 81, 13), 24: (78, 11, 81, 13),
-              25: (81, 11, 84, 13), 26: (81, 11, 84, 13)}
+    places = {0: (75, 123, 95, 136), 1: (101, 123, 121, 136), 2: (126, 123, 145, 136), 3: (151, 123, 170, 136), 4: (176, 123, 196, 140),
+              5: (201, 123, 207, 136), 6: (209, 123, 228, 136), 7: (232, 123, 238, 136), 8: (240, 123, 246, 136), 9: (247, 123, 253, 136),
+              10: (255, 123, 261, 136), 11: (263, 123, 269, 136), 12: (274, 123, 292, 136), 13: (298, 123, 325, 136), 14: (331, 123, 350, 136),
+              15: (355, 123, 375, 136), 16: (381, 123, 396, 136), 17: (403, 123, 421, 136), 18: (423, 123, 436, 136), 19: (440, 123, 455, 136),
+              20: (75, 146, 86, 156), 21: (76, 188, 86, 196), 22: (444, 188, 454, 196), 23: (445, 146, 452, 156), 24: (445, 146, 452, 156),
+              25: (445, 163, 452, 173), 26: (445, 163, 452, 173)}
     empty = "'0'.repeat(980)"
     whole = (0, 0, 84, 4)
     pictures = {}
@@ -229,14 +230,14 @@ async def with_firmware(engine, arguments, work):
         await page.evaluate(f"lite.glass({empty}, [{n}])")
         await page.wait_for_timeout(60)
         inside = await ink(x0, y0, x1, y1)
-        everything = await ink(0, 0, 84, 4) + await ink(0, 11, 84, 13) + await ink(0, 20, 84, 22)
+        everything = await ink(72, 116, 460, 246)
         check(f"annunciator {n} draws in its own place and only there", inside > 8 and everything == inside, f"{inside} of {everything}")
         pictures[n] = await page.evaluate("lite.screen()")
     check("and the ones that are different things look different", len({pictures[n] for n in (0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25)}) == 20)
     await page.evaluate("lite.glass('1'.repeat(980), [...Array(30).keys()], [...Array(28).keys()])")
     await page.wait_for_timeout(100)
     if arguments.shots:
-        await page.screenshot(path=arguments.shots / f"35s-annunciators-{engine.name}.png", clip={"x": 60, "y": 150, "width": 560, "height": 170})
+        await page.screenshot(path=arguments.shots / f"35s-annunciators-{engine.name}.png", clip={"x": 60, "y": 150, "width": 560, "height": 190})
     await page.evaluate("lite.glass(null, [])")
     await calc.settled()
     dots = await page.evaluate("lite.dots()")

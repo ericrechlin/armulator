@@ -27,7 +27,7 @@ FILE is the 256 KB program image, a simulator's memory file or its model file (`
 them. The page starts the core, runs about 20 million cycles and taps C (the firmware waits at MEMORY CLEAR until
 then), draws the 70 by 14 dots and the annunciators on a canvas of its own, keeps the calculator between visits
 and in state files, and has a speed slider (the real clock is the core's `core35s_clock`). `faces/35s.face` is written by `tools/gen_face_35s.py`; the key numbers are the face's reading order (R/S 0 to + 38, then up, left, right, down 39 to 42; `data/keys-face.tsv`).
-The page draws every annunciator the core names (the strip above the first line, with RPN and RAD where the photograph has them; the error, low-battery and busy marks and the two arrows in the rows between the lines) and has a Stack and Registers panel from `core35s_memory`.
+The glass is drawn to the dimension drawing of the calculator: a window of 388 by 132 units (three times that on the canvas), the annunciators in one row along the top in the drawing's order, two tall dot lines of 14 cells, the up and down arrows at the right end of the upper line, the more-left and more-right arrows at the two ends between the lines, the small B box (the busy mark) at the left of the upper line, and the radix point as a dot after the digit. The page has a Stack and Registers panel from `core35s_memory`.
 
 The speed: the core's clock is 16 MHz in this core's cycle counts, calibrated against HP's emulator with one
 calculation (69! takes it about 0.28 s; the key latency, the 0.5 s cursor and the ten-minute switch-off come from the
