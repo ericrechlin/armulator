@@ -209,11 +209,24 @@ def legend(f, x, y, size, color, value, bg='#202020'):
         sym(CHS_RAISED, x, y, cap * 1.05)
     elif value == '(':
         sym(S.LPAREN, x - cap * .5, y, cap * 1.25)
-        triangle(f, x + cap * .68, y + cap * .22, cap * .5, cap * .38, color, 'down')
-        f.fill(x + cap * .68 - cap * .06, y - cap * .3, cap * .12, cap * .55, color)
+        # the arrow's foot is on the bottom of the parenthesis
+        drop = cap * .625 - cap * .41
+        triangle(f, x + cap * .68, y + cap * .22 + drop, cap * .5, cap * .38, color, 'down')
+        f.fill(x + cap * .68 - cap * .06, y - cap * .3 + drop, cap * .12, cap * .55, color)
     elif value in (')', ')x'):
         sym(S.RPAREN, x - cap * .6, y, cap * 1.25)
-        sym(S.SHUFFLE, x + cap * .6, y + cap * .1, cap * .8)
+        # two arrows that cross, no taller than the arrow of the "(" key (.71 of a capital), on the same foot
+        h, lw = cap * .7, cap * .105
+        cx, cy = x + cap * .6, y + cap * .625 - h / 2
+        for way in (1, -1):
+            x0, y0, x1, y1 = cx - h * .5, cy + way * h * .5, cx + h * .5, cy - way * h * .5
+            f.line(x0, y0, x1 - h * .18, y1 + way * h * .18, lw, color)
+            hx, hy = x1 - x0, y1 - y0
+            norm = (hx * hx + hy * hy) ** .5
+            ux, uy = hx / norm, hy / norm
+            tip = (x1, y1)
+            back = (x1 - ux * h * .36, y1 - uy * h * .36)
+            f.polygon(color, tip, (back[0] - uy * h * .15, back[1] + ux * h * .2), (back[0] + uy * h * .2, back[1] - ux * h * .2))
     elif value == 'e^x':
         sym(S.E, x - cap * .3, y + cap * .08, cap * .82)
         sym(S.X, x + cap * .62, y - cap * .3, cap * .48)
@@ -224,7 +237,7 @@ def legend(f, x, y, size, color, value, bg='#202020'):
         sym(S.Y, x - cap * .25, y + cap * .08, cap * 1.05)
         sym(S.X, x + cap * .6, y - cap * .3, cap * .48)
     elif value == '1/x':
-        sym(S.ONE, x - cap * .7, y, cap * .85)
+        f.text(x - cap * .62, y, cap * .85 / .7, color, '1', 'bold')       # the 1 of the 1 key's font
         sym(S.SLASH, x - cap * .1, y, cap * 1.1)
         sym(S.X, x + cap * .55, y + cap * .05, cap * .8)
     elif value in ('nPr', 'nCr'):
