@@ -199,23 +199,23 @@ async def with_firmware(engine, arguments, work):
     check("the core reports the RPN annunciator (3) lit", 3 in lit, str(lit))
     check("and the point after the 7 (lower line, cell 0)", "1,0" in await page.evaluate("lite.radix()"), str(await page.evaluate("lite.radix()")))
     async def ink(x0, y0, x1, y1):
-        """Dark pixels of the glass picture in a rectangle given in the dimension drawing's pixels (the window is 388 by 132 from 72, 116)."""
+        """Dark pixels of the glass picture in a rectangle given in the dimension drawing's pixels (the glass is 388 by 125 from 72, 123)."""
         return await page.evaluate("""async ([x0, y0, x1, y1]) => {
             const image = new Image(); image.src = lite.screen(); await image.decode();
             const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
             const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
             const k = image.width / 388;
-            const data = c.getImageData(Math.floor((x0 - 72) * k), Math.floor((y0 - 116) * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)).data;
+            const data = c.getImageData(Math.floor((x0 - 72) * k), Math.floor((y0 - 123) * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)).data;
             let dark = 0;
             for (let i = 0; i < data.length; i += 4) if (data[i] < 100) dark++;
             return dark;
         }""", [x0, y0, x1, y1])
-    check("RPN is drawn in the strip above the first line", await ink(150, 122, 171, 137) > 40, str(await ink(150, 122, 171, 137)))
+    check("RPN is drawn in the strip above the first line", await ink(150, 123, 171, 137) > 40, str(await ink(150, 123, 171, 137)))
     check("and the point is drawn at the bottom right of the 7", await ink(108, 231, 113, 238) > 20, str(await ink(108, 231, 113, 238)))
     check("with nothing else in the gap above it", await ink(108, 206, 114, 226) == 0, str(await ink(108, 206, 114, 226)))
     await page.evaluate("lite.glass('0'.repeat(980), [])")
     await page.wait_for_timeout(100)
-    check("without them the strip and the point are empty", await ink(72, 117, 460, 143) == 0 and await ink(108, 231, 113, 238) == 0)
+    check("without them the strip and the point are empty", await ink(72, 123, 460, 143) == 0 and await ink(108, 231, 113, 238) == 0)
     # every annunciator the core names, alone: ink in its own place and nowhere else of the strip and the rows between the lines
     places = {0: (75, 123, 95, 136), 1: (101, 123, 121, 136), 2: (126, 123, 145, 136), 3: (151, 123, 170, 136), 4: (176, 123, 196, 140),
               5: (201, 123, 207, 136), 6: (209, 123, 228, 136), 7: (232, 123, 238, 136), 8: (240, 123, 246, 136), 9: (247, 123, 253, 136),
@@ -230,7 +230,7 @@ async def with_firmware(engine, arguments, work):
         await page.evaluate(f"lite.glass({empty}, [{n}])")
         await page.wait_for_timeout(60)
         inside = await ink(x0, y0, x1, y1)
-        everything = await ink(72, 116, 460, 246)
+        everything = await ink(72, 123, 460, 246)
         check(f"annunciator {n} draws in its own place and only there", inside > 8 and everything == inside, f"{inside} of {everything}")
         pictures[n] = await page.evaluate("lite.screen()")
     # the shift marks are the 32SII's: a dark box with a light arrow, the right one the left one's mirror image
@@ -242,7 +242,7 @@ async def with_firmware(engine, arguments, work):
             const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
             const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
             const k = image.width / 388, w = Math.round(20 * k), h = Math.round(13 * k);
-            const data = c.getImageData(Math.round((x0 - 72) * k), Math.round((123 - 116) * k), w, h).data;
+            const data = c.getImageData(Math.round((x0 - 72) * k), Math.round((123 - 123) * k), w, h).data;
             const rows = [];
             for (let y = 0; y < h; y++) rows.push(Array.from({ length: w }, (_, x) => data[(y * w + x) * 4] < 100 ? 1 : 0));
             return rows;
@@ -428,7 +428,7 @@ async def separators(engine, arguments):
             const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
             const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
             const k = image.width / 388;
-            const data = c.getImageData(Math.floor((x0 - 72) * k), Math.floor((y0 - 116) * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)).data;
+            const data = c.getImageData(Math.floor((x0 - 72) * k), Math.floor((y0 - 123) * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)).data;
             let dark = 0;
             for (let i = 0; i < data.length; i += 4) if (data[i] < 100) dark++;
             return dark;
