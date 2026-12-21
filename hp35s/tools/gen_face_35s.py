@@ -30,7 +30,7 @@ SCALE = 2
 # units into the units this file draws in (about the size of the photograph's pixels, which the legend sizes use).
 G_ = 1.33
 SIZE = (round(531 * G_), round(1020 * G_))
-PLATE, WHITE, YELLOW, BLUE, RED = '#2f2b27', '#f5f2ec', '#f0a828', '#4aa8d8', '#e2686a'
+PLATE, WHITE, YELLOW, BLUE, RED = '#2f2b27', '#fdfdfb', '#f0a828', '#4aa8d8', '#e2686a'
 PAPER, LCD_INK = '#96ab9d', '#141a12'
 
 
@@ -97,11 +97,11 @@ def case(f):
     # The plate is a warm dark brown-grey. Under the screen the upper part's plane gives way to the keyboard's: a
     # lighter band that catches the light, a bright edge along its foot, and a soft dark crease below, then the
     # keyboard's ground.
-    ramp(f, px, pw, [(12, '#3b3733'), (120, '#35312d'), (270, '#312d29'), (284, '#34302c'), (288, '#3f3a35'),
-                     (310, '#48433d'), (314, '#4d4842'), (316, '#2c2824'), (321, '#1d1b19'), (330, '#222020'),
-                     (350, '#2b2825'), (700, '#2b2825'), (1006, '#232120')])
-    f.fill(*D(px, 314.4, pw, 1.3), '#847c72')                       # the highlight along the band's lower edge
-    f.fill(*D(px, 283.6, pw, .8), '#22201d')
+    ramp(f, px, pw, [(12, '#3b3733'), (120, '#35312d'), (262, '#312d29'), (284, '#35312d'), (300, '#443f39'),
+                     (312, '#554f48'), (317, '#5a544d'), (326, '#44403a'), (342, '#322e2a'), (362, '#2b2825'),
+                     (700, '#2b2825'), (1006, '#232120')], steps=2)
+    f.shade(*D(px, 312.5, pw, 4.5), '#6b645c00', '#7a736a')            # a soft highlight where the slope meets the keyboard
+    f.shade(*D(px, 317, pw, 5), '#7a736a', '#6b645c00')
     # the plate curves away at the sides: darker towards the edges
     f.across(*D(px, 12, 70, 994), '#00000070', '#00000000')
     f.across(*D(px + pw - 70, 12, 70, 994), '#00000000', '#00000070')
@@ -293,9 +293,9 @@ def draw_key(f, key):
     band = .43 * h
     cx = x + w / 2
     shift = key['primary'] in ('yellow', 'blue')
-    size = 23.5 if w < 80 else 36 if key['primary'] in tuple('0123456789C+-*/.') + ('{S}+',) else 24.5
+    size = 23 if w < 80 else 35 if key['primary'] in tuple('0123456789C+-*/.') + ('{S}+',) else 24
     if code == 14:
-        size = 24
+        size = 23
     small = 16.5 if w < 80 else 18
     pad = D(6.5)
     r = 11 * u                                               # the cap's corners, a little rounder
@@ -342,7 +342,7 @@ def primary(f, cx, cy, size, value, bg, fit):
     elif value == '{<-}':
         G.legend(f, cx, cy, size * 1.7, WHITE, '<-', bg, head=.6)
     else:
-        say(f, cx, cy, size, WHITE, value, bg, fit=fit, weight='Medium')
+        say(f, cx, cy, size, WHITE, value, bg, bold=True, fit=fit)
 
 
 def shift_arrow(f, cx, cy, kind, height):
