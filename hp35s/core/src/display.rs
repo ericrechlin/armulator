@@ -39,6 +39,25 @@ pub const ANN_ERROR: usize = 18;
 /// The four segments of the scroll arrow shown in the equation list.
 pub const ANN_SCROLL: [usize; 4] = [23, 24, 25, 26];
 
+pub const ANN_ALG: usize = 2;
+/// GRAD lights the G and the RAD segments together; RAD alone is radians.
+pub const ANN_GRAD_G: usize = 5;
+pub const ANN_RAD: usize = 6;
+pub const ANN_PRGM: usize = 13;
+pub const ANN_HEX: usize = 14;
+pub const ANN_OCT: usize = 15;
+pub const ANN_BIN: usize = 16;
+pub const ANN_HYP: usize = 17;
+/// The busy mark, lit while a calculation runs.
+pub const ANN_BUSY: usize = 20;
+/// The low-battery mark (inferred: the firmware lights it when its battery check fails).
+pub const ANN_BATTERY: usize = 19;
+/// Flags 0 to 4.
+pub const ANN_FLAG: [usize; 5] = [7, 8, 9, 10, 11];
+/// The two segments of the up arrow and of the down arrow in the equation list and menus.
+pub const ANN_UP: [usize; 2] = [23, 24];
+pub const ANN_DOWN: [usize; 2] = [25, 26];
+
 /// Where the 5x7 font (five column bytes per character, bit 6 the top row, from space) starts in the program ROM.
 const FONT: usize = 0x40eb;
 
@@ -61,6 +80,11 @@ impl Machine {
         self.bus.ram[0x3e00 + (1 + y) * 16 + byte] & mask != 0
     }
     /// Whether annunciator number `n` (see `ANNUNCIATORS`) is lit.
+    /// The annunciator's bit in the LCD RAM, even while the glass is off (what the calculator remembers).
+    pub fn annunciator_raw(&self, n: usize) -> bool {
+        let (off, mask) = ANNUNCIATORS[n];
+        self.bus.ram[0x3e00 + off] & mask != 0
+    }
     pub fn annunciator(&self, n: usize) -> bool {
         if self.off() { return false; }
         let (off, mask) = ANNUNCIATORS[n];

@@ -5,8 +5,10 @@ firmware image is never committed). GPL-2.0-or-later.
 
 Status: boots to the start screen (MEMORY CLEAR until a key, as in HP's emulator), enters numbers, does arithmetic
 (`3 ENTER 4 +` shows 7.0000), OFF (yellow, C) and wake, state save/load, C interface. The key table is complete except
-two positions and the decimal point (`data/keys-35s.tsv`). Not done yet: the Stack and Registers report and most
-annunciator names.
+two positions and the decimal point (`data/keys-35s.tsv`). The report for Stack and Registers is `core35s_memory`
+(`core/src/memory.rs`). Annunciators named: shifts, ALG/RPN, EQN, RAD/GRAD, PRGM, HEX/OCT/BIN, HYP, flags 0 to 4, busy,
+A..Z, the arrows, the error triangle and (inferred) the low battery; five are still unnamed (21, 22, 27, 28, 29 of the
+firmware's table).
 
 Compared against HP's emulator (run under Wine in Docker, no network, validation only): the boot
 screen, the digit, arithmetic, trig, SQRT, 1/x, x<>y, R-down, CHS, Sigma+, y^x keys and the two

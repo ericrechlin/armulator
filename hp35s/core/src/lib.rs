@@ -4,6 +4,7 @@
 pub mod cpu;
 pub mod display;
 pub mod ffi;
+pub mod memory;
 use cpu::{Bus, Cpu};
 
 /// The program ROM: 256 KB. The first 16 KB is the fixed bank at 0xC000.
@@ -44,6 +45,8 @@ pub struct Mem {
     pub reg_reads: [u64; 0x40],
     /// The last non-zero value written to port 0x18 (the firmware writes 0 and then its copy $0F49 each pass).
     pub port18: u8,
+    /// What the battery check reads (bit 5 of register 0x39): good unless a test says otherwise.
+    pub battery_ok: bool,
     pub hook: Option<Box<dyn FnMut(bool, u16, u8, u64, u16) -> Option<u8>>>,
 }
 
@@ -75,7 +78,7 @@ impl Bus for Mem {
             0x18 => (self.ram[0x18] & 0xfe) | self.keys.iter().any(|c| c[0]) as u8,
             // the battery check: the firmware writes 0x8D / 0x8B and reads bit 5; 0 makes it count down to a low-battery
             // event, so report a good battery
-            0x39 => self.ram[0x39] | 0x20,
+            0x39 => if self.battery_ok { self.ram[0x39] | 0x20 } else { self.ram[0x39] & !0x20 },
             0x01 => self.irq_flags,
             0..=0x3fff => {
                 let mut v = self.ram[a as usize];
@@ -109,7 +112,7 @@ impl Bus for Mem {
 
 impl Machine {
     pub fn new(rom: Vec<u8>) -> Machine {
-        let mut m = Machine { cpu: Cpu::new(), bus: Mem { rom, store: vec![0; 0x10000], store_ptr: 0, store_latch: 0, irq_flags: 0, irq_enable: 0, next_tick: TICK_PERIOD, keys: [[false; 5]; 11], ram: vec![0; 0x4000], bank: 0, cur_pc: 0, rom_watch: None, rom_hits: vec![], cycles: 0, log: vec![], log_max: 0, reg_reads: [0; 0x40], port18: 3, hook: None } };
+        let mut m = Machine { cpu: Cpu::new(), bus: Mem { rom, store: vec![0; 0x10000], store_ptr: 0, store_latch: 0, irq_flags: 0, irq_enable: 0, next_tick: TICK_PERIOD, keys: [[false; 5]; 11], ram: vec![0; 0x4000], bank: 0, cur_pc: 0, rom_watch: None, rom_hits: vec![], cycles: 0, log: vec![], log_max: 0, reg_reads: [0; 0x40], port18: 3, battery_ok: true, hook: None } };
         m.cpu.reset(&mut m.bus);
         m
     }

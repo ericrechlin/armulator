@@ -7,6 +7,7 @@ static mut MACHINE: Option<Machine> = None;
 static mut INBUF: Vec<u8> = Vec::new();
 static mut SHOWN: Vec<u8> = Vec::new();
 static mut SAVED: Vec<u8> = Vec::new();
+static mut REPORT: String = String::new();
 
 #[allow(static_mut_refs)]
 fn m() -> &'static mut Machine { unsafe { MACHINE.as_mut().expect("core35s_start not called") } }
@@ -89,3 +90,13 @@ pub extern "C" fn core35s_load() -> i32 {
     unsafe { INBUF = Vec::new(); }
     if ok { 0 } else { 1 }
 }
+
+/// Stack, variables, statistics and settings as text (see memory.rs). Returns its address; the length is
+/// core35s_memory_len().
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub extern "C" fn core35s_memory() -> *const u8 { unsafe { REPORT = crate::memory::report(m()); REPORT.as_ptr() } }
+
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub extern "C" fn core35s_memory_len() -> usize { unsafe { REPORT.len() } }
