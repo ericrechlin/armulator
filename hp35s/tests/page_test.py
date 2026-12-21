@@ -250,7 +250,7 @@ async def with_firmware(engine, arguments, work):
     left, right = await box_pixels(0, 75), await box_pixels(1, 101)
     flat = lambda rows: [v for row in rows for v in row]
     dark = sum(flat(left)) / len(flat(left))
-    check("the left shift is a boxed arrow drawn in ink", .2 < dark < .7, f"{dark:.2f} dark")
+    check("the left shift is a dark box with the arrow cut out of it", .5 < dark < .85, f"{dark:.2f} dark")
     mirrored = [row[::-1] for row in left]
     differ = sum(a != b for a, b in zip(flat(mirrored), flat(right))) / len(flat(right))
     check("and the right shift is its mirror image", differ < .04, f"{differ:.3f} differ")
@@ -372,6 +372,33 @@ async def with_firmware(engine, arguments, work):
     check("C switches it on again", await calc.until("!lite.off()", 200))
     await calc.settled()
     check("with what it held", (await calc.bottom() or "").startswith("12"), str(await calc.lines()))
+    # the symbols: ; is Sigma+, [ is RCL, \\ is 1/x, and the pairs press a shift and then the key
+    await page.evaluate("window.seen = []; setInterval(() => { const h = JSON.stringify(lite.held()); if (h !== '[]' && seen[seen.length - 1] !== h) seen.push(h); }, 5)")
+    async def after(*keys):
+        await page.keyboard.press("Escape")
+        await calc.settled()
+        await calc.type(*keys)
+        return (await calc.bottom() or "").rstrip("_ ")
+    got = await after("[")
+    check("[ is RCL", got == "RCL", got)
+    got = await after("]")
+    check("] is blue shift RCL, which is STO", got == "STO", got)
+    got = await after("1", ",")
+    check("the comma key is yellow shift 0, a comma", got.endswith(",") , got)
+    got = await after("3", "!")
+    check("! is blue shift Sigma+, the factorial: 3! = 6", got.startswith("6"), got)
+    await page.keyboard.press("Escape")
+    got = await after("3", ";")
+    check("; is Sigma+: one entry in the statistics", got.startswith("1"), got)
+    await page.keyboard.press("Escape")
+    await calc.settled()
+    for char, key in (("=", 15), ("\\", 13)):
+        await page.keyboard.down(char)
+        await page.wait_for_timeout(200)
+        pressed = await page.evaluate("lite.held()")
+        await page.keyboard.up(char)
+        check(f"{char} ends on the key {key}", pressed == [key], str(pressed))
+    await calc.type("Escape")
     # keys clicked on the face
     keys = {key["code"]: key for key in await page.evaluate("lite.keys()")}
     box = await page.locator("#face").bounding_box()

@@ -141,6 +141,11 @@ function createModel(host) {
     7: ["0", 233, 237], 8: ["1", 241, 245], 9: ["2", 248, 252], 10: ["3", 256, 260], 11: ["4", 264, 268], 12: ["A..Z", 274, 292],
     13: ["PRGM", 298, 325], 14: ["HEX", 331, 350], 15: ["OCT", 355, 375], 16: ["BIN", 381, 396], 17: ["HYP", 403, 421] };
   /** A mark of the drawing, by the core's number; all in the picture's units. */
+  const SHIFT_MARK = new Path2D(
+    "M 146 46 H 596 C 643 46 681 84 681 131 V 378 C 681 425 643 463 596 463 H 146 C 99 463 61 425 61 378 V 131 C 61 84 99 46 146 46 Z " +
+    "M 570 463 V 278 C 570 246 544 220 512 220 H 251.5 L 315 156.5 C 328.3 143.2 328.3 121.2 315 107.9 C 301.7 94.6 280.65 94.6 267.35 107.9 " +
+    "L 118.75 256.5 L 266 404 C 279.3 417.3 300.8 417.3 314.1 404 C 327.4 390.7 327.4 369.2 314.1 355.9 L 250.5 292 H 461 " +
+    "C 481.4 292 498 308.6 498 329 V 463 Z");
   function mark(c, n) {
     const arrow = (x0, y0, x1, y1, to) => {          // a thick arrow in the box, pointing "up", "down", "left" or "right"
       const w = x1 - x0, h = y1 - y0;
@@ -156,24 +161,14 @@ function createModel(host) {
       }
       c.closePath(); c.fill();
     };
-    // A shift key's mark: LCD ink only darkens, so the box is an outline and the arrow in it is ink too. The arrow's head
-    // points out to the side, its stem runs along the middle, turns down at three quarters of the way and leaves through the bottom.
+    // A shift key's mark, the 32SII's: a dark rounded box with the arrow cut out of it (the cut-out is the bare glass, so the
+    // ink only darkens). The outline is the 32SII's own drawing, 620 by 417 units, scaled to the box; the right mark is its mirror.
     const hook = (x0, y0, x1, y1, right) => {
-      const w = x1 - x0, h = y1 - y0;
       c.save();
-      c.strokeStyle = INK; c.lineCap = "round"; c.lineJoin = "round";
-      c.lineWidth = 1.2;
-      c.beginPath(); c.roundRect(x0 + .6, y0 + .6, w - 1.2, h - 1.2, h * .12); c.stroke();
-      c.beginPath(); c.roundRect(x0, y0, w, h, h * .12); c.clip();
-      const X = u => x0 + (right ? 1 - u : u) * w, Y = v => y0 + v * h;
-      c.lineWidth = h * .15;
-      c.beginPath();
-      c.moveTo(X(.16), Y(.5)); c.lineTo(X(.69), Y(.5)); c.quadraticCurveTo(X(.77), Y(.5), X(.77), Y(.62)); c.lineTo(X(.77), Y(1.1));
-      c.stroke();
-      c.lineWidth = h * .13;
-      c.beginPath();
-      c.moveTo(X(.4), Y(.2)); c.lineTo(X(.16), Y(.5)); c.lineTo(X(.4), Y(.82));
-      c.stroke();
+      c.translate(right ? x1 : x0, y0);
+      c.scale((right ? -1 : 1) * (x1 - x0) / 620, (y1 - y0) / 417);
+      c.translate(-61, -46);
+      c.fill(SHIFT_MARK, "evenodd");
       c.restore();
     };
     if (n === 0) hook(75, 123, 95, 136, false);

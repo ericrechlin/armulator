@@ -37,7 +37,7 @@ const PC_CHARS = {
   7: 20, 8: 21, 9: 22, "/": 23,
   4: 25, 5: 26, 6: 27, "*": 28,
   1: 30, 2: 31, 3: 32, "-": 33,
-  0: 35, ".": 36, ",": 36, "+": 38, "=": 14,
+  0: 35, ".": 36, "+": 38, ";": 37, "[": 4, "\\": 13,
   "(": 17, ")": 17,
   a: 0, b: 1, c: 2, d: 3,             // the letter printed in blue on each key: A R/S, B GTO, C XEQ, D MODE,
   e: 5, f: 6, g: 7,                   // E R-down, F x<>y, G i,
@@ -46,7 +46,8 @@ const PC_CHARS = {
   r: 20, s: 21, t: 22, u: 25, v: 26, w: 27, x: 30, y: 31, z: 32,   // R 7 ... Z 3
 };
 
-const PC_PAIRS = {};
+/** A shift, then a key, as a person would press them: ] is blue shift RCL (STO), the comma yellow shift 0, ! blue shift Sigma+, = yellow shift +/-. */
+const PC_PAIRS = { "]": [BLUE_KEY, 4], ",": [YELLOW_KEY, 35], "!": [BLUE_KEY, 37], "=": [YELLOW_KEY, 15] };
 const PC_NAVIGATION = {};
 
 /** What Keyboard labels writes on each key, at most two per key. */
@@ -63,5 +64,6 @@ function keyLabels() {
     if (name !== "NumpadEnter") add(code, names[name] || name);
   for (const [name, code] of Object.entries(PC_CHARS))
     add(code, name === " " ? "Space" : /^[a-z]$/.test(name) ? name.toUpperCase() : name);
+  for (const [name, [, code]] of Object.entries(PC_PAIRS)) add(code, name);
   return labels;
 }
