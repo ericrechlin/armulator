@@ -48,6 +48,16 @@ and the ERROR frame with TVM, FULL, STAT and FUNC.  Not found: the battery symbo
 lights nothing in this model; the ADC reading only decides whether it runs) and the STAT frame title above X and Y
 (never lit, in HP's calculator either).
 
+## The glass on the page
+
+The page draws the glass from outlines in `page/glass.js`: every segment of the twelve digit cells, the sign, the points and
+comma tails, and each word, frame and mark of the indicators, as paths in the pixels of a 1400 by 373 picture of the glass with
+everything lit. `tools/trace_glass.py` makes the file from that picture (it is not in this repository): it finds each dark piece,
+follows its edge at the grey level half way between ink and paper, and keeps a polygon within 0.3 picture pixels of it. No pixel
+of the picture is kept. The tool's `--evidence DIR` also draws the polygons over the picture and reports the largest distance
+between an outline of ours and the picture's (0.56 picture pixels, the rest of a pixel's own roughness). The page puts the outlines
+in the middle of its glass at one scale in both directions.
+
 ## The keyboard
 
 Eight columns driven low one at a time (port C bits 0, 1, 2, 7, port B bits 2 to 5), five rows read with pull-ups (port

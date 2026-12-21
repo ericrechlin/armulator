@@ -76,7 +76,7 @@ def main():
     parts = lite.fragments(page / "model.html")
     lite.assemble(
         name="10biiplus", title="HP 10bII+", namespace="10b-lite", parts=parts,
-        scripts=[lite.read(page / "keys.js"), lite.read(page / "model.js")], faces=faces,
+        scripts=[lite.read(page / "keys.js"), lite.read(page / "glass.js"), lite.read(page / "model.js")], faces=faces,
         files={"core.wasm": core, **files}, credits=CREDITS, notices=notices,
         build=hashlib.sha256(core).hexdigest()[:24], unchecked=("rom.bin",),
         output="10biiplus-nofw" if arguments.no_rom else None)

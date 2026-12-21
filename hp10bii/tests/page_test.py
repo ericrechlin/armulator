@@ -13,6 +13,7 @@ import argparse
 import asyncio
 import hashlib
 import io
+import json
 import re
 import sys
 import tempfile
@@ -77,6 +78,15 @@ def firmware_fetch():
     finally:
         fetch_rom.ROMS["10b"], fetch_rom.cached = original, cached
     check("the image has the size the page asks for", len(image) == 112 * 1024)
+
+
+def glass_data():
+    text = (ROOT / "hp10bii/page/glass.js").read_text(encoding="utf-8")
+    check("the glass data is outlines only: no picture in it", "data:" not in text and "base64" not in text.lower() and len(text) < 100_000, str(len(text)))
+    data = json.loads(text[text.index("= {") + 2:text.rindex(";")])
+    check("it has 12 digit cells of nine pieces, the sign and the indicators",
+          len(data["cells"]) == 12 and all(len(c) == 9 for c in data["cells"]) and data["sign"] and len(data["words"]) >= 27, str(len(data["words"])))
+    check("every path is closed outlines of lines", all(re.fullmatch(r"(M[-0-9. ]+(L[-0-9. ]+)+Z)+", item["d"]) for cell in data["cells"] for item in cell.values()))
 
 
 def face_file():
@@ -326,15 +336,16 @@ async def with_firmware(engine, arguments, work):
         const image = new Image(); image.src = url; await image.decode();
         const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
         const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
-        const W = canvas.width / 1400, H = canvas.height / 373, out = [];
-        for (let n = 1; n < 12; n++) {
-          const x = 82 + (n - 1) * 109, w = 100, y = 126, h = 170, lean = .15 * w, body = w - lean, t = .3 * body;
-          const centre = [["a", body / 2, t / 2], ["f", t / 2, h / 4], ["b", body - t / 2, h / 4], ["g", body / 2, h / 2],
-                          ["e", t / 2, 3 * h / 4], ["c", body - t / 2, 3 * h / 4], ["d", body / 2, h - t / 2]];
-          out.push(centre.filter(([, u, v]) => {
-            const p = c.getImageData(Math.round((x + u + lean * (1 - v / h)) * W), Math.round((y + v) * H), 1, 1).data;
-            return p[0] < 90;                        // dark: the ink
-          }).map(s => s[0]).sort().join(""));
+        // the traced outlines say where inside each segment to look (GLASS, in the picture's pixels); the page puts the picture
+        // at one scale in the middle of the glass
+        const fit = Math.min(canvas.width / 1368, canvas.height / 357);
+        const at = ([x, y]) => [(canvas.width - 1368 * fit) / 2 + (x - 24) * fit, (canvas.height - 357 * fit) / 2 + (y - 7) * fit];
+        const out = [];
+        for (let n = 0; n < 11; n++) {
+          out.push("abcdefg".split("").filter(name => {
+            const [x, y] = at(GLASS.cells[n][name].at);
+            return c.getImageData(Math.round(x), Math.round(y), 1, 1).data[0] < 90;     // dark: the ink
+          }).join(""));
         }
         return out;
     }""", glass_url)
@@ -475,6 +486,7 @@ async def main():
     arguments = parser.parse_args()
     firmware_fetch()
     face_file()
+    glass_data()
     keyboard_map()
     async with async_playwright() as playwright:
         for engine in (playwright.chromium, playwright.firefox):
