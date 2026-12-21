@@ -14,7 +14,7 @@ function createModel(host) {
   const CELL_X = k => 91 + 24.9 * k, DOT_W = 3, DOT_PITCH = 3, ROW_PITCH = 5.9, ROW_H = 5.5, LINE_Y = [145, 197];
   const INK = "#141a12", PAPER = "#b9c4ac";
   const ROM_SIZE = 0x40000, MEMORY_SIZE = ROM_SIZE + 0x3FC0, FONT = 0x40EB;
-  const GLASS_WIDTH = 70, GLASS_HEIGHT = 14, DOTS = GLASS_WIDTH * GLASS_HEIGHT, ANNUNCIATOR_COUNT = 30, RADIX_AT = DOTS + ANNUNCIATOR_COUNT;
+  const GLASS_WIDTH = 70, GLASS_HEIGHT = 14, DOTS = GLASS_WIDTH * GLASS_HEIGHT, ANNUNCIATOR_COUNT = 30, RADIX_AT = DOTS + ANNUNCIATOR_COUNT, COMMA_AT = RADIX_AT + 28;
   let page = null, coreModule = null, rom = null, romId = "";
 
   // The speed: the setting is the processor's clock as a multiple of the real calculator's (the core says what
@@ -212,9 +212,16 @@ function createModel(host) {
     for (let line = 0; line < 2; line++)
       for (let cell = 0; cell < 14; cell++)
         if (shown[RADIX_AT + line * 14 + cell]) {
+          const cx = CELL_X(cell) + 19, cy = LINE_Y[line] + 6 * ROW_PITCH + ROW_H / 2 - .5;
           c.beginPath();
-          c.arc(CELL_X(cell) + 19, LINE_Y[line] + 6 * ROW_PITCH + ROW_H / 2 - .5, 1.9, 0, 2 * Math.PI);
+          c.arc(cx, cy, 1.9, 0, 2 * Math.PI);
           c.fill();
+          if (shown[COMMA_AT + line * 14 + cell]) {            // a comma: the point with a tail below it, a little to the left
+            c.save();
+            c.lineCap = "round"; c.lineWidth = 1.8; c.strokeStyle = INK;
+            c.beginPath(); c.moveTo(cx - .1, cy + 1); c.lineTo(cx - 2.2, cy + 4.9); c.stroke();
+            c.restore();
+          }
         }
     c.textBaseline = "alphabetic";
     c.font = 'bold 18px "Arial Narrow", "Helvetica Neue", Helvetica, Arial, sans-serif';
@@ -474,21 +481,27 @@ function createModel(host) {
       /** The radix marks that are lit, as "line,cell". */
       radix: () => {
         const shown = host.calc()?.display();
-        return shown ? [...shown.subarray(RADIX_AT)].flatMap((v, n) => v ? [`${Math.floor(n / 14)},${n % 14}`] : []) : null;
+        return shown ? [...shown.subarray(RADIX_AT, COMMA_AT)].flatMap((v, n) => v ? [`${Math.floor(n / 14)},${n % 14}`] : []) : null;
+      },
+      /** The marks of a line (0 upper, 1 lower), one character a cell: "p" a point, "c" a comma, "." none. */
+      marks: line => {
+        const shown = host.calc()?.display();
+        return shown && Array.from({ length: 14 }, (_, cell) => shown[COMMA_AT + line * 14 + cell] ? "c" : shown[RADIX_AT + line * 14 + cell] ? "p" : ".").join("");
       },
       /** The dots as 14 strings of 70 characters. */
       dots: () => {
         const shown = host.calc()?.display();
         return shown && Array.from({ length: GLASS_HEIGHT }, (_, y) => [...shown.subarray(y * GLASS_WIDTH, (y + 1) * GLASS_WIDTH)].join(""));
       },
-      /** Show these dots (a 70 x 14 string of 0 and 1), annunciators (their numbers) and radix marks (0 to 27) instead of the core's; null gives the glass back. */
-      glass: (dots, lit, radix = []) => {
+      /** Show these dots (a 70 x 14 string of 0 and 1), annunciators (their numbers) and radix marks (0 to 27) and their comma tails (0 to 27) instead of the core's; null gives the glass back. */
+      glass: (dots, lit, radix = [], commas = []) => {
         if (!dots) forced = null;
         else {
-          forced = new Uint8Array(RADIX_AT + 28);
+          forced = new Uint8Array(COMMA_AT + 28);
           for (let i = 0; i < dots.length; i++) forced[i] = dots[i] === "1" ? 1 : 0;
           for (const n of lit) forced[DOTS + n] = 1;
           for (const n of radix) forced[RADIX_AT + n] = 1;
+          for (const n of commas) forced[COMMA_AT + n] = 1;
         }
         paint(host.calc(), true);
         page.paintScreen(true);

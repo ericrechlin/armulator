@@ -259,7 +259,7 @@ async def with_firmware(engine, arguments, work):
         await page.wait_for_timeout(100)
         await page.screenshot(path=arguments.shots / f"35s-shifts-{engine.name}.png", clip={"x": 60, "y": 150, "width": 300, "height": 60})
     check("and the ones that are different things look different", len({pictures[n] for n in (0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25)}) == 20)
-    await page.evaluate("lite.glass('1'.repeat(980), [...Array(30).keys()], [...Array(28).keys()])")
+    await page.evaluate("lite.glass('1'.repeat(980), [...Array(30).keys()], [...Array(28).keys()], [...Array(28).keys()])")
     await page.wait_for_timeout(100)
     if arguments.shots:
         await page.screenshot(path=arguments.shots / f"35s-annunciators-{engine.name}.png", clip={"x": 60, "y": 150, "width": 560, "height": 190})
@@ -272,7 +272,7 @@ async def with_firmware(engine, arguments, work):
     await calc.type("1", "2")
     check("keys typed on the keyboard enter digits", (await calc.bottom() or "").startswith("12"), str(await calc.lines()))
     # the glass: all dots and all annunciators, then the real glass back
-    await page.evaluate("lite.glass('1'.repeat(980), [...Array(30).keys()], [...Array(28).keys()])")
+    await page.evaluate("lite.glass('1'.repeat(980), [...Array(30).keys()], [...Array(28).keys()], [...Array(28).keys()])")
     await page.wait_for_timeout(200)
     if arguments.shots:
         await page.screenshot(path=arguments.shots / f"35s-glass-all-{engine.name}.png", clip={"x": 20, "y": 80, "width": 660, "height": 200})
@@ -416,6 +416,53 @@ async def typing_speed(engine, arguments):
     await browser.close()
 
 
+async def separators(engine, arguments):
+    """The points and commas: the firmware starts with a radix point and digit grouping (1,234,567.8900), and DISPLAY 5 to 8
+    chooses the point or the comma and grouping on or off."""
+    browser, page, calc = await open_page(engine, arguments)
+    await page.click("#face", position={"x": 2, "y": 2})
+    await calc.until("lite.waiting()")
+    async def ink(x0, y0, x1, y1):
+        return await page.evaluate("""async ([x0, y0, x1, y1]) => {
+            const image = new Image(); image.src = lite.screen(); await image.decode();
+            const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
+            const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
+            const k = image.width / 388;
+            const data = c.getImageData(Math.floor((x0 - 72) * k), Math.floor((y0 - 116) * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)).data;
+            let dark = 0;
+            for (let i = 0; i < data.length; i += 4) if (data[i] < 100) dark++;
+            return dark;
+        }""", [x0, y0, x1, y1])
+    async def number():
+        await calc.type("Escape")
+        await calc.type(*"1234567.89", "Enter")
+        await page.wait_for_timeout(400)
+        await calc.settled()
+    async def display(item):
+        await calc.type("Tab", "ArrowLeft", item)
+    await number()
+    check("a plain 1234567.89 starts as 1,234,567.8900: two commas and a point", await page.evaluate("lite.marks(1)") == "c..c..p.......", str(await page.evaluate("lite.marks(1)")))
+    cases = [("5", "7", "1,234,567.8900", "c..c..p......."), ("6", "7", "1.234.567,8900", "p..p..c......."),
+             ("5", "8", "1234567.8900", "......p......."), ("6", "8", "1234567,8900", "......c.......")]
+    for radix, grouping, text, marks in cases:
+        await display(radix)
+        await display(grouping)
+        await number()
+        got = await page.evaluate("[lite.text(1), lite.marks(1)]")
+        check(f"DISPLAY {radix} {grouping} shows {text}", got[1] == marks and got[0].replace(".", "").replace(",", "") == text.replace(".", "").replace(",", ""), str(got))
+        # the glass: a tail under each comma's point (line 2's points are at x = cell * 24.9 + 110, y about 234.5) and none under a point
+        for cell, mark in enumerate(marks):
+            if mark == ".":
+                continue
+            x = 91 + 24.9 * cell + 19
+            tail = await ink(x - 3.2, 237.8, x - .4, 241)
+            check(f"  cell {cell} is drawn as a {'comma (a tail below the point)' if mark == 'c' else 'point (no tail)'}",
+                  (tail > 4) if mark == "c" else (tail == 0), f"{tail} dark in the tail's place")
+        if arguments.shots and (radix, grouping) in (("5", "7"), ("6", "7")):
+            await page.screenshot(path=arguments.shots / f"35s-commas-{radix}{grouping}-{engine.name}.png", clip={"x": 60, "y": 150, "width": 560, "height": 190})
+    await browser.close()
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--firmware", type=Path, help="the firmware, for the calculation tests")
@@ -431,6 +478,7 @@ async def main():
                 await page_without_firmware(engine, arguments, Path(work))
                 if arguments.firmware:
                     await with_firmware(engine, arguments, Path(work))
+                    await separators(engine, arguments)
                     await speed_and_auto_off(engine, arguments)
                     await typing_speed(engine, arguments)
     print(f"{len(failures)} failed" if failures else "all passed")
