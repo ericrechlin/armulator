@@ -34,8 +34,8 @@ WINDOW = (61, 95, 450, 138)          # the recess the glass sits in
 WHITE, ORANGE, LABEL = '#f1efef', '#e08c66', '#93a8b4'
 PANEL, CASE = '#313133', '#414144'
 RIM = '#181319'
-CAP = dict(up=dict(cap='#47464c', high='#5d5c63', left='#2b2a2f', right='#57565c', front='#434248'),
-           down=dict(cap='#434247', high='#58575e', left='#29282c', right='#515056', front='#3e3d42'))
+CAP = dict(up=dict(cap='#47464c', high='#5d5c63', left='#2b2a2f', right='#57565c', front='#3b3a40', edge='#5a5961'),
+           down=dict(cap='#434247', high='#58575e', left='#29282c', right='#515056', front='#37363b', edge='#4f4e55'))
 BLUE_KEY, ORANGE_KEY = ('#98c7d9', ''), ('#d3896a', '')
 BOX_BLUE, BOX_INK = '#7ca5b9', '#1f2f39'
 TRAVEL = 2.6                          # how far a key's cap slides up, in photo pixels
@@ -191,6 +191,7 @@ class Run:
     def __init__(self, f, size, color, bg, weight='Medium', bold=False):
         self.f, self.size, self.color, self.bg, self.weight = f, size, color, bg, weight
         self.bold, self.serif, self.double = bold, False, False
+        self.upright = None      # the size of an upright letter among the italic ones (else .935 of the size)
 
     def pieces(self, markup):
         for token in TOKEN.findall(markup):
@@ -217,7 +218,7 @@ class Run:
         if not braced:
             return G.advance(p, self.weight) * s
         if p[0] == '=':       # a letter of our own font among the italic ones
-            return G.advance(p[1], 'Medium') * s * .935
+            return G.advance(p[1], 'Medium') * (self.upright or s * .935)
         if p.startswith('_') or p.startswith('^'):
             return G.advance(p[1:], self.weight) * s * .66
         fixed = {'S': .62, 's': .6, 'D': .66, 'pi': .66, '->': .8, '<>': .9, 'sq': .78, 'xb': .56, 'yb': .56, 'xh': .56, 'yh': .56,
@@ -266,7 +267,7 @@ class Run:
     def one(self, piece, x, w, cy):
         braced, p = piece
         if braced and p[0] == '=':
-            self.f.text(x, cy, self.size * .935, self.color, p[1], 'medium', 'left')
+            self.f.text(x, cy, self.upright or self.size * .935, self.color, p[1], 'medium', 'left')
             return
         if self.serif and (not braced or p in ('S', 's', 'pi', 'xb', 'yb', 'xh', 'yh') or p[0] in '_^'):
             return self.italic(p if not braced else p, braced, x, w, cy)
@@ -380,6 +381,9 @@ def panel(right, top, inset=0):
     return commands
 
 
+BOX_RIGHT = [125]
+
+
 def decoration(f):
     # Eric's round 1: the blue legends are 25% larger, their tops where they were: the extra goes down.
     big = 1.25
@@ -390,13 +394,20 @@ def decoration(f):
         cx, cy = COLUMNS[column] - (0 if column else -1 * (row > 3)), LABEL_Y[row][column]
         if above[0] == '[':
             text = above[1:-1]
-            # (the boxed names would run into the keys below them at the larger size, so they stay as they were)
-            w = Run(f, 12.5, BOX_INK, BOX_BLUE, 'Bold').width(text) + 12
-            f.fill(cx - w / 2, cy - 8.5, w, 17, BOX_BLUE, 4)
-            Run(f, 12.5, BOX_INK, BOX_BLUE, 'Bold').draw(cx, cy, text)
+            # the box is as it was (at most a tenth more); the text in it is larger, lighter, and nearer its edges
+            w = (Run(f, 12.5, BOX_INK, BOX_BLUE, 'Bold').width(text) + 12) * 1.08
+            f.fill(cx - w / 2, cy - 8.5 - .6, w, 17 * 1.07, BOX_BLUE, 4)
+            Run(f, 15.5, BOX_INK, BOX_BLUE, 'Medium').draw(cx, cy, text, w - 5)
+            if code == 30:            # the line to the bracket enters the middle of the box's right side
+                BOX_RIGHT[0] = cx + w / 2
         elif above[0] == '~':
-            size = 19 * big
-            Run(f, size, LABEL, PANEL, bold=True).draw(cx, cy + SERIF_CAP * (size - 19) / 2, above, 96)
+            # over 2 to 9 the legends are as they were before the round-1 enlargement
+            size = 19 if code in (21, 22, 23, 26, 27, 28, 32, 33) else 19 * big
+            run = Run(f, size, LABEL, PANEL, bold=True)
+            if '{=' in above:         # nPr, nCr: their P and C are the size of the RAND beside them, a little higher
+                run.upright = 14 * big
+                cy -= 3
+            run.draw(cx, cy + SERIF_CAP * (size - 19) / 2, above, 96)
         else:
             size = 14 * big
             Run(f, size, LABEL, PANEL).draw(cx, cy + .7 * (size - 14) / 2, above, 96)
@@ -411,10 +422,13 @@ def decoration(f):
         f.line(x1, y, x1, y + 8, 1.4, line)
         run.draw(tx, y, text)
     # the line down the left of the digit keys, with the names of its four ranges
-    f.line(150, 658, 150, 933, 1.4, line)
-    f.line(150, 658, 158, 658, 1.4, line)
-    f.line(150, 933, 158, 933, 1.4, line)
-    f.line(125, 783, 150, 783, 1.4, line)
+    # each branch meets the middle of its key's left side (the 7's, the 4's, the 1's and the 0's)
+    ends = [CENTRES[row][1] for row in (4, 5, 6, 7)]
+    f.line(150, ends[0] - 3, 150, ends[3], 1.4, line)
+    f.line(150, ends[0] - 3, 158, ends[0] - 3, 1.4, line)
+    for y in ends[1:]:
+        f.line(150, y, 158, y, 1.4, line)
+    f.line(BOX_RIGHT[0] - .5, LABEL_Y[6][0], 150, LABEL_Y[6][0], 1.4, line)
     for letters, y0 in (('BOND', 639), ('BRK', 726), ('TVM', 820), ('CFLO', 893)):
         for i, c in enumerate(letters):
             f.text(141, y0 + i * 12.5 + (4 if letters == 'BRK' and False else 0), 11, LABEL, c)
@@ -482,18 +496,28 @@ def draw_key(f, code):
         else:
             f.fill(x + 1.2, y + H * .56, w - 2.4, H * .44 - 1.2, c['front'], radius - 2)
             f.fill(x + 1.2, y + H * .56, w - 2.4, 6, c['front'])
+        # the bevel between the top and the front: a light edge, and a front a little darker than before
+        f.fill(x + 2.4, y + H * .56 - .2, w - 4.8, .8, c['edge'])
+        f.shade(x + 1.4, y + H * .56 + .6, w - 2.8, 6, G._mix(c['edge'], c['front'], .55), c['front'], 0)
         cx = x + w / 2
-        legend_primary(f, cx, y + h * (.34 if shifted else .5), primary, c['cap'], w, h)
+        legend_primary(f, cx, y + h * (.34 if shifted else .5), primary, c['cap'], w, h, 1.2 if grid else 1)
         if shifted:
             f.yscale = 1.095 if state else None
             if shifted[0] == '~':
                 # the statistics keys' legends are a little lighter and smaller than the others
                 light = code in (21, 22, 23, 26, 27, 28)
-                run = Run(f, 15.3 if light else 17, ORANGE, c['front'], bold=not light)
+                more = 1.2 if grid and code not in (22, 31, 33) else 1     # the grid's orange legends, but not Sx,Sy, e^x, n!
+                run = Run(f, (15.3 if light else 17) * more, ORANGE, c['front'], bold=not light)
                 run.double = light
-                run.draw(cx, y + h * .75 + state * .8, shifted, w - 6)
+                if shifted == '~,/.':
+                    # a comma, a slash and a point, spaced as the photograph has them
+                    s = 17 * more
+                    for ch, dx, dy in ((',', -.46, .03), ('/', .02, -.08), ('.', .5, .03)):
+                        f.text(cx + dx * s, y + h * .75 + state * .8 + dy * s, s, ORANGE, ch, 'medium')
+                else:
+                    run.draw(cx, y + h * .75 + state * .8, shifted, w - 6)
             else:
-                Run(f, 12, ORANGE, c['front']).draw(cx, y + h * .76 + state * .8, shifted, w - 8)
+                Run(f, 12 * (1.2 if grid else 1), ORANGE, c['front']).draw(cx, y + h * .76 + state * .8, shifted, w - 8)
             f.yscale = None
     f.when = ''
     pad = 4
@@ -502,11 +526,30 @@ def draw_key(f, code):
         f.box(x - 10, y - 10, w + 20, h + 22), f.n(-TRAVEL))
 
 
-def legend_primary(f, cx, cy, value, bg, width, height):
-    size = 20 if height < 50 else 21
+def arithmetic(f, x, y, size, value):
+    """The four operators, halfway between the face's thin strokes and bold ones, and 5% larger."""
+    cap, thick = size * .7 * 1.05, 1.3
+    if value == '/':
+        f.fill(x - cap * .5, y - cap * .09 * thick, cap, cap * .18 * thick, WHITE, cap * .03)
+        for dy in (-.36, .36):
+            f.ellipse(x, y + cap * dy, cap * .11 * thick, cap * .11 * thick, WHITE)
+    elif value == '*':
+        for way in (1, -1):
+            f.line(x - cap * .36, y - cap * .36 * way, x + cap * .36, y + cap * .36 * way, cap * .19 * thick, WHITE)
+    elif value == '-':
+        f.fill(x - cap * .5, y - cap * .1 * thick, cap, cap * .2 * thick, WHITE, cap * .04)
+    else:
+        f.fill(x - cap * .5, y - cap * .1 * thick, cap, cap * .2 * thick, WHITE, cap * .04)
+        f.fill(x - cap * .1 * thick, y - cap * .5, cap * .2 * thick, cap, WHITE, cap * .04)
+
+
+def legend_primary(f, cx, cy, value, bg, width, height, more=1):
+    size = (20 if height < 50 else 21) * more
     if value == '<-':
         G.legend(f, cx, cy, size * 1.7, WHITE, value, bg)
-    elif value in ('+', '-', '=', '.', '/', '*', '+/-'):
+    elif value in ('+', '-', '/', '*'):
+        arithmetic(f, cx, cy, size * .95, value)
+    elif value in ('=', '.', '+/-'):
         G.legend(f, cx, cy, size * .95, WHITE, value, bg)
     elif '{' in value:
         Run(f, size, WHITE, bg, 'Medium').draw(cx, cy, value, width - 8)
