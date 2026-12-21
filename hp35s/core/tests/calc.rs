@@ -33,7 +33,7 @@ fn three_enter_four_plus_is_seven() {
     assert_eq!(m.text(1), "7.0000");
     assert_eq!(m.text(0), "0.0000");
     assert!(m.annunciator(core35s::display::ANN_RPN));
-    assert!(m.radix(1, 0) && !m.radix(1, 1) && m.pixel(4, 13));
+    assert!(m.radix(1, 0) && !m.radix(1, 1));
 }
 
 fn booted() -> Option<Machine> { let mut m = machine()?; power_on(&mut m); Some(m) }
@@ -106,5 +106,4 @@ fn the_radix_mark_follows_the_digits_it_belongs_to() {
     for (c, r) in [(9, 4), (9, 3), (10, 3), (9, 1), (5, 4), (9, 4)] { tap(&mut m, c, r); } // 1 2 . 3 ENTER 1
     assert_eq!(m.text(0), "12.3000");
     assert!(m.radix(0, 1) && !m.radix(0, 0) && !m.radix(1, 1));
-    assert!(m.pixel(9, 6) && !m.pixel(4, 6));
 }

@@ -52,19 +52,21 @@ pub extern "C" fn core35s_key(column: u32, row: u32, down: u32) {
 pub extern "C" fn core35s_on(down: u32) { m().set_on(down != 0); }
 
 /// The glass: 70 x 14 pixels row by row (1 = dark; y 0 to 6 the upper line, 7 to 13 the lower), then the 30 annunciators
-/// (see `display::ANNUNCIATORS`), all zero while the calculator is off. Returns its address.
+/// (see `display::ANNUNCIATORS`), then the radix marks: 14 for the upper line and 14 for the lower, the mark after cell
+/// k (cell k is the pixels 5k to 5k+4). All zero while the calculator is off. Returns its address.
 #[no_mangle]
 #[allow(static_mut_refs)]
 pub extern "C" fn core35s_display() -> *const u8 {
     let mc = m();
-    let mut v = Vec::with_capacity(crate::display::WIDTH * crate::display::HEIGHT + 30);
+    let mut v = Vec::with_capacity(crate::display::WIDTH * crate::display::HEIGHT + 30 + 2 * crate::display::CELLS);
     for y in 0..crate::display::HEIGHT { for x in 0..crate::display::WIDTH { v.push(mc.pixel(x, y) as u8); } }
     for n in 0..30 { v.push(mc.annunciator(n) as u8); }
+    for line in 0..2 { for cell in 0..crate::display::CELLS { v.push(mc.radix(line, cell) as u8); } }
     unsafe { SHOWN = v; SHOWN.as_ptr() }
 }
 
 #[no_mangle]
-pub extern "C" fn core35s_display_len() -> usize { crate::display::WIDTH * crate::display::HEIGHT + 30 }
+pub extern "C" fn core35s_display_len() -> usize { crate::display::WIDTH * crate::display::HEIGHT + 30 + 2 * crate::display::CELLS }
 
 /// 1 while the calculator is off (dark glass; the C key wakes it), else 0.
 #[no_mangle]

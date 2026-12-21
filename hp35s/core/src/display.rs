@@ -54,11 +54,9 @@ impl Machine {
         let (byte, mask) = column(5 * cell + 4);
         self.bus.ram[0x3e00 + if line == 0 { 0 } else { 15 * 16 } + byte] & mask != 0
     }
-    /// A pixel of the glass; the radix marks are drawn as one pixel in the bottom row of their line (y = 6 and 13), in the
-    /// last column of the cell they follow.
+    /// A pixel of the 5x7 cells (the radix marks and annunciators are not among them).
     pub fn pixel(&self, x: usize, y: usize) -> bool {
         if self.off() { return false; }
-        if x % 5 == 4 && (y == 6 || y == 13) && self.radix(y / 7, x / 5) { return true; }
         let (byte, mask) = column(x);
         self.bus.ram[0x3e00 + (1 + y) * 16 + byte] & mask != 0
     }
