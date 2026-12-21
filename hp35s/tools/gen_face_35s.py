@@ -67,8 +67,9 @@ def edges(y):
 
 def silhouette(left=0, right=0, top=0, bottom=0):
     """a closed outline of the case, moved in by the given amounts (drawing units), in the face's units"""
-    ys = [i * 3 for i in range(0, 340)] + [1019]
-    ys = [y for y in ys if top <= y <= 1019 - bottom]
+    # the edges run straight between the measured heights, so those (and the two ends) are all the outline needs
+    ends = [y for y in [i * 3 for i in range(340)] + [1019] if top <= y <= 1019 - bottom]
+    ys = sorted({ends[0], ends[-1]} | {y for y, _, _ in EDGE if ends[0] < y < ends[-1]})
     pts = [(edges(y)[0] + left, y) for y in ys] + [(edges(y)[1] - right, y) for y in reversed(ys)]
     return [('M' if i == 0 else 'L', x * G_, y * G_) for i, (x, y) in enumerate(pts)]
 
@@ -119,7 +120,7 @@ def case(f):
 def trim(f):
     """The silver line runs down the left and the right side only (what looks like trim at the top and the
     foot of the photograph is reflection): between the drawing's second and third lines."""
-    ys = [12 + i * 8 for i in range(0, 125) if 12 + i * 8 < 1006] + [1006]     # from the faceplate's top to its foot
+    ys = [12] + [y for y, _, _ in EDGE if 12 < y < 1006] + [1006]             # from the faceplate's top to its foot
     for side in (0, 1):
         edge = [(edges(y)[side] + (11.5, -11.5)[side], y) for y in ys]
         inner = [(edges(y)[side] + (18.5, -18.5)[side], y) for y in ys]
@@ -431,15 +432,12 @@ def clip(points, axis, limit, keep):
     return out
 
 
-def metal(f, points, stops, tone):
+def metal(f, points, stops):
     """a face of brushed metal: tones falling from top to bottom through the stops, in level strips, with a fine
     speckle"""
-    def col(c):
-        return '#%02x%02x%02x' % tuple(min(255, round(int(c[i:i + 2], 16) * tone)) for i in (1, 3, 5))
-
     def fill(part, colour):
         if len(part) > 2:
-            f.path(col(colour) + ' texture sheen 7 1 35 signed 150',
+            f.path(colour + ' texture sheen 7 1 35 signed 150',
                    [('M' if i == 0 else 'L', x, y) for i, (x, y) in enumerate(part)])
 
     fill(points, stops[len(stops) // 2])                     # under the strips, so no seam shows between them
@@ -485,30 +483,29 @@ def arrow_keys(f):
         soft(f, min(xs), min(ys) + 2, max(xs) - min(xs), max(ys) - min(ys), 12, 6, .5, steps=5)
         f.path('#131315', [('M' if i == 0 else 'L', mx + (px - mx) * kx, my + (py - my) * ky)
                            for i, (px, py) in enumerate(outline)])
+        # the key is drawn once; pressed, it only darkens and its mark rises a little (travel 0: the state's items
+        # are drawn where they are written)
+        metal(f, outline, flat)
+        metal(f, clip(outline, axis, at * G_, side), slope)
+        # the edges that catch the light: along the seam and the key's top
+        seam = at * G_
+        on = clip(clip(outline, axis, seam - .7, 1), axis, seam + .7, -1)
+        xs, ys = [p[0] for p in on], [p[1] for p in on]
+        if axis:
+            f.fill(min(xs) + .6, seam - .6, max(xs) - min(xs) - 1.2, 1.2, '#ffffff55', .5)
+        else:
+            f.fill(seam - .6, min(ys) + .6, 1.2, max(ys) - min(ys) - 1.2, '#ffffff55', .5)
+        top = min(p[1] for p in outline)
+        line = clip(outline, 1, top + 1.2, -1)
+        f.fill(min(p[0] for p in line) + 1, top + .5, max(p[0] for p in line) - min(p[0] for p in line) - 2, 1.1,
+               '#ffffff60', .5)
         for state in (0, 1):
             f.when = 'when key %d %d ' % (code, state)
-            d = 1.8 * state
-            tone = .84 if state else 1
-            body = [(px, py + d) for px, py in outline]
-            seam = at * G_ + (d if axis else 0)
-            metal(f, body, flat, tone)
-            metal(f, clip(body, axis, seam, side), slope, tone)
-            # the edges that catch the light: along the seam and the key's top
-            if axis:
-                on = clip(clip(body, 1, seam - .7, 1), 1, seam + .7, -1)
-                f.fill(min(p[0] for p in on) + .6, seam - .6, max(p[0] for p in on) - min(p[0] for p in on) - 1.2, 1.2,
-                       '#ffffff55', .5)
-            else:
-                on = clip(clip(body, 0, seam - .7, 1), 0, seam + .7, -1)
-                f.fill(seam - .6, min(p[1] for p in on) + .6, 1.2, max(p[1] for p in on) - min(p[1] for p in on) - 1.2,
-                       '#ffffff55', .5)
-            top = min(p[1] for p in body)
-            line = clip(body, 1, top + 1.2, -1)
-            f.fill(min(p[0] for p in line) + 1, top + .5, max(p[0] for p in line) - min(p[0] for p in line) - 2, 1.1,
-                   '#ffffff60', .5)
-            chevron(f, cx, cy + d, way)
+            if state:
+                f.path('#00000029', [('M' if i == 0 else 'L', px, py) for i, (px, py) in enumerate(outline)])
+            chevron(f, cx, cy - 3.2 * state, way)
         f.when = ''
-        out.append('key %d %s cover %s' % (code, f.box(x, y, w, h), f.box(x - 12, y - 12, w + 24, h + 26)))
+        out.append('key %d %s cover %s travel 0' % (code, f.box(x, y, w, h), f.box(x - 12, y - 12, w + 24, h + 26)))
     return out
 
 
@@ -542,7 +539,7 @@ def face():
     cluster_labels(f)
     # ab/c, under the point key
     ab_c(f, 326, 1282, '#e2503f')
-    return cool('\n'.join(head + hot + f.lines) + '\n')
+    return tenths(cool('\n'.join(head + hot + f.lines) + '\n'))
 
 
 # The two-story "a" of Jost itself (the font's default "a"; the calculator's fonts carry the single-story one),
@@ -590,6 +587,15 @@ def cool_colour(match):
 def cool(text):
     import re
     return re.sub(r'#([0-9a-fA-F]{6})(?![0-9a-fA-F])', cool_colour, text)
+
+
+def tenths(text):
+    """every coordinate to a tenth of a unit (the face is drawn 1412 units wide), outside the quoted legends"""
+    import re
+    parts = text.split('"')
+    for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r'-?\d+\.\d+', lambda m: ('%.1f' % float(m[0])).replace('.0', ''), parts[i])
+    return '"'.join(parts)
 
 
 def condensed(f, cx, cy, size, color, text, squeeze):
