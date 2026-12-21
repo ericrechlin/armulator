@@ -389,9 +389,12 @@ def case(f):
     f.fill(2.6, 2.6, 561.8, 30, CASE, 13.5)
     inner = [(x - 1.6, y if y < 1000 else y - 1.6) for x, y in OUTLINE]
     f.path(CASE, outline_path(inner, (400, 20), (0, 0)))
+    plastic(f)
     # the silver top, brushed
     f.shade(28, 2, 513, 252, '#bfbfc0', '#a1a1a3', 0, ' texture brushed 0 6 2 31')
-    f.fill(28, 2, 513, 1.5, '#d8d8d9')
+    # its top edge curves back: a bright band along it, fading into the silver
+    f.shade(28, 2, 513, 7, '#ffffff', '#ffffffd0', 3.5)
+    f.shade(28, 6, 513, 28, '#ffffffd0', '#ffffff00', 0)
     f.fill(28, 252, 513, 2, '#6f6f72')
     # the keys' panel, with a darker edge
     f.path('#252527', panel(PANEL_OUTLINE, 258))
@@ -408,6 +411,52 @@ def case(f):
     f.fill(x, y, w, h, G.PAPER, 6.2)
     # the page's glass lies over the face from GLASS's top down, so the shadow is the band above it
     f.shade(x, y, w, GLASS[1] - y, '#0000007c', '#00000000', 5, ' texture sheen 1 1 62 signed 140')
+
+
+def edge_x(y):
+    """The case's right edge at height y (the outline between its points)"""
+    pts = [(566, 2)] + list(OUTLINE)
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        if ya <= y <= yb:
+            return xa + (xb - xa) * (y - ya) / (yb - ya)
+    return OUTLINE[-1][0]
+
+
+def foot_y(x):
+    """The case's lower edge at x, in the foot (right half of the outline, mirrored for the left)"""
+    x = max(x, 567 - x)
+    pts = [p for p in OUTLINE if p[1] >= 932][::-1]        # from the middle outwards
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        if xa <= x <= xb:
+            return ya + (yb - ya) * (x - xa) / (xb - xa)
+    return pts[-1][1]
+
+
+def mix(a, b, t):
+    """the colour between a and b (#rrggbb), t of the way to b"""
+    return '#%02x%02x%02x' % tuple(round(int(a[k:k + 2], 16) * (1 - t) + int(b[k:k + 2], 16) * t) for k in (1, 3, 5))
+
+
+def plastic(f):
+    """The case is a light-to-medium plastic: a fine grain over it, and a lighter rim where the plastic turns away
+    at its edge, fading into the grain over ten pixels and dying away round the foot. Both are in thin strips that
+    follow the outline (the keys' panel and the silver top are drawn over them)."""
+    rim, base, inset, step, ramp, fade, end = '#7a7a7f', '#46464a', 3.2, 8, 10, (890, 952), 952
+    for y in range(6, end, step):
+        right = max(edge_x(y), edge_x(y + step)) - inset
+        left = 567 - right
+        edge = mix(rim, base, min(1, max(0, (y - fade[0]) / (fade[1] - fade[0]))))
+        f.across(left, y, ramp, step, edge, base, 0, ' texture grain 9 5 21 7')
+        f.across(right - ramp, y, ramp, step, base, edge, 0, ' texture grain 9 5 22 7')
+        f.shade(left + ramp, y, right - left - 2 * ramp, step, base, base, 0, ' texture grain 9 5 23 7')
+    # the foot: columns down to the lower edge
+    x = 33
+    while x < 534:
+        w = 8
+        bottom = min(foot_y(x), foot_y(x + w)) - inset
+        if bottom - end > 2:
+            f.shade(x, end, w, bottom - end, base, base, 0, ' texture grain 9 5 24 7')
+        x += w
 
 
 def panel(right, top, inset=0):
@@ -613,14 +662,18 @@ def arrow(f, cx, cy, kind):
     ink = '#243845' if kind == 'up' else '#4a2c20'
     lw = 1.9
     x0, x1 = cx - 11, cx + 7
+    # the arrowhead is two arms from the point, as drawn on the keys, not a solid triangle
+    arm, head = 4.6, 1.6
     if kind == 'up':
         f.line(x0, cy + 6, x1, cy + 6, lw, ink)
-        f.line(x1, cy + 6, x1, cy - 4, lw, ink)
-        f.polygon(ink, (x1, cy - 8), (x1 - 5, cy - 2), (x1 + 5, cy - 2))
+        f.line(x1, cy + 6, x1, cy - 7.5, lw, ink)
+        f.line(x1, cy - 7.5, x1 - arm, cy - 7.5 + arm, head, ink)
+        f.line(x1, cy - 7.5, x1 + arm, cy - 7.5 + arm, head, ink)
     else:
         f.line(x0, cy - 6, x1, cy - 6, lw, ink)
-        f.line(x1, cy - 6, x1, cy + 3, lw, ink)
-        f.polygon(ink, (x1, cy + 8), (x1 - 5, cy + 2), (x1 + 5, cy + 2))
+        f.line(x1, cy - 6, x1, cy + 7.5, lw, ink)
+        f.line(x1, cy + 7.5, x1 - arm, cy + 7.5 - arm, head, ink)
+        f.line(x1, cy + 7.5, x1 + arm, cy + 7.5 - arm, head, ink)
 
 
 def face(rpn=False):
