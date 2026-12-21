@@ -29,9 +29,11 @@ fn main() {
     // SCRIPT=col:row,col:row,... taps after a 25M-cycle boot (down 1.5M cycles, then 3M cycles of rest)
     if let Ok(s) = std::env::var("SCRIPT") { let mut at = 25_000_000u64; for k in s.split(',') { let f: Vec<&str> = k.split(':').collect(); if f.len() == 2 { let (c, r): (usize, usize) = (f[0].parse().unwrap(), f[1].parse().unwrap()); events.push((at, c, r, true)); let hold: u64 = std::env::var("HOLD").ok().and_then(|h| h.parse().ok()).unwrap_or(1_500_000); events.push((at + hold, c, r, false)); at += hold + 3_000_000; } } }
     events.sort();
+    let sample: u64 = std::env::var("SAMPLE").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let mut next_sample: u64 = 60_000_000;
     let mut ei = 0;
     let mut ring: Vec<u16> = Vec::new();
-    while i < n && m.cpu.fault.is_none() { while ei < events.len() && m.bus.cycles >= events[ei].0 { m.set_key(events[ei].1, events[ei].2, events[ei].3); ei += 1; } ring.push(m.cpu.pc); if calltrace { let o = m.bus.ram[0]; let pcv = m.cpu.pc; let op = core35s::cpu::Bus::read(&mut m.bus, pcv); if op == 0x20 { let t = core35s::cpu::Bus::read(&mut m.bus, pcv.wrapping_add(1)) as u16 | (core35s::cpu::Bus::read(&mut m.bus, pcv.wrapping_add(2)) as u16) << 8; if seen.insert((t, o)) && seen.len() < 400 { println!("call {:04x} -> {:04x} bank {} cyc {}", pcv, t, o & 7, m.bus.cycles); } } } if ring.len() > 40 { ring.remove(0); } if i > n.saturating_sub(200000) { *hist.entry(m.cpu.pc).or_default() += 1; } m.step(); i += 1; }
+    while i < n && m.cpu.fault.is_none() { while ei < events.len() && m.bus.cycles >= events[ei].0 { m.set_key(events[ei].1, events[ei].2, events[ei].3); ei += 1; } if sample > 0 && m.bus.cycles >= next_sample { println!("S {} [{}] [{}]", m.bus.cycles, m.text(0), m.text(1)); next_sample += sample; } ring.push(m.cpu.pc); if calltrace { let o = m.bus.ram[0]; let pcv = m.cpu.pc; let op = core35s::cpu::Bus::read(&mut m.bus, pcv); if op == 0x20 { let t = core35s::cpu::Bus::read(&mut m.bus, pcv.wrapping_add(1)) as u16 | (core35s::cpu::Bus::read(&mut m.bus, pcv.wrapping_add(2)) as u16) << 8; if seen.insert((t, o)) && seen.len() < 400 { println!("call {:04x} -> {:04x} bank {} cyc {}", pcv, t, o & 7, m.bus.cycles); } } } if ring.len() > 40 { ring.remove(0); } if i > n.saturating_sub(200000) { *hist.entry(m.cpu.pc).or_default() += 1; } m.step(); i += 1; }
     if std::env::var("RING").is_ok() { println!("last pcs {:04x?}", ring); }
     if std::env::var("HIST").is_ok() { let mut h: Vec<_> = hist.into_iter().collect(); h.sort_by(|a, b| b.1.cmp(&a.1)); println!("hot {:04x?}", &h[..h.len().min(24)]); println!("regreads {:?}", m.bus.reg_reads.iter().enumerate().filter(|x| *x.1 > 0).map(|(a, n)| (format!("{a:02x}"), *n)).collect::<Vec<_>>()); }
     for h in &m.bus.rom_hits { println!("rom watch: cycle {} addr {:04x}", h.0, h.1); }
@@ -39,6 +41,7 @@ fn main() {
     println!("pc {:04x} cycles {} fault {:?} sp {:02x} a {:02x} x {:02x} y {:02x}", m.cpu.pc, m.cpu.cycles, m.cpu.fault, m.cpu.sp, m.cpu.a, m.cpu.x, m.cpu.y);
     let lcd = (0x3e00..0x4000).filter(|&a| m.bus.ram[a] != 0).count();
     println!("LCD bytes non-zero: {lcd}  line0 [{}] line1 [{}]", m.text(0), m.text(1));
+    if std::env::var("RAMDUMP").is_ok() { let a: Vec<u32> = std::env::var("RAMDUMP").unwrap().split(',').map(|s| u32::from_str_radix(s, 16).unwrap()).collect(); for x in a { println!("ram[{:04x}]={:02x}", x, m.bus.ram[x as usize]); } }
     if std::env::var("PIX").is_ok() { for y in 0..14 { let s: String = (0..70).map(|x| if m.pixel(x, y) { '#' } else { '.' }).collect(); println!("{s}"); } println!("annunciators {:?}", m.annunciators()); for c in 0..12 { println!("cell {c} {} {:02x?}", m.char_at(0, c), m.cell_columns(1, c)); } }
     if std::env::var("LCDDUMP").is_ok() {
         for row in 0..32 { let a = 0x3e00 + row * 16; let bytes: Vec<String> = (0..16).map(|i| format!("{:02x}", m.bus.ram[a + i])).collect(); if m.bus.ram[a..a + 16].iter().any(|&b| b != 0) { println!("{a:04x}: {}", bytes.join(" ")); } }

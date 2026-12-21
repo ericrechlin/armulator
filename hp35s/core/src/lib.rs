@@ -42,8 +42,9 @@ pub struct Mem {
     pub hook: Option<Box<dyn FnMut(bool, u16, u8, u64, u16) -> Option<u8>>>,
 }
 
-/// Periods of the two interrupt sources, in cycles (IRQ flag bits 2 and 5).
-pub const TICK_PERIOD: [u64; 2] = [CPU_HZ / 16, CPU_HZ / 128];
+/// Periods of the two interrupt sources, in cycles (IRQ flag bits 2 and 5). Bit 2 is the time base the cursor blinks on:
+/// HP's emulator toggles the cursor every 0.5 s (measured), so 2 Hz. Bit 5 (the key scan) at 128 Hz is a guess.
+pub const TICK_PERIOD: [u64; 2] = [CPU_HZ / 2, CPU_HZ / 128];
 
 impl Bus for Mem {
     fn read(&mut self, a: u16) -> u8 {
