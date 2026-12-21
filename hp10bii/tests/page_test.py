@@ -479,6 +479,75 @@ async def with_firmware(engine, arguments, work):
     await browser.close()
 
 
+async def speed_and_auto_off(engine, arguments):
+    """The speed slider, and the five minutes before the calculator switches itself off, on a clock the test moves."""
+    browser = await engine.launch()
+    page = await browser.new_page(viewport={"width": 700, "height": 1100})
+    await page.clock.install()
+    await page.goto((ROOT / "build/10biiplus-nofw.html").as_uri())
+    await page.wait_for_selector("#loader", state="visible")
+    await page.set_input_files("#rom-file", arguments.rom)
+    await page.wait_for_selector("#stage[data-running]", timeout=60000)
+    await page.clock.run_for(4000)
+    ev = page.evaluate
+    shown = lambda: ev("document.getElementById('speed-value').textContent")
+    check("the speed starts at the real calculator's 4 MHz", await ev("lite.speed()") == {"mhz": 4, "factor": 1}, str(await ev("lite.speed()")))
+    check("and says so", "real calculator" in await shown(), await shown())
+
+    async def rate():
+        before = await ev("lite.time()")
+        await page.clock.run_for(2000)
+        return (await ev("lite.time()") - before) / 2
+    real = await rate()
+    check("at the real speed one second of the calculator takes a second", abs(real - 1) < .05, f"{real:.3f}")
+
+    async def slide(*keys):
+        await page.click("#settings-link")
+        await page.focus("#speed")
+        for key in keys:
+            await page.keyboard.press(key)
+        await page.keyboard.press("Escape")
+        await page.clock.run_for(100)
+    await slide("ArrowRight", "ArrowRight")
+    fast = await rate()
+    check("the slider two steps up runs four times as many instructions a second", abs(fast - 4) < .2 and (await ev("lite.speed()"))["mhz"] == 16, f"{fast:.3f} {await ev('lite.speed()')}")
+    check("with its value shown", "16 MHz" in await shown(), await shown())
+    await slide("ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowLeft")
+    slow = await rate()
+    check("two steps below the real speed it runs a quarter as many", abs(slow - .25) < .02 and (await ev("lite.speed()"))["mhz"] == 1, f"{slow:.3f}")
+    await slide("ArrowRight", "ArrowRight")
+    check("back at the real speed", abs(await rate() - 1) < .05)
+
+    async def idle_until_off():
+        """Seconds on the wall from a key press until the glass goes dark."""
+        await page.click("#face", position={"x": 2, "y": 2})
+        await page.keyboard.press("c")
+        await page.clock.run_for(1500)
+        await page.keyboard.press("5")
+        await page.clock.run_for(1000)
+        shown_now = await glass(page)
+        waited = 0
+        while waited < 400 and not await ev("lite.off()"):
+            await page.clock.run_for(1000)
+            waited += 1
+        return shown_now, waited + 1
+    typed, at_real = await idle_until_off()
+    check("it shows what was typed, then switches itself off after about five minutes (User's Guide: five; the firmware's count is a little short)", typed and typed.startswith("5") and 288 <= at_real + 1 <= 306,
+          f"{typed}: {at_real} s")
+    await page.keyboard.press("Delete")
+    await page.clock.run_for(2000)
+    check("ON wakes it", not await ev("lite.off()"))
+    await slide("ArrowRight", "ArrowRight")
+    typed, at_fast = await idle_until_off()
+    check("at 16 MHz the same five minutes pass four times as fast", (288 <= (at_real + 1) <= 306) and abs((at_fast + 1) * 4 - (at_real + 1)) < 12, f"{at_real + 1} s at 4 MHz, {at_fast + 1} s at 16 MHz")
+    # the setting is kept
+    await page.reload()
+    await page.wait_for_selector("#stage[data-running]", timeout=60000)
+    check("the speed is kept with the settings", (await ev("lite.speed()"))["mhz"] == 16 and "16 MHz" in await shown(), str(await ev("lite.speed()")))
+    check("no page error", True)
+    await browser.close()
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--rom", type=Path, help="the firmware image, for the calculation tests")
@@ -495,6 +564,7 @@ async def main():
                 await page_without_rom(engine, arguments, Path(work))
                 if arguments.rom:
                     await with_firmware(engine, arguments, Path(work))
+                    await speed_and_auto_off(engine, arguments)
     print(f"{len(failures)} failed" if failures else "all passed")
     sys.exit(1 if failures else 0)
 

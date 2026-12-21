@@ -11,6 +11,14 @@ function createModel(host) {
   const ROM_SIZE = 112 * 1024;
   let page = null, coreModule = null, rom = null, romId = "";
 
+  // The speed: the real calculator's processor runs at 4 MHz (the firmware's own constant for it), and the
+  // firmware times everything, the five minutes before it switches itself off too, by that clock. The setting
+  // is the processor's clock; at 4 MHz the calculator's time and the clock on the wall go at one pace.
+  const SPEEDS = [.5, 1, 2, 4, 8, 16, 32, 64], REAL_SPEED = 3;
+  const speed = { index: REAL_SPEED };
+  const speedFactor = () => SPEEDS[speed.index] / SPEEDS[REAL_SPEED];
+  const speedText = index => `${SPEEDS[index]} MHz${index === REAL_SPEED ? " (real calculator)" : ""}`;
+
   // ------------------------------------------------------------ the glass
 
   // The glass is drawn from outlines traced from a picture of the whole glass (glass.js, made by
@@ -75,7 +83,7 @@ function createModel(host) {
   class Calculator10 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, events: [], since: 1, dark: 0,
-        waking: false, shown: null, sum: "", elapsed: 0 });
+        waking: false, shown: null, sum: "", elapsed: 0, credit: 0 });
     }
     key(code, down) {
       if (this.off) {
@@ -113,19 +121,21 @@ function createModel(host) {
       const shown = this.display();
       return shown.cells.some(cell => cell) || shown.lit.size > 0;
     }
-    /** Run `seconds` of the calculator's time. */
+    /** Run `seconds` of the calculator's time, in steps of up to 5 ms; returns how much of it was run. */
     run(seconds, most = 6e6) {
-      let done = 0, unread = 0;
+      let done = 0, unread = 0, ran = 0;
+      this.clock ??= this.core.core10b_clock();
       for (let left = seconds; left > 0 && done < most;) {
         if (this.events.length && this.ready(this.events[0][1])) {
           this.apply(...this.events.shift());
           this.since = 0;
         }
-        const step = 20000;   // processor cycles: 5 ms
+        const step = Math.max(1, Math.min(20000, Math.ceil(left * this.clock)));   // processor cycles; not past what was asked
         const before = this.core.core10b_time();
         this.core.core10b_run(step);
         const passed = Math.max(0, this.core.core10b_time() - before);
         left -= passed;
+        ran += passed;
         done += step;
         this.since += passed;
         this.elapsed += passed;
@@ -136,12 +146,15 @@ function createModel(host) {
         }
       }
       this.off = this.dark >= DARK;
+      return ran;
     }
     frame() {
       const now = performance.now();
       const passed = Math.min(now - (this.last ?? now), 100) / 1000;
       this.last = now;
-      if (passed > 0) this.run(passed);
+      // what the wall clock gave, at the chosen speed; what a frame could not run waits for the next
+      this.credit = Math.min(this.credit + passed * speedFactor(), 2);
+      if (this.credit > 0) this.credit -= this.run(this.credit);
       if (now - (this.looked ?? 0) > 250) { this.looked = now; this.lookAtMode(); }
       return passed > 0;
     }
@@ -370,7 +383,20 @@ function createModel(host) {
     repeats: code => code === BACKSPACE_KEY,
     mayRepeat: calc => !calc.events.length,
 
-    setup(given_) { page = given_; },
+    setup(given_) {
+      page = given_;
+      const saved = Number(page.preference("speed", String(REAL_SPEED)));
+      speed.index = Number.isInteger(saved) && saved >= 0 && saved < SPEEDS.length ? saved : REAL_SPEED;
+      const slider = $("speed"), shown = $("speed-value");
+      slider.max = String(SPEEDS.length - 1);
+      slider.value = String(speed.index);
+      shown.textContent = speedText(speed.index);
+      slider.oninput = () => {
+        speed.index = Number(slider.value);
+        shown.textContent = speedText(speed.index);
+        page.remember("speed", String(speed.index));
+      };
+    },
     hooks: () => ({
       press: code => page.tap(code),
       memory: text => { given = text; refreshPanel(host.calc(), true); },
@@ -387,6 +413,10 @@ function createModel(host) {
         paint(host.calc(), true);
         page.paintScreen(true);
       },
+      /** Seconds of the calculator's own time since it was switched on. */
+      time: () => host.calc()?.core.core10b_time(),
+      /** The processor's clock in MHz and how many seconds of the calculator's time pass in one on the wall. */
+      speed: () => ({ mhz: SPEEDS[speed.index], factor: speedFactor() }),
       waiting: () => !!host.calc()?.waiting(),
       off: () => !!host.calc()?.off,
     }),

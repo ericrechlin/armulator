@@ -4,6 +4,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4H4zM4 10.5h16v4H4zM4 16h16v4H4z"/></svg>
     </button>
 <!-- @fields -->
+    <label>Speed <span class="speed"><input type="range" id="speed" min="0" max="7" step="1" aria-label="Speed" aria-describedby="speed-value">
+      <output id="speed-value" for="speed"></output></span></label>
     <label>Firmware <span><button type="button" id="rom-load">Load Another</button>
       <button type="button" id="rom-included" hidden>Use Included</button></span></label>
 <!-- @dialogs -->
@@ -33,6 +35,9 @@
   #memory-panel th { text-align: left; font-weight: normal; color: var(--muted); padding: .1rem .5rem .1rem 0; white-space: nowrap }
   #memory-panel td { text-align: right; padding: .1rem 0; overflow-wrap: anywhere }
   #memory-panel ol { margin: .6rem 0; padding-inline-start: 2.5rem; font-family: ui-monospace, monospace }
+  .speed { display: flex; align-items: center; gap: .6rem }
+  .speed input { width: 8rem }
+  .speed output { min-width: 11rem; text-align: right; font-variant-numeric: tabular-nums }
   #loader { position: absolute; left: 6%; right: 6%; top: 34%; padding: .8rem 1rem; text-align: center; z-index: 2;
     background: var(--panel); border: 1px solid var(--border); border-radius: .4rem }
   #loader button { color: var(--text); background: var(--control); border: 1px solid var(--border);
