@@ -476,6 +476,36 @@ fn a_list_of_five_hundred_twelve_elements_can_be_filled_and_the_calculator_goes_
     assert_eq!(got, want, "6*7 shows 42 after the long list was filled");
 }
 
+/// A program that stores into a list of 512 elements 24 times. Inside a program the list is shared (the variable and the
+/// statement's own reference), so every store copies the list (copy on write). The copies of the read-only zero were not
+/// counted objects, so nothing ever released their 512 cells (8 KB per store): the 17th store left the calculator spinning
+/// in its out-of-memory loop (no key was taken any more).
+#[test]
+fn a_program_can_store_into_a_long_list_again_and_again() {
+    let Some(mut m) = boot() else { return; };
+    let mut setup: Vec<u8> = vec![41, 42, 1, 36, 36, 37, 38, 30, 30, 21, 28, 36, 50, 50, 41, 20, 5,       // Program catalog, NEW, name
+        36, 36, 21, 42, 32, 31, 34, 37, 36, 36, 45, 36, 37, 41, 36, 36, 38, 30, 30, 21, 28, 36, 28, 29, 50,   // EXPORT Tunnel()
+        36, 36, 17, 21, 23, 25, 30, 36, 50];                                                                 // BEGIN
+    setup.extend([47, 0, 36, 28, 42, 28, 38, 42, 43, 29, 36, 49, 50]);                                          // 0▸L1(512);
+    for _ in 0..24 { setup.extend([38, 0, 36, 28, 42, 28, 42, 29, 36, 49, 50]); }                              // 5▸L1(1);
+    setup.extend([36, 36, 21, 30, 19, 36, 36, 49, 50, 1, 5, 11]);                                           // END; check, OK, Home
+    let call: Vec<u8> = vec![36, 37, 41, 36, 36, 38, 30, 30, 21, 28, 36, 28, 29, 50];                   // Tunnel() ENTER
+    m.press(4, 1000);
+    let mut t = 1300;
+    for &k in &setup { m.press(k, t); t += 100; }
+    m.run_to_tick(t + 1000);
+    assert!(!m.busy(), "writing the program does not lose the calculator");
+    let mut t = m.ticks() + 100;
+    for &k in &call { m.press(k, t); t += 100; }
+    m.run_to_tick(t + 3000);
+    assert!(!m.busy(), "the program ends: the calculator waits for keys again");
+    assert_eq!(m.bus.faults, 0);
+    let before = m.frame_hash().unwrap();
+    m.press(37, m.ticks() + 50);                                         // a digit must appear in the entry line
+    m.run_to_tick(m.ticks() + 300);
+    assert_ne!(before, m.frame_hash().unwrap(), "a key is taken");
+}
+
 /// Writes the program Tunnel(), which never ends (WHILE 1 DO END;), runs it so the calculator is lost in it, then
 /// resets: the program must still be there, and running it again must lose the calculator again.
 #[test]

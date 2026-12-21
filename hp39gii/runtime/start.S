@@ -180,6 +180,21 @@ irq_return:                                 @ sp -> r0-r3, pc, spsr, r4-r12, lr
         ldmia   sp, {r0-r3}
         movs    pc, lr
 
+/* 0x135E82: the object copier (list copy on write, assignments) copies a number object byte for byte and sets its count to 0.
+   Copied from a read-only constant (the zero a list is filled with), the copy kept the constant's flags: "not counted",
+   which the release function treats as "never free". Every copy of a list of constants therefore lost its cells for good
+   (512 cells, 8 KB, per store into a list inside a program) until the heap was gone. The copy is made a counted object,
+   as the firmware's own boxing routine (0x1366FC) does with every fresh number. */
+        .global clone_real_counted
+clone_real_counted:
+        mov     r3, #0
+        strb    r3, [r0, #2]
+        ldrb    r1, [r0, #1]
+        orr     r1, r1, #1
+        strb    r1, [r0, #1]
+        ldr     ip, =0x135e87
+        bx      ip
+
         .ltorg
         .bss
         .align 4
