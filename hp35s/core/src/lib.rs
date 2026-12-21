@@ -3,6 +3,7 @@
 
 pub mod cpu;
 pub mod display;
+pub mod ffi;
 use cpu::{Bus, Cpu};
 
 /// The program ROM: 256 KB. The first 16 KB is the fixed bank at 0xC000.
@@ -39,6 +40,8 @@ pub struct Mem {
     pub log: Vec<String>,
     pub log_max: usize,
     pub reg_reads: [u64; 0x40],
+    /// The last non-zero value written to port 0x18 (the firmware writes 0 and then its copy $0F49 each pass).
+    pub port18: u8,
     pub hook: Option<Box<dyn FnMut(bool, u16, u8, u64, u16) -> Option<u8>>>,
 }
 
@@ -66,6 +69,7 @@ impl Bus for Mem {
                 }
                 v
             }
+            0x18 => (self.ram[0x18] & 0xfe) | self.keys.iter().any(|c| c[0]) as u8,
             0x01 => self.irq_flags,
             0..=0x3fff => {
                 let mut v = self.ram[a as usize];
@@ -86,6 +90,7 @@ impl Bus for Mem {
             0x30 => { self.store_ptr = self.store_ptr.wrapping_add(1); self.store[self.store_ptr as usize] = v; self.ram[0x30] = v; return; }
             0x31 => { self.ram[0x31] = v; self.store_ptr = self.store_ptr & 0xff00 | v as u16; return; }
             0x32 => { self.ram[0x32] = v; self.store_ptr = self.store_ptr & 0xff | (v as u16) << 8; return; }
+            0x18 => { if v != 0 { self.port18 = v; } self.ram[0x18] = v; return; }
             0x01 => { self.irq_enable = v; self.irq_flags = 0; self.ram[1] = v; return; }
             _ => {}
         }
@@ -98,7 +103,7 @@ impl Bus for Mem {
 
 impl Machine {
     pub fn new(rom: Vec<u8>) -> Machine {
-        let mut m = Machine { cpu: Cpu::new(), bus: Mem { rom, store: vec![0; 0x10000], store_ptr: 0, store_latch: 0, irq_flags: 0, irq_enable: 0, next_tick: TICK_PERIOD, keys: [[false; 5]; 11], ram: vec![0; 0x4000], bank: 0, cur_pc: 0, rom_watch: None, rom_hits: vec![], cycles: 0, log: vec![], log_max: 0, reg_reads: [0; 0x40], hook: None } };
+        let mut m = Machine { cpu: Cpu::new(), bus: Mem { rom, store: vec![0; 0x10000], store_ptr: 0, store_latch: 0, irq_flags: 0, irq_enable: 0, next_tick: TICK_PERIOD, keys: [[false; 5]; 11], ram: vec![0; 0x4000], bank: 0, cur_pc: 0, rom_watch: None, rom_hits: vec![], cycles: 0, log: vec![], log_max: 0, reg_reads: [0; 0x40], port18: 3, hook: None } };
         m.cpu.reset(&mut m.bus);
         m
     }
@@ -111,4 +116,80 @@ impl Machine {
         }
         if self.bus.irq_flags & self.bus.irq_enable != 0 && !self.cpu.i { self.cpu.interrupt(&mut self.bus, 0xfffe, false); self.bus.cycles += 7; }
     }
+}
+
+/// Why a firmware image is refused.
+#[derive(Debug, PartialEq)]
+pub enum RomError { Size, NotThe35s }
+
+/// The image as the page gets it: the 256 KB program ROM, or the 0x43FC0 bytes of the simulator's memory file (a zeroed
+/// address space first); both are accepted. It must be the 35s firmware (it carries its own start-up text).
+pub fn rom_from_image(image: &[u8]) -> Result<Vec<u8>, RomError> {
+    let rom = match image.len() {
+        ROM_SIZE => image,
+        n if n == ROM_SIZE + 0x3fc0 => &image[0x3fc0..],
+        _ => return Err(RomError::Size),
+    };
+    if !rom.windows(6).any(|w| w == b"35S-OK") || rom[0x3ffc..0x3ffe] != [0x00, 0xc8] {
+        return Err(RomError::NotThe35s);
+    }
+    Ok(rom.to_vec())
+}
+
+fn fnv(data: &[u8]) -> u64 { data.iter().fold(0xcbf29ce484222325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x100000001b3)) }
+
+const SNAP_MAGIC: &[u8; 8] = b"H35SSAV1";
+
+impl Machine {
+    /// A snapshot: processor, RAM (with the LCD RAM), the serial memory and the peripherals' state. It names the firmware
+    /// image it was made with.
+    pub fn save(&self) -> Vec<u8> {
+        let (c, b) = (&self.cpu, &self.bus);
+        let mut o = Vec::with_capacity(0x14100);
+        o.extend_from_slice(SNAP_MAGIC);
+        o.extend_from_slice(&fnv(&b.rom).to_le_bytes());
+        o.extend_from_slice(&[c.a, c.x, c.y, c.sp, c.c as u8, c.z as u8, c.i as u8, c.d as u8, c.v as u8, c.n as u8]);
+        o.extend_from_slice(&c.pc.to_le_bytes());
+        o.extend_from_slice(&c.cycles.to_le_bytes());
+        o.extend_from_slice(&b.cycles.to_le_bytes());
+        o.extend_from_slice(&b.next_tick[0].to_le_bytes());
+        o.extend_from_slice(&b.next_tick[1].to_le_bytes());
+        o.extend_from_slice(&[b.irq_flags, b.irq_enable, b.store_latch, b.bank as u8, b.port18]);
+        o.extend_from_slice(&b.store_ptr.to_le_bytes());
+        for col in &b.keys { for &k in col { o.push(k as u8); } }
+        o.extend_from_slice(&b.ram);
+        o.extend_from_slice(&b.store);
+        o
+    }
+    /// Put a snapshot back: false (and the machine untouched) unless it is one of this firmware's.
+    pub fn load(&mut self, s: &[u8]) -> bool {
+        let head = 8 + 8 + 10 + 2 + 8 * 4 + 5 + 2 + 55;
+        if s.len() != head + 0x4000 + 0x10000 || &s[..8] != SNAP_MAGIC || s[8..16] != fnv(&self.bus.rom).to_le_bytes() { return false; }
+        let u64_at = |i: usize| u64::from_le_bytes(s[i..i + 8].try_into().unwrap());
+        let mut i = 16;
+        let f = &s[i..i + 10]; i += 10;
+        let (c, b) = (&mut self.cpu, &mut self.bus);
+        c.a = f[0]; c.x = f[1]; c.y = f[2]; c.sp = f[3];
+        c.c = f[4] != 0; c.z = f[5] != 0; c.i = f[6] != 0; c.d = f[7] != 0; c.v = f[8] != 0; c.n = f[9] != 0;
+        c.pc = u16::from_le_bytes([s[i], s[i + 1]]); i += 2;
+        c.cycles = u64_at(i); i += 8;
+        b.cycles = u64_at(i); i += 8;
+        b.next_tick = [u64_at(i), u64_at(i + 8)]; i += 16;
+        b.irq_flags = s[i]; b.irq_enable = s[i + 1]; b.store_latch = s[i + 2]; b.bank = s[i + 3] as usize; b.port18 = s[i + 4]; i += 5;
+        b.store_ptr = u16::from_le_bytes([s[i], s[i + 1]]); i += 2;
+        for col in 0..11 { for row in 0..5 { b.keys[col][row] = s[i] != 0; i += 1; } }
+        b.ram.copy_from_slice(&s[i..i + 0x4000]); i += 0x4000;
+        b.store.copy_from_slice(&s[i..i + 0x10000]);
+        c.fault = None;
+        true
+    }
+    /// Run `n` processor cycles of emulated time.
+    pub fn run(&mut self, n: u64) {
+        let end = self.bus.cycles + n;
+        while self.bus.cycles < end && self.cpu.fault.is_none() { self.step(); }
+    }
+    /// The C key (the ON key), which the firmware reads on every column's row 0.
+    pub fn set_on(&mut self, down: bool) { self.bus.keys[0][0] = down; }
+    /// Emulated milliseconds since power-up.
+    pub fn elapsed_ms(&self) -> u64 { self.bus.cycles * 1000 / CPU_HZ }
 }

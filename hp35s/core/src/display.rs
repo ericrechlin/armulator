@@ -29,16 +29,31 @@ pub const ANNUNCIATORS: [(usize, u8); 30] = [
     (8, 0x40), (248, 0x80), (3, 0x10), (1, 0x01), (1, 0x20), (2, 0x04), (2, 0x80), (3, 0x80), (8, 0x80), (248, 0x40),
 ];
 
+/// Annunciators identified by comparing with HP's emulator (indices into `ANNUNCIATORS`); the others are not named yet.
+pub const ANN_YELLOW: usize = 0;
+pub const ANN_BLUE: usize = 1;
+pub const ANN_RPN: usize = 3;
+pub const ANN_EQN: usize = 4;
+pub const ANN_ALPHA: usize = 12;
+pub const ANN_ERROR: usize = 18;
+/// The four segments of the scroll arrow shown in the equation list.
+pub const ANN_SCROLL: [usize; 4] = [23, 24, 25, 26];
+
 /// Where the 5x7 font (five column bytes per character, bit 6 the top row, from space) starts in the program ROM.
 const FONT: usize = 0x40eb;
 
 impl Machine {
+    /// Whether the glass is dark. The firmware's OFF clears bit 1 of port 0x18 (its copy is RAM $0F49), as the
+    /// log of register writes shows, and ON sets it again; the LCD RAM keeps its contents meanwhile.
+    pub fn off(&self) -> bool { self.bus.port18 & 2 == 0 }
     pub fn pixel(&self, x: usize, y: usize) -> bool {
+        if self.off() { return false; }
         let (byte, mask) = column(x);
         self.bus.ram[0x3e00 + (1 + y) * 16 + byte] & mask != 0
     }
     /// Whether annunciator number `n` (see `ANNUNCIATORS`) is lit.
     pub fn annunciator(&self, n: usize) -> bool {
+        if self.off() { return false; }
         let (off, mask) = ANNUNCIATORS[n];
         self.bus.ram[0x3e00 + off] & mask != 0
     }
@@ -47,6 +62,7 @@ impl Machine {
     /// The five column bytes (bit 6 the top row) of the character cell `cell` (x = 5 * cell) of line 0 or 1.
     pub fn cell_columns(&self, line: usize, cell: usize) -> [u8; 5] {
         let mut cols = [0u8; 5];
+        if self.off() { return cols; }
         for (j, c) in cols.iter_mut().enumerate() {
             for r in 0..7 { if self.pixel(cell * 5 + j, line * 7 + r) { *c |= 1 << (6 - r); } }
         }
