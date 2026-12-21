@@ -435,12 +435,15 @@ def clip(points, axis, limit, keep):
     return out
 
 
-def metal(f, points, stops):
+def metal(f, points, stops, tone):
     """a face of brushed metal: tones falling from top to bottom through the stops, in level strips, with a fine
     speckle"""
+    def col(c):
+        return '#%02x%02x%02x' % tuple(min(255, round(int(c[i:i + 2], 16) * tone)) for i in (1, 3, 5))
+
     def fill(part, colour):
         if len(part) > 2:
-            f.path(colour + ' texture sheen 7 1 35 signed 150',
+            f.path(col(colour) + ' texture sheen 7 1 35 signed 150',
                    [('M' if i == 0 else 'L', x, y) for i, (x, y) in enumerate(part)])
 
     fill(points, stops[len(stops) // 2])                     # under the strips, so no seam shows between them
@@ -486,29 +489,30 @@ def arrow_keys(f):
         soft(f, min(xs), min(ys) + 2, max(xs) - min(xs), max(ys) - min(ys), 12, 6, .5, steps=5)
         f.path('#131315', [('M' if i == 0 else 'L', mx + (px - mx) * kx, my + (py - my) * ky)
                            for i, (px, py) in enumerate(outline)])
-        # the key is drawn once; pressed, it only darkens and its mark rises a little (travel 0: the state's items
-        # are drawn where they are written)
-        metal(f, outline, flat)
-        metal(f, clip(outline, axis, at * G_, side), slope)
-        # the edges that catch the light: along the seam and the key's top
-        seam = at * G_
-        on = clip(clip(outline, axis, seam - .7, 1), axis, seam + .7, -1)
-        xs, ys = [p[0] for p in on], [p[1] for p in on]
-        if axis:
-            f.fill(min(xs) + .6, seam - .6, max(xs) - min(xs) - 1.2, 1.2, '#ffffff55', .5)
-        else:
-            f.fill(seam - .6, min(ys) + .6, 1.2, max(ys) - min(ys) - 1.2, '#ffffff55', .5)
-        top = min(p[1] for p in outline)
-        line = clip(outline, 1, top + 1.2, -1)
-        f.fill(min(p[0] for p in line) + 1, top + .5, max(p[0] for p in line) - min(p[0] for p in line) - 2, 1.1,
-               '#ffffff60', .5)
         for state in (0, 1):
+            # the whole key is stored for both states, so that pressed it moves (by the default travel less the
+            # 1.8 units added here) and darkens
             f.when = 'when key %d %d ' % (code, state)
-            if state:
-                f.path('#00000029', [('M' if i == 0 else 'L', px, py) for i, (px, py) in enumerate(outline)])
-            chevron(f, cx, cy - 3.2 * state, way)
+            d = 1.8 * state
+            tone = .84 if state else 1
+            body = [(px, py + d) for px, py in outline]
+            seam = at * G_ + (d if axis else 0)
+            metal(f, body, flat, tone)
+            metal(f, clip(body, axis, seam, side), slope, tone)
+            # the edges that catch the light: along the seam and the key's top
+            on = clip(clip(body, axis, seam - .7, 1), axis, seam + .7, -1)
+            xs, ys = [p[0] for p in on], [p[1] for p in on]
+            if axis:
+                f.fill(min(xs) + .6, seam - .6, max(xs) - min(xs) - 1.2, 1.2, '#ffffff55', .5)
+            else:
+                f.fill(seam - .6, min(ys) + .6, 1.2, max(ys) - min(ys) - 1.2, '#ffffff55', .5)
+            top = min(p[1] for p in body)
+            line = clip(body, 1, top + 1.2, -1)
+            f.fill(min(p[0] for p in line) + 1, top + .5, max(p[0] for p in line) - min(p[0] for p in line) - 2, 1.1,
+                   '#ffffff60', .5)
+            chevron(f, cx, cy + d, way)
         f.when = ''
-        out.append('key %d %s cover %s travel 0' % (code, f.box(x, y, w, h), f.box(x - 12, y - 12, w + 24, h + 26)))
+        out.append('key %d %s cover %s' % (code, f.box(x, y, w, h), f.box(x - 12, y - 12, w + 24, h + 26)))
     return out
 
 
