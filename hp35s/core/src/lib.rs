@@ -1,14 +1,26 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! HP 35s core: a 6502 (Sunplus SPLB31A) running the calculator's firmware image.
+//!
+//! With the `hp33s` feature it is the HP 33s, which is the same machine around another firmware: the same chip, clock,
+//! memory map and glass. What differs is here and in display.rs and memory.rs: two more key columns, C wired to every
+//! column, a processor that really stops while the calculator is off, and the firmware's own font and data layout.
 
 pub mod cpu;
 pub mod display;
 pub mod ffi;
 pub mod memory;
+#[cfg(feature = "hp33s")]
+pub mod memory33s;
 use cpu::{Bus, Cpu};
 
 /// The program ROM: 256 KB. The first 16 KB is the fixed bank at 0xC000.
 pub const ROM_SIZE: usize = 0x40000;
+
+/// Key matrix columns the firmware scans: ports B bits 1 to 6 and D bits 0 to 4, and on the 33s port B bits 0 and 7.
+pub const COLUMNS: usize = if cfg!(feature = "hp33s") { 13 } else { 11 };
+
+/// The start-up text that tells the model's firmware.
+const MARKER: &[u8; 6] = if cfg!(feature = "hp33s") { b"33S-OK" } else { b"35S-OK" };
 
 pub struct Machine {
     pub cpu: Cpu,
@@ -36,8 +48,11 @@ pub struct Mem {
     pub irq_flags: u8,
     pub irq_enable: u8,
     pub next_tick: [u64; 2],
-    /// Pressed keys by (column 0 to 10, row 0 to 4).
-    pub keys: [[bool; 5]; 11],
+    /// Pressed keys by (column, row 0 to 4).
+    pub keys: [[bool; 5]; COLUMNS],
+    /// The processor is stopped until ON is pressed (the 33s's OFF).
+    #[cfg(feature = "hp33s")]
+    pub halted: bool,
     /// 0x0000 to 0x3FFF: registers, RAM, LCD RAM.
     pub ram: Vec<u8>,
     pub bank: usize,
@@ -79,8 +94,8 @@ impl Bus for Mem {
                 // port A reads the five key rows (low = pressed) of the columns driven low on ports B (bits 1 to 6) and D (bits 0 to 4)
                 let (b, d) = (self.ram[0x0a], self.ram[0x09]);
                 let mut v = 0xffu8;
-                for c in 0..11 {
-                    let low = if c < 6 { b >> (c + 1) & 1 == 0 } else { d >> (c - 6) & 1 == 0 };
+                for c in 0..COLUMNS {
+                    let low = match c { 0..=5 => b >> (c + 1) & 1 == 0, 6..=10 => d >> (c - 6) & 1 == 0, 11 => b & 1 == 0, _ => b & 0x80 == 0 };
                     if low { for r in 0..5 { if self.keys[c][r] { v &= !(1 << r); } } }
                 }
                 v
@@ -114,6 +129,11 @@ impl Bus for Mem {
             // writes the enable mask (0x24) back to register 1 when it is done. A flag that came while it ran must stay.
             0x01 => { self.irq_enable = v; self.ram[1] = v; return; }
             0x02 => { self.irq_flags &= !v; self.ram[2] = v; return; }
+            // Register 4 written 7 stops the processor. In its idle loop any key or tick starts it again (running on is
+            // the same, only busier). Before switching off the firmware leaves register 8, the rows that wake it, at ON's
+            // alone, and on waking turns the glass on only if ON is down: so here it has to stop.
+            #[cfg(feature = "hp33s")]
+            0x04 => { self.ram[4] = v; if v == 7 && self.ram[8] == 1 { self.halted = true; } return; }
             _ => {}
         }
         if a < 0x4000 {
@@ -125,12 +145,16 @@ impl Bus for Mem {
 
 impl Machine {
     pub fn new(rom: Vec<u8>) -> Machine {
-        let mut m = Machine { cpu: Cpu::new(), bus: Mem { rom, store: vec![0; 0x10000], store_ptr: 0, store_latch: 0, irq_flags: 0, irq_enable: 0, next_tick: TICK_PERIOD, keys: [[false; 5]; 11], ram: vec![0; 0x4000], bank: 0, cur_pc: 0, rom_watch: None, rom_hits: vec![], cycles: 0, log: vec![], log_max: 0, reg_reads: [0; 0x40], port18: 3, battery_ok: true, hook: None } };
+        let mut m = Machine { cpu: Cpu::new(), bus: Mem { rom, store: vec![0; 0x10000], store_ptr: 0, store_latch: 0, irq_flags: 0, irq_enable: 0, next_tick: TICK_PERIOD, keys: [[false; 5]; COLUMNS], #[cfg(feature = "hp33s")] halted: false, ram: vec![0; 0x4000], bank: 0, cur_pc: 0, rom_watch: None, rom_hits: vec![], cycles: 0, log: vec![], log_max: 0, reg_reads: [0; 0x40], port18: 3, battery_ok: true, hook: None } };
         m.cpu.reset(&mut m.bus);
         m
     }
     pub fn set_key(&mut self, col: usize, row: usize, down: bool) { self.bus.keys[col][row] = down; }
     pub fn step(&mut self) {
+        #[cfg(feature = "hp33s")]
+        if self.bus.halted {
+            if self.bus.keys.iter().any(|c| c[0]) { self.bus.halted = false; } else { self.bus.cycles += 16; return; }
+        }
         self.bus.cur_pc = self.cpu.pc;
         let c = self.cpu.step(&mut self.bus); self.bus.cycles += c as u64;
         for (n, bit) in [(0usize, 0x04u8), (1, 0x20)] {
@@ -145,14 +169,14 @@ impl Machine {
 pub enum RomError { Size, NotThe35s }
 
 /// The image as the page gets it: the 256 KB program ROM, or the 0x43FC0 bytes of the simulator's memory file (a zeroed
-/// address space first); both are accepted. It must be the 35s firmware (it carries its own start-up text).
+/// address space first); both are accepted. It must be the model's firmware (it carries its own start-up text).
 pub fn rom_from_image(image: &[u8]) -> Result<Vec<u8>, RomError> {
     let rom = match image.len() {
         ROM_SIZE => image,
         n if n == ROM_SIZE + 0x3fc0 => &image[0x3fc0..],
         _ => return Err(RomError::Size),
     };
-    if !rom.windows(6).any(|w| w == b"35S-OK") || rom[0x3ffc..0x3ffe] != [0x00, 0xc8] {
+    if !rom.windows(6).any(|w| w == MARKER) || rom[0x3ffc..0x3ffe] != [0x00, 0xc8] {
         return Err(RomError::NotThe35s);
     }
     Ok(rom.to_vec())
@@ -160,7 +184,7 @@ pub fn rom_from_image(image: &[u8]) -> Result<Vec<u8>, RomError> {
 
 fn fnv(data: &[u8]) -> u64 { data.iter().fold(0xcbf29ce484222325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x100000001b3)) }
 
-const SNAP_MAGIC: &[u8; 8] = b"H35SSAV1";
+const SNAP_MAGIC: &[u8; 8] = if cfg!(feature = "hp33s") { b"H33SSAV1" } else { b"H35SSAV1" };
 
 impl Machine {
     /// A snapshot: processor, RAM (with the LCD RAM), the serial memory and the peripherals' state. It names the firmware
@@ -181,12 +205,15 @@ impl Machine {
         for col in &b.keys { for &k in col { o.push(k as u8); } }
         o.extend_from_slice(&b.ram);
         o.extend_from_slice(&b.store);
+        #[cfg(feature = "hp33s")]
+        o.push(b.halted as u8);
         o
     }
     /// Put a snapshot back: false (and the machine untouched) unless it is one of this firmware's.
     pub fn load(&mut self, s: &[u8]) -> bool {
-        let head = 8 + 8 + 10 + 2 + 8 * 4 + 5 + 2 + 55;
-        if s.len() != head + 0x4000 + 0x10000 || &s[..8] != SNAP_MAGIC || s[8..16] != fnv(&self.bus.rom).to_le_bytes() { return false; }
+        let head = 8 + 8 + 10 + 2 + 8 * 4 + 5 + 2 + 5 * COLUMNS;
+        let tail = cfg!(feature = "hp33s") as usize;
+        if s.len() != head + 0x4000 + 0x10000 + tail || &s[..8] != SNAP_MAGIC || s[8..16] != fnv(&self.bus.rom).to_le_bytes() { return false; }
         let u64_at = |i: usize| u64::from_le_bytes(s[i..i + 8].try_into().unwrap());
         let mut i = 16;
         let f = &s[i..i + 10]; i += 10;
@@ -199,9 +226,11 @@ impl Machine {
         b.next_tick = [u64_at(i), u64_at(i + 8)]; i += 16;
         b.irq_flags = s[i]; b.irq_enable = s[i + 1]; b.store_latch = s[i + 2]; b.bank = s[i + 3] as usize; b.port18 = s[i + 4]; i += 5;
         b.store_ptr = u16::from_le_bytes([s[i], s[i + 1]]); i += 2;
-        for col in 0..11 { for row in 0..5 { b.keys[col][row] = s[i] != 0; i += 1; } }
+        for col in 0..COLUMNS { for row in 0..5 { b.keys[col][row] = s[i] != 0; i += 1; } }
         b.ram.copy_from_slice(&s[i..i + 0x4000]); i += 0x4000;
         b.store.copy_from_slice(&s[i..i + 0x10000]);
+        #[cfg(feature = "hp33s")]
+        { b.halted = s[i + 0x10000] != 0; }
         c.fault = None;
         true
     }
@@ -211,7 +240,11 @@ impl Machine {
         while self.bus.cycles < end && self.cpu.fault.is_none() { self.step(); }
     }
     /// The C key (the ON key), which the firmware reads on every column's row 0.
-    pub fn set_on(&mut self, down: bool) { self.bus.keys[0][0] = down; }
+    pub fn set_on(&mut self, down: bool) {
+        // the 35s's firmware is content with C in one column; the 33s has it wired to all
+        let columns = if cfg!(feature = "hp33s") { COLUMNS } else { 1 };
+        for c in &mut self.bus.keys[..columns] { c[0] = down; }
+    }
     /// Emulated milliseconds since power-up.
     pub fn elapsed_ms(&self) -> u64 { self.bus.cycles * 1000 / CPU_HZ }
 }

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """The HP 35s program image (the 256 KB the processor runs), out of a file you have.
 
-    python3 hp35s/tools/firmware.py FILE OUT.bin
+    python3 hp35s/tools/firmware.py FILE OUT.bin [33s]
 
 FILE may be the 256 KB image itself, the 278,464-byte memory file of a simulator, or a simulator's model file
 (a Windows compound file, "35s.sml"), which holds that memory file as its "MemoryData.bin" stream. Only that stream
@@ -75,8 +75,8 @@ def compound_stream(data, wanted):
     raise NotAnImage(f"no stream {wanted}")
 
 
-def image(data):
-    """The 256 KB program image out of FILE's bytes."""
+def image(data, model="35s"):
+    """The 256 KB program image out of FILE's bytes; the 33s's is laid out the same and carries its own mark."""
     if data[:8] == OLE_SIGNATURE:
         try:
             data = compound_stream(data, "MemoryData.bin")
@@ -84,16 +84,16 @@ def image(data):
             raise NotAnImage("not a readable compound file") from None
     if len(data) == MEMORY_BYTES:
         data = data[0x3FC0:]
-    if len(data) != ROM_BYTES or b"35S-OK" not in data or data[0x3FFC:0x3FFE] != b"\x00\xc8":
-        raise NotAnImage("this is not the HP 35s program image")
+    if len(data) != ROM_BYTES or f"{model.upper()}-OK".encode() not in data or data[0x3FFC:0x3FFE] != b"\x00\xc8":
+        raise NotAnImage(f"this is not the HP {model} program image")
     return data
 
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     try:
-        Path(sys.argv[2]).write_bytes(image(Path(sys.argv[1]).read_bytes()))
+        Path(sys.argv[2]).write_bytes(image(Path(sys.argv[1]).read_bytes(), *sys.argv[3:]))
     except NotAnImage as error:
         sys.exit(f"{sys.argv[1]}: {error}")
 

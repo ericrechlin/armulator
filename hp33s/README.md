@@ -1,0 +1,33 @@
+# HP 33s
+
+The HP 33s is the machine of the 35s (Sunplus SPLB31A, 6502) around another firmware, so it shares the 35s's core
+(`hp35s/core`, built with the `hp33s` feature), page code and build. The firmware (HP's) is not included and nothing
+fetches it: give a copy you have.
+
+    python3 build.py 33s --rom33s FILE      # build/33s.html, with the firmware inside
+    python3 build.py 33s --no-firmware      # build/33s-nofw.html, which asks for the file
+    python3 check.py 33s --rom33s FILE
+
+FILE is the 256 KB program image, a simulator's memory file or its model file (`Models/33S/A06.sml`).
+
+What differs from the 35s:
+- Keys: two more matrix columns (port B bits 0 and 7); `data/keys-33s.tsv`.
+- OFF stops the processor (register 4) until ON is pressed.
+- Font: seven row bytes a glyph at 0x5E62, in the firmware's own order.
+- The minus sign of each line is a segment of its own, left of the first character.
+- It starts in ALG mode at 0, with no MEMORY CLEAR message.
+- Reset in the page's Settings presses C. The User's Guide resets by holding C and pressing LN; on this core the firmware
+  takes those keys as ENTER, so they are not used.
+
+Compared with HP's emulator (Wine in Docker, no network, validation only): start, ALG and RPN arithmetic, negative
+numbers and exponents, square root, HEX, the DISPLAY and MODES menus, a program, SOLVE, integration, and held keys (the
+arrows repeat; backspace takes back one digit a press).
+
+Speed: the core runs at the 35s's calibrated clock, which is too slow for the 33s. The Calculator Performance Index page
+(thimet.de/CalcCollection/CalcPerformance.html) lists 23 s for 30 loops on a real 33s; the core takes 72 s
+(`tests/benchmark.rs`). The key scan and the cursor run on the firmware's own ticks, fixed in real time.
+
+Computer keyboard: digits, `. + - * /`, Enter, Backspace and the arrows as printed; Esc and Del are C; backtick is the
+left shift and Tab the right. A letter presses the key that carries it (A e^x, B LN, ... Z 0). Space is R/S, `:` R-down,
+`[` RCL, `]` STO, `;` Σ+, `\` 1/x; `(` `)` `=` are the right shift with +/-, E and backspace, `!` the left shift with 1/x.
+ENG, SOLVE, MODES, DISPLAY and XEQ have no computer key.

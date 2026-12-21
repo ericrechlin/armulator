@@ -8,9 +8,29 @@ description = "HP 35s (Sunplus SPLB31A, 6502) emulator core"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# the HP 33s: the same machine around another firmware (see src/lib.rs); its build and tests are in hp33s/
+hp33s = []
+
 [[bin]]
 name = "run35s"
 path = "src/main.rs"
+
+# The 33s's tests: cargo test --release --features hp33s --test calc33s --test memory33s (CORE33S_ROM)
+[[test]]
+name = "calc33s"
+path = "../../hp33s/tests/calc.rs"
+required-features = ["hp33s"]
+
+[[test]]
+name = "memory33s"
+path = "../../hp33s/tests/memory.rs"
+required-features = ["hp33s"]
+
+[[test]]
+name = "benchmark33s"
+path = "../../hp33s/tests/benchmark.rs"
+required-features = ["hp33s"]
 
 [profile.release]
 opt-level = 3

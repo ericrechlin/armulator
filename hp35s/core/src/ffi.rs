@@ -42,10 +42,10 @@ pub extern "C" fn core35s_time() -> f64 { m().elapsed_ms() as f64 / 1000.0 }
 #[no_mangle]
 pub extern "C" fn core35s_clock() -> u32 { crate::CPU_HZ as u32 }
 
-/// A key of the matrix (column 0 to 10, row 0 to 4; see data/keys-35s.tsv).
+/// A key of the matrix (see the model's data/keys-*.tsv).
 #[no_mangle]
 pub extern "C" fn core35s_key(column: u32, row: u32, down: u32) {
-    if column < 11 && row < 5 { m().set_key(column as usize, row as usize, down != 0); }
+    if (column as usize) < crate::COLUMNS && row < 5 { m().set_key(column as usize, row as usize, down != 0); }
 }
 
 /// The C / ON key.
@@ -97,7 +97,12 @@ pub extern "C" fn core35s_load() -> i32 {
 /// core35s_memory_len().
 #[no_mangle]
 #[allow(static_mut_refs)]
-pub extern "C" fn core35s_memory() -> *const u8 { unsafe { REPORT = crate::memory::report(m()); REPORT.as_ptr() } }
+pub extern "C" fn core35s_memory() -> *const u8 { unsafe { REPORT = report(m()); REPORT.as_ptr() } }
+
+#[cfg(not(feature = "hp33s"))]
+use crate::memory::report;
+#[cfg(feature = "hp33s")]
+use crate::memory33s::report;
 
 #[no_mangle]
 #[allow(static_mut_refs)]

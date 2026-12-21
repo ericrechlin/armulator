@@ -1011,7 +1011,7 @@
 
   $("restart").onclick = async () => {
     // What the reset button on the calculator's back does: a new processor on the same files.
-    if (!confirm("Reset the calculator, like the reset button on its back? What it has stored is kept.")) return;
+    if (!confirm(model.resetQuestion ?? "Reset the calculator, like the reset button on its back? What it has stored is kept.")) return;
     settings.close();
     const files = model.files(calc);
     install(model.reset ? await model.reset(calc) : await model.create(files));

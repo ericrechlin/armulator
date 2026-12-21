@@ -62,7 +62,23 @@ pub const ANN_UP: [usize; 2] = [23, 24];
 pub const ANN_DOWN: [usize; 2] = [25, 26];
 
 /// Where the 5x7 font (five column bytes per character, bit 6 the top row, from space) starts in the program ROM.
+#[cfg(not(feature = "hp33s"))]
 const FONT: usize = 0x40eb;
+
+/// The 33s's font: seven row bytes a glyph (top first, bit 4 the left pixel), in the firmware's own order.
+#[cfg(feature = "hp33s")]
+const FONT: usize = 0x5e62;
+/// The glyphs `char_at` knows, as runs of (first glyph, the characters from it on): digits and capitals first, so that
+/// they win over the small and narrow forms that look alike.
+#[cfg(feature = "hp33s")]
+const GLYPHS: [(usize, &str); 25] = [(45, "0123456789"), (55, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"), (81, "abcdeEfgh"), (90, "lnt"), (93, "x"),
+    (95, "y"), (96, "+-*/^"), (102, "²"), (104, "√"), (106, "()π%"), (112, "\""), (121, "Σ"), (124, "=."), (127, ","), (129, ":!→"),
+    (140, "<>"), (145, ";"), (153, "∫"), (166, "[]"), (195, "↑↓"), (201, "_?"), (204, "×÷"), (256, "←"),
+    (0, "ABCDEFGGHIJKLMNOPQRRSTUVWXYZΣ"), (171, "0123456789")];
+
+/// The 33s's minus sign of each line: a segment of its own left of the first cell, not part of any cell.
+#[cfg(feature = "hp33s")]
+pub const ANN_SIGN: [usize; 2] = [28, 29];
 
 impl Machine {
     /// Whether the glass is dark. The firmware's OFF clears bit 1 of port 0x18 (its copy is RAM $0F49), as the
@@ -116,6 +132,7 @@ impl Machine {
         cols
     }
     /// The character in a cell, read back through the firmware's own font (a space when blank, '?' when unknown).
+    #[cfg(not(feature = "hp33s"))]
     pub fn char_at(&self, line: usize, cell: usize) -> char {
         let cols = self.cell_columns(line, cell);
         if cols == [0; 5] { return ' '; }
@@ -125,10 +142,25 @@ impl Machine {
         }
         '?'
     }
+    #[cfg(feature = "hp33s")]
+    pub fn char_at(&self, line: usize, cell: usize) -> char {
+        let cols = self.cell_columns(line, cell);
+        if cols == [0; 5] { return ' '; }
+        // the exponent's sign is a bar in a cell
+        if cols == [0, 32, 32, 32, 32] { return '-'; }
+        let mut rows = [0u8; 7];
+        for (r, row) in rows.iter_mut().enumerate() { for (j, c) in cols.iter().enumerate() { *row |= (c >> (6 - r) & 1) << (4 - j); } }
+        let found = |rows: &[u8; 7]| GLYPHS.iter().find_map(|&(first, characters)| characters.chars().enumerate()
+            .find_map(|(n, ch)| { let at = FONT + (first + n) * 7; (self.bus.rom.get(at..at + 7) == Some(&rows[..])).then_some(ch) }));
+        // menus underline their items
+        found(&rows).or_else(|| (rows[6] == 31).then(|| { rows[6] = 0; found(&rows) }).flatten()).unwrap_or('?')
+    }
     /// A line as text (trailing spaces removed).
     /// The line as text, with a '.' after the cells that have a radix mark (the glass does not tell a point from a comma).
     pub fn text(&self, line: usize) -> String {
         let mut s = String::new();
+        #[cfg(feature = "hp33s")]
+        if line < 2 && self.annunciator(ANN_SIGN[line]) { s.push('-'); }
         for i in 0..CELLS { s.push(self.char_at(line, i)); if self.radix(line, i) { s.push(if self.comma(line, i) { ',' } else { '.' }); } }
         s.trim_end().to_string()
     }

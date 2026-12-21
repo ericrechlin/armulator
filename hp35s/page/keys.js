@@ -2,6 +2,17 @@
 // The computer keyboard for the HP 35s: which calculator keys each computer key presses.
 // A code is the key's place on the face in reading order, row by row from the top (R/S is 0,
 // + is 38), then the four arrow keys (39 up, 40 left, 41 right, 42 down); C is 34.
+/** What the shared page code (model.js) needs to know about this model. */
+const MODEL = {
+  name: "35s",
+  boot: { cycles: 20e6, settle: 1.5, tap: true },
+  signs: [],                // the minus sign is a character of the line
+  character(rom, columns) {           // the firmware's font: five column bytes a character, from the space on
+    for (let ch = 0x21; ch < 0x7F; ch++)
+      if (columns.every((v, j) => v === rom[0x40EB + (ch - 0x20) * 5 + j])) return String.fromCharCode(ch);
+    return "?";
+  },
+};
 const YELLOW_KEY = 24;
 const BLUE_KEY = 29;
 const SHIFT_KEY = YELLOW_KEY;
@@ -49,21 +60,3 @@ const PC_CHARS = {
 /** A shift, then a key, as a person would press them: ] is blue shift RCL (STO), the comma yellow shift 0, ! blue shift Sigma+, = yellow shift +/-. */
 const PC_PAIRS = { "]": [BLUE_KEY, 4], ",": [YELLOW_KEY, 35], "!": [BLUE_KEY, 37], "=": [YELLOW_KEY, 15] };
 const PC_NAVIGATION = {};
-
-/** What Keyboard labels writes on each key, at most two per key. */
-function keyLabels() {
-  const names = { Backspace: "Bksp", Escape: "Esc", Tab: "Tab", Backquote: "`", Delete: "Del", ArrowUp: "↑", ArrowLeft: "←",
-    ArrowRight: "→", ArrowDown: "↓" };
-  const labels = new Map();
-  const add = (code, name) => {
-    const list = labels.get(code) || [];
-    if (list.length < 2 && !list.includes(name)) list.push(name);
-    labels.set(code, list);
-  };
-  for (const [name, code] of Object.entries(PC_CODES))
-    if (name !== "NumpadEnter") add(code, names[name] || name);
-  for (const [name, code] of Object.entries(PC_CHARS))
-    add(code, name === " " ? "Space" : /^[a-z]$/.test(name) ? name.toUpperCase() : name);
-  for (const [name, [, code]] of Object.entries(PC_PAIRS)) add(code, name);
-  return labels;
-}

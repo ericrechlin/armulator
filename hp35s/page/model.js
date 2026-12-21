@@ -1,6 +1,25 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The HP 35s for the shared page (lite/app.js): the machine, its firmware, the dot-matrix
-// display and power.
+// The HP 35s and 33s for the shared page (lite/app.js): the machine, its firmware, the dot-matrix
+// display and power. What differs is MODEL, in each one's keys.js.
+
+/** What Keyboard labels writes on each key, at most two per key. */
+function keyLabels() {
+  const names = { Backspace: "Bksp", Escape: "Esc", Tab: "Tab", Backquote: "`", Delete: "Del", ArrowUp: "↑", ArrowLeft: "←",
+    ArrowRight: "→", ArrowDown: "↓" };
+  const labels = new Map();
+  const add = (code, name) => {
+    const list = labels.get(code) || [];
+    if (list.length < 2 && !list.includes(name)) list.push(name);
+    labels.set(code, list);
+  };
+  for (const [name, code] of Object.entries(PC_CODES))
+    if (name !== "NumpadEnter") add(code, names[name] || name);
+  for (const [name, code] of Object.entries(PC_CHARS))
+    add(code, name === " " ? "Space" : /^[a-z]$/.test(name) ? name.toUpperCase() : name);
+  for (const [name, [, code]] of Object.entries(PC_PAIRS)) add(code, name);
+  return labels;
+}
+
 function createModel(host) {
   "use strict";
   const { $, payload } = host;
@@ -14,7 +33,7 @@ function createModel(host) {
   // The characters: cell k's left edge, the dots 3 units apart across and 5.9 down, and the two lines' top rows.
   const CELL_X = k => 91 + 24.9 * k, DOT_W = 3, DOT_PITCH = 3, ROW_PITCH = 5.9, ROW_H = 5.5, LINE_Y = [145, 197];
   const INK = "#141a12", PAPER = "#b9c4ac";
-  const ROM_SIZE = 0x40000, MEMORY_SIZE = ROM_SIZE + 0x3FC0, FONT = 0x40EB;
+  const ROM_SIZE = 0x40000, MEMORY_SIZE = ROM_SIZE + 0x3FC0;
   const GLASS_WIDTH = 70, GLASS_HEIGHT = 14, DOTS = GLASS_WIDTH * GLASS_HEIGHT, ANNUNCIATOR_COUNT = 30, RADIX_AT = DOTS + ANNUNCIATOR_COUNT, COMMA_AT = RADIX_AT + 28;
   let page = null, coreModule = null, rom = null, romId = "";
 
@@ -30,14 +49,14 @@ function createModel(host) {
   /** The 256 KB program image out of what the user gave (the image itself or a memory file of a simulator). */
   function image(bytes) {
     if (bytes.length === MEMORY_SIZE) bytes = bytes.slice(0x3FC0);
-    if (bytes.length !== ROM_SIZE) throw new Error("This is not an HP 35s firmware image (it must be 262,144 bytes).");
+    if (bytes.length !== ROM_SIZE) throw new Error(`This is not an HP ${MODEL.name} firmware image (it must be 262,144 bytes).`);
     return bytes;
   }
   /** A core with the firmware loaded, or an Error saying what is wrong with it. */
   async function start(bytes) {
     const core = (await WebAssembly.instantiate(coreModule, {})).exports;
     fill(core, image(bytes));
-    if (core.core35s_start()) throw new Error("This is not an HP 35s firmware image.");
+    if (core.core35s_start()) throw new Error(`This is not an HP ${MODEL.name} firmware image.`);
     return core;
   }
   function fill(core, bytes) {
@@ -51,8 +70,6 @@ function createModel(host) {
   // a slow setting stretches them on the wall clock (a quarter of the speed makes them four times as long), so they are
   // kept near what the firmware needs: they were .05 and .03, which at 4 MHz held typing to about three keys a second.
   const HOLD = .02, GAP = .02, QUIET = .5, WAKE_HOLD = .3;
-  // The start: the firmware runs for 20 million cycles, then C is tapped, as the core's own tests do.
-  const BOOT_CYCLES = 20e6, BOOT_SETTLE = 1.5;
 
   class Calculator35 {
     constructor(core) {
@@ -191,6 +208,8 @@ function createModel(host) {
       c.font = 'bold 8px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = "center"; c.fillText("B", 80.5, 154.2); c.restore();
     } else if (n === 21) arrow(76, 188, 86, 196, "left");
     else if (n === 22) arrow(444, 188, 454, 196, "right");
+    else if (MODEL.signs.includes(n))                      // the minus sign of a line, left of its first character
+      c.fillRect(82, LINE_Y[MODEL.signs.indexOf(n)] + 3 * ROW_PITCH, 7.5, ROW_H);
     else if (n === 23 || n === 24) arrow(445, 146, 452, 156, "up");
     else if (n === 25 || n === 26) arrow(445, 163, 452, 173, "down");
   }
@@ -247,12 +266,12 @@ function createModel(host) {
     c.textAlign = "center";
     for (const [n, [text, left, right]] of Object.entries(WORDS))
       if (lit(Number(n))) c.fillText(text, (left + right) / 2, 136, right - left);
-    for (const n of [0, 1, 18, 19, 20, 21, 22, 23, 25]) if (lit(n) || (n === 23 && lit(24)) || (n === 25 && lit(26))) mark(c, n);
+    for (const n of [0, 1, 18, 19, 20, 21, 22, 23, 25, ...MODEL.signs]) if (lit(n) || (n === 23 && lit(24)) || (n === 25 && lit(26))) mark(c, n);
     c.restore();
   }
   /** The text of a glass line, read back through the firmware's own font (for the tests). */
   function textOf(shown, line) {
-    let text = "";
+    let text = shown[DOTS + MODEL.signs[line]] ? "-" : "";
     for (let cell = 0; cell < 14; cell++) {
       const columns = [];
       for (let j = 0; j < 5; j++) {
@@ -260,11 +279,7 @@ function createModel(host) {
         for (let r = 0; r < 7; r++) if (shown[(line * 7 + r) * GLASS_WIDTH + cell * 5 + j]) value |= 1 << (6 - r);
         columns.push(value);
       }
-      if (columns.every(v => !v)) { text += " "; continue; }
-      let found = "?";
-      for (let ch = 0x21; ch < 0x7F; ch++)
-        if (columns.every((v, j) => v === rom[FONT + (ch - 0x20) * 5 + j])) { found = String.fromCharCode(ch); break; }
-      text += found;
+      text += columns.every(v => !v) ? " " : MODEL.character(rom, columns);
     }
     return text.trimEnd();
   }
@@ -326,7 +341,7 @@ function createModel(host) {
   }
 
   // A state file: a line of JSON and the core's state.
-  const MAGIC = "HP35SSTATE1\n";
+  const MAGIC = `HP${MODEL.name.toUpperCase()}STATE1\n`;
   async function readState(file) {
     const data = new Uint8Array(await file.arrayBuffer()), decoder = new TextDecoder();
     const end = data.indexOf(10, MAGIC.length);
@@ -388,15 +403,16 @@ function createModel(host) {
   // ------------------------------------------------------------ the model
 
   return {
-    namespace: "35s-lite",
+    namespace: `${MODEL.name}-lite`,
     screen: [WIDTH, HEIGHT],
     /** The glass has rounded corners, all four alike: the drawing's opening has a radius of CORNER units. */
     placed(width, height, glass) {
       $("lcd").style.borderRadius = `${CORNER * glass.w / 388}px`;
     },
-    faces: { portrait: "35s" },
-    stateName: "hp-35s",
-    stateExtension: "35sstate",
+    faces: { portrait: MODEL.name },
+    stateName: `hp-${MODEL.name}`,
+    ...(MODEL.resetQuestion && { resetQuestion: MODEL.resetQuestion, reset: calc => (calc.key(ON_KEY, true), calc.key(ON_KEY, false), calc) }),
+    stateExtension: `${MODEL.name}state`,
     crashMessage: "The calculator stopped with an error. Reload the page to start it again.",
     keysWhileOff: true,
 
@@ -421,17 +437,17 @@ function createModel(host) {
       $("speed-value").textContent = speedText(speed.index);
       return calc;
     },
-    /** The firmware starts at its memory-clear message; after 20 million cycles C is tapped and it shows 0. */
+    /** The start: MODEL.boot's cycles, then for a firmware that waits at a message (the 35s's MEMORY CLEAR) a tap on C. */
     boot(calc) {
-      const after = BOOT_CYCLES / calc.clock;
+      const after = MODEL.boot.cycles / calc.clock;
       calc.run(.5);
-      if (calc.elapsed >= after && !calc.tapped) {
+      if (MODEL.boot.tap && calc.elapsed >= after && !calc.tapped) {
         calc.tapped = true;
         calc.key(ON_KEY, true);
         calc.key(ON_KEY, false);
       }
       const shown = paint(calc);
-      return { shown, done: calc.tapped && calc.elapsed >= after + BOOT_SETTLE && !calc.events.length };
+      return { shown, done: (calc.tapped || !MODEL.boot.tap) && calc.elapsed >= after + MODEL.boot.settle && !calc.events.length };
     },
     paint,
     blank: () => PAPER,

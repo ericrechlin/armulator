@@ -7,6 +7,8 @@
     python3 build.py 30b [--rom HP30B.bin]
     python3 build.py 20b [--rom HP20B.bin]
     python3 build.py 10bii [--rom FILE]
+    python3 build.py 35s [--firmware FILE]
+    python3 build.py 33s --rom33s FILE
 
 The 39gII page carries HP's firmware, which the build fetches from hpcalc.org, or
 takes from --firmware. The repository holds none, and none may be committed.
@@ -16,8 +18,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODELS = {"prime": "prime", "39gii": "hp39gii", "30b": "hp30b", "20b": "hp30b", "10bii": "hp10bii", "35s": "hp35s"}
+MODELS = {"prime": "prime", "39gii": "hp39gii", "30b": "hp30b", "20b": "hp30b", "10bii": "hp10bii", "35s": "hp35s", "33s": "hp35s"}
 
 if len(sys.argv) < 2 or sys.argv[1] not in MODELS:
     sys.exit(__doc__.strip())
-sys.exit(subprocess.run([sys.executable, str(ROOT / MODELS[sys.argv[1]] / "build.py"), *sys.argv[2:], *(["--model", "20b"] if sys.argv[1] == "20b" else [])]).returncode)
+sys.exit(subprocess.run([sys.executable, str(ROOT / MODELS[sys.argv[1]] / "build.py"), *sys.argv[2:], *(["--model", sys.argv[1]] if sys.argv[1] in ("20b", "33s") else [])]).returncode)

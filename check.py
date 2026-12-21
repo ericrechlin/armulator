@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check the pages before they are passed on.
 
-    python3 check.py [prime|39gii|30b|10bii|35s] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--rom10b 10b.bin] [--rom35s 35s.sml] [--release]
+    python3 check.py [prime|39gii|30b|10bii|35s|33s] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--rom10b 10b.bin] [--rom35s 35s.sml] [--rom33s A06.sml] [--release]
 
 Builds, runs the cores' tests and the pages' tests, and looks through the
 sources for names and paths of the person building; it prints how long each
@@ -76,7 +76,7 @@ def fresh_clone(models, firmware):
                 for name in HP_FILES:
                     copying = shutil.copytree if (ROOT / name).is_dir() else shutil.copy
                     copying(ROOT / name, copy / name, **({"dirs_exist_ok": True} if (ROOT / name).is_dir() else {}))
-            step(f"build {model} from a fresh clone", sys.executable, copy / "build.py", model, cwd=copy)
+            step(f"build {model} from a fresh clone", sys.executable, copy / "build.py", model, *(["--no-firmware"] if model == "33s" else []), cwd=copy)
             if model == "39gii":
                 step("build 39gii from a fresh clone with --firmware", sys.executable, copy / "build.py", model,
                      "--firmware", firmware, cwd=copy)
@@ -141,14 +141,35 @@ def check_35s(rom):
             step("35s page", sys.executable, "hp35s/tests/page_test.py", "--firmware", image)
 
 
+def check_33s(rom):
+    """The HP 33s: the face, the core's tests and the page. The firmware is a file you give (--rom33s)."""
+    step("the legends of the 33s face", sys.executable, "hp33s/tests/face_legend_test.py")
+    step("the 33s face is within its size limit", sys.executable, "hp33s/tests/face_size_test.py")
+    built = step("build 33s without the firmware", sys.executable, "build.py", "33s", "--no-firmware")
+    if not rom:
+        step("the 33s's firmware is given (--rom33s FILE)", sys.executable, "-c", "raise SystemExit(1)")
+        return
+    with tempfile.TemporaryDirectory() as work:
+        image = Path(work) / "33s.rom"
+        if not step("read the 33s firmware", sys.executable, "hp35s/tools/firmware.py", rom, image, "33s"):
+            return
+        step("33s core tests", "cargo", "test", "--offline", "--release", "--features", "hp33s", "--test", "calc33s", "--test", "memory33s",
+             cwd=ROOT / "hp35s/core", env=dict(os.environ, CORE33S_ROM=str(image)))
+        built &= step("build 33s", sys.executable, "build.py", "33s", "--rom33s", image)
+        if built:
+            step("33s core's size in the page", sys.executable, "hp35s/tests/core_size_test.py", "33s")
+            step("33s page", sys.executable, "hp33s/tests/page_test.py", "--firmware", image)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("model", nargs="?", choices=("prime", "39gii", "30b", "10bii", "35s"))
+    parser.add_argument("model", nargs="?", choices=("prime", "39gii", "30b", "10bii", "35s", "33s"))
     parser.add_argument("--firmware", type=Path)
     parser.add_argument("--rom30b", type=Path, help="the 30b ROM image, for the calculation tests")
     parser.add_argument("--rom20b", type=Path, help="the 20b ROM image, for the calculation tests")
     parser.add_argument("--rom10b", type=Path, help="the 10bII+ firmware image, for the calculation tests")
     parser.add_argument("--rom35s", type=Path, help="the 35s firmware (the image, a memory file or 35s.sml), instead of fetching it")
+    parser.add_argument("--rom33s", type=Path, help="the 33s firmware (the image, a memory file or A06.sml)")
     parser.add_argument("--release", action="store_true", help="also build each model from a fresh clone")
     arguments = parser.parse_args()
     models = [arguments.model] if arguments.model else ["prime", "39gii", "30b"]
@@ -178,6 +199,8 @@ def main():
             check_10bii(rom10, bool(arguments.rom10b))
         if "35s" in models:
             check_35s(arguments.rom35s and arguments.rom35s.resolve())
+        if "33s" in models:
+            check_33s(arguments.rom33s and arguments.rom33s.resolve())
         if "39gii" in models:
             if not firmware:
                 firmware = Path(work) / "firmware.sb"
