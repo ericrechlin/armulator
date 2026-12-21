@@ -17,12 +17,13 @@ pub struct Machine {
 
 /// The processor clock in cycles a second, as this core counts them (standard 6502 cycles). Calibrated against a real
 /// 35s: the Calculator Performance Index program (34 operations a loop, thimet.de/CalcCollection/CalcPerformance.html)
-/// takes a real 35s 35.9 s for ten loops (tests/benchmark.rs types it in). The core needed 13.78 s at the 16 MHz it had
-/// (set from HP's own emulator, which runs the processor about 2.6 times too fast: 69! 0.28 s there, 0.6 s here), and the
-/// time is not simply inverse to the clock because the key-scan interrupt (1800 cycles a tick, 1024 ticks a second) takes
-/// a growing share at a low clock; 7.4 MHz gives 36.0 s. The firmware's waits (key scan, auto-repeat, cursor, switch-off)
-/// count the two ticks below, which are fixed in real time and so do not move with this.
-pub const CPU_HZ: u64 = 7_400_000;
+/// takes a real 35s 35.9 s for ten loops (tests/benchmark.rs types it in) and the Savage benchmark 629 s (tests/savage.rs;
+/// the core is 12 % slow on that one, the two real figures do not fit one clock closer). The clock and the key-scan
+/// interrupt below are fitted together, because the interrupt (about 1800 cycles a tick) takes a share of the processor
+/// that grows with its rate: 6.0 MHz with 256 ticks a second. The core ran at 16 MHz before, a figure from HP's own
+/// emulator, which runs the processor about 2.6 times too fast. The firmware's waits (key scan, auto-repeat, cursor,
+/// switch-off) count the two ticks below, which are fixed in real time and so do not move with this.
+pub const CPU_HZ: u64 = 5_950_000;
 
 pub struct Mem {
     pub rom: Vec<u8>,
@@ -57,12 +58,12 @@ pub struct Mem {
 /// Periods of the two interrupt sources, in cycles (IRQ flag bits 2 and 5). Bit 2 is the time base the cursor blinks
 /// on and the ten minutes to the automatic switch-off are counted in: HP's emulator toggles the cursor every 0.5 s
 /// (measured), so 2 Hz. Bit 5 is the firmware's key scan and the clock of its short waits (key debounce, the delay
-/// before and between the repeats of a held key). It was 128 Hz, a guess: at that rate a key held for less than 30 ms
-/// is never seen, the repeat of a held backspace starts after 0.67 s and deletes four digits a second, and a twelve
-/// digit entry takes three seconds to wipe, where HP's emulator starts repeating after about 0.15 s and has wiped it
-/// in about 0.25 s. 1024 Hz sees a 10 ms tap, starts repeating after 0.1 s and wipes twelve digits in about 0.6 s
-/// (the rest is the processor: every deletion redraws), and costs the 69! calculation 2 %.
-pub const TICK_PERIOD: [u64; 2] = [CPU_HZ / 2, CPU_HZ / 1024];
+/// before and between the repeats of a held key). Its rate is a fit: 128 Hz made a key held under 30 ms invisible and a
+/// held backspace start after 0.67 s and delete four digits a second; 1024 Hz (fitted to HP's emulator) started the repeat
+/// after 0.12 s and deleted thirteen a second, much sooner and faster than a real 35s (reported by Eric). At 256 Hz a 10 ms
+/// tap is seen, a digit shows within 35 ms, a held backspace deletes one at once, repeats after about 0.5 s and then
+/// six or seven a second, and the interrupt costs 6 % of the processor (25 % at 1024 Hz, which no firmware would spend).
+pub const TICK_PERIOD: [u64; 2] = [CPU_HZ / 2, CPU_HZ / 256];
 
 impl Bus for Mem {
     fn read(&mut self, a: u16) -> u8 {

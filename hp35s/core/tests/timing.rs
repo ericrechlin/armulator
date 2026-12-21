@@ -87,8 +87,8 @@ fn a_held_backspace_deletes_one_at_once_then_repeats() {
     let (first, repeating, empty) = (first.expect("a first deletion"), repeating.expect("repeats"), empty.expect("wiped"));
     eprintln!("held backspace: first deletion {first} ms, two gone {repeating} ms, twelve wiped {empty} ms");
     assert!(first <= 100, "first deletion after {first} ms");
-    assert!(repeating <= 400, "the repeat had deleted two by {repeating} ms");
-    assert!(empty <= 1400, "twelve digits wiped after {empty} ms");
+    assert!((300..=800).contains(&repeating), "the repeat had deleted two by {repeating} ms");
+    assert!((1200..=2600).contains(&empty), "twelve digits wiped after {empty} ms");
 }
 
 #[test]

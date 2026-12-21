@@ -59,7 +59,7 @@ fn savage() {
     let ms = shown.expect("the program never showed its result");
     eprintln!("Savage benchmark: {} s of calculator time, result {} (a real 35s: 629 s)", ms as f64 / 1000.0, m.text(1));
     // A second, independent real figure next to tests/benchmark.rs (35.9 s there, 35s units: 629 s, 635 s here). The two
-    // real figures sit about 14 % apart at one clock (the core is 13 % slow on this one at 7.4 MHz, right on the other), so
+    // real figures sit about 14 % apart at one clock (the core is 13 % slow on this one at 5.95 MHz, right on the other), so
     // each is held to 15 %, not the 5 % of the benchmark that sets the clock.
     let s = ms as f64 / 1000.0;
     assert!((s - 629.0).abs() / 629.0 < 0.15, "{s} s against 629 s");
