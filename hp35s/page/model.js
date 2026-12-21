@@ -157,12 +157,23 @@ function createModel(host) {
       c.closePath(); c.fill();
     };
     const box = (x0, y0, x1, y1) => { c.beginPath(); c.roundRect(x0, y0, x1 - x0, y1 - y0, 2.5); c.fill(); };
-    const hook = (x0, y0, x1, y1, right) => {       // a shift key: a dark box with a turning arrow in it
-      box(x0, y0, x1, y1);
-      c.save(); c.fillStyle = paper; c.strokeStyle = paper; c.lineWidth = 2.2;
-      const mid = (y0 + y1) / 2, a = right ? x1 - 4 : x0 + 4, b = right ? x0 + 4 : x1 - 4, head = right ? -4.5 : 4.5;
-      c.beginPath(); c.moveTo(b, y0 + 3.5); c.lineTo(b, mid); c.lineTo(a, mid); c.stroke();
-      c.beginPath(); c.moveTo(a, mid - 4.2); c.lineTo(a + head * -1, mid); c.lineTo(a, mid + 4.2); c.closePath(); c.fill();
+    // A shift key's mark, as on the 32SII's glass: a dark rounded box with a light arrow in it whose head points out to the
+    // side and whose stem runs along the middle, turns down at three quarters of the way and leaves through the bottom.
+    const hook = (x0, y0, x1, y1, right) => {
+      const w = x1 - x0, h = y1 - y0;
+      c.beginPath(); c.roundRect(x0, y0, w, h, h * .12); c.fill();
+      c.save();
+      c.beginPath(); c.roundRect(x0, y0, w, h, h * .12); c.clip();
+      const X = u => x0 + (right ? 1 - u : u) * w, Y = v => y0 + v * h;
+      c.strokeStyle = PAPER; c.lineCap = "round"; c.lineJoin = "round";
+      c.lineWidth = h * .17;
+      c.beginPath();                                     // the stem: along the middle, round the corner, down and out
+      c.moveTo(X(.12), Y(.5)); c.lineTo(X(.69), Y(.5)); c.quadraticCurveTo(X(.77), Y(.5), X(.77), Y(.62)); c.lineTo(X(.77), Y(1.1));
+      c.stroke();
+      c.lineWidth = h * .14;
+      c.beginPath();                                     // the head
+      c.moveTo(X(.41), Y(.18)); c.lineTo(X(.12), Y(.5)); c.lineTo(X(.41), Y(.85));
+      c.stroke();
       c.restore();
     };
     if (n === 0) hook(75, 123, 95, 136, false);

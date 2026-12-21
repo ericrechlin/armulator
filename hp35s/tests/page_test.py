@@ -233,6 +233,31 @@ async def with_firmware(engine, arguments, work):
         everything = await ink(72, 116, 460, 246)
         check(f"annunciator {n} draws in its own place and only there", inside > 8 and everything == inside, f"{inside} of {everything}")
         pictures[n] = await page.evaluate("lite.screen()")
+    # the shift marks are the 32SII's: a dark box with a light arrow, the right one the left one's mirror image
+    async def box_pixels(n, x0):
+        await page.evaluate(f"lite.glass({empty}, [{n}])")
+        await page.wait_for_timeout(60)
+        return await page.evaluate("""async ([x0]) => {
+            const image = new Image(); image.src = lite.screen(); await image.decode();
+            const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
+            const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
+            const k = image.width / 388, w = Math.round(20 * k), h = Math.round(13 * k);
+            const data = c.getImageData(Math.round((x0 - 72) * k), Math.round((123 - 116) * k), w, h).data;
+            const rows = [];
+            for (let y = 0; y < h; y++) rows.push(Array.from({ length: w }, (_, x) => data[(y * w + x) * 4] < 100 ? 1 : 0));
+            return rows;
+        }""", [x0])
+    left, right = await box_pixels(0, 75), await box_pixels(1, 101)
+    flat = lambda rows: [v for row in rows for v in row]
+    dark = sum(flat(left)) / len(flat(left))
+    check("the left shift is a dark box with a light arrow in it", .5 < dark < .85, f"{dark:.2f} dark")
+    mirrored = [row[::-1] for row in left]
+    differ = sum(a != b for a, b in zip(flat(mirrored), flat(right))) / len(flat(right))
+    check("and the right shift is its mirror image", differ < .04, f"{differ:.3f} differ")
+    if arguments.shots:
+        await page.evaluate(f"lite.glass({empty}, [0, 1])")
+        await page.wait_for_timeout(100)
+        await page.screenshot(path=arguments.shots / f"35s-shifts-{engine.name}.png", clip={"x": 60, "y": 150, "width": 300, "height": 60})
     check("and the ones that are different things look different", len({pictures[n] for n in (0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25)}) == 20)
     await page.evaluate("lite.glass('1'.repeat(980), [...Array(30).keys()], [...Array(28).keys()])")
     await page.wait_for_timeout(100)
