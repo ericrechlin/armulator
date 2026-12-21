@@ -119,7 +119,7 @@ def case(f):
 def trim(f):
     """The silver line runs down the left and the right side only (what looks like trim at the top and the
     foot of the photograph is reflection): between the drawing's second and third lines."""
-    ys = [20 + i * 8 for i in range(0, 124)] + [1000]
+    ys = [12 + i * 8 for i in range(0, 125) if 12 + i * 8 < 1006] + [1006]     # from the faceplate's top to its foot
     for side in (0, 1):
         edge = [(edges(y)[side] + (11.5, -11.5)[side], y) for y in ys]
         inner = [(edges(y)[side] + (18.5, -18.5)[side], y) for y in ys]
@@ -186,6 +186,13 @@ class Run(T.Run):
             f.line(l, b - lw / 2, r - lw * .4, b - lw / 2, lw, color)
             f.rect(r - lw * .8, t, lw * .8, s * .7 * .17 + lw / 2, 0, 'fill ' + color)
             f.rect(r - lw * .8, b - s * .7 * .17 - lw / 2, lw * .8, s * .7 * .17 + lw / 2, 0, 'fill ' + color)
+            return
+        if braced and p == 'dn' and self.color == WHITE:   # R-down: the block arrow of the legends, turned, as tall as R
+            s = self.size * .7 / .84
+            shaft, head, spread = .2 * s, .36 * s, .43 * s
+            mid, top, tip = x + w / 2, cy - self.size * .35, cy + self.size * .35
+            self.f.rect(mid - shaft / 2, top, shaft, tip - head - top + .5, 0, 'fill ' + self.color)
+            self.f.polygon(self.color, (mid, tip), (mid - spread / 2, tip - head), (mid + spread / 2, tip - head))
             return
         if not (braced and p in self.EXTRA):
             return super().one(piece, x, w, cy)
@@ -346,6 +353,19 @@ def primary(f, cx, cy, size, value, bg, fit):
         G.legend(f, cx, cy, size * 1.05, WHITE, value, bg)
     elif value == '{<-}':
         G.legend(f, cx, cy, size * 1.7, WHITE, '<-', bg, head=.6)
+    elif value == '{ix}{ta}{iy}':
+        # raised until the y, descender and all, sits in the middle of the cap; the arrows stay mid-x
+        commands, _ = T.glyph('y', True)
+        heights = [v for _, *point in commands for v in point[1::2]]
+        cy -= size * (.35 - (min(heights) + max(heights)) / 2 / 2048)
+        run = Run(f, size, WHITE, bg, 'Bold')
+        width = run.width(value)
+        x = cx - width / 2
+        LEGENDS.append((value, x, x + width, cy, size))
+        for piece in ((True, 'ix'), (True, 'ta'), (True, 'iy')):
+            w = run.piece_width(piece)
+            run.one(piece, x, w, cy + (size * (.35 - 470 / 2048) if piece[1] == 'ta' else 0))
+            x += w
     else:
         say(f, cx, cy, size, WHITE, value, bg, bold=True, fit=fit)
 
@@ -380,43 +400,112 @@ def top_label(f, key):
 
 # ---- the arrow keys ------------------------------------------------------------------------------------------
 
+def rounded(points):
+    """a polygon from (x, y, radius) corners, each corner turned by a short curve"""
+    out = []
+    for n, (x, y, r) in enumerate(points):
+        ends = []
+        for ox, oy, _ in (points[n - 1], points[(n + 1) % len(points)]):
+            length = ((ox - x) ** 2 + (oy - y) ** 2) ** .5
+            k = min(r, length / 2) / length
+            ends.append((x + (ox - x) * k, y + (oy - y) * k))
+        (ax, ay), (bx, by) = ends
+        for i in range(7):
+            t = i / 6
+            out.append(((1 - t) ** 2 * ax + 2 * t * (1 - t) * x + t * t * bx,
+                        (1 - t) ** 2 * ay + 2 * t * (1 - t) * y + t * t * by))
+    return out
+
+
+def clip(points, axis, limit, keep):
+    """the part of a convex polygon on one side of a level or upright line (keep: 1 above the limit, -1 below)"""
+    out = []
+    for n, b in enumerate(points):
+        a = points[n - 1]
+        ina, inb = (a[axis] - limit) * keep >= 0, (b[axis] - limit) * keep >= 0
+        if ina != inb:
+            t = (limit - a[axis]) / (b[axis] - a[axis])
+            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+        if inb:
+            out.append(b)
+    return out
+
+
+def metal(f, points, stops, tone):
+    """a face of brushed metal: tones falling from top to bottom through the stops, in level strips, with a fine
+    speckle"""
+    def col(c):
+        return '#%02x%02x%02x' % tuple(min(255, round(int(c[i:i + 2], 16) * tone)) for i in (1, 3, 5))
+
+    def fill(part, colour):
+        if len(part) > 2:
+            f.path(col(colour) + ' texture sheen 7 1 35 signed 150',
+                   [('M' if i == 0 else 'L', x, y) for i, (x, y) in enumerate(part)])
+
+    fill(points, stops[len(stops) // 2])                     # under the strips, so no seam shows between them
+    top, bottom = min(y for _, y in points), max(y for _, y in points)
+    count = 18
+    for i in range(count):
+        t = (i + .5) / count * (len(stops) - 1)
+        k = min(int(t), len(stops) - 2)
+        band = clip(clip(points, 1, top + (bottom - top) * i / count, 1), 1,
+                    min(bottom, top + (bottom - top) * (i + 1) / count + .5), -1)
+        fill(band, T.mix(stops[k], stops[k + 1], t - k))
+
+
 def arrow_keys(f):
-    """The four metallic keys: a flat face and a sloped one, as the dimension drawing shows them (lit from the upper
-    left); pressed, they dip a little and darken. Drawing units; D turns them into the face's."""
-    # code: (flat face box, the sloped face's points, chevron centre, way, flat colours, slope colour, key box)
+    """The four metallic keys, each one continuous outline: a flat face and a sloped one that meet along a
+    straight seam, as the dimension drawing shows them; the tones are the photograph's (lit from the upper left).
+    Pressed, they dip a little and darken. Drawing units; D turns them into the face's."""
+    # code: (the outline's corners and their radii, the seam (axis, at, the side the slope is on), chevron centre,
+    #        way, the flat face's tones, the sloped face's tones, key box)
     shapes = {
-        39: ((388, 344, 56, 29), [(388, 373), (444, 373), (426, 388), (406, 388)], (416, 357.5), 'up',
-             ('#a39a94', '#948b86'), '#7e7671', (383, 339, 66, 54)),
-        42: ((388, 445, 56, 29), [(388, 445), (444, 445), (426, 430), (406, 430)], (416, 459), 'down',
-             ('#9a918b', '#8a817c'), '#b0a8a2', (383, 425, 66, 54)),
-        40: ((351, 381, 29, 56), [(380, 381), (396, 397), (396, 421), (380, 437)], (366, 409), 'left',
-             ('#a69d97', '#978e89'), '#847c77', (346, 376, 54, 66)),
-        41: ((451, 381, 29, 56), [(451, 381), (435, 397), (435, 421), (451, 437)], (466, 409), 'right',
-             ('#968d87', '#8c837e'), '#aaa29c', (431, 376, 54, 66)),
+        39: ([(388, 344, 5), (444, 344, 5), (444, 373, 1.5), (426, 388, 3), (406, 388, 3), (388, 373, 1.5)],
+             (1, 373, 1), (416, 357.5), 'up', ('#a79d99', '#958c87', '#8c837e'), ('#837a75', '#79706b'),
+             (383, 339, 66, 54)),
+        42: ([(406, 430, 3), (426, 430, 3), (444, 445, 1.5), (444, 474, 5), (388, 474, 5), (388, 445, 1.5)],
+             (1, 445, -1), (416, 459), 'down', ('#9b918c', '#8a817c', '#817873'), ('#f0ecea', '#c9c3bf'),
+             (383, 425, 66, 54)),
+        40: ([(351, 381, 5), (380, 381, 1.5), (396, 397, 3), (396, 421, 3), (380, 437, 1.5), (351, 437, 5)],
+             (0, 380, 1), (366, 409), 'left', ('#a9a09b', '#978e89', '#a39a95'), ('#b6aeaa', '#9d948f'),
+             (346, 376, 54, 66)),
+        41: ([(435, 397, 3), (451, 381, 1.5), (480, 381, 5), (480, 437, 5), (451, 437, 1.5), (435, 421, 3)],
+             (0, 451, -1), (466, 409), 'right', ('#9d948f', '#8a827d', '#7f7772'), ('#cbc3be', '#aca39e'),
+             (431, 376, 54, 66)),
     }
     out = []
-    for code, (flat, slope, (cx, cy), way, (c0, c1), cs, key) in shapes.items():
+    for code, (corners, (axis, at, side), (cx, cy), way, flat, slope, key) in shapes.items():
         x, y, w, h = D(*key)
         cx, cy = D(cx, cy)
-        fx0, fy0, fw0, fh0 = D(*flat)
-        pts0 = [(px * G_, py * G_) for px, py in slope]
-        centre = (sum(px for px, _ in pts0) / 4, sum(py for _, py in pts0) / 4)
+        outline = rounded([(px * G_, py * G_, r * G_) for px, py, r in corners])
+        xs, ys = [p[0] for p in outline], [p[1] for p in outline]
+        mx, my = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        kx, ky = 1 + 5 / (max(xs) - min(xs)), 1 + 5 / (max(ys) - min(ys))
         # a soft shadow and a dark rim round the whole key, so it stands out of the plate
-        soft(f, fx0 - 1, fy0 + 1, fw0 + 2, fh0 + 2, 8, 6, .55, steps=5)
-        f.fill(fx0 - 2, fy0 - 2, fw0 + 4, fh0 + 4, '#131315', 8)
-        f.polygon('#131315', *[(centre[0] + (px - centre[0]) * 1.1, centre[1] + (py - centre[1]) * 1.1) for px, py in pts0])
+        soft(f, min(xs), min(ys) + 2, max(xs) - min(xs), max(ys) - min(ys), 12, 6, .5, steps=5)
+        f.path('#131315', [('M' if i == 0 else 'L', mx + (px - mx) * kx, my + (py - my) * ky)
+                           for i, (px, py) in enumerate(outline)])
         for state in (0, 1):
             f.when = 'when key %d %d ' % (code, state)
             d = 1.8 * state
-            tone = .78 if state else .9                  # matte: a mid grey, darker pressed
-
-            def col(c):
-                return '#%02x%02x%02x' % tuple(min(255, round(int(c[i:i + 2], 16) * tone)) for i in (1, 3, 5))
-            # matte mid-grey with crisp facets: the sloped face one flat tone, the flat face a faint fall of tone
-            f.polygon(col(cs), *[(px, py + d) for px, py in pts0])
-            fx, fy, fw, fh = fx0, fy0 + d, fw0, fh0
-            (f.across if way in ('left', 'right') else f.shade)(fx, fy, fw, fh, col(c0), col(c1), 5)
-            f.fill(fx + 2, fy + .6, fw - 4, 1.1, col('#c9c2bc'), .5)               # a fine edge catching the light
+            tone = .84 if state else 1
+            body = [(px, py + d) for px, py in outline]
+            seam = at * G_ + (d if axis else 0)
+            metal(f, body, flat, tone)
+            metal(f, clip(body, axis, seam, side), slope, tone)
+            # the edges that catch the light: along the seam and the key's top
+            if axis:
+                on = clip(clip(body, 1, seam - .7, 1), 1, seam + .7, -1)
+                f.fill(min(p[0] for p in on) + .6, seam - .6, max(p[0] for p in on) - min(p[0] for p in on) - 1.2, 1.2,
+                       '#ffffff55', .5)
+            else:
+                on = clip(clip(body, 0, seam - .7, 1), 0, seam + .7, -1)
+                f.fill(seam - .6, min(p[1] for p in on) + .6, 1.2, max(p[1] for p in on) - min(p[1] for p in on) - 1.2,
+                       '#ffffff55', .5)
+            top = min(p[1] for p in body)
+            line = clip(body, 1, top + 1.2, -1)
+            f.fill(min(p[0] for p in line) + 1, top + .5, max(p[0] for p in line) - min(p[0] for p in line) - 2, 1.1,
+                   '#ffffff60', .5)
             chevron(f, cx, cy + d, way)
         f.when = ''
         out.append('key %d %s cover %s' % (code, f.box(x, y, w, h), f.box(x - 12, y - 12, w + 24, h + 26)))
@@ -456,18 +545,29 @@ def face():
     return cool('\n'.join(head + hot + f.lines) + '\n')
 
 
+# The two-story "a" of Jost itself (the font's default "a"; the calculator's fonts carry the single-story one),
+# from Jost[wght].ttf at weight 470, in its own units (1000 to the em, y up). SIL Open Font License 1.1.
+TWO_STORY_A = (
+    ('M', 129, 143), ('Q', 129, 165, 140, 181), ('Q', 151, 198, 173, 207), ('Q', 195, 215, 231, 215), ('Q', 271,
+    215, 306, 205), ('Q', 342, 195, 374, 173), ('L', 374, 225), ('Q', 365, 235, 344, 249), ('Q', 323, 263, 289,
+    274), ('Q', 256, 284, 208, 284), ('Q', 123, 284, 76, 244), ('Q', 28, 204, 28, 137), ('Q', 28, 90, 50, 57),
+    ('Q', 73, 24, 109, 7), ('Q', 146, -10, 189, -10), ('Q', 228, -10, 267, 4), ('Q', 305, 19, 331, 48), ('Q',
+    357, 78, 357, 122), ('L', 341, 182), ('Q', 341, 147, 324, 121), ('Q', 308, 95, 280, 81), ('Q', 253, 67, 219,
+    67), ('Q', 193, 67, 173, 76), ('Q', 152, 84, 141, 102), ('Q', 129, 119, 129, 143), ('M', 102, 344), ('Q',
+    112, 352, 132, 362), ('Q', 152, 373, 180, 381), ('Q', 208, 388, 241, 388), ('Q', 262, 388, 281, 384), ('Q',
+    299, 380, 313, 371), ('Q', 326, 362, 333, 348), ('Q', 341, 333, 341, 311), ('L', 341, 0), ('L', 439, 0),
+    ('L', 439, 328), ('Q', 439, 374, 415, 406), ('Q', 391, 437, 348, 454), ('Q', 306, 471, 250, 471), ('Q', 185,
+    471, 137, 452), ('Q', 89, 434, 59, 415),
+)
+
+
 def ab_c(f, ox, oy, color):
-    """The a b/c legend under the point key, traced from the photograph (units of the face, from its top left):
-    a two-story a drawn with strokes, the b standing higher, a long slash and a c."""
-    import math
+    """The a b/c legend under the point key, placed as the photograph has it (units of the face, from its top
+    left): a two-story a, the b standing higher, a long slash and a c."""
     lw = 3.1
-    def stroke(points):
-        for (xa, ya), (xb, yb) in zip(points, points[1:]):
-            f.line(ox + xa, oy + ya, ox + xb, oy + yb, lw, color)
-    bowl = [(11.5 + 5.5 * math.cos(a * math.pi / 18), 19.8 + 4.4 * math.sin(a * math.pi / 18)) for a in range(0, 37)]
-    stroke(bowl)
-    stroke([(17.5, 10.8), (17.5, 24.6)])
-    stroke([(6.8, 13.0), (8.2, 10.8), (10.8, 9.5), (13.5, 9.5), (16.0, 10.6), (17.5, 12.5)])
+    k = .0355                                              # the a is 17 units tall, as in the photograph
+    f.path(color, [(c, *[ox + 4.1 + v[i] * k if i % 2 == 0 else oy + 24.7 - v[i] * k for i in range(len(v))])
+                   for c, *v in TWO_STORY_A])
     f.text(ox + 20.3, oy + 13.1, 21.6, color, 'b', 'medium', 'left')
     f.line(ox + 40.0, oy + 9.6, ox + 31.0, oy + 26.2, lw, color)
     f.text(ox + 35.6, oy + 20.5, 21.6, color, 'c', 'medium', 'left')
@@ -492,10 +592,45 @@ def cool(text):
     return re.sub(r'#([0-9a-fA-F]{6})(?![0-9a-fA-F])', cool_colour, text)
 
 
+def condensed(f, cx, cy, size, color, text, squeeze):
+    """a Regular legend narrowed to `squeeze` of its width: the font's outlines, drawn as paths"""
+    from fontTools.pens.recordingPen import RecordingPen
+    from fontTools.ttLib import TTFont
+    from fontTools.pens.basePen import decomposeQuadraticSegment
+    font = TTFont(os.path.join(HERE, '..', '..', 'hp30b', 'faces', 'PrimeJost-Regular.ttf'))
+    glyphs, names, upm = font.getGlyphSet(), font.getBestCmap(), font['head'].unitsPerEm
+    k = size / upm
+    cap = font['OS/2'].sCapHeight
+    width = sum(glyphs[names[ord(c)]].width for c in text) * k * squeeze
+    x, base = cx - width / 2, cy + cap * k / 2
+    LEGENDS.append((text, x, x + width, cy, size))
+    for c in text:
+        pen = RecordingPen()
+        glyphs[names[ord(c)]].draw(pen)
+
+        def at(point):
+            return x + point[0] * k * squeeze, base - point[1] * k
+        out = []
+        for op, points in pen.value:
+            if op in ('moveTo', 'lineTo'):
+                out.append(('M' if op == 'moveTo' else 'L', *at(points[0])))
+            elif op == 'qCurveTo':
+                for control, end in decomposeQuadraticSegment(points):
+                    out.append(('Q', *at(control), *at(end)))
+            elif op == 'curveTo':
+                out.append(('C', *at(points[0]), *at(points[1]), *at(points[2])))
+        f.path(color, out)
+        x += glyphs[names[ord(c)]].width * k * squeeze
+
+
 def cluster_labels(f):
-    """the pad's four names, each fitted to the width the drawing gives it so none runs into a key beside it"""
-    for text, x, y, width in (('FLAGS', 415.5, 332.5, 45), ('DISPLAY', 359, 368, 47), ('CONST', 473, 369, 46), ('MEM', 415.5, 409, 28)):
+    """the pad's four names: FLAGS and CONST fitted to the width the drawing gives them so none runs into a key
+    beside it, MEM at CONST's size, and DISPLAY at that size too, condensed to fit"""
+    for text, x, y, width in (('FLAGS', 415.5, 332.5, 45), ('CONST', 473, 369, 46)):
         say(f, D(x), D(y), 22, YELLOW, text, PLATE, fit=D(width), weight='Regular')
+    size = LEGENDS[-1][4]                                  # CONST's
+    say(f, D(415.5), D(409), size, YELLOW, 'MEM', PLATE, weight='Regular')
+    condensed(f, D(359), D(368), size, YELLOW, 'DISPLAY', .92)
 
 
 if __name__ == '__main__':
