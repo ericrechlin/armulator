@@ -341,11 +341,27 @@ async def with_firmware(engine, arguments, work):
     await calc.until("document.activeElement.id === 'face'")
     await calc.settled()
     check("a saved state opens", (await calc.bottom() or "").startswith("12"), str(await calc.lines()))
+    # the letters press the key that carries them in blue (S is the 8 key, R the 7 key, Z the 3 key), Tab the right shift, backtick the left
+    await calc.type("s", "r", "z")
+    check("the letters S R Z press the keys 8 7 3", (await calc.bottom() or "").rstrip("_").endswith("873"), str(await calc.lines()))
+    held35 = lambda: page.evaluate("lite.held().sort((a, b) => a - b)")
+    await page.keyboard.down("Tab"); await page.keyboard.down("Backquote")
+    check("Tab is the right (blue) shift and backtick the left (yellow)", await held35() == [24, 29], str(await held35()))
+    await page.keyboard.up("Tab"); await page.keyboard.up("Backquote")
+    await calc.type("Backspace", "Backspace", "Backspace")
     # OFF is yellow then C; C wakes it, with the entry kept
-    await page.keyboard.press("Tab")
+    await page.keyboard.press("Backquote")
     await page.keyboard.press("Escape")
     check("yellow, C switches it off", await calc.until("lite.off()", 200))
     check("the glass is dark", await page.evaluate("lite.dots().join('').indexOf('1')") == -1)
+    off_light = await page.evaluate("""async () => {
+        const image = new Image(); image.src = lite.screen(); await image.decode();
+        const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
+        const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
+        const at = (fx, fy) => c.getImageData(Math.round(fx * (image.width - 1)), Math.round(fy * (image.height - 1)), 1, 1).data[0];
+        return { top: at(.5, .004), middle: at(.5, .5), left: at(.004, .5), inside: at(.12, .5) };
+    }""")
+    check("with the calculator off the frame's shadow still lies on the glass", .38 < off_light["top"] / off_light["middle"] < .55 and .6 < off_light["left"] / off_light["inside"] < .8, str(off_light))
     check("and the page says so", "off" in await page.inner_text("#status"), await page.inner_text("#status"))
     await calc.until("!lite.unsaved()")
     await page.reload()
@@ -478,7 +494,7 @@ async def separators(engine, arguments):
         await page.wait_for_timeout(400)
         await calc.settled()
     async def display(item):
-        await calc.type("Tab", "ArrowLeft", item)
+        await calc.type("Backquote", "ArrowLeft", item)
     await number()
     check("a plain 1234567.89 starts as 1,234,567.8900: two commas and a point", await page.evaluate("lite.marks(1)") == "c..c..p.......", str(await page.evaluate("lite.marks(1)")))
     cases = [("5", "7", "1,234,567.8900", "c..c..p......."), ("6", "7", "1.234.567,8900", "p..p..c......."),

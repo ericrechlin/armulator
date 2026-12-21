@@ -28,21 +28,22 @@ const MATRIX = [
 
 /** By event.code, for keys whose character does not matter. */
 const PC_CODES = {
-  Backspace: BACKSPACE_KEY, Escape: ON_KEY, Delete: ON_KEY, Enter: 14, NumpadEnter: 14, Tab: YELLOW_KEY, Insert: BLUE_KEY,
+  Backspace: BACKSPACE_KEY, Escape: ON_KEY, Delete: ON_KEY, Enter: 14, NumpadEnter: 14, Tab: BLUE_KEY, Backquote: YELLOW_KEY,
   ArrowUp: 39, ArrowLeft: 40, ArrowRight: 41, ArrowDown: 42,
 };
 
-/** By character: digits and the four operations as printed; the letters name the key by its function. */
+/** By character: digits and the four operations as printed; the letters name the key that carries that letter in blue. */
 const PC_CHARS = {
   7: 20, 8: 21, 9: 22, "/": 23,
   4: 25, 5: 26, 6: 27, "*": 28,
   1: 30, 2: 31, 3: 32, "-": 33,
   0: 35, ".": 36, ",": 36, "+": 38, "=": 14,
   "(": 17, ")": 17,
-  r: 0, g: 1, x: 2, m: 3,
-  l: 4, d: 5, y: 6, i: 7,
-  s: 8, c: 9, t: 10, q: 11, p: 12, v: 13,
-  n: 15, e: 16, z: 19, a: 37,
+  a: 0, b: 1, c: 2, d: 3,             // the letter printed in blue on each key: A R/S, B GTO, C XEQ, D MODE,
+  e: 5, f: 6, g: 7,                   // E R-down, F x<>y, G i,
+  h: 8, i: 9, j: 10, k: 11, l: 12, m: 13,   // H SIN ... M 1/x,
+  n: 15, o: 16, p: 17, q: 19,         // N +/-, O E, P ( ), Q EQN,
+  r: 20, s: 21, t: 22, u: 25, v: 26, w: 27, x: 30, y: 31, z: 32,   // R 7 ... Z 3
 };
 
 const PC_PAIRS = {};
@@ -50,7 +51,7 @@ const PC_NAVIGATION = {};
 
 /** What Keyboard labels writes on each key, at most two per key. */
 function keyLabels() {
-  const names = { Backspace: "Bksp", Escape: "Esc", Tab: "Tab", Insert: "Ins", Delete: "Del", ArrowUp: "↑", ArrowLeft: "←",
+  const names = { Backspace: "Bksp", Escape: "Esc", Tab: "Tab", Backquote: "`", Delete: "Del", ArrowUp: "↑", ArrowLeft: "←",
     ArrowRight: "→", ArrowDown: "↓" };
   const labels = new Map();
   const add = (code, name) => {

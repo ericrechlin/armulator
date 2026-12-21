@@ -62,6 +62,12 @@
   host.store = (mode, action) => store(mode, action);
   // What a screen with nothing on it looks like.
   const blank = () => model.blank?.() ?? "#000";
+  /** The blank glass: the model's own way if it has one (a shadow that lies on the glass whether or not it is lit), else a flat color. */
+  function clearScreen() {
+    if (model.clear) { model.clear(sourcePaint); return; }
+    sourcePaint.fillStyle = blank();
+    sourcePaint.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  }
 
   // ------------------------------------------------------------ theme, header
 
@@ -425,8 +431,7 @@
     if (isOff() === dark) return;
     dark = !dark;
     if (dark) {
-      sourcePaint.fillStyle = blank();
-      sourcePaint.fillRect(0, 0, SCREEN_W, SCREEN_H);
+      clearScreen();
       drawScreen();
     } else {
       // Keys let go while it was off.
@@ -991,8 +996,7 @@
 
   function startBoot() {
     booting = true;
-    sourcePaint.fillStyle = blank();
-    sourcePaint.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    clearScreen();
     drawScreen();
     notice("Starting the calculator…", true);
   }
@@ -1074,8 +1078,7 @@
   orientation = orientation === "landscape" ? "landscape" : "portrait";
   loadFace();
   layout();
-  sourcePaint.fillStyle = blank();
-  sourcePaint.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  clearScreen();
   drawScreen();
   new ResizeObserver(layout).observe(area);
   const watchResolution = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`)

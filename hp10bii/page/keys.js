@@ -15,8 +15,8 @@ const DELETE_IS_SHIFT_BACKSPACE = false;
 
 /** By event.code, for keys whose character does not matter. */
 const PC_CODES = {
-  Backspace: BACKSPACE_KEY, Escape: 30, Enter: 38, NumpadEnter: 38, Tab: SHIFT_KEY, Insert: BLUE_SHIFT_KEY,
-  Delete: ON_KEY,
+  Backspace: BACKSPACE_KEY, Escape: ON_KEY, Enter: 38, NumpadEnter: 38, Tab: SHIFT_KEY, Backquote: BLUE_SHIFT_KEY,
+  Delete: 30,
 };
 
 /** By character: the same keys as the 30b where the two have one (n i p m f for the top row). */
@@ -36,7 +36,7 @@ const PC_NAVIGATION = {};
 
 /** What Keyboard labels writes on each key, at most two per key. */
 function keyLabels() {
-  const names = { Backspace: "Bksp", Escape: "Esc", Tab: "Tab", Insert: "Ins", Delete: "Del" };
+  const names = { Backspace: "Bksp", Escape: "Esc", Tab: "Tab", Backquote: "`", Delete: "Del" };
   const labels = new Map();
   const add = (code, name) => {
     const list = labels.get(code) || [];

@@ -433,6 +433,8 @@ function createModel(host) {
     },
     paint,
     blank: () => PAPER,
+    /** The glass with nothing on it, off, waking or starting: the paper and the frame's shadow, which is physical. */
+    clear(c) { c.save(); c.fillStyle = PAPER; c.fillRect(0, 0, WIDTH, HEIGHT); shadow(c); c.restore(); },
     off: calc => calc.off,
     frame(calc) {
       const ran = calc.frame();
