@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+//! The 35s's glass: two dot-matrix lines of 70 x 7 pixels plus annunciators, read from the LCD RAM.
+//!
+//! LCD RAM (0x3E00 to 0x3FFF) is one COM line per 16 bytes. The firmware's pixel (x, y), x from the left of the glass
+//! (0 to 69) and y from the top (0 to 13, the upper line is 0 to 6, the lower 7 to 13), is in COM line 1 + y: x = 0 to 7 in
+//! byte 8 (bit 7 first), x = 8 to 13 in byte 7 (bits 7, 6, 3, 2, 1, 0), then eight pixels per byte down to byte 0.
+//! The annunciators are single bits in COM line 0 and COM line 15 (see `ANNUNCIATORS`).
+use crate::Machine;
+
+pub const WIDTH: usize = 70;
+pub const HEIGHT: usize = 14;
+/// Characters per line: 5 pixel columns each (the font has its own blank column where it needs one).
+pub const CELLS: usize = 14;
+
+/// The (byte, bit mask) of a pixel column.
+pub fn column(x: usize) -> (usize, u8) {
+    match x {
+        0..=7 => (8, 0x80 >> x),
+        8..=13 => (7, [0x80, 0x40, 0x08, 0x04, 0x02, 0x01][x - 8]),
+        _ => { let k = x - 14; (6 - k / 8, 0x80 >> (k % 8)) }
+    }
+}
+
+/// The firmware's annunciator table: (offset into LCD RAM, bit mask), 30 of them; the offset is the byte of COM line 0,
+/// or of COM line 15 when it is above 0xF0.
+pub const ANNUNCIATORS: [(usize, u8); 30] = [
+    (8, 0x10), (8, 0x02), (7, 0x80), (7, 0x04), (7, 0x01), (6, 0x20), (6, 0x08), (5, 0x40), (5, 0x08), (5, 0x02),
+    (4, 0x40), (4, 0x10), (4, 0x02), (3, 0x04), (2, 0x20), (2, 0x01), (1, 0x08), (0, 0x40), (0, 0x02), (0, 0x08),
+    (8, 0x40), (248, 0x80), (3, 0x10), (1, 0x01), (1, 0x20), (2, 0x04), (2, 0x80), (3, 0x80), (8, 0x80), (248, 0x40),
+];
+
+/// Where the 5x7 font (five column bytes per character, bit 6 the top row, from space) starts in the program ROM.
+const FONT: usize = 0x40eb;
+
+impl Machine {
+    pub fn pixel(&self, x: usize, y: usize) -> bool {
+        let (byte, mask) = column(x);
+        self.bus.ram[0x3e00 + (1 + y) * 16 + byte] & mask != 0
+    }
+    /// Whether annunciator number `n` (see `ANNUNCIATORS`) is lit.
+    pub fn annunciator(&self, n: usize) -> bool {
+        let (off, mask) = ANNUNCIATORS[n];
+        self.bus.ram[0x3e00 + off] & mask != 0
+    }
+    /// The lit annunciators, as indices into `ANNUNCIATORS`.
+    pub fn annunciators(&self) -> Vec<usize> { (0..ANNUNCIATORS.len()).filter(|&n| self.annunciator(n)).collect() }
+    /// The five column bytes (bit 6 the top row) of the character cell `cell` (x = 5 * cell) of line 0 or 1.
+    pub fn cell_columns(&self, line: usize, cell: usize) -> [u8; 5] {
+        let mut cols = [0u8; 5];
+        for (j, c) in cols.iter_mut().enumerate() {
+            for r in 0..7 { if self.pixel(cell * 5 + j, line * 7 + r) { *c |= 1 << (6 - r); } }
+        }
+        cols
+    }
+    /// The character in a cell, read back through the firmware's own font (a space when blank, '?' when unknown).
+    pub fn char_at(&self, line: usize, cell: usize) -> char {
+        let cols = self.cell_columns(line, cell);
+        if cols == [0; 5] { return ' '; }
+        for ch in 0x21..0x7fu8 {
+            let at = FONT + (ch as usize - 0x20) * 5;
+            if self.bus.rom.get(at..at + 5) == Some(&cols[..]) { return ch as char; }
+        }
+        '?'
+    }
+    /// A line as text (trailing spaces removed).
+    pub fn text(&self, line: usize) -> String { (0..CELLS).map(|i| self.char_at(line, i)).collect::<String>().trim_end().to_string() }
+}
