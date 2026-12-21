@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! How quickly keys get through: a short tap is seen, typing keeps up, and a held backspace repeats at a useful pace.
-//! HP's emulator is the yardstick (measured under Wine: a held backspace deletes one digit at once, starts repeating
-//! after about 0.15 s, and a 12 digit entry is gone in about 0.25 s; a 69! takes 0.3 s). With the user's own firmware
+//! HP's emulator was the yardstick for the key scan (measured under Wine: a held backspace deletes one digit at once and
+//! starts repeating after about 0.15 s), but it runs the processor about 2.6 times faster than a real 35s, which the core
+//! follows (see `CPU_HZ`: the benchmark of tests/benchmark.rs), so the deletions themselves take longer here. With the user's own firmware
 //! (CORE35S_ROM); skipped without it.
 use core35s::Machine;
 
@@ -85,7 +86,20 @@ fn a_held_backspace_deletes_one_at_once_then_repeats() {
     m.set_key(BACKSPACE.0, BACKSPACE.1, false);
     let (first, repeating, empty) = (first.expect("a first deletion"), repeating.expect("repeats"), empty.expect("wiped"));
     eprintln!("held backspace: first deletion {first} ms, two gone {repeating} ms, twelve wiped {empty} ms");
-    assert!(first <= 60, "first deletion after {first} ms");
-    assert!(repeating <= 300, "the repeat had deleted two by {repeating} ms");
-    assert!(empty <= 900, "twelve digits wiped after {empty} ms");
+    assert!(first <= 100, "first deletion after {first} ms");
+    assert!(repeating <= 400, "the repeat had deleted two by {repeating} ms");
+    assert!(empty <= 1400, "twelve digits wiped after {empty} ms");
+}
+
+#[test]
+fn the_calculator_switches_itself_off_after_ten_minutes() {
+    let Ok(p) = std::env::var("CORE35S_ROM") else { return };
+    let mut m = Machine::new(core35s::rom_from_image(&std::fs::read(p).unwrap()).unwrap());
+    m.run(7 * SEC);
+    m.set_key(0, 0, true); m.run(SEC / 2); m.set_key(0, 0, false);
+    m.set_key(7, 1, true); m.run(SEC / 16); m.set_key(7, 1, false); // a key, then nothing
+    let mut seconds = 0u64;
+    while !m.off() && seconds < 1000 { m.run(SEC); seconds += 1; }
+    // the interrupt acknowledgements must not lose the 2 Hz ticks the countdown counts, whatever the clock (it was 790 s)
+    assert!((595..=605).contains(&seconds), "off after {seconds} s");
 }

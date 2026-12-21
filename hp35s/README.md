@@ -29,6 +29,10 @@ then), draws the 70 by 14 dots and the annunciators on a canvas of its own, keep
 and in state files, and has a speed slider (the real clock is the core's `core35s_clock`). `faces/35s.face` is written by `tools/gen_face_35s.py`; the key numbers are the face's reading order (R/S 0 to + 38, then up, left, right, down 39 to 42; `data/keys-face.tsv`).
 The glass is drawn to the dimension drawing of the calculator: a window of 388 by 132 units (three times that on the canvas), the annunciators in one row along the top in the drawing's order, two tall dot lines of 14 cells, the up and down arrows at the right end of the upper line, the more-left and more-right arrows at the two ends between the lines, the small B box (the busy mark) at the left of the upper line, and the radix point as a dot after the digit. The page has a Stack and Registers panel from `core35s_memory`.
 
-The speed: the core's clock is 16 MHz in this core's cycle counts, calibrated against HP's emulator with one
-calculation (69! takes it about 0.28 s; the key latency, the 0.5 s cursor and the ten-minute switch-off come from the
-firmware's own ticks and agree). One calculation is a thin basis, so "real calculator" speed is good to about 20 %.
+The speed: the core's clock is 7.4 MHz in this core's cycle counts. A real 35s needs 35.9 s for ten loops of the
+Calculator Performance Index program (thimet.de/CalcCollection/CalcPerformance.html; 34 operations a loop, result
+0.264577); the core needed 13.78 s at the 16 MHz this README used to give (calibrated against HP's emulator with one
+calculation, 69!), so HP's emulator runs about 2.6 times faster than the real calculator, and at 7.4 MHz the core takes
+36.0 s (`tests/benchmark.rs` types the program in and times it). The key latency, the 0.5 s cursor and the ten-minute
+switch-off come from the firmware's own ticks, fixed in real time. One published figure from one unit is the basis, so
+"real calculator" speed is good to about 10 %.

@@ -15,10 +15,14 @@ pub struct Machine {
     pub bus: Mem,
 }
 
-/// The processor clock in cycles a second, as this core counts them (standard 6502 cycles). Calibrated against HP's
-/// emulator: 69! (about 4.4 million cycles here) takes it about 0.28 s, so 16 MHz; the simulator seems to run about one
-/// instruction per 6 MHz clock. Key latency and the cursor are timed by the two ticks below, which scale with it.
-pub const CPU_HZ: u64 = 16_000_000;
+/// The processor clock in cycles a second, as this core counts them (standard 6502 cycles). Calibrated against a real
+/// 35s: the Calculator Performance Index program (34 operations a loop, thimet.de/CalcCollection/CalcPerformance.html)
+/// takes a real 35s 35.9 s for ten loops (tests/benchmark.rs types it in). The core needed 13.78 s at the 16 MHz it had
+/// (set from HP's own emulator, which runs the processor about 2.6 times too fast: 69! 0.28 s there, 0.6 s here), and the
+/// time is not simply inverse to the clock because the key-scan interrupt (1800 cycles a tick, 1024 ticks a second) takes
+/// a growing share at a low clock; 7.4 MHz gives 36.0 s. The firmware's waits (key scan, auto-repeat, cursor, switch-off)
+/// count the two ticks below, which are fixed in real time and so do not move with this.
+pub const CPU_HZ: u64 = 7_400_000;
 
 pub struct Mem {
     pub rom: Vec<u8>,
@@ -105,7 +109,10 @@ impl Bus for Mem {
             0x31 => { self.ram[0x31] = v; self.store_ptr = self.store_ptr & 0xff00 | v as u16; return; }
             0x32 => { self.ram[0x32] = v; self.store_ptr = self.store_ptr & 0xff | (v as u16) << 8; return; }
             0x18 => { if v != 0 { self.port18 = v; } self.ram[0x18] = v; return; }
-            0x01 => { self.irq_enable = v; self.irq_flags = 0; self.ram[1] = v; return; }
+            // The interrupt service routine acknowledges the source it handled by writing its bit to register 2 and
+            // writes the enable mask (0x24) back to register 1 when it is done. A flag that came while it ran must stay.
+            0x01 => { self.irq_enable = v; self.ram[1] = v; return; }
+            0x02 => { self.irq_flags &= !v; self.ram[2] = v; return; }
             _ => {}
         }
         if a < 0x4000 {
