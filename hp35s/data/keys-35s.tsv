@@ -33,13 +33,17 @@
 10	1	Sigma+	confirmed
 10	2	add	confirmed
 10	4	0	confirmed
-10	3	decimal point	likely
-0	1	R/S, up or down arrow	ambiguous (0,1) (0,4) (2,4)
-0	4	R/S, up or down arrow	ambiguous
 2	4	R/S, up or down arrow	ambiguous
-3	1	I or E	ambiguous (3,1) (5,1)
-5	1	I or E	ambiguous
-0	2	C, backspace, left/right arrow, ( )	ambiguous
-1	1	C, backspace, left/right arrow, ( )	ambiguous
-1	2	C, backspace, left/right arrow, ( )	ambiguous
-4	2	C, backspace, left/right arrow, ( )	ambiguous
+0	1	down arrow	confirmed (shifted results match)
+0	4	up arrow	confirmed
+2	4	R/S	confirmed
+3	1	I	confirmed
+5	1	E	confirmed
+0	2	right arrow	confirmed
+0	3	left arrow	confirmed
+4	2	( )	confirmed
+5	2	backspace	confirmed
+0	0	C (all of row 0 act as C: a line wired to every column)	confirmed
+10	3	decimal point	likely (the dot is not in the text)
+1	1	unknown (no effect alone)	open
+1	2	unknown (no effect alone)	open

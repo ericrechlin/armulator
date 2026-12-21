@@ -27,7 +27,7 @@ fn main() {
     // KEYS=cycle:col:row:1|0,... presses
     let mut events: Vec<(u64, usize, usize, bool)> = std::env::var("KEYS").ok().map(|s| s.split(',').filter_map(|e| { let f: Vec<&str> = e.split(':').collect(); Some((f[0].parse().ok()?, f[1].parse().ok()?, f[2].parse().ok()?, f[3] == "1")) }).collect()).unwrap_or_default();
     // SCRIPT=col:row,col:row,... taps after a 25M-cycle boot (down 1.5M cycles, then 3M cycles of rest)
-    if let Ok(s) = std::env::var("SCRIPT") { let mut at = 25_000_000u64; for k in s.split(',') { let f: Vec<&str> = k.split(':').collect(); if f.len() == 2 { let (c, r): (usize, usize) = (f[0].parse().unwrap(), f[1].parse().unwrap()); events.push((at, c, r, true)); events.push((at + 1_500_000, c, r, false)); at += 4_500_000; } } }
+    if let Ok(s) = std::env::var("SCRIPT") { let mut at = 25_000_000u64; for k in s.split(',') { let f: Vec<&str> = k.split(':').collect(); if f.len() == 2 { let (c, r): (usize, usize) = (f[0].parse().unwrap(), f[1].parse().unwrap()); events.push((at, c, r, true)); let hold: u64 = std::env::var("HOLD").ok().and_then(|h| h.parse().ok()).unwrap_or(1_500_000); events.push((at + hold, c, r, false)); at += hold + 3_000_000; } } }
     events.sort();
     let mut ei = 0;
     let mut ring: Vec<u16> = Vec::new();
