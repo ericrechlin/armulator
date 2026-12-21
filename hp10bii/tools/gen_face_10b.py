@@ -60,7 +60,7 @@ KEYS = (
     ('up', '', ''), ('7', '~{xb},{yb}', '~{S}x{^2}'), ('8', '~Sx,Sy', '~{S}y{^2}'), ('9', '~{s}{_x},{s}{_y}', '~{S}xy'), ('/', '~{1x}', 'SIN'),
     ('down', '', ''), ('4', '~{xh},r', '~n'), ('5', '~{yh},m', '~{S}x'), ('6', '~{xb}{_w},b', '~{S}y'), ('*', '~{yx}', 'COS'),
     ('C', 'C ALL', '[C MEM]'), ('1', '~{ex}', 'REGR'), ('2', 'LN', '~df,t{<>}P'), ('3', '~n!', '~Z{<>}P'), ('-', '~{sq}x', 'TAN'),
-    ('ON', 'OFF', 'Alg/Chain'), ('0', '~{pi}', '~{_n}P{_r}'), ('.', '~,/.', '~{_n}C{_r}'), ('=', 'DISP', 'RAND'), ('+', '~{x2}', 'Rad/Deg'),
+    ('ON', 'OFF', 'Alg/Chain'), ('0', '~{pi}', '~{_n}{=P}{_r}'), ('.', '~,/.', '~{_n}{=C}{_r}'), ('=', 'DISP', 'RAND'), ('+', '~{x2}', 'Rad/Deg'),
 )
 # Where the legend above each key sits (the photograph's rows are not all level), by row and column.
 LABEL_Y = ((291,) * 5, (379,) * 5, (462,) * 5, (543, 543, 543, 541, 541),
@@ -216,6 +216,8 @@ class Run:
                 return serif_advance(p[0], self.bold) * s
         if not braced:
             return G.advance(p, self.weight) * s
+        if p[0] == '=':       # a letter of our own font among the italic ones
+            return G.advance(p[1], 'Medium') * s * .935
         if p.startswith('_') or p.startswith('^'):
             return G.advance(p[1:], self.weight) * s * .66
         fixed = {'S': .62, 's': .6, 'D': .66, 'pi': .66, '->': .8, '<>': .9, 'sq': .78, 'xb': .56, 'yb': .56, 'xh': .56, 'yh': .56,
@@ -263,6 +265,9 @@ class Run:
     # one piece with its left edge at x, w wide, on the line whose capitals are centred at cy
     def one(self, piece, x, w, cy):
         braced, p = piece
+        if braced and p[0] == '=':
+            self.f.text(x, cy, self.size * .935, self.color, p[1], 'medium', 'left')
+            return
         if self.serif and (not braced or p in ('S', 's', 'pi', 'xb', 'yb', 'xh', 'yh') or p[0] in '_^'):
             return self.italic(p if not braced else p, braced, x, w, cy)
         if not braced:
@@ -337,11 +342,12 @@ class Run:
 
 def case(f):
     # the shell: a rounded block for the top corners, the outline from there down, and a lighter skin inside it
-    f.fill(0, 1, 567, 140, '#303032', 15)
-    f.path('#303032', outline_path(OUTLINE, (400, 100), (0, 0)))
-    f.fill(1.6, 2.6, 563.8, 140, CASE, 13.5)
+    # (the block is as wide as the outline is at its start, so the two meet without a step)
+    f.fill(1, 1, 565, 30, '#303032', 15)
+    f.path('#303032', outline_path(OUTLINE, (400, 20), (0, 0)))
+    f.fill(2.6, 2.6, 561.8, 30, CASE, 13.5)
     inner = [(x - 1.6, y if y < 1000 else y - 1.6) for x, y in OUTLINE]
-    f.path(CASE, outline_path(inner, (400, 100), (0, 0)))
+    f.path(CASE, outline_path(inner, (400, 20), (0, 0)))
     # the silver top, brushed
     f.shade(28, 2, 513, 252, '#bfbfc0', '#a1a1a3', 0, ' texture brushed 0 6 2 31')
     f.fill(28, 2, 513, 1.5, '#d8d8d9')
@@ -375,7 +381,8 @@ def panel(right, top, inset=0):
 
 
 def decoration(f):
-    label = Run(f, 14, LABEL, PANEL)
+    # Eric's round 1: the blue legends are 25% larger, their tops where they were: the extra goes down.
+    big = 1.25
     for code, (_, _, above) in enumerate(KEYS):
         if not above:
             continue
@@ -383,11 +390,16 @@ def decoration(f):
         cx, cy = COLUMNS[column] - (0 if column else -1 * (row > 3)), LABEL_Y[row][column]
         if above[0] == '[':
             text = above[1:-1]
+            # (the boxed names would run into the keys below them at the larger size, so they stay as they were)
             w = Run(f, 12.5, BOX_INK, BOX_BLUE, 'Bold').width(text) + 12
             f.fill(cx - w / 2, cy - 8.5, w, 17, BOX_BLUE, 4)
             Run(f, 12.5, BOX_INK, BOX_BLUE, 'Bold').draw(cx, cy, text)
+        elif above[0] == '~':
+            size = 19 * big
+            Run(f, size, LABEL, PANEL, bold=True).draw(cx, cy + SERIF_CAP * (size - 19) / 2, above, 96)
         else:
-            (Run(f, 19, LABEL, PANEL, bold=True) if above[0] == '~' else label).draw(cx, cy, above, 86)
+            size = 14 * big
+            Run(f, size, LABEL, PANEL).draw(cx, cy + .7 * (size - 14) / 2, above, 96)
     # the brackets over the middle keys, with their names
     line = '#7f98a6'
     for x0, x1, y, text, tx in ((58, 508, 447, 'BREAKEVEN', 284), (58, 320, 527, 'DEPRECIATION', 190)):
@@ -417,20 +429,46 @@ def cap_box(code):
     return cx - CAP_WIDTH / 2, CENTRES[row][column] - h / 2, CAP_WIDTH, h
 
 
+GRID = (21, 22, 23, 26, 27, 28, 31, 32, 33, 36, 37, 38)     # the digits, the point and the equals sign
+
+
+def curved_cap(x, y, w, h, rt, rb, sag):
+    """The outline of a number-grid key: a small radius at the top corners, and a bottom edge that curves
+    down in the middle (`sag` lower there than at its ends), its corners running smoothly into it."""
+    yb = y + h - sag                                  # where the curved edge meets the corners
+    cx = x + w / 2
+    t = rb / (w / 2 - rb)
+    corner_y = yb - t * 2 * sag                       # the tangent of the edge, back to the side
+    pts = [('M', x + rt, y), ('L', x + w - rt, y)]
+    pts += [('Q', x + w, y, x + w, y + rt)] if rt else []
+    pts += [('L', x + w, corner_y - rb), ('Q', x + w, corner_y, x + w - rb, yb),
+            ('Q', cx, y + h + sag, x + rb, yb), ('Q', x, corner_y, x, corner_y - rb)]
+    pts += [('L', x, y + rt), ('Q', x, y, x + rt, y)] if rt else [('L', x, y)]
+    return pts
+
+
 def draw_key(f, code):
     x, y, w, h = cap_box(code)
     primary, shifted, _ = KEYS[code]
     radius = 13 if h < 50 else 15
     ring = 3.2
-    f.fill(x - ring, y - ring, w + 2 * ring, h + 2 * ring + 1.2, RIM, radius + ring)
+    grid = code in GRID
+    if grid:
+        f.path(RIM, curved_cap(x - ring, y - ring, w + 2 * ring, h + 2 * ring + 1.2, 5 + ring, 7 + ring, 3.5 + ring * .5))
+    else:
+        f.fill(x - ring, y - ring, w + 2 * ring, h + 2 * ring + 1.2, RIM, radius + ring)
     shift = primary in ('up', 'down')
     for state in (0, 1):
         c = CAP['down' if state else 'up']
         f.when = 'when key %d %d ' % (code, state)
         grow = state * TRAVEL
         H = h + grow
-        f.fill(x, y, w, H, c['cap'], radius)
-        f.shade(x + 1.2, y + 1.1, w - 2.4, H * .5, c['high'], c['cap'], radius - 1.2, ' texture sheen 1 1 %d signed 140' % (code + 7))
+        if grid:
+            f.path(c['cap'], curved_cap(x, y, w, H, 5, 7, 3.5))
+            f.shade(x + 1.2, y + 1.1, w - 2.4, H * .5, c['high'], c['cap'], 3.8, ' texture sheen 1 1 %d signed 140' % (code + 7))
+        else:
+            f.fill(x, y, w, H, c['cap'], radius)
+            f.shade(x + 1.2, y + 1.1, w - 2.4, H * .5, c['high'], c['cap'], radius - 1.2, ' texture sheen 1 1 %d signed 140' % (code + 7))
         if shift:
             tint, deep = BLUE_KEY if primary == 'up' else ORANGE_KEY
             x0, x1, y0, y1, r = x + 1.8, x + w - 1.8, y + 1.8, y + h * .55, radius - 3
@@ -439,8 +477,11 @@ def draw_key(f, code):
             f.fill(x0, y1, x1 - x0, 1.2, '#1a1a1d')
             arrow(f, x + w / 2, y + h * .3 + 1, primary)
             continue
-        f.fill(x + 1.2, y + H * .56, w - 2.4, H * .44 - 1.2, c['front'], radius - 2)
-        f.fill(x + 1.2, y + H * .56, w - 2.4, 6, c['front'])
+        if grid:
+            f.path(c['front'], curved_cap(x + 1.2, y + H * .56, w - 2.4, H * .44 - 1.2 - 1.2, 0, 6, 3.3))
+        else:
+            f.fill(x + 1.2, y + H * .56, w - 2.4, H * .44 - 1.2, c['front'], radius - 2)
+            f.fill(x + 1.2, y + H * .56, w - 2.4, 6, c['front'])
         cx = x + w / 2
         legend_primary(f, cx, y + h * (.34 if shifted else .5), primary, c['cap'], w, h)
         if shifted:
