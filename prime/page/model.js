@@ -12,9 +12,14 @@ function createModel(host) {
   // ------------------------------------------------------------ the machine
 
 
+  let fresh = null;
   // The firmware and the files it starts from are unpacked for each start and not
   // kept: together they are 17 MB that nothing needs between starts.
   async function createMachine(userDisk) {
+    // The machine load() made to learn what a fresh one looks like has not run: it is the first one handed out.
+    const waiting = fresh;
+    fresh = null;
+    if (waiting && !userDisk) return waiting;
     const engine = { module: coreModule, firmware: await asset("firmware.elf"), disk: await asset("disk.bin") };
     const instance = await WebAssembly.instantiate(engine.module, {});
     const machine = new PrimeMachine(instance.exports);
@@ -432,6 +437,7 @@ function createModel(host) {
       const first = await createMachine(null);
       baseHashes = hashes(first.machine.ex.memory.buffer);
       baseDigest = digestOf(baseHashes);
+      fresh = first;
     },
     create: createMachine,
     installed() {
