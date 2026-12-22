@@ -10,7 +10,7 @@ part of this repository: the tests and the host tool take the path of the user's
     cd core
     cargo build --release
     FIRMWARE10B=/path/to/10b.bin cargo test --release
-    EVENTS=1500:key:7:1:1,1620:key:7:1:0 RUN_MS=2500 target/release/run10b /path/to/10b.bin
+    EVENTS=1500:key:7:1:1,1620:key:7:1:0 RUN_MS=2500 ../../target/release/run10b /path/to/10b.bin
 
 `run10b` is an exploration tool: it runs the image, presses and releases keys at given emulated milliseconds
 (`EVENTS=ms:key:COLUMN:ROW:1|0` and `ms:on:1|0`), and prints what the display shows, the peripheral registers touched

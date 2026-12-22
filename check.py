@@ -120,7 +120,8 @@ def private():
 def fresh_clone(models, firmware):
     """Git keeps no empty folder and nothing ignored: the build must not need either."""
     with tempfile.TemporaryDirectory() as work:
-        copy = Path(work) / "armulator"
+        # A folder clearly longer than this one and elsewhere: the build must not depend on where it is (see below).
+        copy = Path(work) / "a-fresh-clone-in-a-folder-with-a-clearly-longer-name" / "armulator"
         if not step("clone", "git", "clone", "-q", ROOT, copy):
             return
         for model in models:
@@ -132,6 +133,15 @@ def fresh_clone(models, firmware):
             if model == "39gii":
                 step("build 39gii from a fresh clone with --firmware", sys.executable, copy / "build.py", model,
                      "--firmware", firmware, cwd=copy)
+        # A saved calculator opens only in the version that saved it, which is the hash of the program: the same
+        # sources must give the same one wherever they are built.
+        def version(page):
+            return re.search(rb'"build":"([0-9a-f]+)"', page.read_bytes()).group(1)
+        for page in sorted((copy / "build").glob("*.html")):
+            ours = ROOT / "build" / page.name
+            if ours.exists() and version(ours) != version(page):
+                print(f"{page.name}: {version(ours).decode()} here, {version(page).decode()} from the fresh clone")
+                failed.append(f"{page.name} is the same version from a fresh clone")
 
 
 def check_39gii(firmware, given):

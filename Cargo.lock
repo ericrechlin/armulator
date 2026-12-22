@@ -7,8 +7,26 @@ name = "armcpu"
 version = "0.1.0"
 
 [[package]]
+name = "core10b"
+version = "0.1.0"
+dependencies = [
+ "cortexm",
+]
+
+[[package]]
 name = "core30b"
 version = "0.1.0"
 dependencies = [
  "armcpu",
 ]
+
+[[package]]
+name = "core39"
+version = "0.1.0"
+dependencies = [
+ "armcpu",
+]
+
+[[package]]
+name = "cortexm"
+version = "0.1.0"

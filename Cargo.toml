@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The cores that use a crate beside their own folder, together with those crates. A page's version is the hash of its
+# program, and only inside one workspace does cargo name such a crate by a path that does not depend on where the
+# sources lie. (hp35s/core uses no crate, and prime/ has a workspace of its own.)
+[workspace]
+resolver = "2"
+members = ["armcpu", "cortexm", "hp10bii/core", "hp30b/core", "hp39gii/core"]
+exclude = ["hp35s/core", "prime"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

@@ -14,8 +14,3 @@ crate-type = ["cdylib", "rlib"]
 [[bin]]
 name = "run39"
 path = "src/main.rs"
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
