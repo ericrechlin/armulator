@@ -439,6 +439,25 @@ async def theme_without_storage(engine, address):
                 pass
 
 
+async def leaving_the_keypad(engine, address):
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 1100, "height": 850})
+    for model in ("30b", "35s"):   # one face each: no Rotate
+        calc = await Calculator(context, address).open(model)
+        page = calc.page
+        await page.locator("#face").focus()
+        await page.keyboard.press("Control+Shift+ArrowLeft")
+        where = "document.activeElement.id || document.activeElement.tagName"
+        first = await calc.js(where)
+        check(f"{model}: Ctrl+Shift+Left leaves the keypad for the toolbar",
+              await calc.js("!!document.activeElement.closest('#toolbar')"), first)
+        await page.keyboard.press("Tab")
+        second = await calc.js(where)
+        check(f"{model}: and Tab goes on from there", second != first and await calc.js("!!document.activeElement.closest('#toolbar')"), f"{first} -> {second}")
+        await page.close()
+    await browser.close()
+
+
 async def fault_tests(engine, address, only):
     for test in FAULTS:
         if only and test.__name__ not in only:
@@ -449,7 +468,7 @@ async def fault_tests(engine, address, only):
             check(f"{test.__name__}: ran", False, repr(error)[:400])
 
 
-FAULTS = [theme_without_storage]
+FAULTS = [theme_without_storage, leaving_the_keypad]
 
 
 async def main():

@@ -809,7 +809,10 @@
     if (event.ctrlKey && event.shiftKey && event.code === "ArrowLeft") {
       event.preventDefault();
       releaseAll();
-      ($("toolbar").hidden ? $("expand-header") : $("rotate")).focus();
+      // Rotate, or the first control the toolbar shows: a calculator with one face has no Rotate.
+      const rotate = $("rotate");
+      const first = () => [...$("toolbar").querySelectorAll("button, select, a[href]")].find(e => !e.disabled && e.offsetParent);
+      ($("toolbar").hidden ? $("expand-header") : rotate.hidden ? first() : rotate).focus();
       return;
     }
     const altGraph = event.getModifierState("AltGraph");
