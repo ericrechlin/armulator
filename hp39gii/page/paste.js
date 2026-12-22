@@ -8,6 +8,7 @@
 
 const PASTE_F1 = 0, PASTE_F4 = 3, PASTE_F6 = 5, PASTE_RIGHT = 10, PASTE_DOWN = 15;
 const PASTE_TABLE = 16;  // Vars
+const PASTE_MINUS = 40, PASTE_SIGN = 49, PASTE_ENTER = 50;
 
 const PASTE_KEYS = {
   0: [47], 1: [42], 2: [43], 3: [44], 4: [37], 5: [38], 6: [39], 7: [32], 8: [33], 9: [34],

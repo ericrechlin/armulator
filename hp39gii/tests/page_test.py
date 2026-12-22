@@ -503,6 +503,23 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         pasted = await calc.js(RESULT)
         check("Ctrl+V types the clipboard", pasted == await result("144"))
 
+        # The minus key takes Ans in an empty entry; the text does not mean that. (The calculator reads -2^2 as (-2)^2.)
+        async def number(text):
+            await paste(text + "\n", 2)
+            return await calc.js("() => lite.pixels().slice(78 * 256, 93 * 256).filter((_, i) => i % 256 >= 96)")
+        numbers = {meant: await number(meant) for meant in ("0-5", "5", "0-3", "3", "2")}
+        check("the numbers can be told apart", len({str(seen) for seen in numbers.values()}) == len(numbers))
+        for before, text, meant in (("", "-5", "0-5"), ("", "-2^2+1", "5"), ("", "-(2^2)+1", "0-3"), ("", " -5", "0-5"),
+                                    ("7", "-5", "2"), ("", "8\n-5", "0-5")):
+            await number("7")
+            if before:
+                await calc.press(32)
+            check(f"{text!r} pasted after {before or 'nothing'} is {meant}", await number(text) == numbers[meant])
+        await calc.press(SHIFT, 42, 1, ALPHA, ALPHA, 21, 23, ENTER, ENTER, DOWN, DOWN)
+        await paste("RETURN 9\n-4;")
+        await calc.press(11, wait=1.5)
+        check("a minus that starts a line of a program stays a minus", await result("EG()") == await result("5"))
+
         # As a program file from the web comes: a byte order mark, CRLF, the arrow people write for STO,
         # the minus sign.
         await paste("\ufeff7►A\r\n", 2)

@@ -139,13 +139,36 @@ function createModel(host) {
       if (lit() & 1) await send(SHIFT_KEY);
       for (let i = 0; i < 2 && lit() & 12; i++) await send(ALPHA_KEY);
     };
+    /** Home, by its only soft key, STO: "empty" when nothing but the cursor is on the entry line, or "used". */
+    const entry = () => {
+      const pixels = calc.pixels(), at = (x, y) => pixels[y * 256 + x], paper = at(255, 96);
+      const plain = (left, right, top, bottom) => {
+        for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) if (at(x, y) !== at(left, top)) return false;
+        return true;
+      };
+      if (at(0, 94) === paper || !plain(0, 256, 94, 95) || plain(0, 42, 112, 127)) return "";
+      for (let key = 1; key < 6; key++) if (!plain(43 * key, 43 * key + 41, 112, 127)) return "";
+      let columns = 0;
+      for (let x = 0; x < 256; x++) if (!plain(x, x + 1, 95, 111) || at(x, 95) !== paper) columns++;
+      return columns <= 2 ? "empty" : "used";
+    };
+    /** In an empty entry the minus key takes Ans, so a minus that starts a line there is the sign key. */
+    const signed = async (code, before) => {
+      if (code !== PASTE_MINUS || core.core39_annunciators() & 13) return code;
+      // The line before may still be worked out.
+      for (let ticks = 0; before === PASTE_ENTER && ticks < 300 && entry() === "used" && !state.stopped; ticks++) {
+        core.core39_run_ticks(1);
+        await breathe();
+      }
+      return entry() === "empty" ? PASTE_SIGN : code;
+    };
     try {
       await clear();
       const { keys, left } = planPaste(text);
       let done = 0, told = 0;
       for (const code of keys) {
         if (state.stopped || !calc.alive) break;
-        await send(code);
+        await send(await signed(code, keys[done - 1]));
         done++;
         if (performance.now() - told > 250) {
           told = performance.now();
