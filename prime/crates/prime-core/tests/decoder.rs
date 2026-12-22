@@ -1170,3 +1170,24 @@ fn arm_shift_right_by_more_than_32_leaves_no_carry() {
     run(&mut cpu, 1);
     assert_eq!((cpu.r[0], cpu.cpsr & FLAG_C), (0, 0));
 }
+
+#[test]
+fn arm_msr_to_another_mode_changes_to_its_stack() {
+    let mut cpu = arm(&[
+        0xe121_f000, // msr cpsr_c, r0: to system mode
+        0xe121_f001, // msr cpsr_c, r1: back to supervisor mode
+    ]);
+    assert_eq!(cpu.cpsr & 0x1f, 0x13, "the processor starts in supervisor mode");
+    cpu.r[0] = 0xdf;
+    cpu.r[1] = 0xd3;
+    cpu.r[13] = 0x1000;
+    cpu.r[14] = 0x2000;
+    run(&mut cpu, 1);
+    assert_eq!(cpu.cpsr & 0xff, 0xdf);
+    assert_eq!((cpu.r[13], cpu.r[14]), (0, 0), "system mode has a stack pointer and link register of its own");
+    cpu.r[13] = 0x3000;
+    cpu.r[14] = 0x4000;
+    run(&mut cpu, 1);
+    assert_eq!(cpu.cpsr & 0xff, 0xd3);
+    assert_eq!((cpu.r[13], cpu.r[14]), (0x1000, 0x2000), "and supervisor mode has its own back");
+}

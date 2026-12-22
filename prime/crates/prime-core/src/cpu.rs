@@ -792,12 +792,11 @@ impl Cpu {
         let mask = (ins >> 16) & 0xf;
         let mut cpsr = self.cpsr;
         if mask & 1 != 0 {
+            // The mode first, while the old one is still in the register: its
+            // stack pointer and link register are put away under its number.
+            self.switch_mode(value & 0x1f);
             cpsr = (cpsr & 0xffff_ff00) | (value & 0xff);
             self.cpsr = cpsr;
-            self.switch_mode(cpsr & 0x1f);
-            if cpsr & FLAG_T != 0 {
-                self.cpsr |= FLAG_T;
-            }
         }
         if mask & 2 != 0 {
             self.cpsr = (self.cpsr & 0xffff_00ff) | (value & 0x0000_ff00);
