@@ -550,6 +550,99 @@ async def model_file_cannot_be_loaded(engine, address):
         check("no model file: and the theme chosen there stays", await calc.js("document.documentElement.dataset.theme") == "dark")
     await browser.close()
 
+
+async def dragging_an_enlarged_calculator(engine, address):
+    if engine.name != "chromium":   # only Chromium takes real touches from a test
+        return
+    browser = await engine.launch()
+
+    async def start(model, view):
+        context = await browser.new_context(viewport=view, has_touch=True, is_mobile=True)
+        calc = await Calculator(context, address).open(model)
+        devtools = await context.new_cdp_session(calc.page)
+
+        async def swipe(*starts, by=(0, -150)):
+            def at(step):
+                return [{"x": x + by[0] * step / 10, "y": y + by[1] * step / 10, "id": i} for i, (x, y) in enumerate(starts)]
+            await devtools.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": at(0)})
+            for step in range(1, 11):
+                await devtools.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": at(step)})
+                await asyncio.sleep(.02)
+            await devtools.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            await asyncio.sleep(1)
+
+        async def moved(*starts, by=(0, -150)):
+            left, top = await calc.js("[scroller.scrollLeft, scroller.scrollTop]")
+            await swipe(*starts, by=by)
+            out = await calc.js(f"[scroller.scrollLeft - {left}, scroller.scrollTop - {top}]")
+            await calc.js(f"scroller.scrollTo({left}, {top})")
+            return out
+
+        return context, calc, swipe, moved
+
+    # Points of the face that are on the glass: on a key, and between the keys.
+    spots = """(() => { const b = face.getBoundingClientRect(), keys = lite.keys(), on = [], off = [],
+          digits = [..."123456789"].map(d => PC_CODES["Digit" + d] ?? PC_CHARS[d]);
+        for (let y = 200; y < innerHeight - 10; y += 4) for (let x = 20; x < innerWidth - 20; x += 4) {
+          if (document.elementFromPoint(x, y) !== face) continue;
+          const fx = (x - b.left) * face.width / b.width, fy = (y - b.top) * face.height / b.height;
+          const key = keys.find(k => fx > k.x + k.w * .3 && fx < k.x + k.w * .7 && fy > k.y + k.h * .3 && fy < k.y + k.h * .7);
+          if (key) { if (digits.includes(key.code)) on.push([x, y, key.code]); }
+          else if (!keys.some(k => fx >= k.x - 3 && fx < k.x + k.w + 3 && fy >= k.y - 3 && fy < k.y + k.h + 3)) off.push([x, y]);
+        }
+        return { on, off }; })()"""
+    context, calc, swipe, moved = await start("35s", {"width": 390, "height": 844})
+    await calc.page.select_option("#zoom", "0.5")
+    await asyncio.sleep(1)
+    await calc.js("scroller.scrollTo(100, 500)")
+    found = await calc.js(spots)
+    check("drag: the face has keys and gaps in sight", found["on"] and found["off"], f"{len(found['on'])} on, {len(found['off'])} off")
+    gap, key = found["off"][len(found["off"]) // 2], found["on"][len(found["on"]) // 2]
+    out = await moved(gap[:2])
+    check("drag: one finger between the keys moves the calculator", out[1] > 100, str(out))
+    before = await calc.js("lite.text(1)")
+    out = await moved(key[:2])
+    check("drag: a finger on a key does not, also when it slides", out == [0, 0], str(out))
+    check("drag: and it is a key press", await calc.until(f"lite.text(1) !== {before!r}", 10) if before else True)
+    await asyncio.sleep(1)
+    before = await calc.js("lite.text(1)")
+    other = next(p for p in found["on"] if p[2] != key[2])
+    out = await moved(key[:2], other[:2])
+    await asyncio.sleep(1)
+    check("drag: two fingers move it, as far as they go", 100 < out[1] < 200, str(out))
+    after = await calc.js("lite.text(1)")   # without the cursor, which blinks
+    check("drag: and type nothing", after.rstrip("_") == before.rstrip("_"), f"{before!r} {after!r}")
+    await swipe((150, 600), (240, 600), by=(0, 0))
+    devtools = await context.new_cdp_session(calc.page)
+    for step in range(11):
+        await devtools.send("Input.dispatchTouchEvent", {"type": "touchStart" if not step else "touchMove",
+                            "touchPoints": [{"x": 170 - 12 * step, "y": 600, "id": 0}, {"x": 220 + 12 * step, "y": 600, "id": 1}]})
+        await asyncio.sleep(.03)
+    await devtools.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    await asyncio.sleep(1)
+    check("drag: two fingers apart still zoom the page", await calc.js("visualViewport.scale") > 1.5, str(await calc.js("visualViewport.scale")))
+    await context.close()
+
+    context, calc, swipe, moved = await start("35s", {"width": 844, "height": 390})
+    await calc.page.select_option("#zoom", "0.5")
+    await asyncio.sleep(1)
+    await calc.js("scroller.scrollTo(0, 0)")
+    await swipe((60, 300))
+    out = await calc.js("scroller.scrollTop")
+    check("drag: one finger beside the calculator moves it", 100 < out < 200, str(out))
+    await context.close()
+
+    if (SITE / "models" / "prime.json").exists():   # the one touch screen
+        context, calc, swipe, moved = await start("prime", {"width": 390, "height": 844})
+        await calc.page.select_option("#zoom", "0.5")
+        await asyncio.sleep(1)
+        await calc.js("scroller.scrollTo(100, 0)")
+        screen = await calc.page.locator("#lcd").bounding_box()
+        point = (min(screen["x"] + screen["width"], 390) / 2 + max(screen["x"], 0) / 2, screen["y"] + screen["height"] * .6)
+        out = await moved(point, by=(0, -80))
+        check("drag: a finger on the Prime's screen is the Prime's", out == [0, 0], str(out))
+    await browser.close()
+
 async def fault_tests(engine, address, only):
     for test in FAULTS:
         if only and test.__name__ not in only:
@@ -560,7 +653,7 @@ async def fault_tests(engine, address, only):
             check(f"{test.__name__}: ran", False, repr(error)[:400])
 
 
-FAULTS = [theme_without_storage, leaving_the_keypad, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, speed_text_fits_the_panel, model_file_cannot_be_loaded]
+FAULTS = [theme_without_storage, leaving_the_keypad, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, speed_text_fits_the_panel, model_file_cannot_be_loaded, dragging_an_enlarged_calculator]
 
 
 async def main():

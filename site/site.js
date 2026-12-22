@@ -357,6 +357,33 @@
     setTimeout(() => { restoring = false; });
   }
 
+  // ------------------------------------------------------------ dragging an enlarged calculator
+
+  // Two fingers already move it, and pinch the page. One finger does from beside the calculator; on it,
+  // the browser leaves a single finger to the page, so this moves it for one that lands between the keys.
+  // A finger on a key is a key press, and one on a touch screen is the screen's.
+  function between(finger) {
+    if (!$("stage").contains(finger.target) || (finger.target === $("lcd") && host?.calc()?.touch)) return false;
+    const face = $("face"), bounds = face.getBoundingClientRect();
+    const x = (finger.clientX - bounds.left) * face.width / bounds.width;
+    const y = (finger.clientY - bounds.top) * face.height / bounds.height;
+    return !hooks()?.keys()?.some(key => x >= key.x && y >= key.y && x < key.x + key.w && y < key.y + key.h);
+  }
+  let drag = null;   // where the finger that moves the calculator was last
+  $("scroller").addEventListener("touchstart", event => {
+    const [finger] = event.touches;
+    drag = event.touches.length === 1 && between(finger) ? { x: finger.clientX, y: finger.clientY } : null;
+  }, { passive: true });
+  $("scroller").addEventListener("touchmove", event => {
+    // While the page is zoomed, the browser does all the moving.
+    if (!drag || event.touches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1.01) return;
+    const { clientX: x, clientY: y } = event.touches[0];
+    $("scroller").scrollBy(drag.x - x, drag.y - y);
+    drag = { x, y };
+  }, { passive: true });
+  for (const type of ["touchend", "touchcancel"])
+    $("scroller").addEventListener(type, () => { drag = null; }, { passive: true });
+
   // ------------------------------------------------------------ zoom, theme, header
 
   function zoom() {
