@@ -16,8 +16,11 @@ pub const RUNTIME_BASE: u32 = 0x70_0000;
 /// least KEY_HOLD_MIN ticks (100 ms) after a key event, so that a tap is seen by a program that polls. Not for the modifier keys
 /// (ALPHA, SHIFT, ON): the firmware's own key handler asks whether they are down when the next key arrives, to tell "SHIFT, then a key"
 /// from "SHIFT and a key together", so they count as down only while they are held.
+/// ON is down for KEY_HOLD_MIN as well when it is pressed while the firmware is at work: a running program is stopped by finding ON
+/// down here, and never reads the key itself.
 pub const KEY_STATE: u32 = 0x42E0;
 pub const KEY_HOLD_MIN: u64 = 10;
+const ON: u8 = 46;
 fn is_modifier(code: u8) -> bool { matches!(code, 36 | 41 | 46) }
 pub const LOW: u32 = 0x1000;
 const HOOKS_IN_A_ROW: u32 = 10_000;       // more answered library calls than this with no instruction between them is a loop
@@ -197,7 +200,7 @@ impl Machine {
         Ok(())
     }
     /// A key counts as held for at least `ticks` ticks from now.
-    pub fn hold_key(&mut self, code: u8, ticks: u64) { if is_modifier(code) { return; } let t = self.bus.ticks + ticks; let c = (code & 63) as usize; self.key_hold_until[c] = self.key_hold_until[c].max(t); }
+    pub fn hold_key(&mut self, code: u8, ticks: u64) { if is_modifier(code) && !(code == ON && self.running()) { return; } let t = self.bus.ticks + ticks; let c = (code & 63) as usize; self.key_hold_until[c] = self.key_hold_until[c].max(t); }
     /// Press and hold a key from `at_tick` for `hold` ticks (a key event is delivered once, at `at_tick`).
     pub fn press_for(&mut self, code: u8, at_tick: u64, hold: u64) { self.press(code, at_tick); self.press_holds.push((at_tick, code, at_tick + hold)); }
     /// The key goes down and stays down until key_release: one key event now, and ISKEYDOWN answers true meanwhile.
@@ -236,6 +239,7 @@ impl Machine {
         let mut i = 0;
         while i < self.press_holds.len() { let (at, c, until) = self.press_holds[i]; if at <= t { self.key_hold_until[(c & 63) as usize] = self.key_hold_until[(c & 63) as usize].max(until); self.press_holds.remove(i); } else { i += 1; } }
         let mut mask = self.key_down;
+        if !self.running() { self.key_hold_until[ON as usize] = 0; }   // the program has stopped
         for c in 0..64 { if self.key_hold_until[c] > t { mask |= 1 << c; } }
         self.bus.write32(KEY_STATE, mask as u32); self.bus.write32(KEY_STATE + 4, (mask >> 32) as u32);
         // A key is about to be taken while the firmware waits for input: this is the state a reset goes back to.
@@ -251,6 +255,8 @@ impl Machine {
             self.bus.keyq = waiting;
         }
     }
+    /// Whether the firmware is at work and not waiting for input.
+    fn running(&self) -> bool { self.bus.ticks.saturating_sub(self.bus.last_idle) > 1 }
     /// Whether the calculator has been busy for two seconds of its own time without once waiting for input.
     pub fn busy(&self) -> bool { self.bus.ticks.saturating_sub(self.bus.last_idle) > BUSY_TICKS }
     /// A reset that keeps what the calculator holds: go back to the state just before the key press that was last

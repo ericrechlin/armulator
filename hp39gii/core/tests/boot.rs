@@ -630,11 +630,9 @@ fn running_out_of_memory_shows_an_error_and_the_calculator_goes_on() {
     assert_ne!(full, fits, "the store that does not fit shows something other than the one that does");
 }
 
-/// Writes the program Tunnel(), which never ends (WHILE 1 DO END;), runs it so the calculator is lost in it, then
-/// resets: the program must still be there, and running it again must lose the calculator again.
-#[test]
-fn a_warm_reset_keeps_the_programs_after_a_program_that_never_ends() {
-    let Some(mut m) = boot() else { return; };
+/// A calculator lost in the program Tunnel(), which never ends (WHILE 1 DO END;): writes the program and runs it.
+fn lost_in_a_program() -> Option<Machine> {
+    let mut m = boot()?;
     let setup: Vec<u8> = vec![41, 42, 1, 36, 36, 37, 38, 30, 30, 21, 28, 36, 50, 50, 41, 20, 5,       // Program catalog, NEW, name
         36, 36, 21, 42, 32, 31, 34, 37, 36, 36, 45, 36, 37, 41, 36, 36, 38, 30, 30, 21, 28, 36, 28, 29, 50,   // EXPORT Tunnel()
         36, 36, 17, 21, 23, 25, 30, 36, 50, 36, 36, 40, 24, 25, 28, 21, 36, 36, 45, 42, 36, 45, 36, 19, 36, 31, 50,   // BEGIN, WHILE 1 DO
@@ -650,6 +648,13 @@ fn a_warm_reset_keeps_the_programs_after_a_program_that_never_ends() {
     for &k in &call { m.press(k, t); t += 100; }
     m.run_to_tick(t + 800);
     assert!(m.busy(), "the program never ends");
+    Some(m)
+}
+
+/// Resets a calculator lost in a program: the program must still be there, and running it again must lose it again.
+#[test]
+fn a_warm_reset_keeps_the_programs_after_a_program_that_never_ends() {
+    let Some(mut m) = lost_in_a_program() else { return; };
     assert!(m.warm_reset(), "a key was taken while the firmware waited, so there is a state to go back to");
     m.run_to_tick(m.ticks() + 300);
     assert!(!m.busy(), "after the reset the calculator waits for keys again");
@@ -657,4 +662,14 @@ fn a_warm_reset_keeps_the_programs_after_a_program_that_never_ends() {
     m.press(50, t);                                   // ENTER: Tunnel() is still on the entry line
     m.run_to_tick(t + 800);
     assert!(m.busy(), "the program is still there and runs");
+}
+
+/// One press of ON stops a running program, as on the calculator.
+#[test]
+fn on_stops_a_program_that_never_ends() {
+    let Some(mut m) = lost_in_a_program() else { return; };
+    let t = m.ticks() + 10;
+    m.press(46, t);
+    m.run_to_tick(t + 300);
+    assert!(!m.busy(), "ON was pressed: the calculator waits for keys again");
 }
