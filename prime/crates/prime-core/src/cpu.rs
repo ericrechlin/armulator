@@ -1340,7 +1340,6 @@ impl Cpu {
                     _ => (v & 0xff) as u32,
                 };
                 self.r[rd] = res;
-                self.set_nz(res);
                 Ok(())
             }
             0x4 | 0x5 => self.thumb_push_pop(i, false),

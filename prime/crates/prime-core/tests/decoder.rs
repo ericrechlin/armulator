@@ -1191,3 +1191,17 @@ fn arm_msr_to_another_mode_changes_to_its_stack() {
     assert_eq!(cpu.cpsr & 0xff, 0xd3);
     assert_eq!((cpu.r[13], cpu.r[14]), (0x1000, 0x2000), "and supervisor mode has its own back");
 }
+
+#[test]
+fn extends_leave_the_flags_alone() {
+    // sxth, sxtb, uxth, uxtb r0, r1 of zero and of a negative number, after a compare that set N or Z the other way
+    for word in [0xb208u16, 0xb248, 0xb288, 0xb2c8] {
+        for (value, before) in [(0u32, FLAG_N), (0xffff_ffff, FLAG_Z)] {
+            let mut cpu = thumb(&[word]);
+            cpu.r[1] = value;
+            cpu.cpsr = cpu.cpsr & !(FLAG_N | FLAG_Z) | before;
+            run(&mut cpu, 1);
+            assert_eq!(cpu.cpsr & (FLAG_N | FLAG_Z), before, "{word:04x} of {value:#x}");
+        }
+    }
+}
