@@ -32,7 +32,7 @@ function setupTransfer(host) {
   async function session(work, { write = false, progress = () => {} } = {}) {
     const calc = host.calc();
     if (busy) throw new Error("Another transfer is still running.");
-    if (!calc?.alive) throw new Error("The calculator is not running. Use Restart in Settings.");
+    if (!calc?.alive) throw new Error("The calculator is not running. Use Reset calculator in Settings.");
     if (host.starting()) throw new Error("The calculator is still starting. Try again in a moment.");
     if (write && host.readOnly()) throw new Error(host.readOnly());
     const link = new Link(calc);
