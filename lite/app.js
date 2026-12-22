@@ -1211,19 +1211,18 @@
     ...model.hooks?.(),
   };
 
-  try {
-    await model.load();
+  /** Takes this file's calculator for this tab, for as long as the tab is there or until the function it
+   * gives is called. False when another tab has it. */
+  const claim = () => new Promise(done => {
+    navigator.locks.request(namespace, { ifAvailable: true }, lock => {
+      if (!lock) { done(false); return undefined; }
+      return new Promise(release => done(release));
+    }).catch(() => done(null));
+  });
+
+  /** The stored calculator, or a new one, into the page. `greeting` is said when there is nothing else to say. */
+  async function begin(greeting = "") {
     let next = await model.create(null);
-
-    // One calculator per file: a second tab must not overwrite the first.
-    if (navigator.locks) await new Promise(granted => {
-      navigator.locks.request(namespace, { ifAvailable: true }, lock => {
-        if (!lock) readOnly = "tab";
-        granted();
-        return lock ? new Promise(() => {}) : undefined;
-      }).catch(() => granted());
-    });
-
     let record = null, message = "", passing = false;
     try {
       record = await store("readonly", s => s.get("current"));
@@ -1303,15 +1302,83 @@
       checkPower();
       stage.dataset.saved = String(record.saved);
       paintScreen(true);
-      notice(message, !!message);
+      if (message) notice(message, true);
+      else notice(greeting);
     } else {
       startBoot();
-      if (message) afterStart(message, !passing);
+      if (message || greeting) afterStart(message || greeting, !!message && !passing);
     }
     stage.dataset.running = "";
-    for (const id of ["state-save", "state-open", "restart", "reset"]) $(id).disabled = false;
+    for (const id of STATE_BUTTONS) $(id).disabled = false;
     offerEarlier();
+  }
+  const STATE_BUTTONS = ["state-save", "state-open", "restart", "reset"];
+
+  // A second tab goes on with the stored calculator once the first one has gone. The first
+  // holds its claim until it is gone, with everything it stored; a claim that is free for a
+  // moment only is the first tab being loaded again, which keeps its calculator.
+  const GONE_AFTER = 5000;
+  const CHANGED = "This calculator was changed in another tab. Reload the page to go on with it.";
+  function waitForOtherTab() {
+    let freeSince = 0, looking = false;
+    const watch = setInterval(async () => {
+      if (looking) return;
+      looking = true;
+      try {
+        const { held } = await navigator.locks.query();
+        const now = performance.now();
+        if (held.some(lock => lock.name === namespace)) { freeSince = 0; return; }
+        freeSince ||= now;
+        if (now - freeSince < GONE_AFTER) return;
+        // Not in the middle of something, and a question only where it is seen.
+        if (booting && !crashed || model.driving?.() || pressed.size || finger !== null || document.querySelector("dialog[open]")) return;
+        if (inputAt && document.visibilityState === "hidden") return;
+        const release = await claim();
+        if (!release) { freeSince = 0; return; }
+        clearInterval(watch);
+        if (!await takeOver()) release();   // a tab opened later can have it
+      } catch (error) {
+        console.error(error);
+      } finally {
+        looking = false;
+      }
+    }, 1000);
+  }
+  async function takeOver() {
+    // Another ROM, or another version of the page: this page cannot go on with that calculator and leaves it alone.
+    const record = await store("readonly", s => s.get("current")).catch(() => null);
+    if (record && !model.usable(record)) {
+      const say = () => { if (!$("status").textContent) notice(CHANGED, true); };
+      notice(CHANGED, true);
+      setInterval(say, 1000);   // it comes back after other messages
+      return false;
+    }
+    if (inputAt && !confirm("The other tab with this calculator was closed. Go on with its calculator in this tab? " +
+        "What was done in this tab is not kept. Cancel keeps it, and it is still not saved.")) return false;
+    releaseAll();
+    // No calculator until the stored one is in: nothing of this tab's own can be saved over it.
+    calc = null;
+    for (const id of STATE_BUTTONS) $(id).disabled = true;
+    unsaved = screenChanged = false;
+    inputAt = 0;
+    readOnly = "";
+    delete stage.dataset.saved;
+    try {
+      await begin("The other tab was closed. This one goes on with its calculator, and saves it.");
+    } catch (error) {
+      console.error(error);
+      notice(`The calculator could not start: ${error.message}`, true);
+    }
+    return true;
+  }
+
+  try {
+    await model.load();
+    // One calculator per file: a second tab must not overwrite the first.
+    if (navigator.locks && await claim() === false) readOnly = "tab";
+    await begin();
     requestAnimationFrame(animate);
+    if (readOnly === "tab") waitForOtherTab();
   } catch (error) {
     console.error(error);
     notice(`The calculator could not start: ${error.message}`, true);

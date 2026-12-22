@@ -9,6 +9,7 @@ the page carrying the ROM starts by itself.
 """
 import argparse
 import asyncio
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -362,6 +363,166 @@ async def overlay(page, calc, arguments, engine):
     check("unticking takes them off", await page.evaluate(face) == plain)
 
 
+CHANGED = "This calculator was changed in another tab. Reload the page to go on with it."
+STORED = """new Promise(done => { const open = indexedDB.open(NAME, 1);
+    open.onsuccess = () => { const get = open.result.transaction("state").objectStore("state").get("current");
+        get.onsuccess = () => { open.result.close(); done(get.result?.saved ?? 0); }; }; })"""
+
+
+async def other_tab(page, arguments):
+    """A second tab goes on with the calculator when the first has gone, and not before."""
+    context = await page.context.browser.new_context(viewport=page.viewport_size)
+
+    async def tab():
+        new = Calculator(await context.new_page())
+        await new.page.goto(page.url)
+        return new
+
+    async def said(calc, words, seconds):
+        """Whether the page says so within that time."""
+        for _ in range(int(seconds * 5)):
+            if words in await calc.page.inner_text("#status"):
+                return True
+            await calc.page.wait_for_timeout(200)
+        return False
+
+    async def stored(calc):
+        names = await calc.page.evaluate("indexedDB.databases().then(all => all.map(one => one.name))")
+        path = await calc.page.evaluate("location.pathname")
+        name = next(name for name in names if name.endswith(path))
+        return await calc.page.evaluate(STORED.replace("NAME", repr(name)))
+
+    first = await tab()
+    await first.page.wait_for_selector("#loader", state="visible")   # before that the page does not wait for the file
+    await first.page.set_input_files("#rom-file", arguments.rom)
+    await first.page.wait_for_selector("#stage[data-running]")
+    await first.number()
+    await first.type("12")
+    await first.until("!lite.unsaved()")
+    second = await tab()
+    await second.page.wait_for_selector("#stage[data-running]")
+    alone = await said(second, "another tab", 5)
+
+    # The first one is loaded again, and then goes on for a while.
+    await first.page.reload()
+    await first.page.wait_for_selector("#stage[data-running]")
+    await first.type("3")
+    await first.until("!lite.unsaved()")
+    newest = await first.number()
+    await second.page.wait_for_timeout(8000)
+    check("a tab that is loaded again keeps its calculator; the second one still does not save",
+          alone and "another tab" in await second.page.inner_text("#status")
+          and "another tab" not in await first.page.inner_text("#status"),
+          f"{await first.page.inner_text('#status')!r} {await second.page.inner_text('#status')!r}")
+
+    # It is closed: the second one has what was stored last, not what it started with, and saves.
+    await first.page.close()
+    over = await said(second, "goes on with its calculator", 20)
+    check("when the first tab is closed, the second goes on with its newest calculator", over and await second.number() == newest,
+          f"{newest} -> {await second.number()} {await second.page.inner_text('#status')!r}")
+    before = await stored(second)
+    await second.type("4")
+    await second.until("!lite.unsaved()")
+    newest = await second.number()
+    check("and saves", await stored(second) > before, f"{before} -> {await stored(second)}")
+
+    # A tab with something typed in it is asked. No: it stays as it is, stores nothing and is in nobody's way.
+    third, asked = await tab(), []
+    await third.page.wait_for_selector("#stage[data-running]")
+
+    async def refuse(dialog):
+        asked.append(dialog.message)
+        await dialog.dismiss()
+    third.page.on("dialog", refuse)
+    await third.type("99")
+    typed, before = await third.number(), await stored(second)
+    await third.page.bring_to_front()
+    await second.page.close()
+    for _ in range(100):
+        if asked:
+            break
+        await third.page.wait_for_timeout(200)
+    await third.type("5")
+    await third.page.wait_for_timeout(3000)
+    check("a tab that was used is asked first, and a no leaves it and what is stored alone",
+          len(asked) == 1 and (await third.number()).replace(".", "") == typed.replace(".", "") + "5" and await stored(third) == before,
+          f"{asked} {typed} -> {await third.number()}, {before} -> {await stored(third)}")
+    fifth = await tab()
+    await fifth.page.wait_for_selector("#stage[data-running]")
+    check("a tab opened after that has the stored calculator and saves",
+          await fifth.number() == newest and "another tab" not in await fifth.page.inner_text("#status"),
+          f"{newest} -> {await fifth.number()} {await fifth.page.inner_text('#status')!r}")
+
+    # Yes: the stored calculator is there, not what was typed.
+    sixth = await tab()
+    await sixth.page.wait_for_selector("#stage[data-running]")
+    asked.clear()
+
+    async def accept(dialog):
+        asked.append(dialog.message)
+        await dialog.accept()
+    sixth.page.on("dialog", accept)
+    await sixth.type("77")
+    await fifth.type("6")
+    await fifth.until("!lite.unsaved()")
+    newest = await fifth.number()
+    await sixth.page.bring_to_front()
+    await fifth.page.close()
+    over = await said(sixth, "goes on with its calculator", 20)
+    check("after a yes it goes on with the stored calculator", over and len(asked) == 1 and await sixth.number() == newest,
+          f"{asked} {newest} -> {await sixth.number()}")
+    # The first tab went on with another ROM, which this one does not have: its calculator is left alone.
+    seventh = await tab()
+    await seventh.page.wait_for_selector("#stage[data-running]")
+    other = bytearray(Path(arguments.rom).read_bytes())
+    empty = max(re.finditer(rb"(?s)(.)\1{31,}", bytes(other)), key=lambda run: len(run.group()))   # nothing is there
+    other[(empty.start() + empty.end()) // 2] ^= 1
+    async with sixth.page.expect_navigation():
+        await sixth.page.set_input_files("#rom-file", {"name": "other.bin", "mimeType": "application/octet-stream", "buffer": bytes(other)})
+    await sixth.page.wait_for_selector("#stage[data-running]")
+    await sixth.number()
+    await sixth.page.wait_for_timeout(2000)
+    await sixth.type("456")
+    await sixth.until("!lite.unsaved()")
+    newest = await sixth.number()
+    async def left_alone(calc, what):
+        """The page says that it cannot go on, runs on with its own calculator and stores nothing."""
+        before = await stored(calc)
+        over = await said(calc, CHANGED, 20)
+        await calc.type("77")
+        await calc.page.wait_for_timeout(1000)
+        await calc.page.evaluate("document.querySelector('#status').textContent = ''")
+        back = await said(calc, CHANGED, 5)
+        await calc.type("7")
+        await calc.page.wait_for_timeout(3000)
+        check(f"{what}: the second tab says so, runs on and stores nothing", over and back and (await calc.number()).endswith("777")
+              and await stored(calc) == before, f"{over} {back} {await calc.number()} {before} -> {await stored(calc)}")
+        return before
+    await sixth.page.close()
+    before = await left_alone(seventh, "after another ROM in the first tab")
+    await seventh.page.reload()
+    await seventh.page.wait_for_selector("#stage[data-running]")
+    kept = await stored(seventh)
+    got = await seventh.number()
+    await seventh.type("8")
+    await seventh.until("!lite.unsaved()")
+    check("loaded again, it has that calculator and saves", kept == before and "456" in newest and got == newest
+          and await stored(seventh) > before, f"{newest} -> {got} {before} {kept} -> {await stored(seventh)}")
+    # The same with a calculator of another version of the page.
+    eighth = await tab()
+    await eighth.page.wait_for_selector("#stage[data-running]")
+    names = await seventh.page.evaluate("indexedDB.databases().then(all => all.map(one => one.name))")
+    path = await seventh.page.evaluate("location.pathname")
+    name = next(name for name in names if name.endswith(path))
+    await seventh.page.evaluate("""name => new Promise(done => { const open = indexedDB.open(name, 1); open.onsuccess = () => {
+        const store = open.result.transaction("state", "readwrite").objectStore("state"), get = store.get("current");
+        get.onsuccess = () => { store.put({...get.result, format: 99}, "current").onsuccess = () => { open.result.close(); done(); }; }; }; })""", name)
+    await seventh.page.close()
+    await left_alone(eighth, "after another version of the page in the first tab")
+    check("no page error in the tabs", not any(c.errors for c in (first, second, third, fifth, sixth, seventh, eighth)))
+    await context.close()
+
+
 async def run(engine, arguments, work):
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 700, "height": 900}, accept_downloads=True)
@@ -607,6 +768,8 @@ async def run(engine, arguments, work):
     await page.wait_for_selector("#stage[data-running]")
     check("the first tab's saved calculator is still there", await calc.number() == kept, f"{kept} -> {await calc.number()}")
     await calc.press("Escape")
+
+    await other_tab(page, arguments)
 
     await panels(page, calc, arguments, engine.name)
 
