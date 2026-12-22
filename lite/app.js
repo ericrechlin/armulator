@@ -1072,16 +1072,18 @@
     inputAt = 0;
   };
 
+  function download(record, date, name = "") {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(model.writeState(record));
+    link.download = `${model.stateName}${name}-${date.toLocaleDateString("sv-SE")}.${model.stateExtension}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }
+
   $("state-save").onclick = async () => {
     try {
       status("Saving…");
-      const file = model.writeState(await model.snapshot(calc, [...pressed.keys()]));
-      const link = document.createElement("a");
-      const day = new Date().toLocaleDateString("sv-SE");
-      link.href = URL.createObjectURL(file);
-      link.download = `${model.stateName}-${day}.${model.stateExtension}`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      download(await model.snapshot(calc, [...pressed.keys()]), new Date());
       status("");
     } catch (error) {
       status(`The state could not be saved: ${error.message}`);
@@ -1089,6 +1091,37 @@
   };
 
   $("state-open").onclick = () => $("state-file").click();
+
+  // A stored calculator that this page cannot go on with is kept beside the new one, under a name of its own, until
+  // the user has saved it as a file and says that it can go.
+  const EARLIER = "earlier:";
+  async function earlierNames() {
+    const names = await store("readonly", s => s.getAllKeys());
+    return names.filter(name => String(name).startsWith(EARLIER)).sort();
+  }
+  async function keepEarlier(record) {
+    const name = EARLIER + (record.saved || 0);
+    await store("readwrite", s => s.put(record, name));
+  }
+  async function offerEarlier() {
+    try { $("state-earlier").hidden = !(await earlierNames()).length; }
+    catch (error) { console.warn("Could not look for an earlier calculator", error); }
+  }
+  $("state-earlier").onclick = async () => {
+    try {
+      const [name] = await earlierNames();
+      if (!name) return;
+      const record = await store("readonly", s => s.get(name));
+      download(record, new Date(record.saved || Date.now()), "-earlier");
+      if (confirm("The earlier calculator was given to the browser as a file. The version of this page that it was " +
+          "saved with opens it. Is the file there, and can the copy in this browser be erased?"))
+        await store("readwrite", s => s.delete(name));
+    } catch (error) {
+      status(`The earlier calculator could not be saved: ${error.message}`);
+    }
+    await offerEarlier();
+  };
+
   $("state-file").onchange = async () => {
     const file = $("state-file").files[0];
     $("state-file").value = "";
@@ -1174,7 +1207,19 @@
       // fresh and the first save replaces it. The files on its drive are a plain
       // archive that any build reads, so they come along.
       if (!restored) {
-        if (model.lost) { message = model.lost(record); passing = true; }
+        if (model.lost) {
+          message = model.lost(record);
+          if (!readOnly) {
+            try {
+              await keepEarlier(record);
+              message += ` The earlier one is kept: see ${$("state-earlier").textContent} in Settings.`;
+            } catch (error) {
+              console.error(error);
+              readOnly = "earlier";   // it stays where it is, so nothing is stored over it
+              message += " The earlier one could not be put aside, so it stays stored and this one is not saved.";
+            }
+          }
+        }
         const kept = model.carried?.(record);
         try {
           next = await model.create(kept ?? null);
@@ -1206,6 +1251,7 @@
     }
     stage.dataset.running = "";
     for (const id of ["state-save", "state-open", "restart", "reset"]) $(id).disabled = false;
+    offerEarlier();
     requestAnimationFrame(animate);
   } catch (error) {
     console.error(error);
