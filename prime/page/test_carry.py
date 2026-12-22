@@ -84,13 +84,13 @@ async def session(playwright, name, old, shots):
         check("which is not called a new version", KEPT not in await calc.js("document.body.innerText"))
         check("no page errors", not calc.errors, "; ".join(calc.errors[:3]))
 
-        # Another build's calculator whose files cannot be read: a fresh one starts and says so.
+        # Another build's calculator that neither runs nor has files that can be read: a fresh one starts and says so.
         await calc.js("""new Promise((done, failed) => {
             const open = indexedDB.open(`prime-lite:${location.pathname}`, 1);
             open.onsuccess = () => {
               const change = open.result.transaction("state", "readwrite"), store = change.objectStore("state");
               const get = store.get("current");
-              get.onsuccess = () => store.put({ ...get.result, build: "another", disk: new Uint8Array(40) }, "current");
+              get.onsuccess = () => store.put({ ...get.result, build: "another", core: new Uint8Array(4), disk: new Uint8Array(40) }, "current");
               change.oncomplete = () => { open.result.close(); done(); };
               change.onabort = () => failed(change.error);
             };

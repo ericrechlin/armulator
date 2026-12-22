@@ -15,12 +15,14 @@ function createModel(host) {
   let fresh = null;
   // The firmware and the files it starts from are unpacked for each start and not
   // kept: together they are 17 MB that nothing needs between starts.
-  async function createMachine(userDisk) {
+  async function createMachine(userDisk, module = coreModule) {
     // The machine load() made to learn what a fresh one looks like has not run: it is the first one handed out.
-    const waiting = fresh;
-    fresh = null;
-    if (waiting && !userDisk) return waiting;
-    const engine = { module: coreModule, firmware: await asset("firmware.elf"), disk: await asset("disk.bin") };
+    if (module === coreModule) {
+      const waiting = fresh;
+      fresh = null;
+      if (waiting && !userDisk) return waiting;
+    }
+    const engine = { module, firmware: await asset("firmware.elf"), disk: await asset("disk.bin") };
     const instance = await WebAssembly.instantiate(engine.module, {});
     const machine = new PrimeMachine(instance.exports);
     machine.attachDisk(engine.disk);
@@ -31,9 +33,11 @@ function createModel(host) {
     return made;
   }
 
+  /** An earlier build's calculator while it is being switched off (see carry); it is not on the page. */
+  let carrying = null;
   const setClock = () => {
     const now = new Date();
-    host.calc()?.machine.ex.prime_set_clock(Math.floor(now.getTime() / 1000) - now.getTimezoneOffset() * 60);
+    (carrying ?? host.calc())?.machine.ex.prime_set_clock(Math.floor(now.getTime() / 1000) - now.getTimezoneOffset() * 60);
   };
 
   function chooseSpeed() {
@@ -136,7 +140,7 @@ function createModel(host) {
       return made;
     }));
     for (const block of [...packedBlocks.keys()]) if (!blocks.has(block)) packedBlocks.delete(block);
-    return { format: 1, build: payload.build, base: baseDigest, size, held, disk,
+    return { format: 1, build: payload.build, base: baseDigest, size, held, disk, core: host.packed("core.wasm"),
              indexes: Uint32Array.from(changed), pages: new Blob(parts.map(part => part.blob)),
              chunks: parts.map(part => [part.count, part.blob.size]), saved: Date.now() };
   }
@@ -185,14 +189,45 @@ function createModel(host) {
     return next;
   }
 
+  // The published versions by their build; a later version with the same program has the same one.
+  const VERSIONS = { "55d9fe2a567d5e78a67b88d7": "build 10", "7f780dc0ee088836def8409a": "build 11" };
+  const versionOf = record => VERSIONS[record.build] ?? `build ${String(record.build).slice(0, 24)}`;
   const usable = record => record.build === payload.build && record.base === baseDigest;
 
-  // A state file: a line of JSON, the changed page numbers, the files, the pages.
+  /**
+   * The calculator of another build, on this one. A saved machine is the memory of the program that ran it, and no
+   * other program can read that. So its own program, which is saved with it, runs it once more and switches it off:
+   * the firmware then writes variables, history, programs and notes to its drive, and this build starts from that.
+   * Throws when that does not work; the record is only read.
+   */
+  async function carry(record) {
+    if (resetting || pasting) throw new Error("the calculator is busy");
+    const path = `cores/${record.build}.wasm`;
+    const core = record.core ? await gunzip(new Blob([record.core])) : payload.files[path] ? await asset(path) : null;
+    if (!core) throw new Error("it was saved by another version of this page");
+    const old = await createMachine(null, await WebAssembly.compile(core));
+    if (digest(old.machine) !== record.base) throw new Error("it was saved with other firmware");
+    await revive(record, old);
+    let off = false;
+    resetting = { breathed: performance.now() };
+    carrying = old;
+    try {
+      off = await switchOff(old);
+    } finally {
+      carrying = resetting = null;
+    }
+    if (!off) throw new Error("it does not switch off, as in exam mode, so it opens only in the version of this page " +
+      `that saved it (${versionOf(record)})`);
+    return createMachine(old.machine.saveDisk());
+  }
+
+  // A state file: a line of JSON, the changed page numbers, the files, the pages, the program.
   const MAGIC = "PRIMESTATE1\n";
   function writeState(record) {
     const header = { build: record.build, base: record.base, size: record.size, held: record.held,
-      pages: record.indexes.length, disk: record.disk.length, chunks: record.chunks, saved: record.saved };
-    return new Blob([MAGIC, JSON.stringify(header), "\n", record.indexes, record.disk, record.pages]);
+      pages: record.indexes.length, disk: record.disk.length, chunks: record.chunks, saved: record.saved,
+      core: record.core?.length };
+    return new Blob([MAGIC, JSON.stringify(header), "\n", record.indexes, record.disk, record.pages, record.core ?? ""]);
   }
 
   async function readState(file) {
@@ -202,13 +237,16 @@ function createModel(host) {
     if (!text.startsWith(MAGIC) || end < 0) throw new Error("This is not an HP Prime state file.");
     const header = JSON.parse(text.slice(MAGIC.length, end));
     let offset = end + 1; // the header is plain ASCII
-    const { pages, disk } = header;
+    const { pages, disk, core = 0 } = header;
     if (!(Number.isInteger(pages) && pages >= 0 && pages <= 262144 &&
-          Number.isInteger(disk) && disk >= 0 && offset + 4 * pages + disk <= file.size))
+          Number.isInteger(disk) && disk >= 0 && Number.isInteger(core) && core >= 0 &&
+          offset + 4 * pages + disk + core <= file.size))
       throw new Error("The state file is damaged.");
     const indexes = new Uint32Array(await file.slice(offset, offset += 4 * pages).arrayBuffer());
     const userDisk = new Uint8Array(await file.slice(offset, offset += disk).arrayBuffer());
-    return { ...header, indexes, disk: userDisk, pages: file.slice(offset) };
+    const program = file.size - core;
+    return { ...header, indexes, disk: userDisk, pages: file.slice(offset, program),
+             core: core ? new Uint8Array(await file.slice(program).arrayBuffer()) : undefined };
   }
   // Only where one types: the program editor, Home and CAS, with nothing running. A
   // program reads the keys itself (ISKEYDOWN, GETKEY), and for it a held key has to be
@@ -337,11 +375,11 @@ function createModel(host) {
     const { ex } = calc.machine, from = ex.prime_clock_ms();
     // A calculator whose clock no longer moves (one that is off) ends the wait too.
     for (let last = from, still = 0; still < 5000;) {
-      if (!calc.alive || host.calc() !== calc) return false;
+      if (!calc.alive || (carrying ?? host.calc()) !== calc) return false;
       if (done()) return true;
       if (ex.prime_clock_ms() - from >= BigInt(ms)) return false;
       if (performance.now() - resetting.breathed >= 15) {
-        if (page.paintScreen()) page.drewScreen();
+        if (!carrying && page.paintScreen()) page.drewScreen();
         await frame();
         resetting.breathed = performance.now();
       }
@@ -528,7 +566,7 @@ function createModel(host) {
       return worked < span * .2;
     },
 
-    snapshot, revive, usable, writeState, readState,
+    snapshot, revive, usable, carry, versionOf, writeState, readState,
     size: record => record.pages.size,
     files: calc => calc.machine.saveDisk(),
     carried: record => record.disk,

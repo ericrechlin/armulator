@@ -39,6 +39,24 @@ parts, with their texts below: the Muteki SDK (names of the system services), st
 the musl C library and compiler-rt.</p>"""
 
 
+# The program inside the pages published before a saved calculator kept its own: the page's build, the file in cores/ and
+# its SHA-256. With it a calculator from there is switched off, which writes all it holds to its drive.
+EARLIER = (
+    ("55d9fe2a567d5e78a67b88d7", "build-10.wasm", "8bf6da13736bfa91f82bb07b2aac35dcc4d59609b4e04b35eed81b84ae8e0001"),
+    ("7f780dc0ee088836def8409a", "build-11.wasm", "ee48a7a790ea7bc16e4c136e35fa87ea96480ffd77009387206bf1de9467a5db"),
+)
+
+
+def earlier_cores():
+    cores = {}
+    for build, name, digest in EARLIER:
+        data = (PRIME / "cores" / name).read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            sys.exit(f"prime/cores/{name} is not the program that was published")
+        cores[f"cores/{build}.wasm"] = data
+    return cores
+
+
 def has_c_drive(archive):
     """Whether a disk archive (Vfs::to_archive) holds the C: drive, where the calculator stores files."""
     at = 8  # the magic
@@ -88,7 +106,7 @@ def main():
 
     lite.assemble(
         name="prime", title="HP Prime", namespace="prime-lite", parts=lite.fragments(page / "model.html"),
-        scripts=scripts, faces=FACES, files={"core.wasm": core, "firmware.elf": firmware, "disk.bin": disk},
+        scripts=scripts, faces=FACES, files={"core.wasm": core, "firmware.elf": firmware, "disk.bin": disk, **earlier_cores()},
         credits=CREDITS, notices=notices,
         # A saved machine only fits the program and files that made it.
         build=hashlib.sha256(core + firmware + disk).hexdigest()[:24],
