@@ -292,6 +292,7 @@ export class Link {
         clearInterval(this.openTimer);
         resolve(link);
       };
+      this.notOpened = reject;
       // The calculator may be busy or not listening: say so instead of waiting for ever.
       const began = this.clock();
       clearInterval(this.openTimer);
@@ -318,11 +319,12 @@ export class Link {
     });
   }
 
-  /** Unplug. Requests still waiting end with `reason`. */
+  /** Unplug. Requests still waiting end with `reason`, and so does an `open` that has not finished. */
   close(reason = null) {
     clearInterval(this.openTimer);
     this.calculator.unplug();
     this.isOpen = false;
+    this.notOpened?.(new Error(reason ?? 'The cable was unplugged.'));
     if (reason) {
       this.closed = reason;
       this.#wake();

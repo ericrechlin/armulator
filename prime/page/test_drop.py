@@ -131,7 +131,15 @@ async def session(playwright, name, shots):
         check("a drop on the calculator still loads", "1 stored" in await result())
         await calc.close_dialogs()
 
-        # Nowhere on the page does the browser get to open what is dropped.
+        # Save files closed while the cable is still being plugged in: that transfer ends, and others can follow.
+        await calc.js("(() => { document.getElementById('save-link').click(); document.getElementById('save-dialog').close(); })()")
+        await asyncio.sleep(3)
+        check("Save files closed while it connects ends its transfer, and Load files is offered again",
+              not await calc.js("primeLite.files().busy()") and not await calc.js("document.getElementById('load-link').disabled"))
+        await drop(calc, ["AFTER"], "#stage-area")
+        check("and the next load goes in", "1 stored" in await result())
+        await calc.close_dialogs()
+
         for selector in ("header", "body", "#stage-area", "#face"):
             stopped = await calc.page.evaluate(DROP, [{}, selector, "text/uri-list"])
             check(f"a link dropped on {selector} is not followed", all(stopped), str(stopped))

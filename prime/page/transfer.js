@@ -45,6 +45,7 @@ function setupTransfer(host) {
       if (host.isOff()) {
         progress("Waking the calculator…");
         await host.wake();
+        if (reason) throw new Error(reason);  // stopped while it woke
       }
       progress("Connecting…");
       await link.open();
