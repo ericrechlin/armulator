@@ -393,22 +393,7 @@ async def with_firmware(engine, arguments, work):
           and await calc.text() == before, f"{asked} {before} {await calc.text()}")
     asked = await drop(page, saved, True)
     check("after a yes it opens", len(asked) == 1 and await calc.text() == "77", f"{asked} {await calc.text()} {await page.inner_text('#status')}")
-    # One saved when the page still came with firmware EDED: other marks in the page's line and in the core's.
-    mark, line, state = saved.read_bytes().split(b"\n", 2)
-    if b'"114688-d76b27"' in line:
-        await calc.type("c9")
-        saved.write_bytes(b"\n".join((mark, line.replace(b"114688-d76b27", b"114688-258adb8b"),
-                                      state[:4] + (0x8AC2452F761CF607).to_bytes(8, "little") + state[12:])))
-        await page.click("#settings-link")
-        await page.set_input_files("#state-file", saved)
-        opened = await calc.until("!document.getElementById('settings').open", 50)
-        check("one from the earlier firmware opens too", opened and await calc.text() == "77",
-              f"{await calc.text()} {await page.inner_text('#settings-status')}")
-        if not opened:
-            await page.keyboard.press("Escape")
-            await calc.type("c77")
-        await calc.until("document.activeElement.id === 'face'")
-    await earlier_calculator(calc, page, work)
+    await other_version(calc, page, work, saved)
     # OFF is orange, then ON (Delete): the glass goes dark, and ON brings it back
     await page.keyboard.press("Tab")
     await page.keyboard.press("Escape")
@@ -560,119 +545,57 @@ STORE = """async ([mode, action, name, value]) => {
     try {
         return await new Promise((done, failed) => {
             const change = opened.transaction("state", mode), store = change.objectStore("state");
-            const request = action === "other firmware" ? store.get(name) : store[action](...(name === null ? [] : [name]));
-            if (action === "other firmware") request.onsuccess = () => store.put({ ...request.result, rom: value }, name);
-            change.oncomplete = () => done(action === "get" ? request.result && [request.result.rom, request.result.saved, Array.from(request.result.state)] : request.result);
+            const request = action === "change" ? store.get(name) : store[action](...(name === null ? [] : [name]));
+            if (action === "change") request.onsuccess = () => store.put({ ...request.result, ...value }, name);
+            change.oncomplete = () => done(action === "get" ? request.result && [request.result.build, request.result.saved, Array.from(request.result.state)] : request.result);
             change.onabort = () => failed(change.error);
         });
     } finally { opened.close(); }
 }"""
 
 
-async def earlier_calculator(calc, page, work):
-    """A stored calculator that this page cannot go on with is not lost: it is kept and can be saved as a file."""
-    async def names():
-        return [n for n in await page.evaluate(STORE, ["readonly", "getAllKeys", None, None]) if n.startswith("earlier:")]
+async def other_version(calc, page, work, saved):
+    """A calculator of another version of the page is not opened, stored or as a file, and the page says so."""
     async def reload():
         await page.reload()
         await page.wait_for_selector("#stage[data-running]", timeout=60000)
         await calc.until("lite.waiting()")
         await page.click("#face", position={"x": 2, "y": 2})
-    before = await calc.text()
+        await page.wait_for_timeout(1000)
     await calc.type("c")
-    await calc.type("77")
+    await calc.type("88")
+    mark, line, state = saved.read_bytes().split(b"\n", 2)
+    build = (await page.evaluate("lite.build")).encode()
+    other = work / "other.10bstate"
+    other.write_bytes(b"\n".join((mark, line.replace(build, b"0" * len(build)), state)))
+    await page.click("#settings-link")
+    await page.set_input_files("#state-file", other)
+    await calc.until("document.getElementById('settings-status').textContent.includes('another version')")
+    said = await page.inner_text("#settings-status")
+    check("a state file of another version is refused", "saved by another version of this page" in said, repr(said))
+    await page.keyboard.press("Escape")
+    check("and the calculator on the page stays as it was", await calc.text() == "88", str(await calc.text()))
     await calc.until("!lite.unsaved()")
-    check("no earlier calculator is offered when there is none", await page.locator("#state-earlier").get_attribute("hidden") is not None)
-    await page.evaluate(STORE, ["readwrite", "other firmware", "current", "1-2"])
-    was = await page.evaluate(STORE, ["readonly", "get", "current", None])
+    await page.evaluate(STORE, ["readwrite", "change", "current", {"build": "0" * len(build)}])
     await reload()
-    await page.wait_for_timeout(1000)
     said = await page.inner_text("#status")
-    check("a calculator of another firmware is not gone on with, and the page says that it is kept",
-          await calc.text() != "77" and "Another firmware" in said and "kept" in said, f"{await calc.text()} {said!r}")
+    check("a stored calculator of another version is not opened, and the page says so",
+          await calc.text() != "88" and "saved by another version of this page, so a new one was started" in said,
+          f"{await calc.text()} {said!r}")
     await calc.type("c5")
     await calc.until("!lite.unsaved()")
-    await page.wait_for_timeout(500)
     await reload()
-    check("the new one is saved as usual", await calc.text() == "5", str(await calc.text()))
-    kept = await names()
-    check("and the earlier one is still there, unchanged", len(kept) == 1 and await page.evaluate(STORE, ["readonly", "get", kept[0], None]) == was, str(kept))
-    answers, asked = [False, True], []
-    async def accept(dialog):
-        await dialog.accept()
-    async def answer(dialog):
-        asked.append(dialog.message)
-        await (dialog.accept() if answers.pop(0) else dialog.dismiss())
-    page.on("dialog", answer)
-    file = work / "earlier.10bstate"
-    for left in (1, 0):
-        await page.click("#settings-link")
-        async with page.expect_download() as download:
-            await page.click("#state-earlier")
-        await (await download.value).save_as(file)
-        await page.wait_for_timeout(500)
-        check("it is saved as a file, and erased only after a yes" if left else "and then it is gone", len(await names()) == left
-              and file.read_bytes().endswith(b"\n" + bytes(was[2])) and await page.locator("#state-earlier").is_visible() == bool(left), str(asked))
-        await page.keyboard.press("Escape")
-    page.remove_listener("dialog", answer)
-
-    # The browser has no room for a second one: the stored one stays where it is, and nothing goes over it.
-    await page.add_init_script("""const put = IDBObjectStore.prototype.put;
-        IDBObjectStore.prototype.put = function (value, name) {
-            if (sessionStorage.noRoom && String(name).startsWith("earlier:")) throw new DOMException("no room", "QuotaExceededError");
-            return put.call(this, value, name);
-        };""")
-    await page.evaluate(STORE, ["readwrite", "other firmware", "current", "1-2"])
-    was = await page.evaluate(STORE, ["readonly", "get", "current", None])
-    await page.evaluate("sessionStorage.noRoom = 1")
+    check("the new one is saved and opens again", await calc.text() == "5"
+          and "another version" not in await page.inner_text("#status"), str(await calc.text()))
+    kept = await page.evaluate(STORE, ["readonly", "getAllKeys", None, None])
+    check("nothing is kept beside it", set(kept) <= {"current", "rom"}, str(kept))     # rom: the chosen firmware
+    await page.evaluate(STORE, ["readwrite", "change", "current", {"state": {}}])
     await reload()
-    await page.wait_for_timeout(1000)
     said = await page.inner_text("#status")
-    await calc.type("c6")
-    await page.wait_for_timeout(2500)
-    check("with no room to keep it, it stays stored and the page says that the new one is not saved",
-          await page.evaluate(STORE, ["readonly", "get", "current", None]) == was and not await names() and "is not saved" in said, repr(said))
-
-    await page.click("#settings-link")
-    async with page.expect_download() as download:
-        await page.click("#state-earlier")
-    await (await download.value).save_as(file)
-    await page.wait_for_timeout(500)
-    check("it can be saved as a file then too, and is not erased", file.read_bytes().endswith(b"\n" + bytes(was[2]))
-          and await page.evaluate(STORE, ["readonly", "get", "current", None]) == was)
-
-    # New Calculator erases it, after a yes; then there is nothing to offer.
-    page.on("dialog", accept)
-    await page.click("#reset")
-    await page.wait_for_timeout(500)
-    await calc.until("lite.waiting()")
-    page.remove_listener("dialog", accept)
-    await calc.type("6")
-    await calc.until("!lite.unsaved()")
-    check("after New Calculator it is not offered any more", await page.locator("#state-earlier").get_attribute("hidden") is not None
-          and (await page.evaluate(STORE, ["readonly", "get", "current", None]))[0] != "1-2")
-    await page.evaluate(STORE, ["readwrite", "other firmware", "current", "1-2"])
-    was = await page.evaluate(STORE, ["readonly", "get", "current", None])
-
-    # With room again it is put aside once, also when a second tab opens before the new one is saved.
-    await page.evaluate("delete sessionStorage.noRoom")
-    await reload()
-    async with page.expect_popup() as opened:
-        await page.evaluate("void window.open(location.href)")
-    second = await opened.value
-    await second.wait_for_selector("#stage[data-running]", timeout=60000)
-    await second.wait_for_timeout(1000)
-    kept = await names()
-    check("two tabs keep it once", len(kept) == 1 and await page.evaluate(STORE, ["readonly", "get", kept[0], None]) == was
-          and "another tab" in await second.inner_text("#status"), f"{kept} {await second.inner_text('#status')!r}")
-    await second.close()
-    await page.evaluate(STORE, ["readwrite", "delete", kept[0], None])
-    await page.bring_to_front()
-    await page.click("#face", position={"x": 2, "y": 2})
-    await calc.until("document.activeElement.id === 'face'")
+    check("a damaged one is not opened either, and the page says so", "could not be read" in said, repr(said))
     await calc.type("c")
     await calc.type("77")
-    check("the calculator goes on as before", await calc.text() == before, f"{before} {await calc.text()}")
+    await calc.until("!lite.unsaved()")
 
 
 async def speed_and_auto_off(engine, arguments):

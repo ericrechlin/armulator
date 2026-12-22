@@ -557,26 +557,35 @@ async def session(playwright, name, shots):
     check("a second tab says it does not save", "another tab" in message, message)
     await second.page.close()
 
-    # A calculator saved by another build is not continued: this one starts fresh with
-    # the other's files (test_carry.py), and its first save replaces the other.
-    await calc.saved()
-    await calc.js("""new Promise((done, failed) => {
-        const open = indexedDB.open(`prime-lite:${location.pathname}`, 1);
-        open.onsuccess = () => {
-          const change = open.result.transaction("state", "readwrite"), store = change.objectStore("state");
-          const get = store.get("current");
-          get.onsuccess = () => store.put({ ...get.result, build: "another version" }, "current");
-          change.oncomplete = () => { open.result.close(); done(); };
-          change.onabort = () => failed(change.error);
-        };
-      })""")
-    await calc.page.reload()
-    await calc.ready()
-    message = await calc.js("document.getElementById('status').textContent")
+    # A calculator saved by another version of the page is not opened: a new one starts, and its
+    # first save replaces the other. A damaged one restarts with the files on its drive.
+    async def reload_with(change):
+        await calc.saved()
+        await calc.js("""new Promise((done, failed) => {
+            const open = indexedDB.open(`prime-lite:${location.pathname}`, 1);
+            open.onsuccess = () => {
+              const change = open.result.transaction("state", "readwrite"), store = change.objectStore("state");
+              const get = store.get("current");
+              get.onsuccess = () => store.put({ ...get.result, ...%s }, "current");
+              change.oncomplete = () => { open.result.close(); done(); };
+              change.onabort = () => failed(change.error);
+            };
+          })""" % change)
+        await calc.page.reload()
+        await calc.ready()
+        return await calc.js("document.getElementById('status').textContent")
+
+    message = await reload_with('{ pages: new Blob(["damaged"]) }')
+    check("a damaged session is not continued: the calculator restarts and says that its files were kept",
+          "was damaged" in message and "files on its drive were kept" in message, repr(message))
+    message = await reload_with('{ pages: new Blob(["damaged"]), disk: new Uint8Array(40) }')
+    check("with files that cannot be read it starts and says so", "could not be read" in message, repr(message))
+    message = await reload_with('{ build: "another" }')
     await calc.shot("other-version")
     await calc.touch(160, 120, 1)
-    check("another build's session is not continued: a fresh calculator that says its files were kept",
-          "files on its drive" in message and not same(before, await calc.screen(), BODY), repr(message))
+    check("another version's session is not opened: a new calculator, and the page says why",
+          "saved by another version of this page, so a new one was started" in message
+          and not same(before, await calc.screen(), BODY), repr(message))
     stored = None
     for _ in range(30):
         stored = await calc.js("""new Promise(done => {

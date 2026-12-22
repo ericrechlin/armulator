@@ -453,7 +453,7 @@ function createModel(host) {
     if (decoder.decode(data.subarray(0, MAGIC.length)) !== MAGIC || end < 0)
       throw new Error("this is not a saved state of this calculator");
     const header = JSON.parse(decoder.decode(data.subarray(MAGIC.length, end)));
-    return { format: 1, firmware: header.firmware, saved: header.saved, state: data.slice(end + 1) };
+    return { format: 1, build: header.build, firmware: header.firmware, saved: header.saved, state: data.slice(end + 1) };
   }
 
   // ------------------------------------------------------------ the model
@@ -580,9 +580,7 @@ function createModel(host) {
       const state = new Uint8Array(calc.core.memory.buffer, at, length).slice();
       return { format: 1, build: payload.build, firmware: firmwareId, saved: Date.now(), state };
     },
-    // Any build of this page reads it, as long as the firmware is the same; the core
-    // refuses a state whose format it does not know.
-    usable: record => record.format === 1 && record.firmware === firmwareId && !!record.state,
+    usable: record => record.format === 1 && record.build === payload.build && record.firmware === firmwareId && !!record.state,
     async revive(record, calc) {
       fill(calc.core, record.state);
       if (calc.core.core39_load() !== 0) throw new Error("the saved memory does not fit this calculator");
@@ -590,11 +588,8 @@ function createModel(host) {
       calc.core.core39_speed(speed.mips);
       return calc;
     },
-    lost: record => record.firmware === firmwareId ?
-      "The saved memory could not be read, so the calculator started fresh." :
-      "Another firmware: the calculator started fresh.",
     writeState: record => new Blob([MAGIC,
-      JSON.stringify({ firmware: record.firmware, saved: record.saved }), "\n", record.state]),
+      JSON.stringify({ build: record.build, firmware: record.firmware, saved: record.saved }), "\n", record.state]),
     readState,
     size: record => record.state.length,
     files: () => null,

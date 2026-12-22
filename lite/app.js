@@ -58,7 +58,6 @@
   const asset = path => inflate(packed(path));
 
   host.asset = asset;
-  host.packed = packed;
   host.preference = preference;
   host.store = (mode, action) => store(mode, action);
   // What a screen with nothing on it looks like.
@@ -1071,13 +1070,12 @@
     startBoot();
     unsaved = false;
     inputAt = 0;
-    offerEarlier();   // the stored one that there was no room for is gone
   };
 
-  function download(record, date, name = "") {
+  function download(record, date) {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(model.writeState(record));
-    link.download = `${model.stateName}${name}-${date.toLocaleDateString("sv-SE")}.${model.stateExtension}`;
+    link.download = `${model.stateName}-${date.toLocaleDateString("sv-SE")}.${model.stateExtension}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   }
@@ -1092,40 +1090,7 @@
     }
   };
 
-  const CARRIED = "New version: the calculator was switched off and started again. " +
-    "Variables, history and the files on its drive were kept.";
   $("state-open").onclick = () => $("state-file").click();
-
-  // A stored calculator that this page cannot go on with is kept beside the new one, under a name of its own, until
-  // the user has saved it as a file and says that it can go.
-  const EARLIER = "earlier:";
-  async function earlierNames() {
-    const names = await store("readonly", s => s.getAllKeys());
-    return names.filter(name => String(name).startsWith(EARLIER)).sort();
-  }
-  async function keepEarlier(record) {
-    const name = EARLIER + (record.saved || 0);
-    await store("readwrite", s => s.put(record, name));
-  }
-  async function offerEarlier() {
-    // Without room for a second one the earlier calculator is still the stored one.
-    try { $("state-earlier").hidden = readOnly !== "earlier" && !(await earlierNames()).length; }
-    catch (error) { console.warn("Could not look for an earlier calculator", error); }
-  }
-  $("state-earlier").onclick = async () => {
-    try {
-      const [name = readOnly === "earlier" ? "current" : null] = await earlierNames();
-      if (!name) return;
-      const record = await store("readonly", s => s.get(name));
-      download(record, new Date(record.saved || Date.now()), "-earlier");
-      if (name !== "current" && confirm("The earlier calculator was given to the browser as a file. The version of this page that it was " +
-          `saved with${model.versionOf ? ` (${model.versionOf(record)})` : ""} opens it. Is the file there, and can the copy in this browser be erased?`))
-        await store("readwrite", s => s.delete(name));
-    } catch (error) {
-      status(`The earlier calculator could not be saved: ${error.message}`);
-    }
-    await offerEarlier();
-  };
 
   $("state-file").onchange = () => {
     const file = $("state-file").files[0];
@@ -1137,19 +1102,12 @@
     try {
       say("Opening…");
       const record = await model.readState(file);
-      const other = !model.usable(record);
-      if (other && !model.carry) throw new Error("it was saved by another version of this page");
+      if (!model.usable(record)) throw new Error("it was saved by another version of this page");
       if (question && !confirm(question)) { say(""); return; }
-      const next = other ? await model.carry(record) : await model.revive(record, await model.create(null));
+      const next = await model.revive(record, await model.create(null));
       install(next);
       settings.close();
       say("");
-      if (other) {
-        startBoot();
-        changed();
-        afterStart(CARRIED, false);
-        return;
-      }
       booting = false;
       notice("");
       checkPower();
@@ -1157,7 +1115,6 @@
       changed();
     } catch (error) {
       say(`The state could not be opened: ${error.message}`);
-      paintScreen(true);   // an earlier build's calculator may have used the screen
     }
   }
   /** Whether a file is a saved state, of whichever calculator. */
@@ -1167,17 +1124,6 @@
     if (!calc || $("state-open").disabled) return;
     await openState(file, text => notice(text, !!text),
       "Open this saved calculator? It replaces the one on this page.");
-  }
-
-  /** How often the tab was gone while a calculator was brought along; with a number, sets it. */
-  function attempts(count) {
-    const name = `${namespace}:attempts`;
-    try {
-      if (count === undefined) return localStorage.getItem(name);
-      if (count) localStorage.setItem(name, count);
-      else localStorage.removeItem(name);
-    } catch { /* no storage: nothing is stored to bring along either */ }
-    return null;
   }
 
   // ------------------------------------------------------------ start
@@ -1223,7 +1169,7 @@
   /** The stored calculator, or a new one, into the page. `greeting` is said when there is nothing else to say. */
   async function begin(greeting = "") {
     let next = await model.create(null);
-    let record = null, message = "", passing = false;
+    let record = null, message = "";
     try {
       record = await store("readonly", s => s.get("current"));
     } catch (error) {
@@ -1231,71 +1177,33 @@
       message = `This browser is not letting this page store data (${error?.message || error}). ` +
         "Use Save State As in Settings to keep your work.";
     }
-    let restored = false, carried = false;
+    let restored = false;
     if (record) {
+      const ours = model.usable(record);
       try {
-        if (model.usable(record)) { next = await model.revive(record, next); restored = true; }
+        if (ours) { next = await model.revive(record, next); restored = true; }
       } catch (error) {
         console.error(error);
       }
-      // Another build's session that the model can bring along. What is stored stays until the first save of the new one.
-      // It takes room for a second calculator. A tab that ran out of it twice does not try again at every visit.
-      const killed = Number(attempts()) || 0;
-      if (!restored && model.carry && !model.usable(record) && killed < 2) {
-        notice("New version: bringing the calculator along…", true);
-        next = null;   // the unused one goes first
-        const leave = () => attempts(killed);   // a tab that is closed was not killed
-        addEventListener("pagehide", leave);
-        attempts(killed + 1);
-        try {
-          next = await model.carry(record);
-          carried = true;
-          message = CARRIED;
-          passing = true;
-        } catch (error) {
-          console.warn("The calculator could not be brought along", error);
-        }
-        removeEventListener("pagehide", leave);
-        attempts(0);
-      }
-      // Another build's session, or a damaged one, is not used: the calculator starts
-      // fresh and the first save replaces it. The files on its drive are a plain
-      // archive that any build reads, so they come along.
-      if (!restored && !carried) {
-        if (model.lost) message = model.lost(record);
-        let aside = "";
-        const only = model.versionOf && !model.usable(record) && killed < 2
-          ? ` Its file opens only in the version of this page that saved it (${model.versionOf(record)}).` : "";
-        if (!readOnly) {
-          try {
-            await keepEarlier(record);
-            aside = ` The earlier one is kept: see ${$("state-earlier").textContent} in Settings.${only}`;
-          } catch (error) {
-            console.error(error);
-            readOnly = "earlier";   // it stays where it is, so nothing is stored over it
-            aside = " The earlier one could not be put aside, so it stays stored and this one is not saved. " +
-              `To have the earlier one as a file, see ${$("state-earlier").textContent} in Settings.${only}`;
-          }
-        }
-        const kept = model.carried?.(record);
+      // Another version's calculator is not opened. Nor is a damaged one, but the files on its drive are a plain
+      // archive that still can be read, so they come along. Either way the first save replaces what is stored.
+      if (!restored) {
+        const kept = ours ? model.carried?.(record) : null;
         try {
           next = await model.create(kept ?? null);
-          if (kept && model.holdsFiles(kept)) {
-            message = (model.usable(record) ? "The saved calculator was damaged, so it restarted."
-              : "New version: the calculator restarted.") + " The files on its drive were kept.";
-          }
+          if (!ours) message = "The stored calculator was saved by another version of this page, so a new one was started.";
+          else if (!model.carried) message = "The saved memory could not be read, so the calculator started fresh.";
+          else if (kept && model.holdsFiles(kept)) message = "The saved calculator was damaged, so it restarted. The files on its drive were kept.";
+          else message = "The calculator was restarted.";
         } catch (error) {
           console.error(error);
           next = await model.create(null);
           message = "The calculator was restarted, and its saved files could not be read.";
         }
-        message = (message || "The calculator was restarted.") + aside;
-        attempts(0);   // the next one starts from nothing
       }
     }
     if (readOnly === "tab") {
       message = "This calculator is already open in another tab. Changes made here are not saved.";
-      passing = false;
     }
     install(next);
     if (restored) {
@@ -1306,11 +1214,10 @@
       else notice(greeting);
     } else {
       startBoot();
-      if (message || greeting) afterStart(message || greeting, !!message && !passing);
+      if (message || greeting) afterStart(message || greeting, !!message);
     }
     stage.dataset.running = "";
     for (const id of STATE_BUTTONS) $(id).disabled = false;
-    offerEarlier();
   }
   const STATE_BUTTONS = ["state-save", "state-open", "restart", "reset"];
 

@@ -289,7 +289,7 @@ function createModel(host) {
     if (decoder.decode(data.subarray(0, MAGIC.length)) !== MAGIC || end < 0)
       throw new Error("this is not a saved state of this calculator");
     const header = JSON.parse(decoder.decode(data.subarray(MAGIC.length, end)));
-    return { format: 1, rom: header.rom, saved: header.saved, screen: header.screen, state: data.slice(end + 1) };
+    return { format: 1, build: header.build, rom: header.rom, saved: header.saved, screen: header.screen, state: data.slice(end + 1) };
   }
 
   // ------------------------------------------------- stack, registers, programs
@@ -424,7 +424,7 @@ function createModel(host) {
       const screen = !calc.off && !calc.asleep && calc.shown ? Array.from(calc.shown) : null;
       return { format: 1, build: payload.build, rom: romId, saved: Date.now(), screen, state };
     },
-    usable: record => record.format === 1 && record.rom === romId && !!record.state,
+    usable: record => record.format === 1 && record.build === payload.build && record.rom === romId && !!record.state,
     async revive(record, calc) {
       fill(calc.core, record.state);
       if (calc.core.core30b_load() !== 0) throw new Error("the saved memory does not fit this calculator");
@@ -433,10 +433,7 @@ function createModel(host) {
       calc.run(1);
       return calc;
     },
-    lost: record => record.rom === romId ?
-      "The saved memory could not be read, so the calculator started fresh." :
-      "Another ROM: the calculator started fresh.",
-    writeState: record => new Blob([MAGIC, JSON.stringify({ rom: record.rom, saved: record.saved, screen: record.screen }), "\n", record.state]),
+    writeState: record => new Blob([MAGIC, JSON.stringify({ build: record.build, rom: record.rom, saved: record.saved, screen: record.screen }), "\n", record.state]),
     readState,
     size: record => record.state.length,
     files: () => null,
