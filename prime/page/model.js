@@ -205,7 +205,7 @@ function createModel(host) {
     const path = `cores/${record.build}.wasm`;
     const core = record.core ? await gunzip(new Blob([record.core])) : payload.files[path] ? await asset(path) : null;
     if (!core) throw new Error("it was saved by another version of this page");
-    const old = await createMachine(null, await WebAssembly.compile(core));
+    let old = await createMachine(null, await WebAssembly.compile(core));
     if (digest(old.machine) !== record.base) throw new Error("it was saved with other firmware");
     await revive(record, old);
     let off = false;
@@ -218,7 +218,12 @@ function createModel(host) {
     }
     if (!off) throw new Error("it does not switch off, as in exam mode, so it opens only in the version of this page " +
       `that saved it (${versionOf(record)})`);
-    return createMachine(old.machine.saveDisk());
+    // It is off and its drive is read out. When that reads back whole, its memory can go before the
+    // next one takes as much. What is stored stays until the next one's first save.
+    const drive = old.machine.saveDisk();
+    if (!old.machine.restoreDisk(drive)) throw new Error("its drive could not be read");
+    old = null;
+    return createMachine(drive);
   }
 
   // A state file: a line of JSON, the changed page numbers, the files, the pages, the program.

@@ -11,7 +11,9 @@ import argparse
 import asyncio
 import base64
 import gzip
+import os
 import re
+import signal
 import sys
 import tempfile
 import time
@@ -26,6 +28,7 @@ from test_paste import ONE, ZERO, Paster  # noqa: E402
 
 BUILDS = {"10": "55d9fe2a567d5e78a67b88d7", "11": "7f780dc0ee088836def8409a"}
 CORES = Path(__file__).resolve().parents[1] / "cores"
+BRINGING = "document.getElementById('status').textContent.includes('bringing the calculator along')"
 BROUGHT = "Variables, history and the files on its drive were kept."
 RECORD = """async ([action, name]) => {
     const db = await new Promise((done, failed) => {
@@ -63,6 +66,31 @@ CLOSE_AT_START = """addEventListener("DOMContentLoaded", () => {
         window.closedAtStart = { booting: primeLite.booting(), saving: primeLite.unsaved() };
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-running"] });
 });"""
+
+
+def kill_pages(profile):
+    """Kills the processes that show the pages of the browser with this profile, as a phone without room does."""
+    commands, parents = {}, {}
+    for entry in Path("/proc").iterdir():
+        if entry.name.isdigit():
+            try:
+                commands[int(entry.name)] = (entry / "cmdline").read_bytes().decode("utf-8", "replace")
+                parents[int(entry.name)] = int((entry / "stat").read_text().rsplit(")", 1)[1].split()[1])
+            except OSError:
+                pass
+
+    def ours(process):
+        while process in commands:
+            if str(profile) in commands[process]:
+                return True
+            process = parents[process]
+        return False
+    killed = 0
+    for process, command in commands.items():
+        if ("--type=renderer" in command or "-contentproc" in command and command.rstrip("\0").endswith("tab")) and ours(process):
+            os.kill(process, signal.SIGKILL)
+            killed += 1
+    return killed
 
 
 def older(build, core):
@@ -202,8 +230,8 @@ async def session(playwright, browser, pages, shots, only):
                 await calc.page.close(run_before_unload=False)
                 case.check(f"a tab closed {moment} leaves the old one stored", seen and now["build"] == "0123456789abcdef01234567", str(now))
             case.file.write_bytes(new)
-            await left("while it is brought along", await visit(
-                "document.getElementById('status').textContent.includes('bringing the calculator along')"))
+            for _ in range(2):   # more often than a page that is killed tries again
+                await left("while it is brought along", await visit(BRINGING))
             seen = await visit("!!window.closedAtStart")
             closed = await calc.js("window.closedAtStart")
             case.check("closing does not save it before it has started", closed == {"booting": True, "saving": False}, str(closed))
@@ -322,9 +350,54 @@ async def session(playwright, browser, pages, shots, only):
             case.check("and stays when the new one is saved", len(now["names"]) == 2, str(now))
             case.calc.errors = [e for e in case.calc.errors if "input data is corrupted" not in e]   # Firefox tells of the broken program
 
+    async def killed():
+        """A page that is killed while it brings the calculator along, as when a phone has no room for it."""
+        async with Case(playwright, browser, "a killed page", shots) as case:
+            calc = case.calc
+            await case.open(older("0123456789abcdef01234567", (CORES / "build-10.wasm").read_bytes()))
+            await case.fill()
+            was = await calc.js(f"({RECORD})([''])")
+            await calc.page.close()
+            for time_ in ("first", "second"):
+                case.file.write_bytes(new)
+                page = await calc.context.new_page()
+                await page.goto(case.file.as_uri())
+                calc.page = page
+                bringing = await calc.until(BRINGING, 60)
+                gone = kill_pages(Path(case.work.name) / "profile")
+                await asyncio.sleep(1)
+                case.file.write_bytes(b"<!DOCTYPE html><title>x</title>")
+                calc.page = await calc.context.new_page()
+                await calc.page.goto(case.file.as_uri())
+                now = await calc.js(f"({RECORD})([''])")
+                case.check(f"killed the {time_} time while it brings the calculator along, the old one is still stored",
+                           bringing and gone and now == was, f"{gone} killed, {was} -> {now}")
+                await calc.page.close()
+            # Not again at every visit: it is put aside, whole.
+            said = await case.open(new)
+            now = await calc.js(f"({RECORD})([''])")
+            case.check("after the second time it is put aside, and the page says so", f"earlier:{was['saved']}" in now["names"]
+                       and "files on its drive were kept" in said and "Save Earlier Calculator" in said and "only in the version" not in said,
+                       f"{now} {said!r}")
+            await calc.page.locator("#settings-link").click()
+            async with calc.page.expect_download() as download:
+                await calc.page.locator("#state-earlier").click()
+            state = Path(case.work.name) / "earlier.primestate"
+            await (await download.value).save_as(state)
+            await calc.page.set_input_files("#state-file", state)
+            case.check("its file opens", await calc.until(f"document.getElementById('status').textContent.includes({BROUGHT!r})", 120),
+                       await calc.js("document.getElementById('settings-status').textContent"))
+            await case.holds()
+
     cases = {"10": lambda: published("10"), "11": lambda: published("11"), "core": changed_core, "broken": broken,
-             "password": password, "exam": exam}
-    results = await asyncio.gather(*[run() for name, run in cases.items() if name in (only or cases)], return_exceptions=True)
+             "password": password, "exam": exam, "killed": killed}
+    # Each has a browser of its own, with up to two calculators in it.
+    room = asyncio.Semaphore(2)
+
+    async def one(run):
+        async with room:
+            await run()
+    results = await asyncio.gather(*[one(run) for name, run in cases.items() if name in (only or cases)], return_exceptions=True)
     for result in results:
         if isinstance(result, BaseException):
             check(f"{browser}: the test runs to its end", False, repr(result)[:400])
@@ -335,7 +408,7 @@ async def main():
     parser.add_argument("browsers", nargs="*", default=["chromium", "firefox"])
     parser.add_argument("--old10", type=Path, help="the published page of build 10")
     parser.add_argument("--old11", type=Path, help="the published page of build 11")
-    parser.add_argument("--only", action="append", help="10, 11, core, broken, password or exam (default: all)")
+    parser.add_argument("--only", action="append", help="10, 11, core, broken, password, exam or killed (default: all)")
     parser.add_argument("--shots", type=Path)
     arguments = parser.parse_args()
     if arguments.shots:

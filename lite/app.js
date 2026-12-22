@@ -1157,6 +1157,17 @@
     }
   };
 
+  /** How often the tab was gone while a calculator was brought along; with a number, sets it. */
+  function attempts(count) {
+    const name = `${namespace}:attempts`;
+    try {
+      if (count === undefined) return localStorage.getItem(name);
+      if (count) localStorage.setItem(name, count);
+      else localStorage.removeItem(name);
+    } catch { /* no storage: nothing is stored to bring along either */ }
+    return null;
+  }
+
   // ------------------------------------------------------------ start
 
   orientation = orientation === "landscape" ? "landscape" : "portrait";
@@ -1217,8 +1228,14 @@
         console.error(error);
       }
       // Another build's session that the model can bring along. What is stored stays until the first save of the new one.
-      if (!restored && model.carry && !model.usable(record)) {
+      // It takes room for a second calculator. A tab that ran out of it twice does not try again at every visit.
+      const killed = Number(attempts()) || 0;
+      if (!restored && model.carry && !model.usable(record) && killed < 2) {
         notice("New version: bringing the calculator along…", true);
+        next = null;   // the unused one goes first
+        const leave = () => attempts(killed);   // a tab that is closed was not killed
+        addEventListener("pagehide", leave);
+        attempts(killed + 1);
         try {
           next = await model.carry(record);
           carried = true;
@@ -1227,6 +1244,8 @@
         } catch (error) {
           console.warn("The calculator could not be brought along", error);
         }
+        removeEventListener("pagehide", leave);
+        attempts(0);
       }
       // Another build's session, or a damaged one, is not used: the calculator starts
       // fresh and the first save replaces it. The files on its drive are a plain
@@ -1234,7 +1253,7 @@
       if (!restored && !carried) {
         if (model.lost) message = model.lost(record);
         let aside = "";
-        const only = model.versionOf && !model.usable(record)
+        const only = model.versionOf && !model.usable(record) && killed < 2
           ? ` Its file opens only in the version of this page that saved it (${model.versionOf(record)}).` : "";
         if (!readOnly) {
           try {
@@ -1260,6 +1279,7 @@
           message = "The calculator was restarted, and its saved files could not be read.";
         }
         message = (message || "The calculator was restarted.") + aside;
+        attempts(0);   // the next one starts from nothing
       }
     }
     if (readOnly === "tab") {
