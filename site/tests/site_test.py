@@ -147,6 +147,10 @@ async def line_is_five(calc):
     return (await calc.js("lite.text(1)") or "").replace(".", "").strip() == "50000"
 
 
+async def algebraic(calc):   # the 33s starts in ALG mode
+    await calc.keys("2", "+", "3", "Enter")
+
+
 async def business(calc):
     await calc.keys("5", "=")
     calc.five = await calc.js("lite.display().cells")
@@ -190,6 +194,7 @@ async def history_prime(calc):
 
 
 MODELS = {"prime": (prime, history_prime), "39gii": (graphing39, history39), "35s": (scientific, line_is_five),
+          "33s": (algebraic, line_is_five),
           "30b": (financial, number_is_five), "20b": (financial, number_is_five), "10bii": (business, cells_are_five)}
 
 
@@ -234,7 +239,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
           await calc.js("[home.hidden, home.textContent, home.getAttribute('href')]") == [False, "armulator", "../"])
     check("the list has the full names in groups",
           await calc.js("[...model.querySelectorAll('optgroup')].map(g => g.label)") ==
-          [g for g, m in (("Graphing", ("prime", "39gii")), ("Scientific", ("35s",)), ("Financial", ("30b", "20b", "10bii"))) if set(m) & set(models)])
+          [g for g, m in (("Graphing", ("prime", "39gii")), ("Scientific", ("35s", "33s")), ("Financial", ("30b", "20b", "10bii"))) if set(m) & set(models)])
     check("no names on the keys while the keyboard panel is shut", await calc.js("labels.hidden"))
     for button in ("#memory-button", "#keys-button"):
         await page.click(button)
@@ -319,11 +324,13 @@ async def chrome_test(browser, address, root, models, shots, engine):
     check("no errors around the calculators", not calc.errors, str(calc.errors[:3]))
     await context.close()
 
-    if "35s" in models:
+    for model in ("35s", "33s"):
+        if model not in models:
+            continue
         context = await browser.new_context(viewport={"width": 1100, "height": 850})
-        calc = await Calculator(context, address).open("35s")
+        calc = await Calculator(context, address).open(model)
         await calc.page.click("#reset-button")
-        check("35s: has a reset that keeps what is stored", await calc.js("!restart.hidden && document.getElementById('reset-note').textContent.includes('Reset keeps')"))
+        check(f"{model}: has a reset that keeps what is stored", await calc.js("!restart.hidden && document.getElementById('reset-note').textContent.includes('Reset keeps')"))
         await context.close()
 
     for model in ("prime", "39gii"):

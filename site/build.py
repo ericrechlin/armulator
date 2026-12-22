@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Build build/site/: one web page with every calculator, to be served over HTTP.
 
-    python3 build.py site [--models 30b,35s,...] [--no-firmware]
+    python3 build.py site [--models 30b,35s,...] [--rom33s FILE] [--no-firmware]
 
 Each calculator is built as its Lite page is (the same core, face, scripts and
 firmware fetch) and packed into build/site/models/<model>.json, which the page
 loads only when that calculator is chosen. The Prime needs HP's files first
-(prime/tools/fetch-hp-files.py).
+(prime/tools/fetch-hp-files.py). The 33s's firmware is not fetched: with
+--rom33s it is put in, else its page asks for the file.
 
 --no-firmware builds the pages that ask for a firmware file instead (the Prime,
 which has no such form, is then left out).
@@ -31,6 +32,7 @@ MODELS = [
     ("prime", "Graphing", "HP Prime", "HP Prime Graphing Calculator", "prime", [], None),
     ("39gii", "Graphing", "HP-39gII", "HP 39gII Graphing Calculator", "hp39gii", [], ["--no-firmware"]),
     ("35s", "Scientific", "HP-35s", "HP 35s Scientific Calculator", "hp35s", [], ["--no-firmware"]),
+    ("33s", "Scientific", "HP 33s", "HP 33s Scientific Calculator", "hp35s", ["--model", "33s"], ["--no-firmware"]),
     ("30b", "Financial", "HP-30b", "HP 30b Business Professional", "hp30b", [], ["--no-rom"]),
     ("20b", "Financial", "HP-20b", "HP 20b Business Consultant", "hp30b", ["--model", "20b"], ["--no-rom"]),
     ("10bii", "Financial", "HP-10bII+", "HP 10bII+ Financial Calculator", "hp10bii", [], ["--no-rom"]),
@@ -64,6 +66,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--models", help="only these, separated by commas")
     parser.add_argument("--no-firmware", action="store_true")
+    parser.add_argument("--rom33s", type=Path, help="the 33s firmware, as hp35s/build.py takes it")
     arguments = parser.parse_args()
     wanted = arguments.models.split(",") if arguments.models else [model[0] for model in MODELS]
     unknown = set(wanted) - {model[0] for model in MODELS}
@@ -78,6 +81,8 @@ def main():
         if name not in wanted or arguments.no_firmware and without is None:
             continue
         given = extra + (without if arguments.no_firmware else [])
+        if name == "33s" and not arguments.no_firmware:
+            given = extra + (["--firmware", str(arguments.rom33s.resolve())] if arguments.rom33s else without)
         lite.run(sys.executable, SITE / "capture.py", out / "models" / f"{name}.json", ROOT / folder / "build.py", *given)
         listed.append({"id": name, "group": group, "short": short, "full": full})
 

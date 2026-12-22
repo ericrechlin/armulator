@@ -386,7 +386,7 @@
   // ------------------------------------------------------------ reset, messages
 
   // Only these can be reset with their memory kept; the others can only start from empty memory.
-  const SOFT_RESET = ["prime", "39gii", "35s", "10bii"];
+  const SOFT_RESET = ["prime", "39gii", "35s", "33s", "10bii"];
 
   function setupReset() {
     const soft = SOFT_RESET.includes(id);

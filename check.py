@@ -213,11 +213,13 @@ def check_33s(rom, work):
         page_test("33s page", sys.executable, "hp33s/tests/page_test.py", "--firmware", image)
 
 
-def check_site():
+def check_site(rom33):
     """The web page with every model: each starts, calculates and keeps that over a reload and a model switch."""
     ready = step("get HP's Prime files", sys.executable, "prime/tools/fetch-hp-files.py")
-    if ready and step("build site", sys.executable, "build.py", "site"):
-        page_test("site page", sys.executable, "site/tests/site_test.py")
+    if ready and step("build site", sys.executable, "build.py", "site", *(["--rom33s", rom33] if rom33 else [])):
+        # without the 33s's firmware its page only asks for the file: it is not tried
+        page_test("site page", sys.executable, "site/tests/site_test.py",
+                  *([] if rom33 else ["--models", "prime,39gii,35s,30b,20b,10bii"]))
 
 
 def main():
@@ -275,7 +277,7 @@ def main():
             check_39gii(firmware, arguments.firmware)
         run_tests(jobs)
         if "site" in models:   # its build writes the models' pages again, so only after their tests have read them
-            check_site()
+            check_site(arguments.rom33s and arguments.rom33s.resolve())
             run_tests(jobs)
         if arguments.release:
             fresh_clone(models, firmware)

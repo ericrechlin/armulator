@@ -39,7 +39,7 @@ PATH, or `EMSDK`).
 
 ## Web site
 
-    python3 build.py site
+    python3 build.py site --rom33s A06.sml
 
 writes `build/site/`: one page with every calculator, to be put on a web server
 (it does not work from a file). Choose the model at the top left; its core and
@@ -47,6 +47,7 @@ firmware are loaded only then, from `models/`. Each model's state is kept in the
 browser separately. Each calculator there is the one of its single-file page,
 with the same core, face and keys. The build needs what the six pages need, the
 Prime's files included.
+The 33s's firmware is not fetched: without `--rom33s` its page asks for the file.
 
 To try it on your own computer:
 
@@ -54,7 +55,7 @@ To try it on your own computer:
 
 ## Check
 
-    python3 check.py [prime|39gii|30b|10bii|35s|site] [--firmware firmware.sb]
+    python3 check.py [prime|39gii|30b|10bii|35s|33s|site] [--firmware firmware.sb]
                      [--rom30b HP30B.bin] [--rom20b HP20B.bin] [--release] [--jobs N]
 
 builds, runs the cores' tests and the pages' tests in Chromium and Firefox
