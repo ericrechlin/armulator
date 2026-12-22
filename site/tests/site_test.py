@@ -199,6 +199,12 @@ MODELS = {"prime": (prime, history_prime), "39gii": (graphing39, history39), "35
           "30b": (financial, number_is_five), "20b": (financial, number_is_five), "10bii": (business, cells_are_five)}
 
 
+def asks_for_firmware(model):
+    """Whether it was built without its firmware: its page then waits for the file."""
+    files = json.loads((SITE / "models" / f"{model}.json").read_text(encoding="utf-8"))["payload"]["files"]
+    return not {"rom.bin", "firmware.sb", "firmware.elf"} & set(files)
+
+
 async def shows(calc, right, seconds=15):
     end = time.time() + seconds
     while time.time() < end:
@@ -499,14 +505,23 @@ async def model_list_by_keyboard(engine, address):
     calc = await Calculator(context, address).open("30b")
     page = calc.page
     here, short = "location.search", "document.getElementById('model-short').textContent"
-    above = await calc.js("(() => { const all = [...document.getElementById('model').options].map(o => o.value); return all[all.indexOf('30b') - 1]; })()")   # whichever models are built
+    # Two that follow each other in the list, whichever models are built; both must start.
+    listed = await calc.js("[...document.getElementById('model').options].map(o => o.value)")
+    pairs = [(above, model) for above, model in zip(listed, listed[1:]) if model in ("30b", "20b") and not asks_for_firmware(above)]
+    if not pairs:
+        raise RuntimeError(f"no model above the 30b or 20b that starts: {listed}")
+    above, model = pairs[0]
+    if model != "30b":
+        await page.goto(f"{address}?model={model}")
+        await calc.ready()
+    name = await calc.js(short)
     await page.focus("#model")
     await page.keyboard.press("ArrowUp")
     await asyncio.sleep(2)
     check("model list: an arrow key picks a name and loads nothing",
-          await calc.js(here) == "?model=30b" and await calc.js(short) != "HP-30b", f"{await calc.js(here)} {await calc.js(short)}")
+          await calc.js(here) == f"?model={model}" and await calc.js(short) != name, f"{await calc.js(here)} {await calc.js(short)}")
     await page.keyboard.press("Escape")
-    check("model list: Escape goes back", await calc.js("document.getElementById('model').value") == "30b")
+    check("model list: Escape goes back", await calc.js("document.getElementById('model').value") == model)
     await page.keyboard.press("ArrowUp")
     await page.keyboard.press("Enter")
     check("model list: Enter loads it", await calc.until(f"location.search === '?model={above}'", 20), await calc.js(here))
@@ -514,7 +529,7 @@ async def model_list_by_keyboard(engine, address):
     await page.focus("#model")
     await page.keyboard.press("ArrowDown")
     await page.keyboard.press("Tab")
-    check("model list: so does leaving the list", await calc.until("location.search === '?model=30b'", 20), await calc.js(here))
+    check("model list: so does leaving the list", await calc.until(f"location.search === '?model={model}'", 20), await calc.js(here))
     await calc.ready()
     # Where an arrow key opens the list, the page sees the key go down but not come up.
     await calc.js("document.getElementById('model').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}))")
@@ -754,6 +769,13 @@ async def main():
     missing = set(models) - set(listed)
     if missing:
         raise SystemExit(f"build/site has no {', '.join(sorted(missing))}: python3 build.py site")
+    skipped = [model for model in listed if asks_for_firmware(model)]
+    models = [model for model in models if model not in skipped]
+    skipping = f"NOT TESTED, built without firmware: {', '.join(sorted(skipped))}" if skipped else ""
+    if skipping:
+        print(skipping, flush=True)
+    if not models:
+        raise SystemExit("no model to test")
     if arguments.shots:
         arguments.shots.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as work:
@@ -782,6 +804,8 @@ async def main():
         under.shutdown()
         root.shutdown()
     print(f"\n{len(FAILURES)} failed" if FAILURES else "\nall passed")
+    if skipping:
+        print(skipping)
     raise SystemExit(bool(FAILURES))
 
 
