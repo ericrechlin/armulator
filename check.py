@@ -140,6 +140,7 @@ def check_39gii(firmware, given):
     if not built:
         return
     env = dict(os.environ, FIRMWARE=str(firmware))
+    step("ARM processor tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "armcpu")
     step("39gii core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "hp39gii/core", env=env)
     page_test("39gii page", sys.executable, "hp39gii/tests/page_test.py", "--firmware", firmware,
               "--included", "build/39gii.html")

@@ -40,7 +40,10 @@ fn bank_of(mode: u32) -> usize {
 }
 
 pub struct Cpu {
-    pub r: [u32; 15], // r0..r14 of the current mode
+    /// r0..r14 of the current mode. The sixteenth cell is no register: an instruction that names r15 where the
+    /// architecture does not allow it (its result is unpredictable there) reads and writes that cell, and the core
+    /// goes on, as a processor does. It is not saved.
+    pub r: [u32; 16],
     pub pc: u32,      // address of the instruction being executed / to execute
     pub cpsr: u32,
     spsr: [u32; 6],
@@ -76,13 +79,13 @@ fn sub_flags(a: u32, b: u32, c: u32) -> (u32, u32) {
 impl Cpu {
     pub fn new() -> Cpu {
         Cpu {
-            r: [0; 15], pc: 0, cpsr: 0xD3, spsr: [0; 6], bank_sp: [0; 6], bank_lr: [0; 6],
+            r: [0; 16], pc: 0, cpsr: 0xD3, spsr: [0; 6], bank_sp: [0; 6], bank_lr: [0; 6],
             fiq_hi: [0; 5], usr_hi: [0; 5], cp15_ctrl: 0x0009_0078, cp15_ttb: 0, cp15_dac: 0,
             cp15_misc: [0; 16], wfi: false, undef_count: 0, last_undef: 0,
         }
     }
     pub fn save(&self, w: &mut W) {
-        w.words(&self.r); w.u32(self.pc); w.u32(self.cpsr);
+        w.words(&self.r[..15]); w.u32(self.pc); w.u32(self.cpsr);
         w.words(&self.spsr); w.words(&self.bank_sp); w.words(&self.bank_lr); w.words(&self.fiq_hi); w.words(&self.usr_hi);
         w.u32(self.cp15_ctrl); w.u32(self.cp15_ttb); w.u32(self.cp15_dac); w.words(&self.cp15_misc);
         w.u8(self.wfi as u8); w.u32(self.undef_count); w.u32(self.last_undef);
@@ -91,7 +94,7 @@ impl Cpu {
         fn fill<const N: usize>(dst: &mut [u32; N], v: Vec<u32>) -> Result<(), String> {
             if v.len() != N { return Err("saved state does not fit".into()); } dst.copy_from_slice(&v); Ok(())
         }
-        fill(&mut self.r, r.words()?)?; self.pc = r.u32()?; self.cpsr = r.u32()?;
+        let mut regs = [0u32; 15]; fill(&mut regs, r.words()?)?; self.r[..15].copy_from_slice(&regs); self.pc = r.u32()?; self.cpsr = r.u32()?;
         fill(&mut self.spsr, r.words()?)?; fill(&mut self.bank_sp, r.words()?)?; fill(&mut self.bank_lr, r.words()?)?;
         fill(&mut self.fiq_hi, r.words()?)?; fill(&mut self.usr_hi, r.words()?)?;
         self.cp15_ctrl = r.u32()?; self.cp15_ttb = r.u32()?; self.cp15_dac = r.u32()?; fill(&mut self.cp15_misc, r.words()?)?;

@@ -91,8 +91,10 @@ fn unsigned_sat(x: i64, bits: u32) -> (u32, bool) {
 }
 
 pub struct Cpu {
-    /// r0 to r12, the stack pointer in use (r13) and the link register; r15 is `pc`.
-    pub r: [u32; 15],
+    /// r0 to r12, the stack pointer in use (r13) and the link register; r15 is `pc`. The sixteenth cell is no register:
+    /// an instruction that names r15 where the architecture does not allow it (its result is unpredictable there) reads
+    /// and writes that cell, and the core goes on, as a processor does. It is not saved.
+    pub r: [u32; 16],
     /// The address of the instruction about to execute.
     pub pc: u32,
     pub n: bool, pub z: bool, pub c: bool, pub v: bool, pub q: bool,
@@ -127,7 +129,7 @@ pub struct Cpu {
 impl Cpu {
     pub fn new() -> Cpu {
         Cpu {
-            r: [0; 15], pc: 0, n: false, z: false, c: false, v: false, q: false, ge: 0, itstate: 0, ipsr: 0,
+            r: [0; 16], pc: 0, n: false, z: false, c: false, v: false, q: false, ge: 0, itstate: 0, ipsr: 0,
             msp: 0, psp: 0, control: 0, primask: false, faultmask: false, basepri: 0, sleeping: false, cycles: 0,
             fault: None, undef_count: 0,
             nvic_enable: [0; 3], nvic_pending: [0; 3], nvic_level: [0; 3], nvic_prio: [0; IRQS], active: 0, exc_stack: Vec::new(),
@@ -228,7 +230,7 @@ impl Cpu {
             0xE000_E200..=0xE000_E20B => self.nvic_pending[(a - 0xE000_E200) as usize / 4] | self.nvic_level[(a - 0xE000_E200) as usize / 4] & self.nvic_enable[(a - 0xE000_E200) as usize / 4],
             0xE000_E280..=0xE000_E28B => self.nvic_pending[(a - 0xE000_E280) as usize / 4],
             0xE000_E300..=0xE000_E30B => { let w = (a - 0xE000_E300) as usize / 4; (self.active >> (32 * w)) as u32 }
-            0xE000_E400..=0xE000_E45F => { let i = (a - 0xE000_E400) as usize; (0..4).fold(0, |x, k| x | (self.nvic_prio[i + k] as u32) << (8 * k)) }
+            0xE000_E400..=0xE000_E45F => { let i = (a - 0xE000_E400) as usize; (0..4).fold(0, |x, k| x | (self.nvic_prio.get(i + k).copied().unwrap_or(0) as u32) << (8 * k)) }
             0xE000_ED00 => 0x410F_C240, // Cortex-M4 r0p0
             0xE000_ED04 => (self.pendsv as u32) << 28 | (self.systick_pending as u32) << 26 | self.highest_pending().map_or(0, |(n, _)| n << 12) | self.ipsr,
             0xE000_ED08 => self.vtor,
@@ -1100,7 +1102,7 @@ impl In<'_> {
 impl Cpu {
     /// The processor's state for a snapshot (not a processor that has stopped on something unimplemented).
     pub fn save(&self, o: &mut Out) {
-        for &x in &self.r { o.u32(x); }
+        for &x in &self.r[..15] { o.u32(x); }
         o.u32(self.pc);
         for b in [self.n, self.z, self.c, self.v, self.q, self.primask, self.faultmask, self.sleeping, self.pendsv, self.systick_pending, self.nmi_pending, self.svc_pending] { o.bool(b); }
         o.u8(self.ge); o.u8(self.itstate); o.u32(self.ipsr); o.u32(self.msp); o.u32(self.psp); o.u32(self.control); o.u32(self.basepri); o.u64(self.cycles);
@@ -1114,7 +1116,7 @@ impl Cpu {
     }
     pub fn load(&mut self, i: &mut In) -> Option<()> {
         let mut c = Cpu::new();
-        for x in c.r.iter_mut() { *x = i.u32()?; }
+        for x in c.r[..15].iter_mut() { *x = i.u32()?; }
         c.pc = i.u32()?;
         c.n = i.bool()?; c.z = i.bool()?; c.c = i.bool()?; c.v = i.bool()?; c.q = i.bool()?; c.primask = i.bool()?; c.faultmask = i.bool()?; c.sleeping = i.bool()?;
         c.pendsv = i.bool()?; c.systick_pending = i.bool()?; c.nmi_pending = i.bool()?; c.svc_pending = i.bool()?;
