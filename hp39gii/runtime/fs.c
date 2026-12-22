@@ -13,7 +13,9 @@ typedef unsigned char u8;
 #define MAXHANDLES 24
 #define NAMELEN 64
 #define STORE_BASE 0x40100000u
-#define STORE_END  0x41F00000u
+/* The memory from here on belongs to the firmware: the core puts the pool the firmware keeps at 0xEE000000 there
+   (DEMAND_BASE in core/src/bus.rs). */
+#define STORE_END  0x41000000u
 #define ERR_NOTFOUND 0xF0305004u
 #define ERR_PARAM    0xF0305001u
 #define ERR_FULL     0xF0305010u
@@ -50,15 +52,45 @@ static int new_handle(void)
     for (int i = 0; i < MAXHANDLES; i++) if (!handles[i].kind) return i;
     return -1;
 }
-static void fs_copy(void *d, const void *s, u32 n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; }
+static void fs_copy(void *d, const void *s, u32 n)
+{
+    u8 *a = d; const u8 *b = s;
+    if (!(((u32)a | (u32)b) & 3)) for (; n >= 4; n -= 4, a += 4, b += 4) *(u32 *)a = *(const u32 *)b;
+    while (n--) *a++ = *b++;
+}
+
+/* Close the gaps that deleted files and files that had to move left behind: every file slides down to the end of
+   the one before it, in the order they lie in.  Nothing outside this file holds an address in the store. */
+static void compact(void)
+{
+    u32 cursor = STORE_BASE;
+    for (;;) {
+        struct file *next = 0;
+        for (int i = 0; i < MAXFILES; i++) {
+            struct file *f = &files[i];
+            if (f->used && f->cap && f->data >= cursor && (!next || f->data < next->data)) next = f;
+        }
+        if (!next) break;
+        if (next->data != cursor) { fs_copy((void *)cursor, (void *)next->data, next->size); next->data = cursor; }
+        cursor += next->cap;
+    }
+    store_top = cursor;
+}
 
 /* make room for `need` bytes in the file; returns 0 when it worked */
 static int reserve(struct file *f, u32 need)
 {
     if (need <= f->cap) return 0;
+    if (need > STORE_END - STORE_BASE) return -1;
     u32 cap = f->cap ? f->cap : 256;
     while (cap < need) cap *= 2;
-    if (f->data && f->data + f->cap == store_top && f->data + cap <= STORE_END) { store_top = f->data + cap; f->cap = cap; return 0; }
+    if (f->cap && f->data + f->cap == store_top) {              /* the last file grows where it is */
+        if (f->data + cap > STORE_END) compact();               /* (it stays the last one) */
+        if (f->data + cap > STORE_END) return -1;
+        store_top = f->data + cap; f->cap = cap;
+        return 0;
+    }
+    if (store_top + cap > STORE_END) compact();
     if (store_top + cap > STORE_END) return -1;
     u32 nd = store_top; store_top += cap;
     if (f->size) fs_copy((void *)nd, (void *)f->data, f->size);
@@ -89,6 +121,7 @@ static struct handle *hnd(int h, int kind)
 {
     h -= 3;
     if (h < 0 || h >= MAXHANDLES || handles[h].kind != kind) return 0;
+    if (kind == 1 && handles[h].file == MAXFILES) return 0;     /* deleted while it was open */
     return &handles[h];
 }
 /* 0x29000(handle, buffer, count): bytes read */
@@ -109,7 +142,7 @@ int hp_fwrite(int h, const void *buf, u32 n)
     struct handle *p = hnd(h, 1);
     if (!p || !p->write) return -1;
     struct file *f = &files[p->file];
-    if (reserve(f, p->pos + n)) return -1;
+    if (n > STORE_END - STORE_BASE || reserve(f, p->pos + n)) return -1;
     fs_copy((void *)(f->data + p->pos), buf, n);
     p->pos += n;
     if (p->pos > f->size) f->size = p->pos;
@@ -135,7 +168,9 @@ int hp_fremove(const u16 *path)
     int i = find_file(path);
     if (i < 0) return ERR_NOTFOUND;
     files[i].used = 0;
-    if (files[i].data + files[i].cap == store_top) store_top = files[i].data;
+    /* a handle still open on it can only be closed: the entry and the room may soon be another file's */
+    for (int h = 0; h < MAXHANDLES; h++) if (handles[h].kind == 1 && handles[h].file == (u32)i) handles[h].file = MAXFILES;
+    if (files[i].cap && files[i].data + files[i].cap == store_top) store_top = files[i].data;
     return 0;
 }
 
