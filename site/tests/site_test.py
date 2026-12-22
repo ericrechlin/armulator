@@ -508,6 +508,20 @@ async def panel_on_a_small_phone_on_its_side(engine, address):
     check("568x320: and Close gives the calculator back", await calc.js("document.getElementById('panels').children.length") == 0)
     await browser.close()
 
+async def speed_text_fits_the_panel(engine, address):
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 1024, "height": 768})
+    calc = await Calculator(context, address).open("35s")
+    await calc.page.click("#settings-link")
+    await asyncio.sleep(1)
+    out = await calc.js("""(() => { const panel = document.querySelector('aside[data-panel=settings]'),
+        body = panel.querySelector('.panel-body'), text = document.getElementById('speed-value'),
+        range = document.createRange(); range.selectNodeContents(text);
+        const right = Math.max(...[...range.getClientRects()].map(r => r.right));
+        return [Math.round(right - panel.getBoundingClientRect().right), body.scrollWidth - body.clientWidth]; })()""")
+    check("the speed is written inside the Settings panel", out[0] <= 0 and out[1] <= 0, f"past the edge by {out[0]}, scrolls by {out[1]}")
+    await browser.close()
+
 async def fault_tests(engine, address, only):
     for test in FAULTS:
         if only and test.__name__ not in only:
@@ -518,7 +532,7 @@ async def fault_tests(engine, address, only):
             check(f"{test.__name__}: ran", False, repr(error)[:400])
 
 
-FAULTS = [theme_without_storage, leaving_the_keypad, model_list_by_keyboard, panel_on_a_small_phone_on_its_side]
+FAULTS = [theme_without_storage, leaving_the_keypad, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, speed_text_fits_the_panel]
 
 
 async def main():
