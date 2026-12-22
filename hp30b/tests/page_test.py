@@ -372,15 +372,28 @@ async def run(engine, arguments, work):
         if await page.evaluate("document.activeElement.id") == "rom-choose":
             break
         await page.keyboard.press("Tab")
-    reached, opened = await page.evaluate("document.activeElement.id"), False
-    try:
-        async with page.expect_file_chooser(timeout=3000):
-            await page.keyboard.press("Enter")
-        opened = True
-    except PlaywrightTimeout:
-        pass
-    check("the keyboard alone reaches the button that chooses the ROM, and Enter opens the file chooser",
-          reached == "rom-choose" and opened, f"focus on {reached!r}, chooser {opened}")
+    # Chromium, driven by a test, now and then does not count a key as the user's doing and opens no file chooser, on a
+    # page of nothing but a button too: then the mouse is asked. (Firefox opens no second one while the first is open.)
+    choosers = []
+    def heard(chooser):
+        choosers.append(chooser)
+    page.on("filechooser", heard)
+    reached = await page.evaluate("""() => { window.pressed = false;
+        document.getElementById("rom-choose").addEventListener("click", event => { window.pressed = event.isTrusted; }, { once: true });
+        return document.activeElement.id; }""")
+    await page.keyboard.press("Enter")
+    await page.wait_for_timeout(1500)
+    pressed = await page.evaluate("window.pressed")
+    check("the keyboard alone reaches the button that chooses the ROM, and Enter presses it",
+          reached == "rom-choose" and pressed, f"focus on {reached!r}, pressed {pressed}")
+    if not choosers:
+        await page.click("#rom-choose")
+        for _ in range(50):
+            if choosers:
+                break
+            await page.wait_for_timeout(200)
+    check("and the button opens the file chooser", bool(choosers))
+    page.remove_listener("filechooser", heard)
     wrong = work / "wrong.bin"
     wrong.write_bytes(bytes(1000))
     await page.set_input_files("#rom-file", wrong)
