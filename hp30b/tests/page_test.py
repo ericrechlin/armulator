@@ -543,6 +543,13 @@ async def run(engine, arguments, work):
         await second.wait_for_selector("#stage[data-running]")
         check("the page with the ROM starts by itself", await other.number() == "0.00", await other.number())
         check("no page error with the included ROM", not other.errors, str(other.errors))
+    old = await browser.new_page()
+    await old.add_init_script("delete globalThis.DecompressionStream")
+    await old.goto((ROOT / f"build/{arguments.model}-nofw.html").as_uri())
+    await old.wait_for_timeout(500)
+    said = [await old.text_content("#status"), await old.text_content("#status-live")]
+    check("a browser that cannot unpack the page says so, in the part a screen reader reads out too",
+          "unpack" in said[0] and said[1] == said[0], str(said))
     await browser.close()
 
 

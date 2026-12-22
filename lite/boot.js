@@ -21,7 +21,7 @@
     // The calculator cannot start. Keep the message and About usable.
     const status = document.getElementById("status");
     status.textContent = error.message;
-    status.removeAttribute("aria-hidden");
+    document.getElementById("status-live").textContent = error.message;
     status.dataset.error = "";
     document.getElementById("about-link").onclick = () => document.getElementById("about").showModal();
   }

@@ -1194,5 +1194,6 @@
   console.error(error);
   const status = document.getElementById("status");
   status.textContent = `The calculator could not start: ${error.message}`;
+  document.getElementById("status-live").textContent = status.textContent;
   document.getElementById("about-link").onclick = () => document.getElementById("about").showModal();
 });
