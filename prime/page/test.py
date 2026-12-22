@@ -217,6 +217,24 @@ async def session(playwright, name, shots):
     await calc.shot("cas")
     await calc.click(HOME, 2)
 
+    # Reset keeps what is stored, as its question says. (The page accepts the question.)
+    await calc.js("primeLite.paste('A:=42\\n')")
+    await asyncio.sleep(4)
+    await calc.page.locator("#settings-link").click()
+    await calc.page.locator("#restart").click()
+    await asyncio.sleep(3)
+    await calc.ready()
+    await asyncio.sleep(3)
+    before = await calc.screen()
+    await calc.js("primeLite.paste('A+1\\n')")
+    await asyncio.sleep(4)
+    got = await calc.screen()
+    await calc.shot("after-reset")
+    await calc.type("43")
+    await calc.press("Enter", 1.5)
+    check("after Reset the stored variable is still 42: A+1 shows what 43 shows",
+          same(got, await calc.screen(), (220, 186, 320, 201)) and not same(before, got, BODY))
+
     # Function app: F1(X) = X^2, then its plot.
     await calc.click(APPS, 2)
     await calc.touch(40, 60, 3)

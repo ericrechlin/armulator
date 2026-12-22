@@ -385,13 +385,16 @@
 
   // ------------------------------------------------------------ reset, messages
 
-  // Only these can be reset with their memory kept; the others start from empty memory.
-  const SOFT_RESET = ["prime", "39gii"];
+  // Only these can be reset with their memory kept; the others can only start from empty memory.
+  const SOFT_RESET = ["prime", "39gii", "35s"];
 
   function setupReset() {
     const soft = SOFT_RESET.includes(id);
     $("restart").hidden = !soft;
-    $("reset-note").textContent = soft
+    $("reset-note").textContent = id === "35s"
+      ? "Reset presses C: it stops what is running and clears X; variables, programs and the rest of the stack are kept. " +
+        "Factory reset starts the calculator again with cleared memory."
+      : soft
       ? "Reset presses the calculator's reset button and keeps what it has stored. Factory reset starts it again with cleared memory."
       : "Factory reset starts the calculator again with cleared memory. Save the state first, in Settings, if you want to keep it.";
     $("reset-button").onclick = () => $("resetdlg").showModal();

@@ -438,6 +438,24 @@ async def with_firmware(engine, arguments, work):
     await calc.type("Backquote", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowRight", "Enter")
     found = await rows()
     check("in polar form the values read radius, an angle sign and the angle", found.get("State/Complex") == "Polar" and "\u2220" in (found.get("Stack/X") or "") and "\u2220" in (found.get("Variables/A") or ""), str((found.get("State/Complex"), found.get("Stack/X"), found.get("Variables/A"))))
+    # Reset, in Settings: the question says what happens, and it happens: X cleared, the rest and the variables kept
+    await calc.type("Escape", "7", "Enter", "8", "]", "a", "5")
+    before = await calc.lines()
+    asked = []
+    async def accept(dialog):
+        asked.append(dialog.message)
+        await dialog.accept()
+    page.on("dialog", accept)
+    await page.click("#settings-link")
+    await page.click("#restart")
+    await calc.until("document.activeElement.id === 'face'")
+    await calc.until("lite.booting() === false")
+    await calc.settled()
+    after = await calc.lines()
+    check("Reset asks, saying what it does", len(asked) == 1 and "clears X" in asked[0], str(asked))
+    check("it clears X and keeps the rest of the stack", after[1].startswith("0") and after[0] == before[0], str((before, after)))
+    await calc.type("[", "a")
+    check("and the variables are kept (A is 8)", (await calc.bottom() or "").startswith("8"), str(await calc.lines()))
     check("no page error with the firmware", not calc.errors, str(calc.errors))
     await browser.close()
 

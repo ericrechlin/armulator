@@ -484,6 +484,28 @@ async def with_firmware(engine, arguments, work):
         const image = new Image(); image.onload = () => done(image.width); image.onerror = () => done(0); image.src = link.href; })))""")
     check("the page sets its icon: 16, 32 and 64 px", icons == [16, 32, 64], str(icons))
     check("no page error with the firmware", not calc.errors, str(calc.errors))
+    # Reset, in Settings: the question says that it clears the memory, and it does
+    await page.keyboard.press("Escape")
+    await calc.type("c360n")
+    async def registers():
+        await page.click("#memory-button")
+        await page.wait_for_timeout(600)
+        rows = dict(line.split("\t")[:2] for line in (await page.inner_text("#memory-panel")).splitlines() if "\t" in line)
+        await page.click("#memory-close")
+        return rows
+    stored = (await registers()).get("N")
+    asked = []
+    async def accept(dialog):
+        asked.append(dialog.message)
+        await dialog.accept()
+    page.on("dialog", accept)
+    await page.click("#settings-link")
+    await page.click("#restart")
+    await page.wait_for_timeout(500)
+    await calc.until("lite.waiting()")
+    await page.wait_for_timeout(2500)
+    check("Reset asks, saying that the memory is cleared", len(asked) == 1 and "clears its memory" in asked[0], str(asked))
+    check("and it is", (stored, (await registers()).get("N")) == ("360", "0"), str((stored, await registers())))
     await browser.close()
 
 

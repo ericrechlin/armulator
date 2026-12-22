@@ -415,6 +415,10 @@ function createModel(host) {
     stateExtension: `${MODEL.name}state`,
     crashMessage: "The calculator stopped with an error. Reload the page to start it again.",
     keysWhileOff: true,
+    // C on the running firmware stops what is running with stored data kept; a restart of the processor would not keep it.
+    resetQuestion: "Reset the calculator? This presses C: it stops a running program, SOLVE or integration and cancels " +
+      "what is being entered. It also clears X. Variables, programs and the rest of the stack are kept.",
+    reset: calc => (calc.key(ON_KEY, true), calc.key(ON_KEY, false), calc),
 
     async load() {
       listen();

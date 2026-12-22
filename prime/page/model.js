@@ -470,6 +470,20 @@ function createModel(host) {
       const now = modifiers();
       return !((was.shift && !now.shift) || (was.alpha && !now.alpha));
     },
+    // Variables and history are in memory until the firmware switches off and writes them to its
+    // drive, so Reset does that first. A calculator that does not answer is restarted as it is.
+    async reset(calc) {
+      const off = () => !!calc.machine.ex.prime_powered_off();
+      const later = ms => new Promise(done => setTimeout(done, ms));
+      if (!off()) {
+        const tap = code => { calc.key(code, true); calc.key(code, false); };
+        if (!modifiers().shift) tap(SHIFT_KEY);
+        tap(ON_KEY);
+        for (let i = 0; i < 50 && !off(); i++) await later(100);
+        await later(1500);
+      }
+      return createMachine(calc.machine.saveDisk());
+    },
     driving: () => !!pasting,
     stopDriving: () => { if (pasting) pasting.stopped = true; },
     cancel: reason => transfer?.cancel(reason),

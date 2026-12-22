@@ -314,6 +314,9 @@ function createModel(host) {
     namespace: "10b-lite",
     screen: [WIDTH, HEIGHT],
     faces: FACE,
+    // The firmware clears its memory whenever the processor starts.
+    resetQuestion: "Reset the calculator, like the reset button on its back? This clears its memory: " +
+      "everything stored in it is lost.",
     stateName: "hp-10b",
     stateExtension: "10bstate",
     crashMessage: "The calculator stopped with an error. Reload the page to start it again.",

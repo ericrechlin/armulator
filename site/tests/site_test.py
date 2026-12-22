@@ -319,6 +319,13 @@ async def chrome_test(browser, address, root, models, shots, engine):
     check("no errors around the calculators", not calc.errors, str(calc.errors[:3]))
     await context.close()
 
+    if "35s" in models:
+        context = await browser.new_context(viewport={"width": 1100, "height": 850})
+        calc = await Calculator(context, address).open("35s")
+        await calc.page.click("#reset-button")
+        check("35s: has a reset, and says that it clears X", await calc.js("!restart.hidden && document.getElementById('reset-note').textContent.includes('clears X')"))
+        await context.close()
+
     for model in ("prime", "39gii"):
         if model not in models:
             continue

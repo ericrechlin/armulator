@@ -356,6 +356,7 @@ async def run(engine, arguments, work):
     await page.set_input_files("#rom-file", arguments.rom)
     await page.wait_for_selector("#stage[data-running]")
     check("the calculator starts from the chosen ROM", await calc.number() == "0.00", await calc.number())
+    check("there is no Reset button, so nothing to ask", await page.evaluate("document.getElementById('restart').hidden"))
 
     icons = await page.evaluate(ICONS)
     check("the page sets its icon at load: 16, 32 and 64 px pictures with something drawn",
