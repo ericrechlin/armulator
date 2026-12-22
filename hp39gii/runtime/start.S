@@ -110,9 +110,12 @@ ctx_switch:                                 @ r0 = where to save the old sp, r1 
         push    {r2}
         mov     r2, #0
         push    {r2}                        @ frame type 0: solicited
+        @ No interrupt from here until the new context has its own stack and current_thread names it: irq_entry saves a
+        @ preempted context as the current thread's, and would save the scheduler's stack as that. The scheduler runs with
+        @ interrupts off throughout; a thread gets them back from its frame.
+        msr     cpsr_c, #0xD3
         str     sp, [r0]
         mov     sp, r1
-        b       restore_context
 
 restore_context:                            @ sp -> frame
         ldmia   sp!, {r0}

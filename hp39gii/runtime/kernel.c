@@ -103,6 +103,7 @@ static u32 pick_ready(void)
 /* 0x27E18: the scheduler; never returns */
 void tx_thread_schedule(void)
 {
+    tx_int_disable();                     /* for good: see ctx_switch (the firmware's start-up comes here with them on) */
     for (;;) {
         u32 t = pick_ready();
         if (!t) {
