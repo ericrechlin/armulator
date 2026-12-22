@@ -334,8 +334,13 @@ async def session(playwright, name, shots):
         asked = []
         calc.page.on("dialog", lambda dialog: asked.append(dialog.message))
         await calc.page.locator("#settings-link").click()
+        await calc.page.evaluate("() => { window.beforeReset = primeLite.machine(); }")
         await calc.page.locator("#restart").click()
-        await asyncio.sleep(2)
+        # Reset switches the calculator off first: wait for the new one, not a fixed time.
+        for _ in range(120):
+            if await calc.page.evaluate("() => primeLite.machine() !== window.beforeReset"):
+                break
+            await asyncio.sleep(.5)
         await calc.ready()
         await calc.shot("after-reset")
         check("Reset asks first", len(asked) == 1 and "Reset" in asked[0], str(asked))
