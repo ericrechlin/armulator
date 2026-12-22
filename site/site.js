@@ -376,8 +376,10 @@
     });
     $("theme-choice").onchange = () => {
       const next = $("theme-choice").value, order = ["auto", "light", "dark"];
-      // The script's own button does it, so both agree.
-      while ((read(`${own}:theme`) ?? "auto") !== next && order.includes(next)) $("theme").click();
+      // The script's own button does it, so both agree. What it did is read from the page, not from
+      // storage, which the browser may refuse.
+      for (let i = 1; i < order.length && (document.documentElement.dataset.theme ?? "auto") !== next; i++)
+        $("theme").click();
     };
   }
   $("appearance-button").onclick = () => $("appearance").showModal();

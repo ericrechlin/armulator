@@ -402,11 +402,62 @@ async def chrome_test(browser, address, root, models, shots, engine):
     await context.close()
 
 
+# ------------------------------------------------------------ faults found in use: --faults runs only these
+
+# A browser that stores nothing for the page, and one whose storage is full.
+NO_STORAGE = {
+    "refused": """(() => { const no = () => { throw new DOMException('refused', 'SecurityError'); };
+      Object.defineProperty(window, 'localStorage', { get: no, configurable: true }); IDBFactory.prototype.open = no; })()""",
+    "full": "Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };",
+}
+
+
+async def theme_without_storage(engine, address):
+    for label, script in NO_STORAGE.items():
+        browser = await engine.launch()   # its own: a page that hangs takes its browser with it
+        try:
+            context = await browser.new_context(viewport={"width": 1100, "height": 850})
+            await context.add_init_script(script)
+            calc = await Calculator(context, address).open("30b")
+            seen = []
+            for _ in range(3):
+                await calc.page.click("#theme")
+                seen.append(await calc.js("document.documentElement.dataset.theme ?? 'auto'"))
+            check(f"storage {label}: the theme button goes round all three", seen == ["light", "dark", "auto"], str(seen))
+            await calc.page.click("#appearance-button")
+            try:
+                for choice in ("dark", "light", "auto"):
+                    await asyncio.wait_for(calc.page.select_option("#theme-choice", choice), 8)
+                    got = await asyncio.wait_for(calc.js("document.documentElement.dataset.theme ?? 'auto'"), 5)
+                    check(f"storage {label}: Appearance sets {choice}", got == choice, got)
+            except asyncio.TimeoutError:
+                check(f"storage {label}: Appearance does not hang the page", False)
+        finally:
+            try:
+                await asyncio.wait_for(browser.close(), 20)
+            except Exception:
+                pass
+
+
+async def fault_tests(engine, address, only):
+    for test in FAULTS:
+        if only and test.__name__ not in only:
+            continue
+        try:
+            await test(engine, address)
+        except Exception as error:
+            check(f"{test.__name__}: ran", False, repr(error)[:400])
+
+
+FAULTS = [theme_without_storage]
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
     parser.add_argument("--models", default=",".join(MODELS))
     parser.add_argument("--shots", type=Path)
+    parser.add_argument("--faults", nargs="*", metavar="NAME", help="only the tests of faults found in use (all, or those named)")
     arguments = parser.parse_args()
     models = arguments.models.split(",")
     listed = [path.stem for path in (SITE / "models").glob("*.json")]
@@ -422,6 +473,9 @@ async def main():
         async with async_playwright() as playwright:
             for engine in arguments.engines:
                 print(f"== {engine}", flush=True)
+                await fault_tests(getattr(playwright, engine), address, arguments.faults)
+                if arguments.faults is not None:
+                    continue
                 browser = await getattr(playwright, engine).launch()
                 for index, model in enumerate(models):
                     other = models[(index + 1) % len(models)] if len(models) > 1 else model

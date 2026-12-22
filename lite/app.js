@@ -79,11 +79,13 @@
     $("theme").setAttribute("aria-label", label);
     $("theme").title = label;
   }
-  applyTheme(preference("theme", "auto"));
+  // Kept here too: a browser that stores nothing still goes round all three.
+  let theme = preference("theme", "auto");
+  applyTheme(theme);
   $("theme").onclick = () => {
-    const choice = themes[(themes.indexOf(preference("theme", "auto")) + 1) % themes.length];
-    remember("theme", choice);
-    applyTheme(choice);
+    theme = themes[(themes.indexOf(theme) + 1) % themes.length];
+    remember("theme", theme);
+    applyTheme(theme);
   };
   function collapseHeader(collapsed) {
     toolbar.hidden = collapsed;
