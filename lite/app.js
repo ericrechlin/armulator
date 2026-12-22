@@ -787,6 +787,13 @@
   face.addEventListener("contextmenu", event => event.preventDefault());
   face.addEventListener("blur", () => face.classList.remove("pointer-focus"));
 
+  // A button or a list outside the toolbar that the keyboard moved to is worked with the keyboard. After a click
+  // on one, what is typed still goes to the calculator.
+  let pointerLast = false, focusByKeys = false;
+  addEventListener("pointerdown", () => { pointerLast = true; }, true);
+  addEventListener("keydown", () => { pointerLast = false; }, true);
+  addEventListener("focusin", () => { focusByKeys = !pointerLast; });
+
   addEventListener("keydown", event => {
     if (model.driving?.() && event.code === "Escape") { event.preventDefault(); model.stopDriving(); return; }
     if (document.querySelector("dialog[open]")) return;
@@ -800,6 +807,10 @@
     if (event.metaKey || (!altGraph && (event.ctrlKey || event.altKey))) return;
     if (event.target.closest?.("header, #expand-header")) return;
     if (event.code === "Tab" && event.shiftKey) return;
+    const control = focusByKeys && event.target.closest?.("button, select, input, textarea, a[href], summary");
+    if (control && (control.matches("select, input, textarea") || [" ", "Enter", "Tab"].includes(event.key))) return;
+    // No calculator yet (it waits for its firmware): Tab goes on to the button that chooses the file.
+    if (!calc) return;
     // A character the model types its own way, with whatever it needs first.
     if (model.types?.(event.key)) {
       event.preventDefault();

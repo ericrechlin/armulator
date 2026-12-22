@@ -13,7 +13,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from playwright.async_api import async_playwright
+from playwright.async_api import TimeoutError as PlaywrightTimeout, async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 failures = []
@@ -130,6 +130,16 @@ async def panels(page, calc, arguments, engine):
             await page.screenshot(path=arguments.shots / f"30b-program-{engine}.png")
         await page.select_option("#program", "9")
         check("an empty program says so", "Program 9 is empty." in await text())
+        # The list, once the keyboard has moved to it, is worked with the keyboard.
+        await page.select_option("#program", "0")
+        shown = await calc.display()
+        await page.keyboard.press("Shift")
+        await page.focus("#program")
+        await page.keyboard.press("ArrowDown")
+        await page.wait_for_timeout(200)
+        check("an arrow key on the list picks the next program and presses no calculator key",
+              await page.input_value("#program") == "1" and await calc.display() == shown,
+              f'{await page.input_value("#program")} {await calc.display()}')
 
     # A narrow screen: the panel goes underneath.
     await page.set_viewport_size({"width": 390, "height": 780})
@@ -347,6 +357,20 @@ async def run(engine, arguments, work):
     calc = Calculator(page)
     await page.goto((ROOT / f"build/{arguments.model}-nofw.html").as_uri())
     await page.wait_for_selector("#loader", state="visible")
+    # With the keyboard alone: Tab goes over the toolbar and the calculator to the button, and Enter presses it.
+    for _ in range(30):
+        if await page.evaluate("document.activeElement.id") == "rom-choose":
+            break
+        await page.keyboard.press("Tab")
+    reached, opened = await page.evaluate("document.activeElement.id"), False
+    try:
+        async with page.expect_file_chooser(timeout=3000):
+            await page.keyboard.press("Enter")
+        opened = True
+    except PlaywrightTimeout:
+        pass
+    check("the keyboard alone reaches the button that chooses the ROM, and Enter opens the file chooser",
+          reached == "rom-choose" and opened, f"focus on {reached!r}, chooser {opened}")
     wrong = work / "wrong.bin"
     wrong.write_bytes(bytes(1000))
     await page.set_input_files("#rom-file", wrong)
