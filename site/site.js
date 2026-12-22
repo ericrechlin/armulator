@@ -459,10 +459,37 @@
 
   // ------------------------------------------------------------ start
 
+  /** What failed, a button to try again, and the model list: the rest of the toolbar has nothing to work on. */
+  function failed(message) {
+    $("status").textContent = "";
+    $("failed-text").textContent = message;
+    $("failed").hidden = false;
+    $("status-live").textContent = message;
+    $("retry").onclick = () => location.reload();
+    $("toolbar").hidden = false;   // the model list is in it
+    $("expand-header").hidden = true;
+    for (const control of $("toolbar").querySelectorAll("button, select"))
+      if (!["model", "appearance-button", "about-link"].includes(control.id)) control.disabled = true;
+    $("about-link").onclick = () => $("about").showModal();
+    // The calculator's theme button is not there to do it, so Appearance sets the theme itself.
+    const choice = $("theme-choice");
+    choice.value = theme();
+    choice.onchange = () => {
+      if (choice.value === "auto") delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = choice.value;
+      write("armulator:theme", choice.value);
+    };
+  }
+
   try {
-    const response = await fetch(`models/${id}.json`);
-    if (!response.ok) throw new Error(`models/${id}.json: ${response.status}`);
-    const bundle = await response.json();
+    let bundle;
+    try {
+      const response = await fetch(`models/${id}.json`);
+      if (!response.ok) throw new Error(`the server answered ${response.status}`);
+      bundle = await response.json();
+    } catch (error) {
+      throw new Error(`its file, models/${id}.json, could not be loaded (${error.message})`);
+    }
     insert(bundle);
     sharePreferences(bundle.namespace);
     setupPanels();
@@ -491,6 +518,6 @@
     }).observe($("stage"), { attributes: true, attributeFilter: ["data-running"] });
   } catch (error) {
     console.error(error);
-    $("status").textContent = `The calculator could not start: ${error.message}`;
+    failed(`The ${entry.short} could not start: ${error.message}`);
   }
 })();

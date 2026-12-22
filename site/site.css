@@ -54,4 +54,8 @@
     #panels { position: absolute; inset: 0; z-index: 1; flex: none }
     #panels > aside { height: 100%; box-sizing: border-box }
   }
+  #failed { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center;
+    gap: .2rem; padding: 1rem; text-align: center; background: var(--page) }
+  #failed button { color: var(--text); background: var(--control); border: 1px solid var(--border); border-radius: .3rem; padding: .5rem 1rem }
+  .site header :disabled { opacity: .4; cursor: default }
   #resetdlg .actions button { flex: 0 0 auto }

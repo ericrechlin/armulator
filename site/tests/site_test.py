@@ -522,6 +522,34 @@ async def speed_text_fits_the_panel(engine, address):
     check("the speed is written inside the Settings panel", out[0] <= 0 and out[1] <= 0, f"past the edge by {out[0]}, scrolls by {out[1]}")
     await browser.close()
 
+async def model_file_cannot_be_loaded(engine, address):
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 1100, "height": 850})
+    await context.route("**/models/30b.json", lambda route: route.abort())
+    calc = Calculator(context, address)
+    calc.page = page = await context.new_page()
+    await page.goto(address + "?model=30b")
+    await asyncio.sleep(3)
+    said = await calc.js("document.getElementById('status-live').textContent")
+    check("no model file: says what failed, to screen readers too", "30b" in said and "could not be loaded" in said, repr(said))
+    check("no model file: offers Try again", await page.locator("#retry").is_visible() if await page.locator("#retry").count() else False)
+    check("no model file: the buttons with nothing to work on are off",
+          await calc.js("['reset-button', 'settings-link', 'keys-button', 'theme'].every(id => document.getElementById(id).disabled)"))
+    await page.click("#about-link")
+    check("no model file: About opens", await calc.js("document.getElementById('about').open"))
+    await page.click("#about button >> text=Close")
+    check("no model file: the model list is usable", await page.locator("#model").is_enabled())
+    await page.click("#appearance-button")
+    await page.select_option("#theme-choice", "dark")
+    check("no model file: Appearance sets the theme", await calc.js("document.documentElement.dataset.theme") == "dark")
+    await page.click("#appearance button >> text=Close")
+    await context.unroute("**/models/30b.json")
+    if await page.locator("#retry").count():
+        await page.click("#retry")
+        check("no model file: Try again starts it", await calc.until("globalThis.lite && lite.booting() === false", 60))
+        check("no model file: and the theme chosen there stays", await calc.js("document.documentElement.dataset.theme") == "dark")
+    await browser.close()
+
 async def fault_tests(engine, address, only):
     for test in FAULTS:
         if only and test.__name__ not in only:
@@ -532,7 +560,7 @@ async def fault_tests(engine, address, only):
             check(f"{test.__name__}: ran", False, repr(error)[:400])
 
 
-FAULTS = [theme_without_storage, leaving_the_keypad, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, speed_text_fits_the_panel]
+FAULTS = [theme_without_storage, leaving_the_keypad, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, speed_text_fits_the_panel, model_file_cannot_be_loaded]
 
 
 async def main():
