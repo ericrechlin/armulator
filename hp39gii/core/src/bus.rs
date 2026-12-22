@@ -337,7 +337,8 @@ impl Bus {
                     let payload = g(self, 0x40); let aux = g(self, 0x50);
                     let raw = self.nand.data_out(xfer as usize);
                     let mut pos = 0;
-                    for i in 0..8u32 { if mask >> i & 1 != 0 { self.write_block(payload + 512 * i, &raw[pos..(pos + 512).min(raw.len())]); pos += 512; } }
+                    // (the transfer may be shorter than the blocks the mask asks for: those get nothing)
+                    for i in 0..8u32 { if mask >> i & 1 != 0 { let e = (pos + 512).min(raw.len()); self.write_block(payload.wrapping_add(512 * i), &raw[pos.min(e)..e]); pos += 512; } }
                     if mask >> 8 & 1 != 0 { let l = Self::aux_len(xfer); let e = (pos + l).min(raw.len()); self.write_block(aux, &raw[pos.min(e)..e]); }
                 } else {
                     let data = self.nand.data_out(xfer as usize);
