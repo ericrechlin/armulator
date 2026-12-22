@@ -5,8 +5,6 @@ const SHIFT_KEY = 41;
 const ALPHA_KEY = 36;
 const BACKSPACE_KEY = 20;
 const ON_KEY = 46;
-/** Keys that repeat when held: the arrows and Backspace, as on the calculator. */
-const REPEATING_CODES = [9, 10, 14, 15, BACKSPACE_KEY];
 /** The cursor pad's codes: each gets its own side of the round button. */
 const PAD_SIDES = { 9: "up", 15: "down", 14: "left", 10: "right" };
 /** Shift and Backspace is Clear here, so the Delete key does not stand for it. */

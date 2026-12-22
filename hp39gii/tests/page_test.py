@@ -484,7 +484,7 @@ ICONS = """() => Promise.all([...document.querySelectorAll("link[rel=icon]")].ma
       })))"""
 
 # the bottom line of Home's history, the half where a result is shown
-RESULT = "() => lite.pixels().slice(84 * 256, 97 * 256).filter((_, i) => i % 256 >= 96)"
+RESULT = "() => lite.pixels().slice(78 * 256, 93 * 256).filter((_, i) => i % 256 >= 96)"
 
 PROGRAM = """LOCAL I,acc:=0;
 FOR I FROM 1 TO 100 DO
@@ -554,7 +554,7 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         # The minus key takes Ans in an empty entry; the text does not mean that. (The calculator reads -2^2 as (-2)^2.)
         async def number(text):
             await paste(text + "\n", 2)
-            return await calc.js("() => lite.pixels().slice(78 * 256, 93 * 256).filter((_, i) => i % 256 >= 96)")
+            return await calc.js(RESULT)
         numbers = {meant: await number(meant) for meant in ("0-5", "5", "0-3", "3", "2")}
         check("the numbers can be told apart", len({str(seen) for seen in numbers.values()}) == len(numbers))
         for before, text, meant in (("", "-5", "0-5"), ("", "-2^2+1", "5"), ("", "-(2^2)+1", "0-3"), ("", " -5", "0-5"),
@@ -768,6 +768,52 @@ END;
 RETURN c;"""
 
 
+# The picture of the highlighted line only: the firmware does not write the title again while a key is held, and it
+# can leave another line half drawn.
+HIGHLIGHT = """() => {
+  const p = lite.pixels(), dark = Math.max(...p);
+  let h = 1;
+  for (let y = 16; y < 104; y++) if (p[y * 256 + 200] === dark) for (let x = 0; x < 150; x++) h = Math.imul(h ^ p[y * 256 + x], 16777619);
+  return h;
+}"""
+
+
+async def held_arrow(browser, page_path, firmware, engine):
+    """The firmware repeats a held arrow: after half a second, then five times a second. Nothing else may repeat it too.
+    The steps through the seven languages are counted; the time is the calculator's own."""
+    async def fresh(context):
+        calc = await Page(context, page_path).open()
+        await calc.start(firmware)
+        await calc.settle()
+        return calc
+    rows = []
+    async with await browser.new_context(viewport={"width": 480, "height": 900}) as context:
+        calc = await fresh(context)
+        for _ in range(7):
+            rows.append(await calc.js(HIGHLIGHT))
+            await calc.press(DOWN, wait=.8)
+        check("the seven languages can be told apart", len(set(rows)) == 7 and await calc.js(HIGHLIGHT) == rows[0])
+    # The core lets a key count as held for 10 ticks more, so the repeats at 50 and 70 ticks are in, the one at 90 is not.
+    for name in ("mouse", "computer keyboard"):
+        for what, least, most, meant in (("a short press is one step", 0, 35, 1), ("held for 0.7 s is three steps, as the firmware repeats", 64, 78, 3)):
+            for _ in range(8):
+                async with await browser.new_context(viewport={"width": 480, "height": 900}) as context:
+                    calc = await fresh(context)
+                    if name == "mouse":
+                        await calc.page.mouse.move(*await calc.spot(DOWN))
+                    start = await calc.js("() => lite.ticks()")
+                    await (calc.page.mouse.down() if name == "mouse" else calc.page.keyboard.down("ArrowDown"))
+                    await calc.page.wait_for_function("end => lite.ticks() >= end", arg=start + least)
+                    await (calc.page.mouse.up() if name == "mouse" else calc.page.keyboard.up("ArrowDown"))
+                    held = await calc.js("() => lite.ticks()") - start
+                    await calc.wait(1)
+                    seen, errors = await calc.js(HIGHLIGHT), calc.errors
+                if held <= most:   # else a busy computer let go late: again
+                    break
+            steps = rows.index(seen) if seen in rows else None
+            check(f"{name}: {what}", steps == meant and held <= most and not errors, f"held {held} ticks: {steps} steps {errors or ''} ({engine})")
+
+
 async def held_keys(browser, page_path, firmware, engine):
     """A program that polls ISKEYDOWN(9) (Up) sees the key for as long as it is held, whether it is held on the computer's
     keyboard (with its repeats) or with the mouse, and stops seeing it on release. Tunnel moves this way."""
@@ -907,6 +953,7 @@ async def main():
                     await pad(browser, arguments.page, arguments.firmware)
                     await with_firmware(browser, arguments.page, arguments.firmware, Path(work), arguments.shots, name)
                     await paste_and_speed(browser, arguments.page, arguments.firmware, arguments.shots, name)
+                    await held_arrow(browser, arguments.page, arguments.firmware, name)
                     await held_keys(browser, arguments.page, arguments.firmware, name)
                     await frozen(browser, arguments.page, arguments.firmware, name)
                 if arguments.included:

@@ -629,7 +629,14 @@ function createModel(host) {
       open.reset();
       const { key, touch } = calc;
       let last = 0;
+      const since = new Map();
       calc.key = (code, down) => {
+        // The calculator repeats a held arrow or Backspace itself, and how often is not known here.
+        if (down) since.set(code, performance.now());
+        else {
+          if (REPEATING_CODES.includes(code) && !pasting && performance.now() - since.get(code) > 400) open.reset();
+          since.delete(code);
+        }
         if (down) {
           // Left alone for a moment, the calculator shows whether Shift and Alpha are on; it also switches them off itself.
           const now = performance.now();

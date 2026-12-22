@@ -21,14 +21,14 @@ from test import CAS, ESC, FAILURES, HOME, PAGE, SHIFT, check, same  # noqa: E40
 from test_lastcalc import ENTER, attach, first_run  # noqa: E402
 from test_paste import ONE, ZERO, Paster, text_of  # noqa: E402
 
-SIN, RIGHT = 21, 8
+SIN, RIGHT, LEFT = 21, 8, 7
 SYMB, NUM = 1, 11
 RESULT = (200, 184, 320, 201)
 # Text and the number it means; whole numbers, which look the same in Home and in CAS. In a list, a number
 # is a key of the calculator.
 TYPED = [("(1+2)*3", 9), ("((1+2)*3)*2", 18), ("(1+1/2)*4", 6), ("(1/2^2)*8", 2), ("(1/(2+3))*10", 2), ("(2^2)*3", 12),
          ("1+2)", 3), (["(1+1/2", RIGHT, "+1)*4"], 10), (["(", SHIFT, 26, "4)*3"], 6), (["(12", "ArrowLeft", "3", "ArrowRight", ")*3"], 396),
-         ([SIN, "0)+5"], 5)]
+         ([SIN, "0)+5"], 5), (["(12+4", ("held", LEFT), "2*", RIGHT, "3)+"], 22)]   # held: to the start of the line
 PASTED = [("(1+2)*3", 9), ("(1+1/2)*4", 6), ("4/2+3", 5), ("1+12/3/4", 2), ("√(4)+1", 3), ("√4+1", 3), ("(√4+1)*3", 9),
           ("-2^2+1", -3), ("2^-1*4", 2), ("2^3^2", 512), ("2*(3+4)/7+1", 3), ("1/2^2*8", 2), ("4 / 2 + 3", 5), (" ( 1 + 2 ) * 3 ", 9), ("((1+1/2)*4)*2", 12)]
 # Pasted, or typed on the keyboard, into the formulas and cells of apps, one under the other. Then their values in Home.
@@ -41,7 +41,7 @@ MORE = {"Statistics 2Var": (NUM, "C1({})"), "Lists": (32, "L1({})"), "Matrices":
 LOOKS = {"Advanced Graphing": 6, "Solve": 6, "Sequence": 2}
 BY_KEYS = [["1/2", RIGHT, "+3"], ["2^3", RIGHT, "+1"], ["(1/2", RIGHT, "+3", RIGHT, "*2"], [27, "5"], ["4/2", RIGHT, "+3"], ["(1+2", RIGHT, "*3"]]
 NOTE = ["1/2+3", "2^3 - 1", "-5", "4 / 2 + 3 (a)", "{√4; (b)}"]
-NOT_ALGEBRAIC = (3, 10)   # the calculator refuses 1+2) there, and an arrow leaves the bracket and not the fraction
+NOT_ALGEBRAIC = (3, 10, 22)   # the calculator refuses a ) too many there, and an arrow leaves the bracket and not the fraction
 LINES = ["(1+2)*3", "((1+2)*3)*2", "(1/2)*3", "{(1+2)*3,4}", "[1,2]", "1+2)", '("1(2)")*3']
 
 
@@ -61,6 +61,12 @@ async def session(playwright, browser, modes, shots, full=False):
                 for part in [parts] if isinstance(parts, str) else parts:
                     if isinstance(part, int):
                         await calc.click(part, .4)
+                    elif isinstance(part, tuple):
+                        await calc.page.mouse.move(*await calc.key_point(part[1]))
+                        await calc.page.mouse.down()
+                        await asyncio.sleep(3)
+                        await calc.page.mouse.up()
+                        await asyncio.sleep(.5)
                     elif part.startswith("Arrow"):
                         await calc.page.keyboard.press(part)
                         await asyncio.sleep(.4)
