@@ -16,6 +16,8 @@ from pathlib import Path
 from playwright.async_api import TimeoutError as PlaywrightTimeout, async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "lite/tools"))
+from drop import drop  # noqa: E402
 failures = []
 
 # The page's icons, each loaded and looked at: its size, and how much of it is drawn.
@@ -400,6 +402,11 @@ async def run(engine, arguments, work):
     await page.wait_for_timeout(300)
     said = await page.inner_text("#loader-status")
     check("a file of the wrong size is refused", "131,072" in said, said)
+    early = work / "early.state"
+    early.write_bytes(b"HP30BSTATE1\n{}\nxx")
+    await drop(page, early, True)
+    said = await page.inner_text("#loader-status")
+    check("a state file dropped before there is a ROM says what is missing", "Choose the ROM first" in said, said)
     await page.set_input_files("#rom-file", arguments.rom)
     await page.wait_for_selector("#stage[data-running]")
     check("the calculator starts from the chosen ROM", await calc.number() == "0.00", await calc.number())
@@ -544,6 +551,21 @@ async def run(engine, arguments, work):
     await calc.until("document.activeElement.id === 'face'")   # typing goes to the calculator again
     await calc.type("7")
     check("a saved state opens", await calc.number() == "4.567", await calc.number())
+    # The same file dropped on the page: opened after a yes.
+    await calc.type("8")
+    before = await calc.number()
+    asked = await drop(page, saved, False)
+    check("a dropped state file asks first, and a no changes nothing", len(asked) == 1 and "replaces" in asked[0]
+          and await calc.number() == before, f"{asked} {before} {await calc.number()}")
+    asked = await drop(page, saved, True)
+    check("after a yes it opens", len(asked) == 1 and await calc.number() == "456", f"{asked} {await calc.number()} {await page.inner_text('#status')}")
+    foreign = work / "other.35sstate"
+    foreign.write_bytes(b"HP35SSTATE1\n{}\nxx")
+    asked = await drop(page, foreign, True)
+    said = await page.inner_text("#status")
+    check("one of another calculator is refused without a question", not asked and "not a saved state of this calculator" in said, f"{asked} {said}")
+    await page.click("#status")
+    await calc.type("7")
 
     # A browser that refuses to store: said, and tried again half a minute later, not ten times a second.
     await page.evaluate("""() => { window.__put = IDBObjectStore.prototype.put; window.__puts = 0;

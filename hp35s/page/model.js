@@ -314,7 +314,14 @@ function createModel(host) {
     const say = text => { $("loader-status").textContent = text; if (rom) page.notice(text, !!text); };
     try {
       say(`Reading ${file.name}…`);
-      const bytes = image(new Uint8Array(await file.arrayBuffer()));
+      const data = new Uint8Array(await file.arrayBuffer());
+      if (page.isState(data)) {
+        if (!rom) throw new Error("This is a saved calculator. Choose the firmware first, then drop it here again.");
+        say("");
+        await page.dropState(file);
+        return;
+      }
+      const bytes = image(data);
       await start(bytes);
       say("");
       if (!rom) {

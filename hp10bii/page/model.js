@@ -210,6 +210,12 @@ function createModel(host) {
     try {
       say(`Reading ${file.name}…`);
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (page.isState(bytes)) {
+        if (!rom) throw new Error("This is a saved calculator. Choose the firmware first, then drop it here again.");
+        say("");
+        await page.dropState(file);
+        return;
+      }
       await start(bytes);
       say("");
       if (!rom) {

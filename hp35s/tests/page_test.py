@@ -19,6 +19,8 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "lite/tools"))
+from drop import drop  # noqa: E402
 sys.path.insert(0, str(ROOT / "hp35s/tools"))
 import firmware  # noqa: E402
 import gen_face_35s  # noqa: E402
@@ -364,6 +366,14 @@ async def with_firmware(engine, arguments, work):
     await calc.until("document.activeElement.id === 'face'")
     await calc.settled()
     check("a saved state opens", (await calc.bottom() or "").startswith("12"), str(await calc.lines()))
+    # The same file dropped on the page: opened after a yes.
+    await calc.type("Backspace", "9")
+    before = (await calc.bottom() or "").rstrip("_")   # the cursor blinks
+    asked = await drop(page, saved, False)
+    check("a dropped state file asks first, and a no changes nothing", len(asked) == 1 and "replaces" in asked[0]
+          and (await calc.bottom() or "").rstrip("_") == before, f"{asked} {before} {await calc.bottom()}")
+    asked = await drop(page, saved, True)
+    check("after a yes it opens", len(asked) == 1 and (await calc.bottom() or "").startswith("12"), f"{asked} {await calc.bottom()} {await page.inner_text('#status')}")
     # the letters press the key that carries them in blue (S is the 8 key, R the 7 key, Z the 3 key), Tab the right shift, backtick the left
     await calc.type("s", "r", "z")
     check("the letters S R Z press the keys 8 7 3", (await calc.bottom() or "").rstrip("_").endswith("873"), str(await calc.lines()))

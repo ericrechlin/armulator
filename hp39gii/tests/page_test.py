@@ -13,12 +13,15 @@ import argparse
 import asyncio
 import hashlib
 import json
+import sys
 import tempfile
 from pathlib import Path
 
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "lite/tools"))
+from drop import drop  # noqa: E402
 ON, SHIFT, ALPHA, ENTER, UP, RIGHT, LEFT, DOWN = 46, 41, 36, 50, 9, 10, 14, 15
 failures = []
 
@@ -97,7 +100,8 @@ class Page:
         self.page = await self.context.new_page()
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
         self.page.on("console", lambda m: self.errors.append(m.text) if m.type == "error" else None)
-        self.page.on("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
+        self.accept = lambda dialog: asyncio.ensure_future(dialog.accept())
+        self.page.on("dialog", self.accept)
         await self.page.goto(self.path.resolve().as_uri())
         await self.page.wait_for_function("() => window.lite")
         return self
@@ -365,6 +369,16 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
         await calc.page.set_input_files("#state-file", str(state))
         await calc.wait(1.5)
         check("Save State As and Open State", await calc.shows(kept))
+        # The same file dropped on the page: opened after a yes.
+        await calc.press(32, 33, wait=.5)
+        before = await calc.screen()
+        calc.page.remove_listener("dialog", calc.accept)   # here the answer is given by drop
+        asked = await drop(calc.page, state, False)
+        check("a dropped state file asks first, and a no changes nothing", len(asked) == 1 and "replaces" in asked[0]
+              and await calc.shows(before), str(asked))
+        asked = await drop(calc.page, state, True)
+        calc.page.on("dialog", calc.accept)
+        check("after a yes it opens", len(asked) == 1 and await calc.shows(kept), f"{asked} {await calc.page.inner_text('#status')}")
 
         await calc.page.click("#settings-link")
         await calc.page.click("#reset")

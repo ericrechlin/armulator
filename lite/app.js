@@ -1127,19 +1127,23 @@
     await offerEarlier();
   };
 
-  $("state-file").onchange = async () => {
+  $("state-file").onchange = () => {
     const file = $("state-file").files[0];
     $("state-file").value = "";
-    if (!file) return;
+    if (file) openState(file, status);
+  };
+  /** `say` shows how it goes; `question`, if there is one, is asked before the calculator is replaced. */
+  async function openState(file, say, question = "") {
     try {
-      status("Opening…");
+      say("Opening…");
       const record = await model.readState(file);
       const other = !model.usable(record);
       if (other && !model.carry) throw new Error("it was saved by another version of this page");
+      if (question && !confirm(question)) { say(""); return; }
       const next = other ? await model.carry(record) : await model.revive(record, await model.create(null));
       install(next);
       settings.close();
-      status("");
+      say("");
       if (other) {
         startBoot();
         changed();
@@ -1152,10 +1156,18 @@
       paintScreen(true);
       changed();
     } catch (error) {
-      status(`The state could not be opened: ${error.message}`);
+      say(`The state could not be opened: ${error.message}`);
       paintScreen(true);   // an earlier build's calculator may have used the screen
     }
-  };
+  }
+  /** Whether a file is a saved state, of whichever calculator. */
+  const isState = bytes => /^[0-9A-Z]{2,12}STATE1\n/.test(String.fromCharCode(...bytes.subarray(0, 24)));
+  /** A state file dropped on the page. */
+  async function dropState(file) {
+    if (!calc || $("state-open").disabled) return;
+    await openState(file, text => notice(text, !!text),
+      "Open this saved calculator? It replaces the one on this page.");
+  }
 
   /** How often the tab was gone while a calculator was brought along; with a number, sets it. */
   function attempts(count) {
@@ -1183,7 +1195,7 @@
   $("restart").hidden = model.restartable === false;
   $("state-file").accept = `.${model.stateExtension}`;
   model.setup?.({ notice, afterStart, preference, remember, send, tap, releaseAll, changed, paintScreen,
-    drewScreen: () => { screenChanged = true; }, checkPower,
+    drewScreen: () => { screenChanged = true; }, checkPower, isState, dropState,
     // After the model has changed which face `faces` names.
     reloadFace: () => { releaseAll(); loadFace(); layout(); } });
 

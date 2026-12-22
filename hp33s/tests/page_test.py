@@ -20,6 +20,8 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "lite/tools"))
+from drop import drop  # noqa: E402
 _spec = importlib.util.spec_from_file_location("page35", ROOT / "hp35s/tests/page_test.py")
 page35 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(page35)
@@ -210,6 +212,14 @@ async def with_firmware(engine, arguments, work):
     await page.wait_for_selector("#settings", state="hidden")
     await calc.until("document.activeElement.id === 'face'")
     check("a saved state opens", (await calc.bottom() or "").startswith("42"), str(await calc.lines()))
+    # The same file dropped on the page: opened after a yes.
+    await calc.type("Backspace", "9")
+    before = (await calc.bottom() or "").rstrip("_")   # the cursor blinks
+    asked = await drop(page, saved, False)
+    check("a dropped state file asks first, and a no changes nothing", len(asked) == 1 and "replaces" in asked[0]
+          and (await calc.bottom() or "").rstrip("_") == before, f"{asked} {before} {await calc.bottom()}")
+    asked = await drop(page, saved, True)
+    check("after a yes it opens", len(asked) == 1 and (await calc.bottom() or "").startswith("42"), f"{asked} {await calc.bottom()} {await page.inner_text('#status')}")
     # Reset, in Settings, loses nothing that was stored: the stack, the variables and the programs
     asked = []
     async def accept(dialog):

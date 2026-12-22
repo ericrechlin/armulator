@@ -23,6 +23,8 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "lite/tools"))
+from drop import drop  # noqa: E402
 sys.path.insert(0, str(ROOT / "hp30b/tools"))
 sys.path.insert(0, str(ROOT / "hp10bii/tools"))
 sys.path.insert(0, str(ROOT / "lite"))
@@ -383,6 +385,14 @@ async def with_firmware(engine, arguments, work):
     await page.wait_for_selector("#settings", state="hidden")
     await calc.until("document.activeElement.id === 'face'")
     check("a saved state opens", await calc.text() == "77", str(await calc.text()))
+    # The same file dropped on the page: opened after a yes.
+    await calc.type("c9")
+    before = await calc.text()
+    asked = await drop(page, saved, False)
+    check("a dropped state file asks first, and a no changes nothing", len(asked) == 1 and "replaces" in asked[0]
+          and await calc.text() == before, f"{asked} {before} {await calc.text()}")
+    asked = await drop(page, saved, True)
+    check("after a yes it opens", len(asked) == 1 and await calc.text() == "77", f"{asked} {await calc.text()} {await page.inner_text('#status')}")
     # One saved when the page still came with firmware EDED: other marks in the page's line and in the core's.
     mark, line, state = saved.read_bytes().split(b"\n", 2)
     if b'"114688-d76b27"' in line:
