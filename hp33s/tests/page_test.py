@@ -243,12 +243,16 @@ async def with_firmware(engine, arguments, work):
     await reset()
     check("Reset a while after storing keeps it too", await calc.lines() == before and (await recall() or "").startswith("6"),
           str((before, await calc.lines())))
-    # a program that never ends: PRGM, LBL F, GTO F, leave PRGM, XEQ F
-    await calc.type("Escape", "Backquote", " ", "Backquote", "+", "f", "Backquote", "Insert", "f", "Backquote", " ")
+    # A program that never ends: PRGM, LBL G, GTO G, leave PRGM, XEQ G. G, because F is taken: the part above that holds
+    # an arrow leaves a program F, with the program pointer wherever the arrow's repeats stopped. A second LBL F is
+    # refused, and GTO F then lands before or inside the old F, by chance.
+    await calc.type("Escape", "Backquote", " ", "Backquote", "+", "g", "Backquote", "Insert", "g")
+    entered = await calc.lines()   # the line before and the one just stored
+    await calc.type("Backquote", " ")
     await calc.type("Escape")
     await page.keyboard.press("Insert")
     asked_for = await calc.until("lite.text(1).startsWith('XEQ')")   # the calculator asks which program
-    await page.keyboard.press("f")
+    await page.keyboard.press("g")
     started = asked_for and await calc.until("lite.text(1).startsWith('RUN')")
     async def typed():   # what a digit does: nothing while a program runs
         await page.keyboard.press("5")
@@ -257,8 +261,8 @@ async def with_firmware(engine, arguments, work):
     running = await typed()
     await reset()
     stopped = await typed()
-    check("Reset stops a program that never ends", started and not running.startswith("5") and stopped.startswith("5")
-          and (await recall() or "").startswith("6"), f"started {started}, {running!r} then {stopped!r}, A {await calc.lines()}")
+    check("Reset stops a program that never ends", entered[0].endswith("LBL G") and entered[1].endswith("GTO G") and started and not running.startswith("5") and stopped.startswith("5")
+          and (await recall() or "").startswith("6"), f"stored {entered}, asked {asked_for}, started {started}, {running!r} then {stopped!r}, A {await calc.lines()}")
     await calc.type("Escape", "4", "2", "]", "a")
     await reset()
     await page.reload()
