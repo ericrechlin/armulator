@@ -158,11 +158,12 @@ function createModel(host) {
 
   // ------------------------------------------------------------ the glass
 
-  // The annunciators, by the core's number, as the drawing has them: one row along the top, the words squeezed into
-  // the spans [left, right] the drawing gives them (in the picture's units), 123 to 136 high.
-  const WORDS = { 2: ["ALG", 126, 145], 3: ["RPN", 151, 170], 4: ["EQN", 176, 196], 5: ["G", 201, 207], 6: ["RAD", 209, 228],
-    7: ["0", 233, 237], 8: ["1", 241, 245], 9: ["2", 248, 252], 10: ["3", 256, 260], 11: ["4", 264, 268], 12: ["A..Z", 274, 292],
-    13: ["PRGM", 298, 325], 14: ["HEX", 331, 350], 15: ["OCT", 355, 375], 16: ["BIN", 381, 396], 17: ["HYP", 403, 421] };
+  // The annunciators, by the core's number, as a photograph of the calculator has them: one row along the top, each word
+  // over its span [left, right] (in the picture's units), its capitals 11.5 high. The G has no span of its own: it ends
+  // where RAD begins, so that both lit read GRAD.
+  const WORDS = { 2: ["ALG", 125.5, 146], 3: ["RPN", 150, 171], 4: ["EQN", 175, 197], 5: ["G"], 6: ["RAD", 209, 229.5],
+    7: ["0", 233, 237.8], 8: ["1", 241, 245.8], 9: ["2", 249, 253.8], 10: ["3", 257, 261.8], 11: ["4", 265, 269.8], 12: ["A..Z", 273.5, 293],
+    13: ["PRGM", 296.8, 325.8], 14: ["HEX", 330.5, 351], 15: ["OCT", 354, 375], 16: ["BIN", 379.5, 397.5], 17: ["HYP", 400, 420.5] };
   /** A mark of the drawing, by the core's number; all in the picture's units. */
   const SHIFT_MARK = new Path2D(
     "M 146 46 H 596 C 643 46 681 84 681 131 V 378 C 681 425 643 463 596 463 H 146 C 99 463 61 425 61 378 V 131 C 61 84 99 46 146 46 Z " +
@@ -196,20 +197,22 @@ function createModel(host) {
     };
     if (n === 0) hook(75, 123, 95, 136, false);
     else if (n === 1) hook(101, 123, 121, 136, true);
-    else if (n === 18) {                                   // the warning triangle
-      c.save(); c.lineWidth = 1.3; c.lineJoin = "round"; c.strokeStyle = INK;
-      c.beginPath(); c.moveTo(424.2, 135.4); c.lineTo(434.8, 135.4); c.lineTo(429.5, 124.6); c.closePath(); c.stroke();
-      c.fillRect(428.7, 128.5, 1.6, 3.6); c.fillRect(428.7, 133, 1.6, 1.4); c.restore();
-    } else if (n === 19) {                                 // the battery
-      c.save(); c.lineWidth = 1.4; c.strokeStyle = INK; c.strokeRect(440.7, 125.7, 10.6, 7.6); c.restore();
-      c.fillRect(452, 128, 2, 3);
-    } else if (n === 20) {                                 // the small box at the left of the upper line: B
-      c.save(); c.lineWidth = 1.1; c.strokeStyle = INK; c.beginPath(); c.roundRect(75.6, 146.6, 9.8, 9, 2); c.stroke();
-      c.font = 'bold 8px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = "center"; c.fillText("B", 80.5, 154.2); c.restore();
+    else if (n === 18) {                                   // the warning triangle: solid, its ! the bare glass
+      c.beginPath(); c.moveTo(422.6, 135.8); c.lineTo(436.2, 135.8); c.lineTo(429.4, 123.6); c.closePath();
+      c.rect(428.5, 127.8, 1.8, 4.3); c.rect(428.5, 133, 1.8, 1.7); c.fill("evenodd");
+    } else if (n === 19) {                                 // the battery, its terminal at the left
+      c.save(); c.lineWidth = 1.4; c.strokeStyle = INK; c.strokeRect(443, 125.7, 10.4, 7.8); c.restore();
+      c.fillRect(440.3, 128.1, 2, 3);
+    } else if (n === 20) {                                 // the small box at the left of the upper line: a B cut out of it
+      // (the bare glass shows through the letter: ink only darkens, and the glass is shaded here)
+      c.beginPath(); c.roundRect(75.2, 145.6, 13.8, 10.8, 2.4);
+      c.moveTo(79.4, 147.5); c.lineTo(83, 147.5); c.bezierCurveTo(85.4, 147.5, 85.4, 150.8, 83.5, 150.9);
+      c.bezierCurveTo(85.9, 151, 85.9, 154.6, 83.2, 154.6); c.lineTo(79.4, 154.6); c.closePath();
+      c.rect(81, 148.9, 2, 1.4); c.rect(81, 151.7, 2.2, 1.5); c.fill("evenodd");
     } else if (n === 21) arrow(76, 188, 86, 196, "left");
     else if (n === 22) arrow(444, 188, 454, 196, "right");
     else if (MODEL.signs.includes(n))                      // the minus sign of a line, left of its first character
-      c.fillRect(82, LINE_Y[MODEL.signs.indexOf(n)] + 3 * ROW_PITCH, 7.5, ROW_H);
+      c.fillRect(75, LINE_Y[MODEL.signs.indexOf(n)] + 3 * ROW_PITCH, 14.5, ROW_H);
     else if (n === 23 || n === 24) arrow(445, 146, 452, 156, "up");
     else if (n === 25 || n === 26) arrow(445, 163, 452, 173, "down");
   }
@@ -262,10 +265,19 @@ function createModel(host) {
           }
         }
     c.textBaseline = "alphabetic";
-    c.font = 'bold 18px "Arial Narrow", "Helvetica Neue", Helvetica, Arial, sans-serif';
-    c.textAlign = "center";
-    for (const [n, [text, left, right]] of Object.entries(WORDS))
-      if (lit(Number(n))) c.fillText(text, (left + right) / 2, 136, right - left);
+    c.font = 'bold 16px Arial, "Liberation Sans", Helvetica, sans-serif';
+    c.textAlign = "left";
+    // (every word is scaled to its span: one width of letter whatever the computer's font is)
+    const word = (text, at, wide) => {
+      c.save(); c.translate(at, 136); c.scale(wide / c.measureText(text).width, 1); c.fillText(text, 0, 0); c.restore();
+    };
+    for (const [n, [text, left, right]] of Object.entries(WORDS)) {
+      if (!lit(Number(n))) continue;
+      if (text === "G") {
+        const wide = c.measureText(text).width * (WORDS[6][2] - WORDS[6][1]) / c.measureText("RAD").width;
+        word(text, WORDS[6][1] - wide, wide);
+      } else word(text, left, right - left);
+    }
     for (const n of [0, 1, 18, 19, 20, 21, 22, 23, 25, ...MODEL.signs]) if (lit(n) || (n === 23 && lit(24)) || (n === 25 && lit(26))) mark(c, n);
     c.restore();
   }

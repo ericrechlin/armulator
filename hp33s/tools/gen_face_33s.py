@@ -23,6 +23,7 @@ for part in ('hp35s', 'hp30b', 'hp10bii'):
 import gen_face as G  # noqa: E402
 import gen_face_10b as T  # noqa: E402
 import gen_face_35s as S35  # noqa: E402
+from eric_glyphs import GLYPHS  # noqa: E402
 
 SCALE = 2
 X0, Y0 = 34, 25                                  # the case's top left corner in the photograph
@@ -37,7 +38,11 @@ SILVER, RUBBER, GROOVE = '#d1d0ce', '#5b5a5c', '#2b2a2e'
 TOP, KEYPAD, FOOT, RIM = '#e6e6e3', '#d0cfcc', '#cbcac8', '#8e8d8c'
 TITLE, INK, TEAL, PURPLE, WHITE = '#37312c', '#3b3632', '#2c6472', '#573b84', S35.WHITE
 # the type sizes, one for each kind of legend, in the photograph's pixels
-PLATE = 17          # teal and purple
+PLATE = 15.85       # teal and purple: with the weight and the height scale, as wide and as heavy as in the photograph
+PLATE_WEIGHT = 'Medium'
+PLATE_TALL = 1.14   # their height scale
+BASE = 7.0          # a teal or purple legend's base line, above its key's top edge
+NUDGE, CENTRE_NUDGE = {}, [0.0]    # only for the tests: a legend moved off its place, to see that they notice
 WORD = 20         # white legends on the keys
 DIGIT = 32          # the digits, and C
 BAR = 20.5          # ENG, SOLVE, MODES, DISPLAY
@@ -63,17 +68,30 @@ class Turned(G.Face):
         self.turn = None                         # (angle, x, y)
         self.frame = None                        # (origin, along, down): a sheared key's own directions
         self.coarse = False
-        self.seen = None                         # collects the drawn points of a legend
+        self.seen = None                         # collects the drawn ink's points of a legend
+        self.record = None                       # the same, of a whole key legend, to centre it
+        self.tall = None                         # (y, factor): a legend stretched up and down about its middle
+
+    def mark(self, x, y):
+        """a point of the drawn ink, given as it is asked for"""
+        if self.seen is None and self.record is None:
+            return
+        keep, self.seen, record, self.record = self.seen, None, self.record, None
+        px, py = self.at(x, y)
+        self.seen, self.record = keep, record
+        for into in (keep, record):
+            if into is not None:
+                into.append((px + X0, py + Y0))
 
     def at(self, x, y):
         if self.frame:
             (ox, oy), a, b = self.frame
             x, y = ox + x * a[0] + y * b[0], oy + x * a[1] + y * b[1]
+        if self.tall:
+            y = self.tall[0] + (y - self.tall[0]) * self.tall[1]
         if self.turn:
             a, cx, cy = self.turn
             x, y = cx + (x - cx) * math.cos(a) - (y - cy) * math.sin(a), cy + (x - cx) * math.sin(a) + (y - cy) * math.cos(a)
-        if self.seen is not None:
-            self.seen.append((x, y))
         return x - X0, y - Y0
 
     def n(self, value):
@@ -82,13 +100,29 @@ class Turned(G.Face):
         return '%d' % round(value * self.scale)                    # whole file units: half a pixel
 
     def path(self, color, commands):
-        out = []
+        out, last = [], None
         for c, *v in commands:
-            points = [self.at(v[i], v[i + 1]) for i in range(0, len(v), 2)]
+            pts = [(v[i], v[i + 1]) for i in range(0, len(v), 2)]
+            if c in ('Q', 'C'):
+                ps = [last] + pts
+                for step in range(1, 9):
+                    t, row = step / 8, ps
+                    while len(row) > 1:
+                        row = [((1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1]) for a, b in zip(row, row[1:])]
+                    self.mark(*row[0])
+            else:
+                self.mark(*pts[0])
+            last = pts[-1]
+            points = [self.at(*p) for p in pts]
             out.append((c, *[n for p in points for n in p]))
         super().path(color, out)
 
     def line(self, x1, y1, x2, y2, width, color):
+        length = math.hypot(x2 - x1, y2 - y1) or 1
+        ox, oy = -(y2 - y1) / length * width / 2, (x2 - x1) / length * width / 2
+        for x, y in ((x1, y1), (x2, y2)):
+            self.mark(x + ox, y + oy)
+            self.mark(x - ox, y - oy)
         (x1, y1), (x2, y2) = self.at(x1, y1), self.at(x2, y2)
         super().line(x1, y1, x2, y2, width, color)
 
@@ -129,47 +163,86 @@ class Turned(G.Face):
     def text(self, x, y, size, color, value, weight='medium', align='center'):
         """the face's own text, at its turned place and turned with it"""
         glyphs, names, upm, cap = font(weight)
-        if self.seen is not None:
-            w = sum(glyphs[names[ord(c)]].width for c in value) * size / upm
-            left = x - {'center': w / 2, 'left': 0, 'right': w}[align]
-            for px in (left, left + w):
-                for py in (y - cap * size / upm / 2, y + cap * size / upm / 2):
-                    self.at(px, py)
-        seen, self.seen = self.seen, None
+        width = sum(glyphs[names[ord(c)]].width for c in value) * size / upm
+        left, base = x - {'center': width / 2, 'left': 0, 'right': width}[align], y + cap * size / upm / 2
+        if self.seen is not None or self.record is not None:
+            at = left
+            for c in value:
+                for px, py in outline_points(weight, c):
+                    self.mark(at + px * size / upm, base - py * size / upm)
+                at += glyphs[names[ord(c)]].width * size / upm
         ax, ay = self.at(x, y)
-        self.seen = seen
         G.Face.text(self, ax, ay, size, color, value, weight, align)
         if self.turn:
             head, quoted = self.lines[-1].split(' "', 1)
-            self.lines[-1] = '%s angle %g "%s' % (head.rstrip(), round(math.degrees(self.turn[0]), 1), quoted)
+            self.lines[-1] = '%s angle %g "%s' % (head.rstrip(), round(math.degrees(self.turn[0]), 2), quoted)
+
+    def letter_of_erics(self, name, x, base, size, color):
+        """one of Eric Rechlin's keycap letters, its ink starting at x, for text of the type size `size`"""
+        k = size * .7
+        out = []
+        for contour in GLYPHS[name][1]:
+            for c, *v in contour:
+                out.append((c, *[x + v[i] * k if i % 2 == 0 else base - v[i] * k for i in range(len(v))]))
+        self.path(color, out)
+
+
+_points = {}
+
+
+def outline_points(weight, char):
+    """points along the ink's outline of one glyph, in the font's units"""
+    if (weight, char) not in _points:
+        from fontTools.pens.recordingPen import RecordingPen
+        from fontTools.pens.basePen import decomposeQuadraticSegment
+        glyphs, names, _, _ = font(weight)
+        pen, out, last = RecordingPen(), [], None
+        glyphs[names[ord(char)]].draw(pen)
+        for op, pts in pen.value:
+            if op in ('moveTo', 'lineTo'):
+                out.append(pts[0])
+                last = pts[0]
+            elif op == 'qCurveTo':
+                for c, e in decomposeQuadraticSegment(pts):
+                    out += [tuple((1 - t) ** 2 * last[i] + 2 * t * (1 - t) * c[i] + t * t * e[i] for i in (0, 1))
+                            for t in (.25, .5, .75, 1)]
+                    last = e
+        _points[weight, char] = out
+    return _points[weight, char]
 
 
 class Lean(S35.Run):
-    """The 35s's legend line with the variables' letters as the 33s prints them: a curly italic x, the others our
-    font's own. (The other signs are those of the 35s.)"""
+    """The 35s's legend line with the variables' letters and the i as Eric Rechlin's keycaps have them. (The other
+    letters are our font's; the other signs are those of the 35s.)"""
     # token: its letters as (letter, size, x, raise), all in units of the type size; then the token's advance
-    LETTERS = {'ix': (('x', 1, 0, 0),), 'iy': (('y', 1, 0, 0),), 'ir': (('r', 1, 0, 0),), 'ie': (('e', 1.05, 0, 0),),
-               'sx': (('x', .82, .02, .27),), 'iS': (('S', 1, 0, 0),), 'xb': (('x', 1, 0, 0),), 'yb': (('y', 1, 0, 0),)}
+    LETTERS = {'ix': (('x', 1, 0, 0),), 'iy': (('y', 1, 0, 0),), 'ir': (('r', 1, 0, 0),), 'ie': (('e', 1, 0, 0),),
+               'sx': (('x', .82, .02, .3),), 'iS': (('S', 1, 0, 0),), 'xb': (('x', 1, 0, 0),), 'yb': (('y', 1, 0, 0),)}
+    BEARING = .05                                   # beside one of Eric's letters, in units of the type size
+    eric_i = True                                   # (not in the title, which is one text)
 
-    CURLY = 1.14                                    # the x's size, in units of the type size
+    FONT_LETTERS = ('ir', 'iS')                     # named like variables, but in the font's own letters
+
+    def plain(self, piece):
+        if piece[0] and piece[1] in self.FONT_LETTERS:
+            return piece[1][1]
+        return None if piece[1] == 'i' and self.eric_i else super().plain(piece)
 
     def advance(self, letter, size):
-        if letter == 'x':
-            return T.serif_advance('x', False) * size * self.CURLY
+        if letter in GLYPHS:
+            return (GLYPHS[letter][0] * .7 + 2 * self.BEARING) * size
         return G.advance(letter, self.weight) * size
 
     def letter(self, letter, x, cy, size):
         """one variable's letter from x, on the line whose capitals are centred at cy"""
-        base = cy + size * .35
-        if letter == 'x':                           # (medium: between the italic and the bold italic)
-            T.draw_glyph(self.f, 'x', x, base, size * self.CURLY, self.color, False, True)
-            return
-        self.f.text(x, cy, size, self.color, letter, self.weight.lower(), 'left')
+        if letter in GLYPHS:
+            self.f.letter_of_erics(letter, x + self.BEARING * size, cy + size * .35, size, self.color)
+        else:
+            self.f.text(x, cy, size, self.color, letter, self.weight.lower(), 'left')
 
     def radical(self, x, cy, left, lw):
         """the root sign whose short tick starts `left` after x; its bar goes on over what follows"""
         s, cap = self.size, self.size * .7
-        top, bottom = cy - cap * .66, cy + cap * .52
+        top, bottom = cy - cap * .53, cy + cap * .52
         x += left * s
         f = self.f
         f.line(x, cy + cap * .12, x + .1 * s, cy + cap * .05, lw * .8, self.color)
@@ -181,25 +254,29 @@ class Lean(S35.Run):
 
     def piece_width(self, piece):
         braced, p = piece
+        if braced and p in self.FONT_LETTERS:
+            return G.advance(p[1], self.weight) * self.size
         if braced and p in ('ar', 'al'):
             return self.ARROW * self.size
+        if braced and p in ('lp', 'rp') or not braced and p == 'i' and self.eric_i:
+            return self.advance(p, 1) * self.size
         if not braced and p == ',':
-            return super().piece_width(piece) - .1 * self.size
+            return super().piece_width(piece)
         if braced and p in self.LETTERS:
             letter, size, x, up = self.LETTERS[p][0]
             return (x + self.advance(letter, size) + (.07 if up else .03)) * self.size
         if braced and p in ('s', 'pi', 'th'):
             return {'s': .66, 'pi': .66, 'th': .52}[p] * self.size
         if braced and p in ('sq', 'cube', 'xroot'):
-            return {'sq': .5, 'cube': .72, 'xroot': .76}[p] * self.size
+            return {'sq': .5, 'cube': .88, 'xroot': .76}[p] * self.size
         return super().piece_width(piece)
 
     def one(self, piece, x, w, cy):
         braced, p = piece
         f, s = self.f, self.size
         cap, lw = s * .7, s * (.095 if self.weight != 'Regular' else .082)
-        if not braced and p == ',':
-            f.text(x - .08 * s, cy, s, self.color, p, self.weight.lower(), 'left')
+        if braced and p in ('lp', 'rp') or not braced and p == 'i' and self.eric_i:
+            self.letter(p, x, cy, s)
         elif braced and p in ('ar', 'al'):
             way = 1 if p == 'ar' else -1
             length, shaft, head, spread = .68 * s, .17 * s, .3 * s, .36 * s
@@ -217,6 +294,7 @@ class Lean(S35.Run):
             for curve in (((.02, .5), (.04, .76), (.19, .78), (.22, .4)), ((.22, .4), (.23, .2), (.27, -.2), (.28, -.4)),
                           ((.28, -.4), (.31, -.78), (.46, -.76), (.48, -.5))):
                 points += [bezier(*curve, i / 5) for i in range(6)][1 if points else 0:]
+            points = [(a, b * .906 - .17) for a, b in points]      # its foot on the letters' base line
             for (ax, ay), (bx, by) in zip(points, points[1:]):
                 f.line(x + ax * s, cy + ay * cap, x + bx * s, cy + by * cap, lw, self.color)
         elif braced and p in self.LETTERS:
@@ -241,34 +319,54 @@ class Lean(S35.Run):
         elif braced and p == 'sq':
             self.radical(x, cy, .02, lw)
         elif braced and p in ('cube', 'xroot'):     # a small index sits in the crook, above the short tick
-            self.radical(x, cy, .24, lw)
+            self.radical(x, cy, .4 if p == 'cube' else .24, lw)
             if p == 'cube':
-                f.text(x + .04 * s, cy - .25 * s, s * .66, self.color, '3', self.weight.lower(), 'left')
+                f.text(x + .04 * s, cy - .16 * s, s * .62, self.color, '3', self.weight.lower(), 'left')
             else:
                 self.letter('x', x + .02 * s, cy - .22 * s, s * .62)
         elif braced and p in ('yx', 'x2', 'ex'):
             low, high = {'yx': ('y', 'x'), 'x2': ('x', '2'), 'ex': ('e', 'x')}[p]
-            end = x + self.advance(low, s) + (.1 if high == 'x' else .04) * s
+            end = x + self.advance(low, s) + (.02 if high == 'x' else .04) * s
             self.letter(low, x, cy, s)
             if high == 'x':
-                self.letter('x', end, cy - .22 * s, s * .8)
+                self.letter('x', end, cy - .36 * s, s * .8)
             else:
                 f.text(end, cy - .36 * s, s * .7, self.color, high, self.weight.lower(), 'left')
         elif braced and p == '1x':
-            f.text(x, cy, s, self.color, '1', self.weight.lower(), 'left')
-            f.text(x + .5 * s, cy, s, self.color, '/', self.weight.lower(), 'left')
-            self.letter('x', x + .9 * s, cy, s)
+            f.text(x, cy, s, self.color, '1/', self.weight.lower(), 'left')
+            self.letter('x', x + .86 * s, cy, s)
         else:
             super().one(piece, x, w, cy)
 
 
 # every legend drawn: (markup, its four corners in the photograph's pixels, the key it is on or None), for the test
 LEGENDS = []
+# the shift legends: (markup, the key below, its side's angle, its ink's points, its lines of the face)
+SHIFT = []
+# the legends on the keys: (markup, key, angle, its ink's points, the point of the key they are centred on)
+PRIMARY = []
 
 
-def say(f, cx, cy, size, color, markup, bg, weight='Medium', angle=0.0, fit=None, key=None, align='center'):
+def centred(f, key, name, cx, cy, angle, draw):
+    """draw(x, y) with its ink's middle, across the angle, on (cx, cy)"""
+    lines, legends = len(f.lines), len(LEGENDS)
+    sa, ca = math.sin(angle), math.cos(angle)
+    f.record = []
+    draw(cx, cy)
+    v = [-(x - cx) * sa + (y - cy) * ca for x, y in f.record]
+    shift = -(min(v) + max(v)) / 2 + CENTRE_NUDGE[0]
+    del f.lines[lines:], LEGENDS[legends:]
+    f.record = []
+    draw(cx - shift * sa, cy + shift * ca)
+    PRIMARY.append((name, key, angle, f.record, (cx, cy)))
+    f.record = None
+
+
+def say(f, cx, cy, size, color, markup, bg, weight='Medium', angle=0.0, fit=None, key=None, align='center', tall=1.0, eric=True):
     f.turn = (angle, cx, cy) if angle else None
     run = Lean(f, size, color, bg, weight)
+    run.eric_i = eric
+    f.tall, f.yscale = ((cy, tall), tall) if tall != 1 else (None, None)
     f.seen = []
     run.draw(cx + (run.width(markup) / 2 if align == 'left' else 0), cy, markup, fit)
     ca, sa = math.cos(-angle), math.sin(-angle)
@@ -278,7 +376,7 @@ def say(f, cx, cy, size, color, markup, bg, weight='Medium', angle=0.0, fit=None
     ca, sa = math.cos(angle), math.sin(angle)
     LEGENDS.append((markup, [(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in
                              ((min(xs), min(ys)), (max(xs), min(ys)), (max(xs), max(ys)), (min(xs), max(ys)))], key))
-    f.turn = None
+    f.turn = f.tall = f.yscale = None
 
 
 def smooth(points):
@@ -348,7 +446,7 @@ def title(f):
     y = 102.5 - size * .35                        # (the base line, less half a capital)
     say(f, 117.5, y, size, TITLE, 'hp', SILVER, 'Bold', align='left')
     say(f, 156.5, y, size, TITLE, '33s', SILVER, 'Regular', align='left')
-    say(f, 231, 121, 27, TITLE, 'scientific calculator', SILVER, 'Regular', fit=227)
+    say(f, 231, 121, 27, TITLE, 'scientific calculator', SILVER, 'Regular', fit=227, eric=False)
     # the emblem: the blue disc on a silver plate
     ex, ey = 484.5 - X0, 79 - Y0
     colors = {'#121215': '#6e7076', '#535355': '#e8e9ec', '#252527': '#8b8d93', '#f3f0ed': '#bfc1c6', '#a6a5a7': '#8f9299',
@@ -456,6 +554,12 @@ def cap(f, codes, draw):
     f.when = ''
 
 
+def face_of(corners):
+    """the top of a key's cap, inside its outline"""
+    cx, cy = centre(corners)
+    return [(x + (cx - x) * .085, y + (cy - y) * .06 - 2.2, max(3, r - 2)) for x, y, r in corners]
+
+
 def grid_key(f, code, key):
     row, col = divmod(code - DOWN, 5)
     corners = key_corners(row, col)
@@ -472,47 +576,76 @@ def grid_key(f, code, key):
 
     def draw():
         f.shape(body, corners)
-        face = [(x + (cx - x) * .085, y + (cy - y) * .06 - 2.2, max(3, r - 2)) for x, y, r in corners]
+        face = face_of(corners)
         f.shape(top + ' texture sheen 6 1 19 signed 110', face)
         a, b = face[0], face[1]
         for p, q in ((a, face[1]),) if col != 2 else ((a, b), (b, face[2])):
             f.line(p[0] + (q[0] - p[0]) * .12, p[1] + (q[1] - p[1]) * .12 + .9, p[0] + (q[0] - p[0]) * .88,
                    p[1] + (q[1] - p[1]) * .88 + .9, 1.6, light)
-        legend(f, key, corners, cx, cy - 1.5, top)
+        legend(f, key, corners, cx, middle(face, cx, col == 2), top)
 
     cap(f, [code], draw)
     return hot(f, code, corners)
 
 
+def along(a, b, x):
+    return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
+
+
+def middle(face, x, vee):
+    """halfway between the top and the bottom edge of a key's face, at x"""
+    if not vee:
+        return (along(face[0], face[1], x) + along(face[3], face[2], x)) / 2
+    top = along(face[0], face[1], x) if x <= face[1][0] else along(face[1], face[2], x)
+    bottom = along(face[5], face[4], x) if x <= face[4][0] else along(face[4], face[3], x)
+    return (top + bottom) / 2
+
+
+def backspace(f, cx, cy):
+    """one arrow: head and shaft in one outline"""
+    c = 23.8
+    f.polygon(WHITE, (cx - .55 * c, cy), (cx - .04 * c, cy - .31 * c), (cx - .04 * c, cy - .12 * c),
+              (cx + .58 * c, cy - .12 * c), (cx + .58 * c, cy + .12 * c), (cx - .04 * c, cy + .12 * c),
+              (cx - .04 * c, cy + .31 * c))
+
+
 def legend(f, key, corners, cx, cy, bg):
+    """the key's own legend, centred on (cx, cy), the middle of its face"""
     value = key['primary']
     angle = lean(cx)
     code = key['code']
-    # down to where the photograph prints it (measured on it, key by key; alike for each kind)
-    if value not in ('yellow', 'blue'):
-        cy += dict.fromkeys(tuple('0123456789C'), 5).get(value, {'{yx}': .5, '+/\u2212': 1, '.': 3, '{ix}{^2}': 5.5, 'ENTER': 5.5}.get(value, 4))
+
+    def turned_by(draw):
+        def run(x, y):
+            f.turn = (angle, x, y) if angle else None
+            draw(x, y)
+            f.turn = None
+        return run
+
+    def boxed(draw):
+        def run(x, y):
+            f.seen = []
+            turned_by(draw)(x, y)
+            drawn(f, value, code)
+        return run
+
     if value in ('yellow', 'blue'):
-        shift_key(f, value, corners, cx, cy + 4, bg)
+        shift_key(f, value, corners, cx, cy, bg)
     elif value in OPERATORS:
-        f.seen = []
-        operator(f, cx, cy - 1, angle, OPERATORS[value])
-        drawn(f, value, code)
+        centred(f, code, value, cx, cy, angle, boxed(lambda x, y: operator(f, x, y, angle, OPERATORS[value])))
     elif value == '{<-}':
-        f.turn = (angle, cx, cy)
-        f.seen = []
-        G.legend(f, cx, cy, 34, WHITE, '<-', bg, head=.6)
-        drawn(f, value, code)
-        f.turn = None
+        centred(f, code, value, cx, cy, angle, boxed(lambda x, y: backspace(f, x, y)))
     elif value == '+/\u2212':                              # the photograph's minus sits low
-        say(f, cx - 7, cy - 7 * math.sin(angle), WORD, WHITE, '+/', bg, 'Medium', angle, key=code)
-        operator(f, cx + 12.5, cy + 7.5, angle, '\u2212', WORD, (cx, cy))
+        def both(x, y):
+            say(f, x - 7, y - 7 * math.sin(angle), WORD, WHITE, '+/', bg, 'Medium', angle, key=code)
+            operator(f, x + 12.5, y + 7.5, angle, '\u2212', WORD, (x, y))
+        centred(f, code, value, cx, cy, angle, both)
     elif value == '.':
-        f.seen = []
-        f.ellipse(cx, cy + 5, 3.6, 3.6, WHITE)
-        drawn(f, value, code)
+        centred(f, code, value, cx, cy, angle, boxed(lambda x, y: f.ellipse(x, y, 3.6, 3.6, WHITE)))
     else:
         size = DIGIT if value in tuple('0123456789C') else WORD
-        say(f, cx, cy, size, WHITE, value, bg, 'Medium', angle, key=code)
+        centred(f, code, value, cx, cy, angle,
+                lambda x, y: say(f, x, y, size, WHITE, value, bg, 'Medium', angle, key=code))
 
 
 OPERATORS = {'/': '\u00f7', '*': '\u00d7', '-': '\u2212', '+': '+'}
@@ -527,9 +660,9 @@ def operator(f, cx, cy, angle, sign, size=None, about=None):
     glyphs[names[ord(sign)]].draw(pen)
     x0, y0, x1, y1 = pen.bounds
     size = size or OPERATOR
-    f.turn = (angle, *(about or (cx, cy))) if angle else None
+    keep, f.turn = f.turn, (angle, *(about or (cx, cy))) if angle else None
     f.text(cx, cy + ((y0 + y1) / 2 - capital / 2) * size / upm, size, WHITE, sign, 'medium')
-    f.turn = None
+    f.turn = keep
 
 
 def shift_key(f, kind, corners, cx, cy, face):
@@ -595,9 +728,11 @@ def bar_key(f, code, key):
         f.line(a[0] + 3, a[1] + 2.2, b[0] - 3, b[1] + 2.2, 2.4, '#ffffffc8' if tone == 'dark' else '#ffffffe0')
         if tone == 'light':
             bar_fade(f, corners)
-        x, y = BAR_AT[code]
-        y += 1.8
-        say(f, x, y, BAR, '#47423f', key['primary'], colour, 'Medium', BAR_LEAN * (1 if x < C else -1), key=code)
+        x = BAR_AT[code][0]
+        y = (along(corners[0], corners[1], x) + along(corners[3], corners[2], x)) / 2
+        angle = BAR_LEAN * (1 if x < C else -1)
+        centred(f, code, key['primary'], x, y, angle,
+                lambda x, y: say(f, x, y, BAR, '#47423f', key['primary'], colour, 'Medium', angle, key=code))
 
     cap(f, [code], draw)
     return hot(f, code, corners, 2)
@@ -661,33 +796,45 @@ def arrows(f):
 
 def labels(f, table):
     colours = dict(teal=TEAL, purple=PURPLE, ink=INK)
+    # on the outer keys the pair's line runs right along the key's edge: a pair with a g stands a little higher
+    lifted = {pair_of(x, y) for name, x, y, _, markup in table
+              if name != 'ink' and 'g' in markup and (x < 195 or x > 2 * C - 195)}
     for name, x, y, size, markup in table:
-        if name != 'ink':
-            size = PLATE
+        colour = colours[name]
+        if name == 'ink':                              # the black letters beside the keys stand upright
+            shown = '{lp}i{rp}' if markup == '(i)' else markup
+            turn = math.radians(10) * (1 if x < C else -1) if markup in ('SPACE', 'ON') else 0.0
+            say(f, x, y, size * .9, colour, shown, SILVER, 'Regular', turn)
+            continue
+        size = PLATE
+        code, cx, cy, angle = place(x, y, size, markup, 1.2 if pair_of(x, y) in lifted else 0.0)
+        first = len(f.lines)
+        f.record = []
         if markup in ('{todn}', '{toup}'):             # a triangle on (under) a line: the 33s's two statistics marks
-            angle, up = turned(x, y), 1 if markup == '{toup}' else -1
-            f.turn = (angle, x, y) if angle else None
-            f.seen = []
-            f.polygon(colours[name], (x, y - 4.5 * up), (x - 4.8, y + 5 * up), (x + 4.8, y + 5 * up))
-            f.line(x - 5, y - 6.5 * up, x + 5, y - 6.5 * up, 2, colours[name])
+            up = 1 if markup == '{toup}' else -1
+            low = 5 if up > 0 else 7.5                 # how far under the middle the mark reaches
+            foot = size * .35 * PLATE_TALL - low
+            mx, my = cx - math.sin(angle) * foot, cy + math.cos(angle) * foot
+            f.turn, f.seen = (angle, mx, my), []
+            f.polygon(colour, (mx, my - 4.5 * up), (mx - 4.8, my + 5 * up), (mx + 4.8, my + 5 * up))
+            f.line(mx - 5, my - 6.5 * up, mx + 5, my - 6.5 * up, 2, colour)
             drawn(f, markup)
             f.turn = None
-            continue
-        if markup == 'R{up}':                           # the thick arrow beside the R
-            angle, ink = turned(x, y), colours[name]
-            say(f, x - 5, y - 5 * math.sin(angle), size, ink, 'R', SILVER, 'Regular', angle)
-            f.turn = (angle, x, y)
-            f.seen = []
-            f.polygon(ink, (x + 5, y - 6), (x + 8.4, y - 1), (x + 6.2, y - 1), (x + 6.2, y + 5.8), (x + 3.8, y + 5.8),
-                      (x + 3.8, y - 1), (x + 1.6, y - 1))
+        elif markup == 'R{up}':                          # the thick arrow beside the R
+            say(f, cx - 5, cy - 5 * math.sin(angle), size, colour, 'R', SILVER, PLATE_WEIGHT, angle, tall=PLATE_TALL)
+            f.turn, f.seen = (angle, cx, cy), []
+            foot = size * .35 * PLATE_TALL
+            f.polygon(colour, (cx + 5, cy - 6), (cx + 8.4, cy - 1), (cx + 6.2, cy - 1), (cx + 6.2, cy + foot),
+                      (cx + 3.8, cy + foot), (cx + 3.8, cy - 1), (cx + 1.6, cy - 1))
             drawn(f, 'R arrow')
             f.turn = None
-            continue
-        if name == 'ink':                              # the black letters beside the keys stand upright
-            say(f, x, y, size * .9, colours[name], markup, SILVER, 'Regular',
-                turned(x, y) if markup in ('SPACE', 'ON') else 0.0)
         else:
-            say(f, x, y, size, colours[name], markup, SILVER, 'Regular', turned(x, y))
+            if markup in ('(', ')'):                   # a little smaller: they reach far under the base line
+                down = size * .15 * .35 * PLATE_TALL
+                size, cx, cy = size * .85, cx - math.sin(angle) * down, cy + math.cos(angle) * down
+            say(f, cx, cy, size, colour, markup, SILVER, PLATE_WEIGHT, angle, tall=PLATE_TALL)
+        SHIFT.append((markup, code, angle, f.record, f.lines[first:]))
+        f.record = None
 
 
 def drawn(f, name, key=None):
@@ -695,6 +842,42 @@ def drawn(f, name, key=None):
     xs, ys = [p[0] for p in f.seen], [p[1] for p in f.seen]
     f.seen = None
     LEGENDS.append((name, [(min(xs), min(ys)), (max(xs), min(ys)), (max(xs), max(ys)), (min(xs), max(ys))], key))
+
+
+def owner(x, y):
+    """the key a shift legend belongs to, the one below it: (its code, x of the column, the top edge's height at x, angle)"""
+    mirror = x > C
+    lx = 2 * C - x if mirror else x
+    col = 0 if x < 195 else 1 if x < 290 else 2 if x < 400 else 3 if x < 495 else 4
+    if y < 400:                                    # above the upper keys
+        left = BARS[0][0]
+        return (1 if mirror else 0), along(left[0], left[1], lx), math.atan(along(left[0], left[1], 1)
+                - along(left[0], left[1], 0)) * (-1 if mirror else 1)
+    for row, (top, _) in enumerate(ROWS):
+        if col == 2:
+            slope, height = 6.5 / 47.5, top + 34 + (lx - 297.5) * 6.5 / 47.5
+        else:
+            slope, height = 1 / 6, top + (lx - 109.5) / 6
+        if height > y:
+            return DOWN + 5 * row + col, height, math.atan(slope) * (-1 if mirror else 1)
+    raise ValueError((x, y))
+
+
+def pair_of(x, y):
+    """which pair of keys the legend at (x, y) belongs to"""
+    code = owner(x, y)[0]
+    if code < DOWN:
+        return code
+    row, col = divmod(code - DOWN, 5)
+    return row, (0, 0, 1, 2, 2)[col], x > C
+
+
+def place(x, y, size, name, lift=0.0):
+    """where a shift legend's capitals are centred so that it stands on its pair's base line: (key, x, y, angle)"""
+    code, height, angle = owner(x, y)
+    base = height - (BASE + lift) / math.cos(angle) + NUDGE.get(name, 0)
+    half = size * .35 * PLATE_TALL
+    return code, x + math.sin(angle) * half, base - math.cos(angle) * half, angle
 
 
 def data(name):
@@ -712,7 +895,7 @@ def plate_labels():
 
 
 def face():
-    del LEGENDS[:]
+    del LEGENDS[:], SHIFT[:], PRIMARY[:]
     f = Turned()
     x, y, w, h = (GLASS[0] - X0) * SCALE, (GLASS[1] - Y0) * SCALE, GLASS[2] * SCALE, GLASS[3] * SCALE
     head = ['face 1', '# HP 33s: our own drawing of the calculator.',

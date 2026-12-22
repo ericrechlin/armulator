@@ -170,6 +170,46 @@ class Run(T.Run):
             return self.EXTRA[p] * self.size
         return super().piece_width(piece)
 
+    def plain(self, piece):
+        """the letters of a piece that the font's own text prints, or None for a drawn one"""
+        return piece[1] if not piece[0] and piece[1] not in '+\u2212' else None
+
+    def draw(self, cx, cy, markup, shrink_to=None):
+        """as the 10bII+'s, but each run of plain letters is one text, so the face can be edited by hand"""
+        if markup.startswith('~'):
+            return super().draw(cx, cy, markup, shrink_to)
+        self.serif = False
+        total = self.width(markup)
+        k = min(1, shrink_to / total) if shrink_to else 1
+        if k < 1:
+            self.size *= k
+            total = self.width(markup)
+        x = cx - total / 2
+        self.bar = None
+        run, left, wide = '', x, 0
+        for p in list(self.pieces(markup)) + [None]:
+            letters = p and self.plain(p)
+            if letters:
+                if not run:
+                    left, wide = x, 0
+                run += letters
+                wide += self.piece_width(p)
+                x += self.piece_width(p)
+                continue
+            if run:                                        # (by its middle: the engine's kerning then moves no edge)
+                weight = {'Regular': 'regular', 'Bold': 'bold'}.get(self.weight, 'medium')
+                self.f.text(left + wide / 2, cy, self.size, self.color, run, weight, 'center')
+                run = ''
+            if p:
+                w = self.piece_width(p)
+                self.one(p, x, w, cy)
+                x += w
+        if self.bar:
+            self.f.fill(self.bar[0] - 1, self.bar[1] - self.bar[2] / 2, x - self.bar[0] + 1.5, self.bar[2], self.color,
+                        self.bar[2] / 2)
+        if k < 1:
+            self.size /= k
+
     def one(self, piece, x, w, cy):
         braced, p = piece
         if braced and p in ('ix', 'iy') and self.weight == 'Regular':     # the italic letters of the regular legends
@@ -623,34 +663,12 @@ def tenths(text):
 
 
 def condensed(f, cx, cy, size, color, text, squeeze):
-    """a Regular legend narrowed to `squeeze` of its width: the font's outlines, drawn as paths"""
-    from fontTools.pens.recordingPen import RecordingPen
-    from fontTools.ttLib import TTFont
-    from fontTools.pens.basePen import decomposeQuadraticSegment
-    font = TTFont(os.path.join(HERE, '..', '..', 'hp30b', 'faces', 'PrimeJost-Regular.ttf'))
-    glyphs, names, upm = font.getGlyphSet(), font.getBestCmap(), font['head'].unitsPerEm
-    k = size / upm
-    cap = font['OS/2'].sCapHeight
-    width = sum(glyphs[names[ord(c)]].width for c in text) * k * squeeze
-    x, base = cx - width / 2, cy + cap * k / 2
-    LEGENDS.append((text, x, x + width, cy, size))
-    for c in text:
-        pen = RecordingPen()
-        glyphs[names[ord(c)]].draw(pen)
-
-        def at(point):
-            return x + point[0] * k * squeeze, base - point[1] * k
-        out = []
-        for op, points in pen.value:
-            if op in ('moveTo', 'lineTo'):
-                out.append(('M' if op == 'moveTo' else 'L', *at(points[0])))
-            elif op == 'qCurveTo':
-                for control, end in decomposeQuadraticSegment(points):
-                    out.append(('Q', *at(control), *at(end)))
-            elif op == 'curveTo':
-                out.append(('C', *at(points[0]), *at(points[1]), *at(points[2])))
-        f.path(color, out)
-        x += glyphs[names[ord(c)]].width * k * squeeze
+    """a Regular legend narrowed to `squeeze` of its width: a smaller type, stretched back up to the height"""
+    width = G.advance(text, 'Regular') * size * squeeze
+    LEGENDS.append((text, cx - width / 2, cx + width / 2, cy, size))
+    f.yscale = round(1 / squeeze, 3)
+    f.text(cx, cy, size * squeeze, color, text, 'regular', 'center')
+    f.yscale = None
 
 
 def cluster_labels(f):

@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "hp35s/tools"))
 import gen_face_35s as g  # noqa: E402
+from face_words import split_words  # noqa: E402
 
 
 def boxes():
@@ -52,6 +53,7 @@ def main():
             outside = r <= x0 or l >= x1 or bt <= y0 or t >= y1
             if not inside and not outside:
                 problems.append("legend %r runs over the edge of key %d" % (text, code))
+    problems += split_words(ROOT / "hp35s/faces/35s.face")
     for line in sorted(set(problems)):
         print("FAIL ", line)
     if not problems:

@@ -217,11 +217,11 @@ async def with_firmware(engine, arguments, work):
     await page.wait_for_timeout(100)
     check("without them the strip and the point are empty", await ink(72, 116, 460, 143) == 0 and await ink(108, 231, 113, 238) == 0)
     # every annunciator the core names, alone: ink in its own place and nowhere else of the strip and the rows between the lines
-    places = {0: (75, 123, 95, 136), 1: (101, 123, 121, 136), 2: (126, 123, 145, 136), 3: (151, 123, 170, 136), 4: (176, 123, 196, 140),
-              5: (201, 123, 207, 136), 6: (209, 123, 228, 136), 7: (232, 123, 238, 136), 8: (240, 123, 246, 136), 9: (247, 123, 253, 136),
-              10: (255, 123, 261, 136), 11: (263, 123, 269, 136), 12: (274, 123, 292, 136), 13: (298, 123, 325, 136), 14: (331, 123, 350, 136),
-              15: (355, 123, 375, 136), 16: (381, 123, 396, 136), 17: (403, 123, 421, 136), 18: (423, 123, 436, 136), 19: (440, 123, 455, 136),
-              20: (75, 146, 86, 156), 21: (76, 188, 86, 196), 22: (444, 188, 454, 196), 23: (445, 146, 452, 156), 24: (445, 146, 452, 156),
+    places = {0: (75, 123, 95, 136), 1: (101, 123, 121, 136), 2: (125, 123, 147, 137), 3: (149, 123, 172, 137), 4: (174, 123, 198, 140),
+              5: (201, 123, 209, 137), 6: (209, 123, 231, 137), 7: (232, 123, 239, 137), 8: (240, 123, 247, 137), 9: (248, 123, 255, 137),
+              10: (256, 123, 263, 137), 11: (264, 123, 271, 137), 12: (273, 123, 294, 137), 13: (296, 123, 327, 137), 14: (330, 123, 352, 137),
+              15: (353, 123, 376, 137), 16: (379, 123, 399, 137), 17: (399, 123, 422, 140), 18: (422, 123, 437, 136), 19: (439, 123, 455, 136),
+              20: (75, 145, 90, 157), 21: (76, 188, 86, 196), 22: (444, 188, 454, 196), 23: (445, 146, 452, 156), 24: (445, 146, 452, 156),
               25: (445, 163, 452, 173), 26: (445, 163, 452, 173)}
     empty = "'0'.repeat(980)"
     whole = (0, 0, 84, 4)
@@ -233,6 +233,29 @@ async def with_firmware(engine, arguments, work):
         everything = await ink(72, 116, 460, 246)
         check(f"annunciator {n} draws in its own place and only there", inside > 8 and everything == inside, f"{inside} of {everything}")
         pictures[n] = await page.evaluate("lite.screen()")
+    # the words as a photograph of the calculator has them: broad letters about 11.5 high, and G against RAD, reading GRAD
+    async def shape(lit):
+        """the lit words' ink: its left, width and height, and the widest clear gap inside it (all in the picture's units)"""
+        await page.evaluate(f"lite.glass({empty}, {lit})")
+        await page.wait_for_timeout(60)
+        return await page.evaluate("""async () => {
+            const image = new Image(); image.src = lite.screen(); await image.decode();
+            const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
+            const c = canvas.getContext("2d"); c.drawImage(image, 0, 0);
+            const k = image.width / 388, w = image.width, h = Math.round(21 * k);
+            const data = c.getImageData(0, Math.round(5 * k), w, h).data;
+            const columns = [], rows = [];
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4] < 90) { columns[x] = 1; rows[y] = 1; }
+            const xs = Object.keys(columns).map(Number), ys = Object.keys(rows).map(Number);
+            let gap = 0;
+            for (let i = 1; i < xs.length; i++) gap = Math.max(gap, xs[i] - xs[i - 1] - 1);
+            return { left: 72 + xs[0] / k, width: (xs[xs.length - 1] - xs[0] + 1) / k, height: (Math.max(...ys) - Math.min(...ys) + 1) / k, gap: gap / k };
+        }""")
+    grad, rad, g = await shape([5, 6]), await shape([6]), await shape([5])
+    check("G stands directly beside RAD: with both lit they read GRAD", grad["gap"] <= 2.2 and grad["width"] < rad["width"] + g["width"] + 2.5,
+          f"widest gap {grad['gap']:.1f}, {grad['width']:.1f} wide against {g['width']:.1f} and {rad['width']:.1f}")
+    check("the annunciators' capitals are about 11.5 high, not tall and narrow", 10.5 <= rad["height"] <= 12.5 and rad["width"] >= 18.5,
+          f"RAD {rad['width']:.1f} by {rad['height']:.1f}")
     # the shift marks are the 32SII's: a dark box with a light arrow, the right one the left one's mirror image
     async def box_pixels(n, x0):
         await page.evaluate(f"lite.glass({empty}, [{n}])")
