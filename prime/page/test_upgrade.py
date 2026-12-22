@@ -50,6 +50,20 @@ IDBObjectStore.prototype.put = function (value, name) {
     return put.call(this, value, name);
 };"""
 
+# Closes the calculator, as far as the page can tell, at the moment the one that came along is put in, and
+# notes what the page made of it. From then on the browser stores nothing: once that calculator has
+# started the page may save it at any time, also while the tab closes, and that is a complete one.
+CLOSE_AT_START = """addEventListener("DOMContentLoaded", () => {
+    new MutationObserver((_, watch) => {
+        const stage = document.getElementById("stage");
+        if (!stage || !("running" in stage.dataset)) return;
+        watch.disconnect();
+        localStorage.noRoom = 1;
+        dispatchEvent(new Event("pagehide"));
+        window.closedAtStart = { booting: primeLite.booting(), saving: primeLite.unsaved() };
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-running"] });
+});"""
+
 
 def older(build, core):
     """This page as another build, with that build's program."""
@@ -177,16 +191,23 @@ async def session(playwright, browser, pages, shots, only):
             await (await download.value).save_as(state)
             await calc.page.close()
 
-            # The tab is closed while the page brings it along, and again before the new one is saved.
-            case.file.write_bytes(new)
-            for moment, expression in (("while it is brought along", "document.getElementById('status').textContent.includes('bringing the calculator along')"),
-                                       ("before the first save", "'running' in document.getElementById('stage').dataset")):
+            # The tab is closed while the page brings it along, and again before the new one has started.
+            async def visit(expression):
                 calc.page = await calc.context.new_page()
+                await calc.page.add_init_script(CLOSE_AT_START)
                 await calc.page.goto(case.file.as_uri())
-                seen = await calc.until(expression, 60)
+                return await calc.until(expression, 60)
+            async def left(moment, seen):
                 now = await calc.js(f"({RECORD})([''])")
                 await calc.page.close(run_before_unload=False)
                 case.check(f"a tab closed {moment} leaves the old one stored", seen and now["build"] == "0123456789abcdef01234567", str(now))
+            case.file.write_bytes(new)
+            await left("while it is brought along", await visit(
+                "document.getElementById('status').textContent.includes('bringing the calculator along')"))
+            seen = await visit("!!window.closedAtStart")
+            closed = await calc.js("window.closedAtStart")
+            case.check("closing does not save it before it has started", closed == {"booting": True, "saving": False}, str(closed))
+            await left("before the new one has started", seen)
 
             # The browser stores nothing: the old one stays as it was, and comes along at the next visit.
             await calc.context.add_init_script("if (!localStorage.once) { localStorage.once = 1; localStorage.noRoom = 1; }")
