@@ -472,17 +472,26 @@ function createModel(host) {
       if (!lost) try {
         // ON/C after Shift would be OFF, so a pending Shift is taken back first.
         if (core.core39_annunciators() & 1) core.core39_key(SHIFT_KEY);
+        // By the calculator's own time, not the clock: on a slow computer it is far behind.
+        const passed = async (ticks, enough = () => false) => {
+          const end = core.core39_ticks() + ticks;
+          while (calc.alive && !calc.off && core.core39_ticks() < end && !enough()) await later(50);   // off, it gets no time
+        };
         core.core39_key_down(ON_KEY);
-        await later(600);
+        await passed(60);
         core.core39_key_up(ON_KEY);
-        await later(2500);   // longer than it takes the core to call a calculator busy
-        lost = core.core39_busy() === 1;
+        await passed(250);   // longer than it takes the core to call a calculator busy
+        await passed(750, () => core.core39_busy() !== 1);
+        lost = !calc.alive || core.core39_busy() === 1;
       } catch { lost = true; }
       calc.dispose();   // no timer of the old session stays behind
       if (!lost) return new Calculator39(core);
       let kept = 0;
       try { kept = core.core39_warm_reset(); } catch { /* a core that stopped with an error */ }
-      if (kept) return new Calculator39(core);
+      if (kept) {
+        page.afterStart("The calculator could not be stopped, so it went back to before the last key it took. What it stored since then is gone.", true);
+        return new Calculator39(core);
+      }
       page.afterStart("There was nothing to go back to, so the calculator started afresh.", false);
       return new Calculator39(await start(firmware));
     },

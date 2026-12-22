@@ -576,6 +576,42 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         check("and what the program stored before it was lost", await result("D+1") == await result("10"))
         await calc.press(ON, wait=1)
 
+        # The same on a computer that is busy with something else: the calculator gets no time in the first 6 s of the reset.
+        await paste("D:=19;WHILE 1 DO END;\n", 2)
+        for _ in range(120):
+            if await calc.js("() => !document.querySelector('#reset-now').hidden"):
+                break
+            await calc.wait(.5)
+        await calc.js("""() => { const slow = lite.calc(), frame = slow.frame.bind(slow), end = performance.now() + 6000;
+            window.held = 0;
+            slow.frame = () => { if (performance.now() >= end) return frame(); window.held++; return false; }; }""")
+
+        async def reset_ended():
+            for _ in range(240):
+                if await calc.js("() => !document.querySelector('#restart').disabled"):
+                    break
+                await calc.wait(.25)
+            await calc.running()
+            await calc.settle()
+
+        async def d_is_19():
+            got, want, other = await result("D+1"), await result("20"), await result("21")
+            await calc.press(ON, wait=1)
+            return got == want and got != other
+
+        await calc.page.click("#reset-now")
+        await reset_ended()
+        held = await calc.js("() => window.held")
+        check("Reset on a busy computer keeps what the program stored", held > 20 and await d_is_19(),
+              f"{held} frames without time, {await calc.page.inner_text('#status')!r}")
+        await calc.js("() => lite.idle()")
+        off = await calc.js("() => lite.off()")
+        await calc.page.click("#settings-link")
+        await calc.page.click("#restart")
+        await reset_ended()
+        check("Reset of a calculator that is off ends, and keeps what was stored", off and await d_is_19(),
+              f"off {off}, {await calc.page.inner_text('#status')!r}")
+
         # A long loop keeps the processor busy: what it gets in a tick is the setting.
         async def choose(value):
             await calc.js("v => { const s = document.querySelector('#speed'); s.value = v; s.onchange(); }", value)
