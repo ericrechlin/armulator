@@ -165,6 +165,7 @@ impl Machine {
         // newer build's would call into the middle of the older runtime's functions.)
         let mut redirects: Vec<(&u32, &u32)> = self.redirects.iter().collect(); redirects.sort();
         w.u32(redirects.len() as u32); for (a, t) in redirects { w.u32(*a); w.u32(*t); }
+        self.bus.save_transfers(&mut w);
         w.0
     }
     /// Restore a state saved by `save_state` from the same firmware (load the firmware first).
@@ -190,6 +191,7 @@ impl Machine {
             for _ in 0..r.u32()? { let a = r.u32()?; redirects.insert(a, r.u32()?); }
             redirects
         } else { redirects_in(REDIRECTS_1) };       // saved before states had them
+        if r.d.len() > r.p { bus.load_transfers(&mut r)?; }
         self.inside = redirects_inside(&redirects); self.redirects = redirects;
         self.cpu = cpu; self.bus = bus; self.bus.last_idle = self.bus.ticks; self.executed = executed; self.since_tick = since_tick; self.irqs = irqs; self.sched = sched;
         Ok(())

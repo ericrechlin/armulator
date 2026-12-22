@@ -83,6 +83,17 @@ impl Bus {
         w.u32(k.len() as u32); for &x in k { w.u32(x); w.bytes(&self.disk[&x][..]); }
         self.nand.save(w);
     }
+    /// The transfers a program can be in the middle of: the drive's sector and buffer, written before its command, and the
+    /// panel port's command with its arguments. (They follow the rest of a saved state: older ones end without them.)
+    pub fn save_transfers(&self, w: &mut crate::state::W) {
+        w.words(&self.disk_regs);
+        w.u32(self.lcd_cmd); w.u32(self.lcd_x); w.u32(self.lcd_y); w.words(&self.lcd_args);
+    }
+    pub fn load_transfers(&mut self, r: &mut crate::state::R) -> Result<(), String> {
+        let d = r.words()?; if d.len() != 4 { return Err("saved state does not fit".into()); } self.disk_regs.copy_from_slice(&d);
+        self.lcd_cmd = r.u32()?; self.lcd_x = r.u32()?; self.lcd_y = r.u32()?; self.lcd_args = r.words()?;
+        Ok(())
+    }
     /// One data word to the panel port. The panel is written in pages of one byte per column; the annunciators are the single-byte cells
     /// outside the picture (page 0 to 7 at columns 6, 17, 30, 43, 55, 63, 69, 75, 76 and 78).
     fn lcd_data(&mut self, v: u32) {
