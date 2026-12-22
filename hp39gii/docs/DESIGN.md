@@ -32,7 +32,8 @@ You load HP's `firmware.sb`. The core:
 The page is `../../lite` (faceplate, scaling, input, saving) with `page/model.js` and `page/keys.js` for this
 calculator, put into one offline HTML file by `build.py`. The core runs in step with real time; the page reads
 its bitmap and annunciators and sends key presses. The saved memory is the core's whole state, so it includes
-the runtime that was running: after a change to `runtime/`, New Calculator starts on the new one.
+the runtime that was running and the redirects into it: after a change to `runtime/`, New Calculator starts on
+the new one.
 
 ## Checks
 

@@ -2,6 +2,9 @@
 # Builds the open-source runtime that stands in for the part of HP's firmware that is encrypted
 # in firmware.sb.  Needs arm-linux-gnueabi-gcc and binutils.  Output: ../core/runtime/runtime.bin
 # (loaded at 0x700000) and ../core/runtime/redirects.txt (address in the firmware -> our function).
+# A saved state holds the runtime it was saved with and the redirects into it, and goes on running that one, so a
+# rebuild does not disturb it. What a runtime asks of the core (the device registers it uses) must keep working.
+# ../core/runtime/redirects-1.txt is for states saved before they held their redirects: leave it as it is.
 set -e
 cd "$(dirname "$0")"
 mkdir -p build

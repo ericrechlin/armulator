@@ -27,6 +27,9 @@ pub const FB_ROWS: usize = 127;
 pub const FB_ROW_BYTES: usize = 86;       // 86 bytes of three pixels = 258 columns (the panel shows 256)
 const RUNTIME: &[u8] = include_bytes!("../runtime/runtime.bin");
 const REDIRECTS: &str = include_str!("../runtime/redirects.txt");
+/// The redirects of the runtime as it was before a saved state carried its own (see `save_state`): a state without
+/// them was saved by that runtime, which is part of its memory, and goes on with these. Never rebuilt.
+const REDIRECTS_1: &str = include_str!("../runtime/redirects-1.txt");
 const ENTRY: u32 = 0x70_0000;
 
 pub mod fat;
@@ -89,19 +92,31 @@ pub fn parse_sb(data: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
     Ok(out)
 }
 
+/// The redirects in a redirects.txt: address in the firmware -> function of the runtime.
+fn redirects_in(text: &str) -> HashMap<u32, u32> {
+    let mut redirects = HashMap::new();
+    for l in text.lines() {
+        let l = l.split('#').next().unwrap_or("").trim();
+        let mut it = l.split_whitespace();
+        if let (Some(a), Some(t)) = (it.next(), it.next()) {
+            redirects.insert(u32::from_str_radix(a, 16).unwrap(), u32::from_str_radix(t, 16).unwrap());
+        }
+    }
+    redirects
+}
+/// Which halfwords of the image have a redirect (what `hook` looks at first).
+fn redirects_inside(redirects: &HashMap<u32, u32>) -> Vec<bool> {
+    let mut inside = vec![false; 0x40_0000];
+    for &a in redirects.keys() {
+        if a >= IMAGE_BASE { if let Some(here) = inside.get_mut((a >> 1) as usize - (IMAGE_BASE >> 1) as usize) { *here = true; } }
+    }
+    inside
+}
+
 impl Machine {
     pub fn new() -> Machine {
-        let mut redirects = HashMap::new();
-        let mut inside = vec![false; 0x40_0000];
-        for l in REDIRECTS.lines() {
-            let l = l.split('#').next().unwrap_or("").trim();
-            let mut it = l.split_whitespace();
-            if let (Some(a), Some(t)) = (it.next(), it.next()) {
-                let (a, t) = (u32::from_str_radix(a, 16).unwrap(), u32::from_str_radix(t, 16).unwrap());
-                redirects.insert(a, t);
-                if a >= IMAGE_BASE { inside[(a >> 1) as usize - (IMAGE_BASE >> 1) as usize] = true; }
-            }
-        }
+        let redirects = redirects_in(REDIRECTS);
+        let inside = redirects_inside(&redirects);
         let mut m = Machine {
             cpu: Cpu::new(), bus: Bus::new(), key_hold_until: [0; 64], key_down: 0, press_holds: vec![], redirects, inside, executed: 0, since_tick: 0, chunk: 20000,
             tick_insns: TICK_INSNS,
@@ -145,6 +160,11 @@ impl Machine {
         w.u32(pages.len() as u32);
         for pg in pages { w.u32(pg); w.0.extend_from_slice(&self.bus.ram[pg as usize * 4096..pg as usize * 4096 + 4096]); }
         w.0.extend_from_slice(&self.bus.ann);       // after the pages: older saved states end without them
+        // The runtime is in the pages above, as this build or an earlier one loaded it, and the state goes on running that
+        // one: its stacks and tables are full of its addresses. So the redirects into it belong to the state as well. (A
+        // newer build's would call into the middle of the older runtime's functions.)
+        let mut redirects: Vec<(&u32, &u32)> = self.redirects.iter().collect(); redirects.sort();
+        w.u32(redirects.len() as u32); for (a, t) in redirects { w.u32(*a); w.u32(*t); }
         w.0
     }
     /// Restore a state saved by `save_state` from the same firmware (load the firmware first).
@@ -155,7 +175,9 @@ impl Machine {
         let mut cpu = Cpu::new(); cpu.load(&mut r)?;
         let (executed, since_tick, irqs) = (r.u64()?, r.u64()?, r.u64()?);
         let mut sched = vec![]; for _ in 0..r.u32()? { let t = r.u64()?; let c = r.u8()?; sched.push((t, c)); }
-        let mut bus = Bus::new(); bus.load(RUNTIME_BASE, RUNTIME); bus.load(IMAGE_BASE, &self.image);
+        // The memory is the image plus the saved pages, the saved runtime among them. This build's runtime is not put
+        // under them: where it is longer than the saved one, it would show through in pages the saved one has empty.
+        let mut bus = Bus::new(); bus.load(IMAGE_BASE, &self.image);
         bus.load_devices(&mut r)?;
         for _ in 0..r.u32()? {
             let pg = r.u32()? as usize; if pg >= bus.ram.len() / 4096 { return Err("saved state does not fit".into()); }
@@ -163,6 +185,12 @@ impl Machine {
         }
         let mut bus = bus;
         if r.d.len() - r.p >= 10 { for i in 0..10 { bus.ann[i] = r.u8()?; } bus.ann_seen_battery = bus.ann[6..].iter().any(|&x| x != 0); }
+        let redirects = if r.d.len() - r.p >= 4 {
+            let mut redirects = HashMap::new();
+            for _ in 0..r.u32()? { let a = r.u32()?; redirects.insert(a, r.u32()?); }
+            redirects
+        } else { redirects_in(REDIRECTS_1) };       // saved before states had them
+        self.inside = redirects_inside(&redirects); self.redirects = redirects;
         self.cpu = cpu; self.bus = bus; self.bus.last_idle = self.bus.ticks; self.executed = executed; self.since_tick = since_tick; self.irqs = irqs; self.sched = sched;
         Ok(())
     }
