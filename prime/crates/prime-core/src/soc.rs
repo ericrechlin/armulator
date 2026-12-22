@@ -399,9 +399,11 @@ impl Soc {
         let mut end = 0usize;
         for (vaddr, bytes) in &elf.segments {
             let off = (*vaddr - base) as usize;
-            if off + bytes.len() <= ram.len() {
-                ram[off..off + bytes.len()].copy_from_slice(bytes);
-                end = end.max(off + bytes.len());
+            // (a checked sum: on the 32-bit build a far-away segment wraps around)
+            let last = off.checked_add(bytes.len());
+            if let Some((last, room)) = last.and_then(|last| Some((last, ram.get_mut(off..last)?))) {
+                room.copy_from_slice(bytes);
+                end = end.max(last);
             }
         }
         let mut bus = Bus::new(base, ram);

@@ -143,8 +143,10 @@ pub fn parse_elf(image: &[u8]) -> Result<ElfImage, LoadError> {
     let phnum = u16_at(44);
     let mut segments = Vec::new();
     for i in 0..phnum {
-        let o = phoff + i * phentsize;
-        if o + 32 > image.len() {
+        // Checked sums: where `usize` is 32 bits (the page), a header offset
+        // near 4 GiB would wrap around and pass a plain comparison.
+        let o = phoff.checked_add(i * phentsize).ok_or(LoadError::Truncated)?;
+        if o.checked_add(32).is_none_or(|end| end > image.len()) {
             return Err(LoadError::Truncated);
         }
         let p_type = u32_at(o);
@@ -154,10 +156,8 @@ pub fn parse_elf(image: &[u8]) -> Result<ElfImage, LoadError> {
         let offset = u32_at(o + 4) as usize;
         let vaddr = u32_at(o + 8);
         let filesz = u32_at(o + 16) as usize;
-        if offset + filesz > image.len() {
-            return Err(LoadError::Truncated);
-        }
-        segments.push((vaddr, image[offset..offset + filesz].to_vec()));
+        let bytes = offset.checked_add(filesz).and_then(|end| image.get(offset..end));
+        segments.push((vaddr, bytes.ok_or(LoadError::Truncated)?.to_vec()));
     }
     Ok(ElfImage { entry, segments, code: code_section(image) })
 }
