@@ -34,13 +34,34 @@
   if (theme() !== "auto") document.documentElement.dataset.theme = theme();
   $("toolbar").hidden = read("armulator:hide-header") === "1";
 
-  $("model").onchange = async () => {
-    const next = $("model").value;
+  // The keyboard steps through the closed list one model at a time: that only picks the name. Enter, or
+  // leaving the list, loads it. A choice made in the open list, or with the mouse, loads it at once.
+  const list = $("model");
+  let stepping = false;
+  async function change() {
+    const next = list.value;
     // What was typed last is stored before the page goes.
     for (let i = 0; i < 40 && hooks()?.unsaved(); i++) await new Promise(done => setTimeout(done, 100));
     write("armulator:model", next);
     location.assign(`${location.pathname}?model=${next}`);
-  };
+  }
+  const showName = () => { $("model-short").textContent = SITE_MODELS.find(model => model.id === list.value).short; };
+  list.addEventListener("keydown", event => {
+    if (event.key === "Enter" && list.value !== id) { event.preventDefault(); change(); }
+    else if (event.key === "Escape") { list.value = id; showName(); }
+    step(event);
+  });
+  // A letter's change comes with the keypress, which may be a turn of its own.
+  list.addEventListener("keypress", step);
+  // The closed list changes within the key press. The mark goes right after it, not on keyup: where an
+  // arrow key opens the list instead, the open list takes the keyup.
+  function step(event) {
+    stepping = !event.altKey && (/^(Arrow|Page)|^(Home|End)$/.test(event.key) || (event.key.length === 1 && event.key !== " "));
+    setTimeout(() => { stepping = false; });
+  }
+  list.onchange = () => { showName(); if (!stepping) change(); };
+  // Another window taking over is not leaving the list: the list keeps the focus then.
+  list.addEventListener("blur", () => { if (document.activeElement !== list && list.value !== id) change(); });
 
   // ------------------------------------------------------------ panels
 

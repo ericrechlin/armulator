@@ -458,6 +458,36 @@ async def leaving_the_keypad(engine, address):
     await browser.close()
 
 
+async def model_list_by_keyboard(engine, address):
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 1100, "height": 850})
+    calc = await Calculator(context, address).open("30b")
+    page = calc.page
+    here, short = "location.search", "document.getElementById('model-short').textContent"
+    above = await calc.js("(() => { const all = [...document.getElementById('model').options].map(o => o.value); return all[all.indexOf('30b') - 1]; })()")   # whichever models are built
+    await page.focus("#model")
+    await page.keyboard.press("ArrowUp")
+    await asyncio.sleep(2)
+    check("model list: an arrow key picks a name and loads nothing",
+          await calc.js(here) == "?model=30b" and await calc.js(short) != "HP-30b", f"{await calc.js(here)} {await calc.js(short)}")
+    await page.keyboard.press("Escape")
+    check("model list: Escape goes back", await calc.js("document.getElementById('model').value") == "30b")
+    await page.keyboard.press("ArrowUp")
+    await page.keyboard.press("Enter")
+    check("model list: Enter loads it", await calc.until(f"location.search === '?model={above}'", 20), await calc.js(here))
+    await calc.ready()
+    await page.focus("#model")
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("Tab")
+    check("model list: so does leaving the list", await calc.until("location.search === '?model=30b'", 20), await calc.js(here))
+    await calc.ready()
+    # Where an arrow key opens the list, the page sees the key go down but not come up.
+    await calc.js("document.getElementById('model').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}))")
+    await asyncio.sleep(.3)
+    await page.select_option("#model", "35s")
+    check("model list: a choice in a list an arrow key opened loads at once", await calc.until("location.search === '?model=35s'", 20), await calc.js(here))
+    await browser.close()
+
 async def fault_tests(engine, address, only):
     for test in FAULTS:
         if only and test.__name__ not in only:
@@ -468,7 +498,7 @@ async def fault_tests(engine, address, only):
             check(f"{test.__name__}: ran", False, repr(error)[:400])
 
 
-FAULTS = [theme_without_storage, leaving_the_keypad]
+FAULTS = [theme_without_storage, leaving_the_keypad, model_list_by_keyboard]
 
 
 async def main():
