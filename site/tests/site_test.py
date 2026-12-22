@@ -488,6 +488,26 @@ async def model_list_by_keyboard(engine, address):
     check("model list: a choice in a list an arrow key opened loads at once", await calc.until("location.search === '?model=35s'", 20), await calc.js(here))
     await browser.close()
 
+async def panel_on_a_small_phone_on_its_side(engine, address):
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 568, "height": 320}, has_touch=True)
+    calc = await Calculator(context, address).open("30b")
+    page = calc.page
+    face = "(() => { const r = document.getElementById('stage').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()"
+    before = await calc.js(face)
+    await page.click("#settings-link")
+    await page.click("#keys-button")
+    await asyncio.sleep(1)
+    after = await calc.js(face)
+    check("568x320: a panel does not squeeze the calculator", after == before, f"{before} -> {after}")
+    close = "aside[data-panel=keys] .panel-title button"
+    box = await page.locator(close).bounding_box()
+    check("568x320: its Close is in sight", bool(box) and box["y"] >= 0 and box["y"] + box["height"] <= 320 and box["x"] + box["width"] <= 568, str(box))
+    await page.click(close)
+    await page.click("aside[data-panel=settings] .panel-title button")
+    check("568x320: and Close gives the calculator back", await calc.js("document.getElementById('panels').children.length") == 0)
+    await browser.close()
+
 async def fault_tests(engine, address, only):
     for test in FAULTS:
         if only and test.__name__ not in only:
@@ -498,7 +518,7 @@ async def fault_tests(engine, address, only):
             check(f"{test.__name__}: ran", False, repr(error)[:400])
 
 
-FAULTS = [theme_without_storage, leaving_the_keypad, model_list_by_keyboard]
+FAULTS = [theme_without_storage, leaving_the_keypad, model_list_by_keyboard, panel_on_a_small_phone_on_its_side]
 
 
 async def main():

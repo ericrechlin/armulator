@@ -44,4 +44,10 @@
     .grip { display: none }
     .site header { flex-wrap: wrap }
   }
+  /* A phone on its side: under the calculator a panel would leave it no room, so it lies over it. */
+  @media (max-width: 719px) and (max-height: 480px) and (orientation: landscape) {
+    #workspace { position: relative }
+    #panels { position: absolute; inset: 0; z-index: 1; flex: none }
+    #panels > aside { height: 100%; box-sizing: border-box }
+  }
   #resetdlg .actions button { flex: 0 0 auto }
