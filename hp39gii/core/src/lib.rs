@@ -36,6 +36,7 @@ const REDIRECTS_1: &str = include_str!("../runtime/redirects-1.txt");
 const ENTRY: u32 = 0x70_0000;
 
 pub mod fat;
+mod repair;
 fn fnv(d: &[u8]) -> u64 { let mut h = 0xcbf29ce484222325u64; for &b in d { h = (h ^ b as u64).wrapping_mul(0x100000001b3); } h }
 
 pub struct Machine {
@@ -183,11 +184,13 @@ impl Machine {
         // under them: where it is longer than the saved one, it would show through in pages the saved one has empty.
         let mut bus = Bus::new(); bus.load(IMAGE_BASE, &self.image);
         bus.load_devices(&mut r)?;
+        let mut pages = vec![];
         for _ in 0..r.u32()? {
             let pg = r.u32()? as usize; if pg >= bus.ram.len() / 4096 { return Err("saved state does not fit".into()); }
             let page = r.take_page()?; bus.ram[pg * 4096..pg * 4096 + 4096].copy_from_slice(page);
+            pages.push(pg);
         }
-        let mut bus = bus;
+        repair::runtime(&mut bus.ram, &pages, &cpu);
         if r.d.len() - r.p >= 10 { for i in 0..10 { bus.ann[i] = r.u8()?; } bus.ann_seen_battery = bus.ann[6..].iter().any(|&x| x != 0); }
         let redirects = if r.d.len() - r.p >= 4 {
             let mut redirects = HashMap::new();
