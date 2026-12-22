@@ -163,7 +163,13 @@ impl Machine {
         self.bus.cur_pc = self.cpu.pc;
         let c = self.cpu.step(&mut self.bus); self.bus.cycles += c as u64;
         for (n, bit) in [(0usize, 0x04u8), (1, 0x20)] {
-            while self.bus.cycles >= self.bus.next_tick[n] { self.bus.irq_flags |= bit; self.bus.next_tick[n] += TICK_PERIOD[n]; }
+            // However many ticks were missed (the 33s's clock runs on while its processor is stopped), they are one
+            // flag: go straight to the first tick after now instead of counting them one by one.
+            let next = self.bus.next_tick[n];
+            if self.bus.cycles >= next {
+                self.bus.irq_flags |= bit;
+                self.bus.next_tick[n] = next + ((self.bus.cycles - next) / TICK_PERIOD[n] + 1) * TICK_PERIOD[n];
+            }
         }
         if self.bus.irq_flags & self.bus.irq_enable != 0 && !self.cpu.i { self.cpu.interrupt(&mut self.bus, 0xfffe, false); self.bus.cycles += 7; }
     }
@@ -188,6 +194,9 @@ pub fn rom_from_image(image: &[u8]) -> Result<Vec<u8>, RomError> {
 }
 
 fn fnv(data: &[u8]) -> u64 { data.iter().fold(0xcbf29ce484222325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x100000001b3)) }
+
+/// More cycles than a snapshot can hold: 2^62, which is thousands of years of this clock.
+const MAX_CYCLES: u64 = 1 << 62;
 
 const SNAP_MAGIC: &[u8; 8] = if cfg!(feature = "hp33s") { b"H33SSAV1" } else { b"H35SSAV1" };
 
@@ -220,6 +229,8 @@ impl Machine {
         let tail = cfg!(feature = "hp33s") as usize;
         if s.len() != head + 0x4000 + 0x10000 + tail || &s[..8] != SNAP_MAGIC || s[8..16] != fnv(&self.bus.rom).to_le_bytes() { return false; }
         let u64_at = |i: usize| u64::from_le_bytes(s[i..i + 8].try_into().unwrap());
+        // A cycle count no calculator reaches (thousands of years) is a damaged file, and would overflow the clock.
+        if u64_at(28) >= MAX_CYCLES || u64_at(36) >= MAX_CYCLES { return false; }
         let mut i = 16;
         let f = &s[i..i + 10]; i += 10;
         let (c, b) = (&mut self.cpu, &mut self.bus);
@@ -228,7 +239,8 @@ impl Machine {
         c.pc = u16::from_le_bytes([s[i], s[i + 1]]); i += 2;
         c.cycles = u64_at(i); i += 8;
         b.cycles = u64_at(i); i += 8;
-        b.next_tick = [u64_at(i), u64_at(i + 8)]; i += 16;
+        // a tick is never further away than its period: one that is would leave the calculator without its key scan
+        b.next_tick = [u64_at(i).min(b.cycles + TICK_PERIOD[0]), u64_at(i + 8).min(b.cycles + TICK_PERIOD[1])]; i += 16;
         b.irq_flags = s[i]; b.irq_enable = s[i + 1]; b.store_latch = s[i + 2]; b.bank = s[i + 3] as usize; b.port18 = s[i + 4]; i += 5;
         b.store_ptr = u16::from_le_bytes([s[i], s[i + 1]]); i += 2;
         for col in 0..COLUMNS { for row in 0..5 { b.keys[col][row] = s[i] != 0; i += 1; } }
