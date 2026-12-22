@@ -405,9 +405,47 @@ function createModel(host) {
   }
   // The soft keys of an open entry outside Home, of a message or menu, and of a field with a list to choose from.
   const CANCEL_OK = 4243934981, ONLY_OK = 154582420, CHOOSE = 112228346;
+  // What the calculator itself says it shows: six pointers to the soft keys it has now, each to its entry in the
+  // firmware. A list has soft keys of its own, also under a menu opened from them. One not named here takes text.
+  const SOFT_KEY_ENTRIES = 0x3360d38c;
+  const LISTS = new Set([
+    0x30c45a90,  // Program Catalog: New
+    0x30c45250,  // Note Catalog: New
+    0x30c2f95c,  // Application Library: Reset
+    0x30c40814,  // Lists: Delete
+    0x30c43744,  // Matrices: Delete
+    0x30c43b68,  // Memory Manager: Info
+    0x30c43a3c,  // its User Variables: Reset
+    0x30c43af8,  // its Backups: the second key
+  ]);
+  const MENUS = new Set([
+    0x30c42a6c,  // Toolbox: CAS
+    0x30c46b50,  // Vars: the second key
+    0x30c46cc8,  // Menu: Cancel
+  ]);
+  function shows(entries) {
+    const { ex } = host.calc().machine;
+    for (let i = 0; i < 6; i++) if (entries.has(ex.prime_peek32(SOFT_KEY_ENTRIES + 4 * i))) return true;
+    return false;
+  }
+  /**
+   * Whether a program has the screen that was started from a list. The calculator keeps the list's soft keys then, but
+   * the program may read the keys itself. Its hourglass shows, or it has drawn over that and the title bar.
+   */
+  function programShows() {
+    const { data } = sourcePaint.getImageData(0, 8, 271, 8), rows = new Set();   // below the Shift and Alpha marks
+    for (let y = 0; y < 8; y++) {
+      const [left, right] = [2, 270].map(x => data.slice(4 * (271 * y + x), 4 * (271 * y + x) + 3).join());
+      if (left !== right) return true;
+      rows.add(left);
+    }
+    return rows.size < 4 || programRunning();  // the bar is shaded from top to bottom
+  }
   /** Why text would not arrive as text, or "". */
   function refusal() {
-    if (softKeys(0, 52) === CHOOSE) return "A choice is selected on the calculator, not a text field.";
+    if (shows(LISTS) && !programShows()) return "The calculator shows a list, not a text field.";
+    if (shows(MENUS)) return "The calculator shows a message or a menu. Close it first.";
+    if (softKeys(0, 52) === CHOOSE || softKeys(53, 52) === CHOOSE) return "A choice is selected on the calculator, not a text field.";
     if (softKeys(212, 108) === ONLY_OK) return "The calculator shows a message or a menu. Close it first.";
     return "";
   }
