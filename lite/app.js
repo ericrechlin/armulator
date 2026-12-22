@@ -456,8 +456,9 @@
 
   function animate() {
     requestAnimationFrame(animate);
-    if (!calc || !calc.alive) return;
-    try {
+    if (!calc) return;
+    // A calculator can also stop outside a frame (a paste runs it itself): that is said here too.
+    if (calc.alive) try {
       if (booting) hurry();
       else if (model.driving?.()) {
         // A paste runs the calculator itself; running it here too would only

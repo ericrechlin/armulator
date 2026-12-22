@@ -395,6 +395,7 @@ function createModel(host) {
       pasting = null;
       $("paste").setAttribute("aria-pressed", "false");
     }
+    if (!host.calc()?.alive) return;  // it stopped with an error, and the page says so: not "Typed"
     const home = text.includes("[") && HOME_SOFT_KEYS.includes(softKeys()) ?
       " In Home, brackets make matrices from templates unless Entry is Algebraic (Shift+Home)." : "";
     const left = plan.left.length ? ` Left out, no way to type them: ${plan.left.join(" ")}.` : "";

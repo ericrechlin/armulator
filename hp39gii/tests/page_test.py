@@ -625,6 +625,11 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         check("New Calculator stops a paste that is still typing", typing == "true" and after == "false", f"{typing} then {after}")
         await calc.running()
         check("no page error", not calc.errors, str(calc.errors))
+        # A calculator that stops while something else runs it (a paste does) is reported like one that stops in a frame.
+        await calc.js("() => { lite.calc().alive = false; }")
+        await calc.wait(.5)
+        status = await calc.page.inner_text("#status")
+        check("a calculator that stopped outside a frame is reported", "stopped with an error" in status, status)
 
 
 HELD_PROGRAM = """LOCAL c:=0;
