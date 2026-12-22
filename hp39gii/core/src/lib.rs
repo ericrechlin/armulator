@@ -156,7 +156,7 @@ impl Machine {
         let mut bus = Bus::new(); bus.load(RUNTIME_BASE, RUNTIME); bus.load(IMAGE_BASE, &self.image);
         bus.load_devices(&mut r)?;
         for _ in 0..r.u32()? {
-            let pg = r.u32()? as usize; if (pg + 1) * 4096 > bus.ram.len() { return Err("saved state does not fit".into()); }
+            let pg = r.u32()? as usize; if pg >= bus.ram.len() / 4096 { return Err("saved state does not fit".into()); }
             let page = r.take_page()?; bus.ram[pg * 4096..pg * 4096 + 4096].copy_from_slice(page);
         }
         let mut bus = bus;

@@ -10,7 +10,8 @@ impl W {
 pub struct R<'a> { pub d: &'a [u8], pub p: usize }
 impl<'a> R<'a> {
     fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
-        if self.p + n > self.d.len() { return Err("saved state is truncated".into()); }
+        // (not `p + n`: on the 32-bit WebAssembly target a length near 4 GiB wraps around and passes)
+        if n > self.d.len() - self.p { return Err("saved state is truncated".into()); }
         let s = &self.d[self.p..self.p + n]; self.p += n; Ok(s)
     }
     pub fn take_page(&mut self) -> Result<&'a [u8], String> { self.take(4096) }
