@@ -27,6 +27,7 @@
   const folder = location.pathname.replace(/[^/]*$/, "").split("/").filter(Boolean).pop() || "";
   let named = folder;
   try { named = decodeURIComponent(folder); } catch { /* shown as written */ }
+  if (named === "armulator") named = "Modern Emulators";   // the repository's name, not the site's
   $("home").textContent = named;
   $("home").hidden = !named;
 
@@ -201,7 +202,7 @@
 
   /** The model's own dialogs and fields, in the places this page has for them. */
   function insert(bundle) {
-    document.title = `${entry.short} · armulator`;
+    document.title = `${entry.short} — Modern Emulators`;
     $("face").setAttribute("aria-label", `${entry.short} keypad. Ctrl+Shift+Left Arrow leaves the keypad.`);
     $("model-style").textContent = bundle.parts.STYLE;
     $("model-buttons").innerHTML = bundle.parts.BUTTONS;
