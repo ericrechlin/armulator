@@ -616,13 +616,41 @@ class Keycaps(Run):
             return sum(self.part_width(what, k * self.size) for what, k, _ in self.PARTS[p])
         return super().piece_width(piece)
 
+    # the two roots, measured in the photograph: the type size they were measured at, their width, the root sign's points
+    # (x, height above the base line) and their letters (name, left, width, height of the base line), in its pixels
+    ROOTS = {'{sq}{ix}': (27.6, 27.5, ((0, 3.8), (2, 4.4), (5.5, 0), (9.5, 20.5), (27.5, 20.5)), (('x', 12, 13, 2),)),
+             '{ix}{sq}{iy}': (21, 29.5, ((9, 2.4), (10.4, 3), (13, 0), (16.3, 14.5), (29.5, 14.5)),
+                              (('x', 0, 11, 6.2), ('y', 15.5, 11.5, -1.5)))}
+
+    def width(self, markup):
+        if markup in self.ROOTS:
+            size, wide = self.ROOTS[markup][:2]
+            return wide * self.size / size
+        return super().width(markup)
+
+    def draw(self, cx, cy, markup, shrink_to=None):
+        if markup not in self.ROOTS:
+            return super().draw(cx, cy, markup, shrink_to)
+        size, wide, sign, letters = self.ROOTS[markup]
+        k = self.size / size
+        if shrink_to:
+            k = min(k, shrink_to / wide)
+        x, base = cx - wide * k / 2, cy + self.size * .35
+        for (name, left, width, up) in letters:
+            eric(self.f, name, x + left * k, base - up * k, width * k / (GLYPHS[name][0] * .7), self.color,
+                 BOLDER if self.weight == 'Bold' else 0)
+        points = [(x + px * k, base - up * k) for px, up in sign]
+        lw = 2.5 * k
+        for (a, b), thick in zip(zip(points, points[1:]), (lw, lw * 1.5, lw, lw)):
+            self.f.line(*a, *b, thick, self.color)
+
     def keycap(self, p, x, cy):
         f, size = self.f, self.size
         for what, k, up in self.PARTS[p]:
             s, y = size * k, cy - up * size
             if what in GLYPHS:
                 base = y + s * .35
-                eric(f, what, x + self.BEARING * s, base, s, self.color)
+                eric(f, what, x + self.BEARING * s, base, s, self.color, BOLDER if self.weight == 'Bold' else 0)
             else:
                 f.text(x, y, s, self.color, what, self.weight.lower(), 'left')
             x += self.part_width(what, s)
@@ -645,11 +673,40 @@ class Keycaps(Run):
         return super().italic(p, braced, x, w, cy)
 
 
-def eric(f, name, x, base, size, color):
+BOLDER = .042        # how much a bold legend's letter is thickened on every side, in units of the capitals' height
+
+
+def thicker(contour, by):
+    """a contour with every point moved `by` out of the ink (outlines run clockwise, holes the other way round)"""
+    points = [(v[i], v[i + 1]) for _, *v in contour for i in range(0, len(v), 2)]
+    ring = points[:-1] if points[-1] == points[0] else points
+    moved = []
+    for n, (x, y) in enumerate(ring):
+        normals = []
+        for step in (-1, 1):
+            m = n
+            for _ in ring:                                  # the nearest point that is elsewhere
+                m = (m + step) % len(ring)
+                if ring[m] != (x, y):
+                    break
+            tx, ty = (x - ring[m][0], y - ring[m][1]) if step < 0 else (ring[m][0] - x, ring[m][1] - y)
+            length = (tx * tx + ty * ty) ** .5 or 1
+            normals.append((-ty / length, tx / length))
+        nx, ny = normals[0][0] + normals[1][0], normals[0][1] + normals[1][1]
+        length = (nx * nx + ny * ny) ** .5 or 1
+        nx, ny = nx / length, ny / length
+        reach = by / max(.6, nx * normals[0][0] + ny * normals[0][1])
+        moved.append((x + nx * reach, y + ny * reach))
+    moved = iter(moved + moved[:len(points) - len(ring)])
+    return [(c, *[value for _ in range(len(v) // 2) for value in next(moved)]) for c, *v in contour]
+
+
+def eric(f, name, x, base, size, color, bolder=0):
     """one of Eric Rechlin's keycap letters, its ink starting at x, for text of the type size `size`"""
     k = size * .7
+    contours = [thicker(c, bolder) if bolder else c for c in GLYPHS[name][1]]
     f.path(color, [(c, *[x + v[i] * k if i % 2 == 0 else base - v[i] * k for i in range(len(v))])
-                   for contour in GLYPHS[name][1] for c, *v in contour])
+                   for contour in contours for c, *v in contour])
 
 
 # ---- the face ------------------------------------------------------------------------------------------------

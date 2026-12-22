@@ -183,6 +183,33 @@ class Turned(G.Face):
         S35.eric(self, name, x, base, size, color)
 
 
+# The slanted serif i and parentheses of the letters "i" and "(i)" beside the keys, drawn by us as the calculator prints
+# them (Eric's keycap fonts have an upright i only). Units of the capitals' height, base line at 0, y up.
+_PAREN = [('M', .5, 1.18), ('C', .22, .97, .01, .64, .01, .28), ('C', .01, .04, .05, -.13, .13, -.25), ('L', .18, -.22),
+          ('C', .14, -.08, .14, .07, .16, .24), ('C', .2, .66, .32, .93, .53, 1.15), ('L', .5, 1.18)]
+GLYPHS.update({
+    'ii': (.47, [[('M', 0, .55), ('Q', .1, .76, .28, .76), ('L', .36, .76), ('L', .25, .18), ('Q', .22, .08, .28, .08),
+                  ('Q', .34, .08, .43, .22), ('L', .47, .2), ('Q', .33, -.02, .18, -.02), ('Q', .02, -.02, .06, .18),
+                  ('L', .15, .59), ('Q', .17, .67, .12, .66), ('Q', .07, .64, .03, .53), ('L', 0, .55)],
+                 [('M', .32, 1.13), ('Q', .43, 1.13, .41, 1.02), ('Q', .39, .92, .29, .92), ('Q', .19, .92, .21, 1.03),
+                  ('Q', .23, 1.13, .32, 1.13)]]),
+    'ilp': (.53, [_PAREN]),
+    'irp': (.53, [[(c, *[.54 - v if i % 2 == 0 else .93 - v for i, v in enumerate(values)]) for c, *values in _PAREN]]),
+})
+
+
+def pi_ink():
+    """the serif pi's lowest and highest ink, in units of its type size"""
+    ys = [v for _, *point in T.glyph('\u03c0', False)[0] for v in point[1::2]]
+    return min(ys) / 2048, max(ys) / 2048
+
+
+def pi_size(size):
+    """the size at which it stands as tall as the capitals of text of `size`"""
+    low, high = pi_ink()
+    return size * .62 / (high - low)
+
+
 class Lean(S35.Run):
     """The 35s's legend line with the variables' letters and the i as Eric Rechlin's keycaps have them. (The other
     letters are our font's; the other signs are those of the 35s.)"""
@@ -199,7 +226,11 @@ class Lean(S35.Run):
             return piece[1][1]
         return None if piece[1] == 'i' and self.eric_i else super().plain(piece)
 
+    ITALICS = ('ii', 'ilp', 'irp')                  # these stand close: a slanted letter brings its own room
+
     def advance(self, letter, size):
+        if letter in self.ITALICS:
+            return (GLYPHS[letter][0] * .7 + .01) * size
         if letter in GLYPHS:
             return (GLYPHS[letter][0] * .7 + 2 * self.BEARING) * size
         return G.advance(letter, self.weight) * size
@@ -207,7 +238,7 @@ class Lean(S35.Run):
     def letter(self, letter, x, cy, size):
         """one variable's letter from x, on the line whose capitals are centred at cy"""
         if letter in GLYPHS:
-            self.f.letter_of_erics(letter, x + self.BEARING * size, cy + size * .35, size, self.color)
+            self.f.letter_of_erics(letter, x + (0 if letter in self.ITALICS else self.BEARING * size), cy + size * .35, size, self.color)
         else:
             self.f.text(x, cy, size, self.color, letter, self.weight.lower(), 'left')
 
@@ -230,7 +261,7 @@ class Lean(S35.Run):
             return G.advance(p[1], self.weight) * self.size
         if braced and p in ('ar', 'al'):
             return self.ARROW * self.size
-        if braced and p in ('lp', 'rp') or not braced and p == 'i' and self.eric_i:
+        if braced and p in ('lp', 'rp', 'ii', 'ilp', 'irp') or not braced and p == 'i' and self.eric_i:
             return self.advance(p, 1) * self.size
         if not braced and p == ',':
             return super().piece_width(piece)
@@ -238,7 +269,7 @@ class Lean(S35.Run):
             letter, size, x, up = self.LETTERS[p][0]
             return (x + self.advance(letter, size) + (.07 if up else .03)) * self.size
         if braced and p in ('s', 'pi', 'th'):
-            return {'s': .66, 'pi': .66, 'th': .52}[p] * self.size
+            return pi_size(self.size) * T.serif_advance('\u03c0', False) if p == 'pi' else {'s': .66, 'th': .52}[p] * self.size
         if braced and p in ('sq', 'cube', 'xroot'):
             return {'sq': .5, 'cube': .88, 'xroot': .76}[p] * self.size
         return super().piece_width(piece)
@@ -247,7 +278,7 @@ class Lean(S35.Run):
         braced, p = piece
         f, s = self.f, self.size
         cap, lw = s * .7, s * (.095 if self.weight != 'Regular' else .082)
-        if braced and p in ('lp', 'rp') or not braced and p == 'i' and self.eric_i:
+        if braced and p in ('lp', 'rp', 'ii', 'ilp', 'irp') or not braced and p == 'i' and self.eric_i:
             self.letter(p, x, cy, s)
         elif braced and p in ('ar', 'al'):
             way = 1 if p == 'ar' else -1
@@ -280,10 +311,8 @@ class Lean(S35.Run):
                 f.ellipse(x + .27 * s, cy + cap * .15, s * .23, cap * .35, self.color)
                 f.ellipse(x + .27 * s, cy + cap * .15, s * .23 - lw, cap * .35 - lw, self.bg)
                 f.line(x + .27 * s, top + lw * .2, x + .62 * s, top + lw * .2, lw, self.color)
-            elif p == 'pi':
-                f.line(x + .03 * s, top, x + .6 * s, top, lw, self.color)
-                f.line(x + .2 * s, top, x + .17 * s, bottom, lw, self.color)
-                f.line(x + .43 * s, top, x + .45 * s, bottom, lw, self.color)
+            elif p == 'pi':                                  # the italic serif one, as the calculator prints it
+                T.draw_glyph(f, '\u03c0', x, cy + s * .35 + pi_ink()[0] * pi_size(s), pi_size(s), self.color, False)
             else:
                 f.ellipse(x + s * .25, cy, s * .21, cap * .5, self.color)
                 f.ellipse(x + s * .25, cy, s * .21 - lw, cap * .5 - lw, self.bg)
@@ -774,9 +803,9 @@ def labels(f, table):
     for name, x, y, size, markup in table:
         colour = colours[name]
         if name == 'ink':                              # the black letters beside the keys stand upright
-            shown = '{lp}i{rp}' if markup == '(i)' else markup
+            shown = {'i': '{ii}', '(i)': '{ilp}{ii}{irp}'}.get(markup, markup)
             turn = math.radians(10) * (1 if x < C else -1) if markup in ('SPACE', 'ON') else 0.0
-            say(f, x, y, size * .9, colour, shown, SILVER, 'Regular', turn)
+            say(f, x, y, size * (.83 if markup in ('i', '(i)') else .9), colour, shown, SILVER, 'Regular', turn)
             continue
         size = PLATE
         code, cx, cy, angle = place(x, y, size, markup, 1.2 if pair_of(x, y) in lifted else 0.0)
