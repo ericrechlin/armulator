@@ -30,12 +30,12 @@ import build as lite  # noqa: E402
 # folder of its build.py and that build's arguments, and those that leave the firmware out
 MODELS = [
     ("prime", "Graphing", "HP Prime", "HP Prime Graphing Calculator", "prime", [], None),
-    ("39gii", "Graphing", "HP-39gII", "HP 39gII Graphing Calculator", "hp39gii", [], ["--no-firmware"]),
-    ("35s", "Scientific", "HP-35s", "HP 35s Scientific Calculator", "hp35s", [], ["--no-firmware"]),
+    ("39gii", "Graphing", "HP 39gII", "HP 39gII Graphing Calculator", "hp39gii", [], ["--no-firmware"]),
+    ("35s", "Scientific", "HP 35s", "HP 35s Scientific Calculator", "hp35s", [], ["--no-firmware"]),
     ("33s", "Scientific", "HP 33s", "HP 33s Scientific Calculator", "hp35s", ["--model", "33s"], ["--no-firmware"]),
-    ("30b", "Financial", "HP-30b", "HP 30b Business Professional", "hp30b", [], ["--no-rom"]),
-    ("20b", "Financial", "HP-20b", "HP 20b Business Consultant", "hp30b", ["--model", "20b"], ["--no-rom"]),
-    ("10bii", "Financial", "HP-10bII+", "HP 10bII+ Financial Calculator", "hp10bii", [], ["--no-rom"]),
+    ("30b", "Financial", "HP 30b", "HP 30b Business Professional", "hp30b", [], ["--no-rom"]),
+    ("20b", "Financial", "HP 20b", "HP 20b Business Consultant", "hp30b", ["--model", "20b"], ["--no-rom"]),
+    ("10bii", "Financial", "HP 10bII+", "HP 10bII+ Financial Calculator", "hp10bii", [], ["--no-rom"]),
 ]
 
 

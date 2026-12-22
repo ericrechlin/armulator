@@ -244,7 +244,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
     page = calc.page
     check("the name at the top left is the folder's, and leads up",
           await calc.js("[home.hidden, home.textContent, home.getAttribute('href')]") == [False, "Modern Emulators", "../"])
-    check("the title names the model, then the site", await page.title() == "HP-30b — Modern Emulators", await page.title())
+    check("the title names the model, then the site", await page.title() == "HP 30b — Modern Emulators", await page.title())
     check("the repository's name is nowhere to be read", "armulator" not in (await calc.js("document.body.textContent")).lower().replace("the armulator authors", ""))   # the copyright notice
     check("the list has the full names in groups",
           await calc.js("[...model.querySelectorAll('optgroup')].map(g => g.label)") ==
