@@ -146,6 +146,40 @@ async def session(playwright, name, shots):
         await drop(calc, ["AFTER"], "#stage-area")
         check("and the next load goes in", "1 stored" in await result())
         await calc.close_dialogs()
+        await drop(calc, ["HALFWAY"], "#stage-area")
+        connects = await calc.until("primeLite.files().busy()", 20)
+        await calc.js("document.getElementById('load-dialog').close()")
+        await asyncio.sleep(3)
+        check("Load files closed while it connects ends its transfer", connects and not await calc.js("primeLite.files().busy()"))
+
+        # The browser sends a dialog's close event after it has closed: here late, when the next transfer runs already.
+        await calc.js("""(() => { window.lateClose = event => { if (!event.isTrusted) return; event.stopImmediatePropagation();
+            setTimeout(() => event.target.dispatchEvent(new Event('close')), 500); }; addEventListener('close', lateClose, true); })()""")
+        close = "document.getElementById('{}-dialog').close();"
+        save = "document.getElementById('save-link').click();"
+
+        async def saved_after(what, script):
+            await calc.js(f"(() => {{ {script} }})()")
+            await asyncio.sleep(1)
+            await calc.until("!primeLite.files().busy()", 60)
+            said, rows = await calc.text("#save-status"), await calc.page.locator("#save-list .save-row").count()
+            check(what, not said and rows > 0, f"{said!r} {rows}")
+
+        await drop(calc, ["SOON"], "#stage-area")
+        await result()
+        await saved_after("Save files right after Load files was closed is not stopped", close.format("load") + save)
+        await saved_after("nor is Save files closed and opened again", close.format("save") + save)
+        await calc.close_dialogs()
+        await asyncio.sleep(1)
+        await drop(calc, ["FIRST"], "#stage-area")
+        await result()
+        await calc.js(f"(() => {{ {close.format('load')} }})()")
+        await drop(calc, ["SECOND"], "#stage-area")
+        said = await result()
+        check("nor are files dropped right after Load files was closed", "1 stored" in said, repr(said))
+        await calc.close_dialogs()
+        await asyncio.sleep(1)
+        await calc.js("removeEventListener('close', lateClose, true)")
 
         for selector in ("header", "body", "#stage-area", "#face"):
             stopped = await calc.page.evaluate(DROP, [{}, selector, "text/uri-list"])

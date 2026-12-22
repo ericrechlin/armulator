@@ -10,8 +10,10 @@ function setupTransfer(host) {
   const sizeText = (n) => (n < 1024 ? `${n} bytes` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`);
   const MAX_FILE = 32 << 20;
 
-  /** The session on the cable, while there is one: `cancel(reason)` ends it. */
+  /** The session on the cable, while there is one: `cancel(reason)` ends it; `dialog` is the one it was started for. */
   let busy = null;
+  /** End what a closed dialog had started. Its close event can come late, when the other dialog already has a session. */
+  const stopFor = (dialog) => { if (busy?.dialog === dialog) busy.cancel("Stopped."); };
   const buttons = () => document.querySelectorAll("[data-needs-idle]");
   const refreshButtons = () => { for (const button of buttons()) button.disabled = !!busy; };
 
@@ -29,7 +31,7 @@ function setupTransfer(host) {
    * has its own time limits (the calculator's clock), and this has one of the
    * computer's clock for a page that is not drawn.
    */
-  async function session(work, { write = false, progress = () => {} } = {}) {
+  async function session(work, { write = false, progress = () => {}, dialog = null } = {}) {
     const calc = host.calc();
     if (busy) throw new Error("Another transfer is still running.");
     if (!calc?.alive) throw new Error("The calculator is not running. Use Reset calculator in Settings.");
@@ -37,7 +39,7 @@ function setupTransfer(host) {
     if (write && host.readOnly()) throw new Error(host.readOnly());
     const link = new Link(calc);
     let reason = null;
-    const entry = { cancel(why) { reason = why; link.close(why); } };
+    const entry = { dialog, cancel(why) { reason = why; link.close(why); } };
     busy = entry;
     refreshButtons();
     const limit = setTimeout(() => entry.cancel("The transfer took too long and was stopped."), 240000);
@@ -216,6 +218,7 @@ function setupTransfer(host) {
       else host.notice("A transfer is already running; nothing was loaded.", true);
       return;
     }
+    if (!dialog.open) loadClosed();   // its close event may still be on the way
     // Files that arrive while a list waits to be sent join it.
     const joining = dialog.open && dialog.dataset.state === "review" ? model : null;
     refused.hidden = true;
@@ -249,7 +252,7 @@ function setupTransfer(host) {
         return;
       }
       say(loadStatus, "Looking at what is on the calculator…");
-      model.existing = await session((link) => link.backup(), { progress: (t) => say(loadStatus, t) });
+      model.existing = await session((link) => link.backup(), { dialog, progress: (t) => say(loadStatus, t) });
       // Items that would clash start unticked: they are known not to be stored.
       analyse();
       for (const item of items) item.include = !item.replaces && !item.python && !item.docs;
@@ -337,7 +340,7 @@ function setupTransfer(host) {
           state.set(item, { missing, folder: [...driveSizes(host.drive()).keys()].some((p) => p.startsWith(prefix)) });
         }
         return [];
-      }, { write: true, progress: (t) => say(loadStatus, t) });
+      }, { dialog, write: true, progress: (t) => say(loadStatus, t) });
       for (const item of todo) {
         if (item.type === TYPES.app) {
           const { missing, folder } = state.get(item);
@@ -368,7 +371,9 @@ function setupTransfer(host) {
   }
 
   sendButton.onclick = () => send();
-  dialog.addEventListener("close", () => { closed++; busy?.cancel("Stopped."); model = null; refused.hidden = true; delete dialog.dataset.state; });
+  function loadClosed() { closed++; stopFor(dialog); model = null; refused.hidden = true; delete dialog.dataset.state; }
+  // Open again when the event comes: prepare() has done this already, and what runs now is newer.
+  dialog.addEventListener("close", () => { if (!dialog.open) loadClosed(); });
 
   const chooser = $("load-input");
   const folder = $("load-folder");
@@ -485,7 +490,7 @@ function setupTransfer(host) {
     $("save-zip").disabled = true;
     if (!saveDialog.open) saveDialog.showModal();
     try {
-      have = await session((link) => link.backup(), { progress: (t) => say(saveStatus, t) });
+      have = await session((link) => link.backup(), { dialog: saveDialog, progress: (t) => say(saveStatus, t) });
       drive = driveFiles(host.drive());
       say(saveStatus, "");
       renderSave();
@@ -497,7 +502,7 @@ function setupTransfer(host) {
   $("save-link").onclick = openSave;
   $("save-refresh").onclick = openSave;
   $("save-all-items").onchange = renderSave;
-  saveDialog.addEventListener("close", () => busy?.cancel("Stopped."));
+  saveDialog.addEventListener("close", () => { if (!saveDialog.open) stopFor(saveDialog); });
   $("save-zip").onclick = () => {
     const entries = [];
     for (const file of shown()) {
