@@ -106,9 +106,11 @@
       face.classList.add("pointer-focus"); // no focus ring round the whole face
       face.focus({ preventScroll: true });
     });
-  // After a mouse click on the toolbar, typing goes to the calculator again.
+  // After a mouse click on the toolbar, typing goes to the calculator again. Not after one on a
+  // list: taking the focus would shut it at once. The key handler takes what is typed there.
   toolbar.addEventListener("click", event => {
-    if (event.detail && !document.querySelector("dialog[open]")) face.focus({ preventScroll: true });
+    if (event.detail && !event.target.closest("select") && !document.querySelector("dialog[open]"))
+      face.focus({ preventScroll: true });
   });
 
   // ------------------------------------------------------------ faceplate
@@ -817,7 +819,12 @@
     }
     const altGraph = event.getModifierState("AltGraph");
     if (event.metaKey || (!altGraph && (event.ctrlKey || event.altKey))) return;
-    if (event.target.closest?.("header, #expand-header")) return;
+    // A list that was clicked still has the focus: what is typed now is the calculator's, not the list's.
+    if (!focusByKeys && event.target.matches?.("select") && event.key !== "Tab") {
+      event.preventDefault();
+      face.classList.add("pointer-focus");
+      face.focus({ preventScroll: true });
+    } else if (event.target.closest?.("header, #expand-header")) return;
     if (event.code === "Tab" && event.shiftKey) return;
     const control = focusByKeys && event.target.closest?.("button, select, input, textarea, a[href], summary");
     if (control && (control.matches("select, input, textarea") || [" ", "Enter", "Tab"].includes(event.key))) return;

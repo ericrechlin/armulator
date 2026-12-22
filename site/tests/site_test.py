@@ -458,6 +458,38 @@ async def leaving_the_keypad(engine, address):
     await browser.close()
 
 
+async def lists_clicked_with_the_mouse(engine, address):
+    """A click opens a list and it stays: nothing takes the focus, and what is typed then is the calculator's."""
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 1100, "height": 850})
+    calc = await Calculator(context, address).open("30b")
+    page = calc.page
+    box = await page.locator(".model-box").bounding_box()
+    triangle = {"x": box["width"] - 14, "y": box["height"] / 2}
+    await page.click(".model-box", position=triangle)
+    await asyncio.sleep(.5)
+    check("model list: a click on its triangle reaches it", await calc.js("document.activeElement.id") == "model",
+          await calc.js("document.activeElement.id || document.activeElement.tagName"))
+    await page.keyboard.press("Escape")
+    for name in ("model", "zoom"):
+        await calc.js("document.activeElement.blur()")
+        value = await calc.js(f"document.getElementById('{name}').value")
+        await page.click(f"#{name}")
+        await asyncio.sleep(.5)
+        check(f"{name} list: a click leaves the focus on it", await calc.js(f"document.activeElement.id === '{name}'"),
+              await calc.js("document.activeElement.id"))
+        await page.keyboard.press("Escape")   # shuts the open list
+        await page.keyboard.press("Escape")   # reaches the page: it goes to the calculator
+        await asyncio.sleep(.3)
+        for key in ("2", "+", "3", "="):   # not calc.keys, which gives the calculator the focus itself
+            await page.keyboard.press(key)
+            await asyncio.sleep(.3)
+        check(f"{name} list: typing after it goes to the calculator", await shows(calc, number_is_five))
+        check(f"{name} list: and leaves the choice alone", await calc.js(f"document.getElementById('{name}').value") == value
+              and await calc.js("location.search") == "?model=30b")
+    await browser.close()
+
+
 async def model_list_by_keyboard(engine, address):
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
@@ -653,7 +685,7 @@ async def fault_tests(engine, address, only):
             check(f"{test.__name__}: ran", False, repr(error)[:400])
 
 
-FAULTS = [theme_without_storage, leaving_the_keypad, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, speed_text_fits_the_panel, model_file_cannot_be_loaded, dragging_an_enlarged_calculator]
+FAULTS = [theme_without_storage, leaving_the_keypad, lists_clicked_with_the_mouse, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, speed_text_fits_the_panel, model_file_cannot_be_loaded, dragging_an_enlarged_calculator]
 
 
 async def main():

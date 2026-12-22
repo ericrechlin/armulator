@@ -7,7 +7,7 @@
   #home:hover { text-decoration: underline }
   .model-box { position: relative; display: inline-flex; align-items: center; min-height: 2rem; padding: 0 1.5rem 0 .6rem;
     background: var(--control); border: 1px solid var(--border); border-radius: 5px; font-weight: 600 }
-  .model-box::after { content: "▾"; position: absolute; right: .5rem; color: var(--muted) }
+  .model-box::after { content: "▾"; position: absolute; right: .5rem; color: var(--muted); pointer-events: none }
   .model-box:focus-within { outline: 2px solid var(--focus); outline-offset: 1px }
   #model { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer }
   #zoom { min-height: 2rem }
