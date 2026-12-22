@@ -15,6 +15,7 @@ import functools
 import http.server
 import io
 import json
+import re
 import shutil
 import tempfile
 import threading
@@ -677,6 +678,57 @@ async def dragging_an_enlarged_calculator(engine, address):
         check("drag: a finger on the Prime's screen is the Prime's", out == [0, 0], str(out))
     await browser.close()
 
+async def message_names_a_button_that_is_there(engine, address):
+    """The message for a calculator that does not open says how to start a new one: with buttons of this page."""
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 1100, "height": 950})
+    await context.add_init_script("""if (location.hash === "#fail") {
+        const made = WebAssembly.instantiate;
+        WebAssembly.instantiate = async (...all) => {
+            const result = await made.apply(WebAssembly, all), { exports } = result;
+            return exports?.core30b_load ? { exports: { ...exports, core30b_load: () => 1 } } : result;
+        };
+    }""")
+    calc = await Calculator(context, address).open("30b")
+    await financial(calc)
+    await calc.stored()
+    await calc.js("void (location.hash = 'fail')")
+    await calc.page.reload()
+    await calc.ready()
+    await calc.until("document.getElementById('status').textContent !== ''", 10)
+    said, live = await calc.js("['status', 'status-live'].map(line => document.getElementById(line).textContent)")
+    named = re.search(r"start a new one with (.+), under (.+) in the toolbar\.", said)
+    check("message: a calculator that does not open names a button of this page", "could not be opened" in said and named, said)
+    check("message: it is read out the same", live == said, live)
+    if named:
+        await calc.page.locator("#toolbar").get_by_role("button", name=named[2], exact=True).click(timeout=5000)
+        await calc.page.locator("dialog[open]").get_by_role("button", name=named[1], exact=True).click(timeout=5000)
+        await calc.until("lite.booting() === false && document.getElementById('status').textContent === ''", 30)
+        await calc.keys("7")
+        await calc.stored()
+        await calc.js("void (location.hash = '')")
+        await calc.page.reload()
+        await calc.ready()
+        check("message: and that button starts a new one, which is saved", await calc.js("lite.display()?.number") == "7",
+              str(await calc.js("lite.display()?.number")))
+    # What the pages say elsewhere, with their buttons' names.
+    async def rewritten(line, text):
+        await calc.js(f"void (document.getElementById('{line}').textContent = {json.dumps(text)})")
+        await asyncio.sleep(.2)
+        said = await calc.js(f"document.getElementById('{line}').textContent")
+        check(f"message: no name of a button that only the pages have, in {line}",
+              said and not any(name in said for name in ("Reset calculator", "New Calculator", "State As")), said)
+    for text in ("Use Reset calculator in Settings; your files are kept.", "reload the page to go back to it, or use Reset calculator in Settings.",
+                 "Use Save State As in Settings to keep your work."):
+        await rewritten("status", text)
+    await calc.page.close()
+    if (SITE / "models/prime.json").exists():
+        calc = await Calculator(context, address).open("prime")
+        for line in ("load-refused", "save-status"):
+            await rewritten(line, "The calculator is not running. Use Reset calculator in Settings.")
+    await browser.close()
+
+
 async def fault_tests(engine, address, only):
     for test in FAULTS:
         if only and test.__name__ not in only:
@@ -687,7 +739,7 @@ async def fault_tests(engine, address, only):
             check(f"{test.__name__}: ran", False, repr(error)[:400])
 
 
-FAULTS = [theme_without_storage, leaving_the_keypad, lists_clicked_with_the_mouse, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, speed_text_fits_the_panel, model_file_cannot_be_loaded, dragging_an_enlarged_calculator]
+FAULTS = [theme_without_storage, leaving_the_keypad, lists_clicked_with_the_mouse, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, speed_text_fits_the_panel, model_file_cannot_be_loaded, dragging_an_enlarged_calculator, message_names_a_button_that_is_there]
 
 
 async def main():
