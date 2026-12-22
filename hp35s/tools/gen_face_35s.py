@@ -24,6 +24,8 @@ import gen_face as G  # noqa: E402
 import gen_face_10b as T  # noqa: E402
 import functools  # noqa: E402
 G.advance = functools.lru_cache(None)(G.advance)
+import ink  # noqa: E402
+from eric_glyphs import GLYPHS  # noqa: E402
 
 SCALE = 2
 # The proportions come from the dimension drawing (531 by 1020 units: Eric's line drawing of the faceplate); D turns its
@@ -33,6 +35,15 @@ CUT = 9                                  # taken off each side of the drawing's 
 SIZE = (round((531 - 2 * CUT) * G_), round(1020 * G_))
 PLATE, WHITE, YELLOW, BLUE, RED = '#2f2b27', '#fdfdfb', '#f0a828', '#4aa8d8', '#e2686a'
 PAPER, LCD_INK = '#96ab9d', '#141a12'
+# the yellow legends: with the weight and the height scale, as wide and as heavy as in the photograph
+TOP_SIZE, TOP_BIG, TOP_WEIGHT, TOP_TALL = 21, 25, 'Medium', 1.085
+TOP_BASE = 10.5          # their base line, above the cap of the key under them
+FRONT = .965             # the blue and red letters on the keys' fronts, heavier and so a little smaller
+NUDGE, CENTRE_NUDGE = {}, [0.0]      # only for the tests: a legend moved off its place, to see that they notice
+# every yellow legend: (markup, the key under it, its ink's points)
+SHIFT = []
+# every key's own legend: (markup, key, the middle of its part of the key, its ink's points)
+PRIMARY = []
 
 
 def D(*values):
@@ -289,8 +300,10 @@ class Run(T.Run):
 LEGENDS = []                  # every legend drawn: (text, left, right, centre y, size), for the overlap test
 
 
-def say(f, cx, cy, size, color, markup, bg, bold=False, fit=None, align='center', weight=None):
-    run = Run(f, size, color, bg, weight or ('Bold' if bold else 'Medium'))
+def say(f, cx, cy, size, color, markup, bg, bold=False, fit=None, align='center', weight=None, tall=1.0):
+    if tall != 1:
+        f.tall, f.yscale = (cy, tall), tall
+    run = Keycaps(f, size, color, bg, weight or ('Bold' if bold else 'Medium'))
     width = run.width(markup[1:] if markup.startswith('~') else markup)
     if fit and width > fit:
         size, width = size * fit / width, fit
@@ -298,6 +311,8 @@ def say(f, cx, cy, size, color, markup, bg, bold=False, fit=None, align='center'
     left = cx - width / 2 if align == 'center' else cx if align == 'left' else cx - width
     LEGENDS.append((markup, left, left + width, cy, size))
     run.draw(left + width / 2, cy, markup)
+    if tall != 1:
+        f.tall = f.yscale = None
 
 
 # ---- the keys ------------------------------------------------------------------------------------------------
@@ -353,7 +368,7 @@ def draw_key(f, key):
         size *= 1.2                                          # 1/x, y^x, the root, i and x<>y, a fifth bigger
     if key['primary'] == '{S}+':
         size *= .9
-    small = 16.5 if w < 80 else 18
+    small = (16.5 if w < 80 else 18) * FRONT
     pad = D(6.5)
     for state in (0, 1):
         c = CAP['down' if state else 'up']
@@ -367,15 +382,15 @@ def draw_key(f, key):
         f.yscale = 1.095 if state else None                  # the front's type stretches with it
         f.ycentre = front_y
         if key['red']:
-            blue_run = Run(f, small, BLUE, c['front'], 'Regular')
-            red_run = Run(f, small, RED, c['front'], 'Regular')
+            blue_run = Keycaps(f, small, BLUE, c['front'], 'Medium')
+            red_run = Keycaps(f, small, RED, c['front'], 'Medium')
             wb, wr = blue_run.width(key['blue']), red_run.width(key['red'])
             room = w - 2 * pad - .45 * small               # what the two may take, with a gap between them
             k = min(1, room / (wb + wr))
-            say(f, x + pad, front_y, small * k, BLUE, key['blue'], c['front'], align='left', weight='Regular')
-            say(f, x + w - pad, front_y, small * k, RED, key['red'], c['front'], align='right', weight='Regular')
+            say(f, x + pad, front_y, small * k, BLUE, key['blue'], c['front'], align='left', weight='Medium')
+            say(f, x + w - pad, front_y, small * k, RED, key['red'], c['front'], align='right', weight='Medium')
         elif key['blue']:
-            say(f, cx, front_y, small, BLUE, key['blue'], c['front'], fit=w - 2 * pad, weight='Regular')
+            say(f, cx, front_y, small, BLUE, key['blue'], c['front'], fit=w - 2 * pad, weight='Medium')
         f.yscale = f.ycentre = None
         if shift:
             colour = ('#eab94e', '#d49c36') if key['primary'] == 'yellow' else ('#62c8ee', '#3eaad8')
@@ -384,10 +399,27 @@ def draw_key(f, key):
             f.ycentre = None
             shift_arrow(f, cx, y + D(17.75), key['primary'], D(20.5))
         else:
-            primary(f, cx, y + (h - band) / 2, size, key['primary'], c['cap'], 46.5 if key['primary'] == 'EQN' else w - 8 * u)     # EQN is narrower in the photograph
+            middle = y + (h - band) / 2
+            centred(f, key, state, middle, lambda cy: primary(f, cx, cy, size, key['primary'], c['cap'],
+                    46.5 if key['primary'] == 'EQN' else w - 8 * u))     # EQN is narrower in the photograph
     f.when = ''
     return 'key %d %s cover %s travel %s' % (
         code, f.box(x, y, w, h), f.box(x - 12 * u, y - 24 * u, w + 24 * u, h + 38 * u), f.n(-travel))
+
+
+def centred(f, key, state, middle, draw):
+    """draw(cy) with the middle of its ink at `middle`"""
+    lines, legends = len(f.lines), len(LEGENDS)
+    f.record = []
+    draw(middle)
+    ys = [y for _, y in f.record]
+    shift = middle - (min(ys) + max(ys)) / 2 + CENTRE_NUDGE[0]
+    del f.lines[lines:], LEGENDS[legends:]
+    f.record = []
+    draw(middle + shift)
+    if not state:
+        PRIMARY.append((key['primary'], key['code'], middle, f.record))
+    f.record = None
 
 
 def primary(f, cx, cy, size, value, bg, fit):
@@ -398,17 +430,12 @@ def primary(f, cx, cy, size, value, bg, fit):
     elif value == '{<-}':
         G.legend(f, cx, cy, size * 1.7, WHITE, '<-', bg, head=.6)
     elif value == '{ix}{ta}{iy}':
-        # raised until the y, descender and all, sits in the middle of the cap; the arrows stay mid-x
-        commands, _ = T.glyph('y', True)
-        heights = [v for _, *point in commands for v in point[1::2]]
-        cy -= size * (.35 - (min(heights) + max(heights)) / 2 / 2048)
-        run = Run(f, size, WHITE, bg, 'Bold')
-        width = run.width(value)
-        x = cx - width / 2
-        LEGENDS.append((value, x, x + width, cy, size))
+        run = Keycaps(f, size, WHITE, bg, 'Bold')
+        x = cx - run.width(value) / 2
+        LEGENDS.append((value, x, x + run.width(value), cy, size))
         for piece in ((True, 'ix'), (True, 'ta'), (True, 'iy')):
             w = run.piece_width(piece)
-            run.one(piece, x, w, cy + (size * (.35 - 470 / 2048) if piece[1] == 'ta' else 0))
+            run.one(piece, x, w, cy)
             x += w
     else:
         say(f, cx, cy, size, WHITE, value, bg, bold=True, fit=fit)
@@ -439,7 +466,13 @@ def top_label(f, key):
     x, y, w, h = key_box(key)
     if key['yellow']:
         big = key['yellow'].startswith(('~', '{ix}?', '{ix}{lg}', '{int}'))
-        say(f, x + w / 2, y - D(14.3), 26 if big else 22, YELLOW, key['yellow'], PLATE, fit=w + D(8), weight='Regular')
+        size = TOP_BIG if big else TOP_SIZE
+        base = y - TOP_BASE + NUDGE.get(key['yellow'], 0)
+        f.record = []
+        say(f, x + w / 2, base - size * .35 * TOP_TALL, size, YELLOW, key['yellow'], PLATE, fit=w + D(8),
+            weight=TOP_WEIGHT, tall=TOP_TALL)
+        SHIFT.append((key['yellow'], key['code'], f.record))
+        f.record = None
 
 
 # ---- the arrow keys ------------------------------------------------------------------------------------------
@@ -564,27 +597,126 @@ def chevron(f, cx, cy, way):
         f.line(cx + x0, cy + y0, cx + x1, cy + y1, lw, '#fafafa')
 
 
+class Keycaps(Run):
+    """The legend line with x, y and e as Eric Rechlin's keycaps have them."""
+    BEARING = .05                                   # beside one of them, in units of the type size
+    # token: its parts as (letter or figure, size, raise), in units of the type size
+    PARTS = {'ix': (('x', 1, 0),), 'iy': (('y', 1, 0),), 'ie': (('e', 1, 0),), 'sx': (('x', .82, .3),),
+             'ex': (('e', 1, 0), ('x', .8, .36)), 'yx': (('y', 1, 0), ('x', .8, .36)), 'x2': (('x', 1, 0), ('2', .7, .36)),
+             '1x': (('1/', 1, 0), ('x', 1, 0)), 'xb': (('x', 1, 0),), 'yb': (('y', 1, 0),)}
+
+    def part_width(self, what, size):
+        if what in GLYPHS:
+            return (GLYPHS[what][0] * .7 + 2 * self.BEARING) * size
+        return G.advance(what, self.weight) * size
+
+    def piece_width(self, piece):
+        braced, p = piece
+        if braced and p in self.PARTS:
+            return sum(self.part_width(what, k * self.size) for what, k, _ in self.PARTS[p])
+        return super().piece_width(piece)
+
+    def keycap(self, p, x, cy):
+        f, size = self.f, self.size
+        for what, k, up in self.PARTS[p]:
+            s, y = size * k, cy - up * size
+            if what in GLYPHS:
+                base = y + s * .35
+                eric(f, what, x + self.BEARING * s, base, s, self.color)
+            else:
+                f.text(x, y, s, self.color, what, self.weight.lower(), 'left')
+            x += self.part_width(what, s)
+        if p in ('xb', 'yb'):
+            w = self.part_width(p[0], size)
+            f.line(x - w * .8, cy - .34 * size, x - w * .15, cy - .34 * size, size * .065, self.color)
+
+    def one(self, piece, x, w, cy):
+        if piece[0] and piece[1] in self.PARTS:
+            return self.keycap(piece[1], x, cy)
+        return super().one(piece, x, w, cy)
+
+    def italic(self, p, braced, x, w, cy):
+        if braced and p in self.PARTS:
+            return self.keycap(p, x, cy)
+        if not braced and p in ('x', 'y'):
+            return self.keycap('i' + p, x, cy)
+        if not braced:                              # (other letters and the comma stand upright, as printed)
+            return self.f.text(x, cy, self.size, self.color, p, self.weight.lower(), 'left')
+        return super().italic(p, braced, x, w, cy)
+
+
+def eric(f, name, x, base, size, color):
+    """one of Eric Rechlin's keycap letters, its ink starting at x, for text of the type size `size`"""
+    k = size * .7
+    f.path(color, [(c, *[x + v[i] * k if i % 2 == 0 else base - v[i] * k for i in range(len(v))])
+                   for contour in GLYPHS[name][1] for c, *v in contour])
+
+
 # ---- the face ------------------------------------------------------------------------------------------------
 
 class Narrowed(G.Face):
     """A face whose picture starts CUT drawing units in from the drawing's left edge: everything is placed by the
     drawing's own numbers and moves left as it is written."""
 
+    record = None                                   # collects the drawn ink's points of a legend
+    tall = None                                     # (y, factor): a legend stretched up and down about its middle
+
+    def stretched(self, y):
+        return self.tall[0] + (y - self.tall[0]) * self.tall[1] if self.tall else y
+
+    def mark(self, *points):
+        if self.record is not None:
+            self.record += points
+
     def box(self, x, y, w, h):
         return super().box(x - CUT * G_, y, w, h)
 
+    def rect(self, x, y, w, h, *rest, **named):
+        if self.record is not None:
+            top, bottom = self.stretched(y), self.stretched(y + h)
+            self.mark((x, top), (x + w, top), (x, bottom), (x + w, bottom))
+            y, h = top, bottom - top
+        super().rect(x, y, w, h, *rest, **named)
+
+    def ellipse(self, cx, cy, rx, ry, color):
+        cy = self.stretched(cy)
+        self.mark((cx - rx, cy), (cx + rx, cy), (cx, cy - ry), (cx, cy + ry))
+        super().ellipse(cx, cy, rx, ry, color)
+
     def path(self, color, commands):
-        super().path(color, [(c, *[v if i % 2 else v - CUT * G_ for i, v in enumerate(values)]) for c, *values in commands])
+        out, last = [], None
+        for c, *v in commands:
+            points = [(v[i], self.stretched(v[i + 1])) for i in range(0, len(v), 2)]
+            if self.record is not None:
+                if c in ('Q', 'C'):
+                    for step in range(1, 9):
+                        t, row = step / 8, [last] + points
+                        while len(row) > 1:
+                            row = [((1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1]) for a, b in zip(row, row[1:])]
+                        self.mark(row[0])
+                else:
+                    self.mark(points[0])
+            last = points[-1]
+            out.append((c, *[n for px, py in points for n in (px - CUT * G_, py)]))
+        super().path(color, out)
 
     def line(self, x1, y1, x2, y2, width, color):
+        y1, y2 = self.stretched(y1), self.stretched(y2)
+        length = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** .5 or 1
+        ox, oy = -(y2 - y1) / length * width / 2, (x2 - x1) / length * width / 2
+        self.mark((x1 + ox, y1 + oy), (x1 - ox, y1 - oy), (x2 + ox, y2 + oy), (x2 - ox, y2 - oy))
         super().line(x1 - CUT * G_, y1, x2 - CUT * G_, y2, width, color)
 
-    def text(self, x, y, *rest, **named):
-        super().text(x - CUT * G_, y, *rest, **named)
+    def text(self, x, y, size, color, value, weight='medium', align='center'):
+        y = self.stretched(y)
+        if self.record is not None:
+            self.mark(*ink.text_points(x, self._y(y), size, value, weight, align, self.yscale or 1.0))
+        super().text(x - CUT * G_, y, size, color, value, weight, align)
 
 
 def face():
     f = Narrowed(SCALE)
+    del LEGENDS[:], SHIFT[:], PRIMARY[:]
     x, y, w, h = (v * SCALE for v in D(*DISPLAY))
     w, h = 2 * round(w / 2), 2 * round(h / 2)
     head = ['face 1', '# HP 35s: our own drawing of the calculator.', '# Generated by tools/gen_face_35s.py: edit that, not this file.',
@@ -663,22 +795,22 @@ def tenths(text):
 
 
 def condensed(f, cx, cy, size, color, text, squeeze):
-    """a Regular legend narrowed to `squeeze` of its width: a smaller type, stretched back up to the height"""
-    width = G.advance(text, 'Regular') * size * squeeze
+    """a legend narrowed to `squeeze` of its width: a smaller type, stretched back up to the height"""
+    width = G.advance(text, TOP_WEIGHT) * size * squeeze
     LEGENDS.append((text, cx - width / 2, cx + width / 2, cy, size))
-    f.yscale = round(1 / squeeze, 3)
-    f.text(cx, cy, size * squeeze, color, text, 'regular', 'center')
+    f.yscale = round(TOP_TALL / squeeze, 3)
+    f.text(cx, cy, size * squeeze, color, text, TOP_WEIGHT.lower(), 'center')
     f.yscale = None
 
 
 def cluster_labels(f):
     """the pad's four names: FLAGS and CONST fitted to the width the drawing gives them so none runs into a key
-    beside it, MEM at CONST's size, and DISPLAY at that size too, condensed to fit"""
-    for text, x, y, width in (('FLAGS', 415.5, 332.5, 45), ('CONST', 473, 369, 46)):
-        say(f, D(x), D(y), 22, YELLOW, text, PLATE, fit=D(width), weight='Regular')
+    beside it, MEM at CONST's size, and DISPLAY at that size too, condensed to fit; DISPLAY and CONST on one line"""
+    for text, x, y, width in (('FLAGS', 415.5, 332.5, 45), ('CONST', 473, 368.5, 46)):
+        say(f, D(x), D(y), TOP_SIZE, YELLOW, text, PLATE, fit=D(width), weight=TOP_WEIGHT, tall=TOP_TALL)
     size = LEGENDS[-1][4]                                  # CONST's
-    say(f, D(415.5), D(418.5), size, YELLOW, 'MEM', PLATE, weight='Regular')
-    condensed(f, D(359), D(368), size, YELLOW, 'DISPLAY', .92)
+    say(f, D(415.5), D(418.5), size, YELLOW, 'MEM', PLATE, weight=TOP_WEIGHT, tall=TOP_TALL)
+    condensed(f, D(359), D(368.5), size, YELLOW, 'DISPLAY', .92)
 
 
 if __name__ == '__main__':

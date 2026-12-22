@@ -23,6 +23,7 @@ for part in ('hp35s', 'hp30b', 'hp10bii'):
 import gen_face as G  # noqa: E402
 import gen_face_10b as T  # noqa: E402
 import gen_face_35s as S35  # noqa: E402
+import ink  # noqa: E402
 from eric_glyphs import GLYPHS  # noqa: E402
 
 SCALE = 2
@@ -168,7 +169,7 @@ class Turned(G.Face):
         if self.seen is not None or self.record is not None:
             at = left
             for c in value:
-                for px, py in outline_points(weight, c):
+                for px, py in ink.outline_points(weight, c):
                     self.mark(at + px * size / upm, base - py * size / upm)
                 at += glyphs[names[ord(c)]].width * size / upm
         ax, ay = self.at(x, y)
@@ -179,36 +180,7 @@ class Turned(G.Face):
 
     def letter_of_erics(self, name, x, base, size, color):
         """one of Eric Rechlin's keycap letters, its ink starting at x, for text of the type size `size`"""
-        k = size * .7
-        out = []
-        for contour in GLYPHS[name][1]:
-            for c, *v in contour:
-                out.append((c, *[x + v[i] * k if i % 2 == 0 else base - v[i] * k for i in range(len(v))]))
-        self.path(color, out)
-
-
-_points = {}
-
-
-def outline_points(weight, char):
-    """points along the ink's outline of one glyph, in the font's units"""
-    if (weight, char) not in _points:
-        from fontTools.pens.recordingPen import RecordingPen
-        from fontTools.pens.basePen import decomposeQuadraticSegment
-        glyphs, names, _, _ = font(weight)
-        pen, out, last = RecordingPen(), [], None
-        glyphs[names[ord(char)]].draw(pen)
-        for op, pts in pen.value:
-            if op in ('moveTo', 'lineTo'):
-                out.append(pts[0])
-                last = pts[0]
-            elif op == 'qCurveTo':
-                for c, e in decomposeQuadraticSegment(pts):
-                    out += [tuple((1 - t) ** 2 * last[i] + 2 * t * (1 - t) * c[i] + t * t * e[i] for i in (0, 1))
-                            for t in (.25, .5, .75, 1)]
-                    last = e
-        _points[weight, char] = out
-    return _points[weight, char]
+        S35.eric(self, name, x, base, size, color)
 
 
 class Lean(S35.Run):

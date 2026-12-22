@@ -178,6 +178,7 @@ def check_10bii(rom, given):
 def check_35s(rom, work):
     """The HP 35s: the core's tests and the page. The firmware is the one the build fetches, or a file you give (--rom35s)."""
     test("no legend of the 35s face overlaps another", sys.executable, "hp35s/tests/legend_overlap_test.py")
+    test("the legends of the 35s face are on their keys", sys.executable, "hp35s/tests/face_legend_test.py")
     test("the 35s face is within its size limit", sys.executable, "hp35s/tests/face_size_test.py")
     test("the 35s firmware fetch reads its files", sys.executable, "hp35s/tests/fetch_test.py")
     image = Path(work) / "35s.rom"
