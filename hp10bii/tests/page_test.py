@@ -592,10 +592,20 @@ async def other_version(calc, page, work, saved):
     await page.evaluate(STORE, ["readwrite", "change", "current", {"state": {}}])
     await reload()
     said = await page.inner_text("#status")
-    check("a damaged one is not opened either, and the page says so", "could not be read" in said, repr(said))
+    before = await page.evaluate(STORE, ["readonly", "get", "current", None])
     await calc.type("c")
     await calc.type("77")
-    await calc.until("!lite.unsaved()")
+    await page.wait_for_timeout(3000)
+    check("a damaged one is not opened either: the page says so and stores nothing over it",
+          "could not be opened. It is kept, and this one is not saved." in said
+          and await page.evaluate(STORE, ["readonly", "get", "current", None]) == before, repr(said))
+    page.once("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
+    await page.click("#settings-link")
+    await page.click("#reset")
+    await calc.until("lite.waiting()")
+    await calc.type("c")
+    await calc.type("77")
+    await calc.until("!lite.unsaved() && !lite.readOnly?.()")
 
 
 async def speed_and_auto_off(engine, arguments):

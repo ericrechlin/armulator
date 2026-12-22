@@ -144,18 +144,27 @@ function createModel(host) {
   }
   const BLOCK = 64; // pages
   const packedBlocks = new Map();
-  const gunzip = async blob => new Uint8Array(await new Response(
-    blob.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  /** Not to be read the next time either, unlike when the memory was short or the drive did not answer. */
+  const damaged = () => Object.assign(new Error("The saved calculator is damaged."), { damaged: true });
+  async function gunzip(blob) {
+    const packed = await blob.arrayBuffer();
+    try {
+      return new Uint8Array(await new Response(
+        new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    } catch (error) {
+      throw error instanceof TypeError ? damaged() : error;
+    }
+  }
   /** The saved pages, one after the other. */
   async function unpackPages(record) {
     if (!(Array.isArray(record.chunks) && record.chunks.every(c => Array.isArray(c) &&
           Number.isInteger(c[0]) && Number.isInteger(c[1]) && c[0] >= 0 && c[1] >= 0)))
-      throw new Error("The saved calculator is damaged.");
+      throw damaged();
     const out = new Uint8Array(record.indexes.length * PAGE);
     let at = 0, from = 0;
     for (const [count, length] of record.chunks) {
       if (at + count * PAGE > out.length || from + length > record.pages.size)
-        throw new Error("The saved calculator is damaged.");
+        throw damaged();
       out.set(await gunzip(record.pages.slice(from, from + length)), at);
       at += count * PAGE;
       from += length;
@@ -172,7 +181,7 @@ function createModel(host) {
     const { size, indexes } = record;
     if (!(size % 65536 === 0 && size <= 1024 * 1048576 && pages.length === indexes.length * 4096 &&
           indexes.every(p => (p + 1) * 4096 <= size)))
-      throw new Error("The saved calculator is damaged.");
+      throw damaged();
     const grow = size - machine.ex.memory.buffer.byteLength;
     if (grow > 0) machine.ex.memory.grow(grow / 65536);
     const memory = new Uint8Array(machine.ex.memory.buffer);

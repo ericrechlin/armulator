@@ -523,6 +523,101 @@ async def other_tab(page, arguments):
     await context.close()
 
 
+# A page loaded with #fail in its address cannot open the stored calculator.
+FAILS = """if (location.hash === "#fail") {
+    const made = WebAssembly.instantiate;
+    WebAssembly.instantiate = async (...all) => {
+        const result = await made.apply(WebAssembly, all), { exports } = result;
+        return exports?.core30b_load ? { exports: { ...exports, core30b_load: () => 1 } } : result;   // not the engine that draws the face
+    };
+}"""
+
+
+async def not_opened(page, arguments):
+    """A stored calculator that does not open is kept until a new one is started on purpose."""
+    context = await page.context.browser.new_context(viewport=page.viewport_size)
+    await context.add_init_script(FAILS)
+
+    async def tab():
+        new = Calculator(await context.new_page())
+        new.page.on("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
+        await new.page.goto(page.url)
+        return new
+
+    async def stored(calc):
+        names = await calc.page.evaluate("indexedDB.databases().then(all => all.map(one => one.name))")
+        path = await calc.page.evaluate("location.pathname")
+        whole = STORED.replace("get.result?.saved ?? 0", "JSON.stringify([get.result.saved, Array.from(get.result.state)])")
+        return await calc.page.evaluate(whole.replace("NAME", repr(next(name for name in names if name.endswith(path)))))
+
+    async def again(calc, fail=False):
+        await calc.page.evaluate("mark => { location.hash = mark; }", "fail" if fail else "")
+        await calc.page.reload()
+        await calc.page.wait_for_selector("#stage[data-running]")
+        await calc.number()
+
+    async def said(calc):
+        for _ in range(50):
+            text = await calc.page.inner_text("#status")
+            if text:
+                return text
+            await calc.page.wait_for_timeout(100)
+        return ""
+
+    failed = "The saved calculator could not be opened. It is kept, and this one is not saved."
+    first = await tab()
+    await first.page.wait_for_selector("#loader", state="visible")
+    await first.page.set_input_files("#rom-file", arguments.rom)
+    await first.page.wait_for_selector("#stage[data-running]")
+    await first.number()
+    await first.type("456")
+    await first.until("!lite.unsaved()")
+    before = await stored(first)
+    await again(first, fail=True)
+    text = await said(first)
+    await first.type("78")
+    await first.page.evaluate("document.querySelector('#status').textContent = ''")
+    back = await said(first)
+    await first.page.evaluate("dispatchEvent(new Event('pagehide'))")
+    await first.page.wait_for_timeout(3000)
+    check("a calculator that does not open is kept, and the page says so", text.startswith(failed) and back == text
+          and await first.number() == "78" and await stored(first) == before, f"{text!r} {back!r} {await first.number()}")
+    await again(first)
+    check("loaded again, it is back", await first.number() == "456" and not await first.page.inner_text("#status"),
+          f"{await first.number()} {await first.page.inner_text('#status')!r}")
+
+    # The same when a second tab goes on with it.
+    second = await tab()
+    await second.page.wait_for_selector("#stage[data-running]")
+    before = await stored(first)
+    await second.page.evaluate("""() => { const made = WebAssembly.instantiate;
+        WebAssembly.instantiate = async (...all) => { const { exports } = await made.apply(WebAssembly, all);
+            return { exports: { ...exports, core30b_load: () => 1 } }; }; }""")
+    await first.page.close()
+    for _ in range(200):
+        text = await second.page.inner_text("#status")
+        if text.startswith(failed):
+            break
+        await second.page.wait_for_timeout(100)
+    await second.type("9")
+    await second.page.wait_for_timeout(3000)
+    check("a second tab that cannot open it keeps it too", text.startswith(failed) and await stored(second) == before, repr(text))
+
+    await again(second, fail=True)
+    await said(second)
+    await second.page.click("#settings-link")
+    await second.page.click("#reset")
+    await second.number()
+    await second.type("12")
+    await second.until("!lite.unsaved()")
+    text = await second.page.inner_text("#status")
+    await again(second)
+    check("only New Calculator puts another in its place, and that one is saved", not text and await second.number() == "12",
+          f"{text!r} {await second.number()}")
+    check("no page error when it does not open", not first.errors and not second.errors, str(first.errors + second.errors))
+    await context.close()
+
+
 async def other_rom(page, arguments):
     """Another ROM was chosen in a second tab: the first one, loaded again, asks before its calculator goes."""
     context = await page.context.browser.new_context(viewport=page.viewport_size)
@@ -859,6 +954,7 @@ async def run(engine, arguments, work):
 
     await other_tab(page, arguments)
     await other_rom(page, arguments)
+    await not_opened(page, arguments)
 
     await panels(page, calc, arguments, engine.name)
 

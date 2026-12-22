@@ -1070,6 +1070,7 @@
     if (!second) {
       try { await store("readwrite", s => s.delete("current")); }
       catch (error) { console.warn("Could not erase the saved calculator", error); }
+      if (readOnly) notice("");   // it said that this page does not save
       readOnly = "";
     }
     delete stage.dataset.saved;
@@ -1188,6 +1189,16 @@
     } catch { return false; }
   }
 
+  const FAILED = "The saved calculator could not be opened. It is kept, and this one is not saved. " +
+    "Reload the page to try again, or start a new one with New Calculator in Settings.";
+  /** A message that comes back after others, for as long as this page does not save. */
+  function remind(message) {
+    const timer = setInterval(() => {
+      if (!readOnly) clearInterval(timer);
+      else if (!booting && !$("status").textContent) notice(message, true);
+    }, 1000);
+  }
+
   /** The stored calculator, or a new one, into the page. `greeting` is said when there is nothing else to say. */
   async function begin(greeting = "") {
     let next = await model.create(null);
@@ -1199,7 +1210,7 @@
       message = `This browser is not letting this page store data (${error?.message || error}). ` +
         "Use Save State As in Settings to keep your work.";
     }
-    let restored = false;
+    let restored = false, failed = false;
     const said = agreed(), other = record && !readOnly && !said && model.otherRom?.(record);
     if (other && !confirm(`The saved calculator belongs to another ${other}. Start a new one in its place? ` +
         "If you cancel, the saved calculator is kept and the new one is not saved.")) {
@@ -1208,27 +1219,32 @@
         "Use Save State As in Settings to keep your work.";
     } else if (record) {
       const ours = model.usable(record);
+      let files = null;
       try {
         if (ours) { next = await model.revive(record, next); restored = true; }
       } catch (error) {
         console.error(error);
+        if (error.damaged) files = model.carried?.(record);
       }
-      // Another version's calculator is not opened. Nor is a damaged one, but the files on its drive are a plain
-      // archive that still can be read, so they come along. Either way the first save replaces what is stored.
+      // Another version's calculator is not opened, and the first save replaces it. So it is with a damaged one whose
+      // files, a plain archive, can still be read: they come along. Any other that does not open may do so the
+      // next time (the memory was short, say): it is kept until the user starts a new one.
       if (!restored) {
-        const kept = ours ? model.carried?.(record) : null;
-        try {
-          next = await model.create(kept ?? null);
-          if (!ours && model.otherRom?.(record)) message = "";   // it was asked
-          else if (!ours) message = "The stored calculator was saved by another version of this page, so a new one was started.";
-          else if (!model.carried) message = "The saved memory could not be read, so the calculator started fresh.";
-          else if (kept && model.holdsFiles(kept)) message = "The saved calculator was damaged, so it restarted. The files on its drive were kept.";
-          else message = "The calculator was restarted.";
+        next = null;
+        if (!ours) {
+          if (!model.otherRom?.(record)) message = "The stored calculator was saved by another version of this page, so a new one was started.";   // else it was asked
+        } else try {
+          if (!files) throw new Error("The saved calculator could not be opened.");
+          next = await model.create(files);
+          message = model.holdsFiles(files) ? "The saved calculator was damaged, so it restarted. The files on its drive were kept."
+            : "The calculator was restarted.";
         } catch (error) {
           console.error(error);
-          next = await model.create(null);
-          message = "The calculator was restarted, and its saved files could not be read.";
+          failed = true;
+          readOnly ||= "kept";
+          message = FAILED;
         }
+        next ??= await model.create(null);
       }
     }
     if (readOnly === "tab") {
@@ -1244,6 +1260,7 @@
     } else {
       startBoot();
       if (message || greeting) afterStart(message || greeting, !!message);
+      if (failed && readOnly === "kept") remind(message);
     }
     stage.dataset.running = "";
     for (const id of STATE_BUTTONS) $(id).disabled = false;
@@ -1284,9 +1301,8 @@
     // Another ROM, or another version of the page: this page cannot go on with that calculator and leaves it alone.
     const record = await store("readonly", s => s.get("current")).catch(() => null);
     if (record && !model.usable(record)) {
-      const say = () => { if (!$("status").textContent) notice(CHANGED, true); };
       notice(CHANGED, true);
-      setInterval(say, 1000);   // it comes back after other messages
+      remind(CHANGED);
       return false;
     }
     if (inputAt && !confirm("The other tab with this calculator was closed. Go on with its calculator in this tab? " +

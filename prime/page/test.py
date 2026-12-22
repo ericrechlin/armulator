@@ -557,6 +557,37 @@ async def session(playwright, name, shots):
     check("a second tab says it does not save", "another tab" in message, message)
     await second.page.close()
 
+    # One that cannot be read this time is kept, and is back when the page is loaded again.
+    STORED = """new Promise(done => {
+        const open = indexedDB.open(`prime-lite:${location.pathname}`, 1);
+        open.onsuccess = () => {
+          const get = open.result.transaction("state").objectStore("state").get("current");
+          get.onsuccess = () => { done([get.result.saved, get.result.pages.size]); open.result.close(); };
+        };
+      })"""
+    await calc.saved()
+    shown, kept = await calc.screen(), await calc.js(STORED)
+    await calc.page.add_init_script("""if (location.hash === "#fail") {
+        const read = Blob.prototype.arrayBuffer;
+        Blob.prototype.arrayBuffer = async function () {
+            Blob.prototype.arrayBuffer = read;
+            throw new RangeError("Array buffer allocation failed");
+        };
+    }""")
+    await calc.js("void (location.hash = 'fail')")
+    await calc.page.reload()
+    await calc.ready()
+    message = await calc.js("document.getElementById('status').textContent")
+    await calc.touch(160, 120, 1)
+    await calc.js("void dispatchEvent(new Event('pagehide'))")
+    await asyncio.sleep(3)
+    check("a session that cannot be read this time is kept, and the page says so",
+          "could not be opened. It is kept, and this one is not saved." in message and await calc.js(STORED) == kept, repr(message))
+    await calc.js("void (location.hash = '')")
+    await calc.page.reload()
+    await calc.ready()
+    check("loaded again, it is back", await calc.looks(shown, BODY), await calc.js("document.getElementById('status').textContent"))
+
     # A calculator saved by another version of the page is not opened: a new one starts, and its
     # first save replaces the other. A damaged one restarts with the files on its drive.
     async def reload_with(change):
@@ -579,7 +610,15 @@ async def session(playwright, name, shots):
     check("a damaged session is not continued: the calculator restarts and says that its files were kept",
           "was damaged" in message and "files on its drive were kept" in message, repr(message))
     message = await reload_with('{ pages: new Blob(["damaged"]), disk: new Uint8Array(40) }')
-    check("with files that cannot be read it starts and says so", "could not be read" in message, repr(message))
+    kept = await calc.js(STORED)
+    await calc.touch(160, 120, 3)
+    check("with files that cannot be read either it is kept, and the page says so",
+          "could not be opened. It is kept, and this one is not saved." in message and await calc.js(STORED) == kept, repr(message))
+    await calc.page.locator("#settings-link").click()
+    await calc.page.locator("#reset").click()
+    await calc.ready()
+    await calc.touch(160, 120, 1)
+    check("only New Calculator puts another in its place", await calc.saved() and await calc.js(STORED) != kept)
     message = await reload_with('{ build: "another" }')
     await calc.shot("other-version")
     await calc.touch(160, 120, 1)
