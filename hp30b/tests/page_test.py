@@ -532,6 +532,20 @@ async def run(engine, arguments, work):
     await calc.type("7")
     check("a saved state opens", await calc.number() == "4.567", await calc.number())
 
+    # A browser that refuses to store: said, and tried again half a minute later, not ten times a second.
+    await page.evaluate("""() => { window.__put = IDBObjectStore.prototype.put; window.__puts = 0;
+        IDBObjectStore.prototype.put = function () { window.__puts++; throw new DOMException("no room", "QuotaExceededError"); }; }""")
+    await calc.type("1")
+    await page.wait_for_timeout(4000)
+    puts, said = await page.evaluate("[window.__puts, document.getElementById('status').textContent]")
+    check("a save the browser refuses is reported, and not tried again many times a second",
+          "could not be saved" in said and 1 <= puts <= 2, f"{puts} tries in 4 s; {said!r}")
+    await page.evaluate("() => { IDBObjectStore.prototype.put = window.__put; dispatchEvent(new Event('pagehide')); }")
+    await calc.until("!lite.unsaved()")
+    said = await page.inner_text("#status")
+    check("when the browser stores again, the page says Saved", said == "Saved.", said)
+    await calc.press("Escape")
+
     await panels(page, calc, arguments, engine.name)
 
     await overlay(page, calc, arguments, engine.name)

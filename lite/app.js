@@ -544,9 +544,10 @@
     if (version !== lastDiskVersion) { lastDiskVersion = version; unsaved = true; }
     const now = performance.now();
     if (pressed.size || finger !== null) return;
+    // After a save the browser refused, the next try is half a minute later.
+    if (saveFailed) { if (now - savedAt > 30000) save(); return; }
     // Soon after the last input, and now and then while a program draws.
-    if ((unsaved && now - inputAt > 1500) || (screenChanged && inputAt && now - savedAt > 20000) ||
-        (saveFailed && now - savedAt > 30000)) save();
+    if ((unsaved && now - inputAt > 1500) || (screenChanged && inputAt && now - savedAt > 20000)) save();
   }, 250);
   const changed = () => { unsaved = true; inputAt = performance.now(); };
 
@@ -556,7 +557,7 @@
   setInterval(() => {
     if (!calc?.alive || booting) return;
     const waiting = model.waiting?.(calc);
-    if (!unsaved || saving || pressed.size || finger !== null) return;
+    if (!unsaved || saving || saveFailed || pressed.size || finger !== null) return;
     if (performance.now() - inputAt > 300 && waiting) save();
   }, 100);
   addEventListener("visibilitychange", () => {
