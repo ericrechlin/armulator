@@ -271,6 +271,10 @@ impl Bus {
         let a = &mut self.ast;
         for v in [&mut a.cr, &mut a.cv, &mut a.sr, &mut a.imr, &mut a.wer, &mut a.ar0, &mut a.ar1, &mut a.pir0, &mut a.pir1, &mut a.clock] { *v = i.u32()?; }
         a.acc = f64::from_bits(i.u64()?);
+        // The fraction of a timer period that has passed: never negative or not a number, and a whole period or more
+        // only in a damaged file, where the timer would count it down one period at a time (for ever, if it is infinite).
+        if !(a.acc >= 0.0 && a.acc.is_finite()) { return None; }
+        if a.acc >= a.period() { a.acc %= a.period(); }
         for v in [&mut self.adc.cr, &mut self.adc.sr, &mut self.adc.imr, &mut self.adc.lcv] { *v = i.u32()?; }
         self.touched.clear();
         Some(())

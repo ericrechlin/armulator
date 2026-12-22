@@ -64,3 +64,32 @@ fn a_snapshot_of_something_else_is_refused() {
     // a refused load leaves the machine as it was
     assert!(b.load(&state));
 }
+
+/// The timer's fraction of a period is a floating-point number in the snapshot: the eight bytes before the converter's
+/// sixteen at the end. One that is infinite, not a number or negative is refused; a huge one would have the timer count
+/// periods for hours, so it is cut down to a fraction again and the calculator goes on.
+#[test]
+fn a_snapshot_with_an_impossible_timer_fraction_does_not_stall_the_calculator() {
+    let Some(rom) = rom() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let mut a = machine(&rom);
+    number(&mut a, "42");
+    let state = a.save();
+    let at = state.len() - 16 - 8;
+    let with = |fraction: f64| { let mut s = state.clone(); s[at..at + 8].copy_from_slice(&fraction.to_bits().to_le_bytes()); s };
+    let mut b = Machine::new();
+    b.load_rom(&rom).unwrap();
+    for fraction in [f64::INFINITY, f64::NAN, -1.0] { assert!(!b.load(&with(fraction)), "{fraction}"); }
+    let huge = with(1e300);
+    let (done, wait) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        assert!(b.load(&huge));
+        b.run_ms(500);
+        number(&mut b, "7");
+        done.send(b.text()).ok();
+    });
+    let shown = wait.recv_timeout(std::time::Duration::from_secs(20)).expect("the calculator runs on");
+    a.run_ms(500);
+    number(&mut a, "7");
+    assert!(a.text().starts_with("427"), "{}", a.text());
+    assert_eq!(shown, a.text());
+}
