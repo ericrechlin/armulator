@@ -290,6 +290,14 @@ impl Machine {
             self.cpu.step(&mut self.bus);
         }
     }
+    /// Run until the tick counter as the page sees it (its low 32 bits, see `core39_ticks`) reaches `until_tick`, but
+    /// return after about `most` instructions. The counter itself does not stop at 32 bits (they are full after 497
+    /// days of the calculator's time, which a saved state carries along), so the two are compared as 32-bit numbers:
+    /// `until_tick` is ahead while it is less than half the range away.
+    pub fn run_slice(&mut self, until_tick: u32, most: u32) {
+        let end = self.executed + most as u64;
+        while (until_tick.wrapping_sub(self.bus.ticks as u32) as i32) > 0 && self.executed < end { self.run(self.chunk); }
+    }
     /// Run until `ticks` virtual ticks (10 ms each) have passed since start.
     pub fn run_to_tick(&mut self, ticks: u64) { while self.bus.ticks < ticks { self.run(self.chunk); } }
     /// The firmware's own bitmap: 127 rows x 258 pixels of 0..3 (0 = white).
@@ -333,10 +341,7 @@ pub mod ffi {
     /// Run until the virtual clock has advanced by `ticks` (10 ms each).
     #[no_mangle] pub extern "C" fn core39_run_ticks(ticks: u32) { let mc = m(); let t = mc.bus.ticks + ticks as u64; mc.run_to_tick(t); }
     /// The same, but return after about `most` instructions: a tick can take longer than a frame of the page.
-    #[no_mangle] pub extern "C" fn core39_run_slice(until_tick: u32, most: u32) {
-        let mc = m(); let end = mc.executed + most as u64;
-        while mc.bus.ticks < until_tick as u64 && mc.executed < end { mc.run(mc.chunk); }
-    }
+    #[no_mangle] pub extern "C" fn core39_run_slice(until_tick: u32, most: u32) { m().run_slice(until_tick, most); }
     /// Press a key (logical key code, see data/keys.tsv); delivered at the next tick.
     /// Which annunciators the firmware has lit: bit 0 left arrow (SHIFT), 1 right arrow, 2 A..Z, 3 a..z, 4 hourglass, 5 transfer, 6 battery outline, 7 to 9 battery bars.
     #[no_mangle] pub extern "C" fn core39_annunciators() -> u32 { m().bus.annunciators() }
