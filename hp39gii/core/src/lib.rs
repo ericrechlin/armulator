@@ -79,9 +79,11 @@ pub fn parse_sb(data: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
         let o = header_blocks * 16 + i * 16;
         if o + 16 > data.len() { return Err("truncated section table".into()); }
         let mut id = [data[o], data[o + 1], data[o + 2], data[o + 3]]; id.reverse();
-        let (off, size, flags) = (le32(o + 4) as usize * 16, le32(o + 8) as usize * 16, le32(o + 12));
-        if flags & 2 != 0 && off + size <= data.len() {
-            out.push((String::from_utf8_lossy(&id).to_string(), data[off..off + size].to_vec()));
+        // (checked: where sizes are 32 bits, as in the page, a block count times 16 or the sum of the two can wrap around)
+        let blocks = |o: usize| (le32(o) as usize).checked_mul(16);
+        let section = blocks(o + 4).zip(blocks(o + 8)).and_then(|(off, size)| data.get(off..off.checked_add(size)?));
+        if let (true, Some(section)) = (le32(o + 12) & 2 != 0, section) {
+            out.push((String::from_utf8_lossy(&id).to_string(), section.to_vec()));
         }
     }
     Ok(out)
