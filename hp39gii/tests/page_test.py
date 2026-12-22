@@ -778,6 +778,151 @@ HIGHLIGHT = """() => {
 }"""
 
 
+async def places(browser, page_path, firmware, engine, shots):
+    """A paste is refused where the calculator shows a list or a menu, and types what the keys do everywhere else."""
+    home = [ON, ON, 11, ON]
+    listed = "The calculator shows a list, not a text field. Nothing was typed."
+    menu = "The calculator shows a message or a menu. Close it first; nothing was typed."
+    program, notes, apps, memory = [SHIFT, 42], [SHIFT, 47], [12], [SHIFT, 31]
+    refused = {
+        "Program Catalog": (program, listed), "Program Catalog, Other": ([*program, 2], listed), "Note Catalog, empty": (notes, listed),
+        "Application Library": (apps, listed), "Lists": ([SHIFT, 32], listed), "Matrices": ([SHIFT, 37], listed),
+        "Memory Manager": (memory, listed), "its programs": ([*memory, DOWN, 5], listed),
+        "Program Catalog, Shift on": ([*program, SHIFT], listed), "Program Catalog, Alpha on": ([*program, ALPHA], listed),
+        "Program Catalog, Alpha locked": ([*program, ALPHA, ALPHA], listed), "Program Catalog, Alpha locked and Shift": ([*program, ALPHA, ALPHA, SHIFT], listed),
+        "Lists, Shift on": ([SHIFT, 32, SHIFT], listed), "Lists, Alpha locked": ([SHIFT, 32, ALPHA, ALPHA], listed),
+        "Vars": ([16], menu), "Vars, App": ([16, 1], menu), "Math": ([17], menu), "Math, Units": ([17, 1], menu),
+        "Math, Catalog": ([17, 3], menu), "program commands": ([SHIFT, 17], menu), "Views": ([13], menu),
+        "Characters": ([SHIFT, 16], menu), "a choice opened": ([SHIFT, 11, 1], menu), "Sort over the applications": ([*apps, 2], menu),
+        "the editor's templates": ([*program, ENTER, 5], menu),
+    }
+    taken = {
+        "Home": [], "Home, an entry begun": [44, 45], "Home, history selected": [UP], "Symbolic view": [6], "Numeric view": [8],
+        "Plot Setup": [SHIFT, 7], "Num Setup": [SHIFT, 8], "a list's cell": [SHIFT, 32, ENTER], "a matrix's cell": [SHIFT, 37, ENTER],
+        "a new program's name": [*program, 1], "a new note's name": [*notes, 1],
+        "the program editor": [*program, ENTER],
+        "a statistics column": [8], "a field of Inference": [8],  # with the application started before
+    }
+    # The keys from the language the list offers first.
+    for language, choose, everything in (("English", [UP], True), ("Français", [DOWN], False), ("中文", [DOWN] * 4, False)):
+        async with await browser.new_context(viewport={"width": 900, "height": 1100}) as context:
+            calc = await Page(context, page_path).open()
+            await calc.start(firmware)
+            await calc.settle()
+
+            async def go(keys):
+                """These keys, each once the calculator has dealt with the one before; faster than its clock."""
+                await calc.js("""keys => { const { core } = lite.calc(); for (const key of keys) {
+                    core.core39_key(key); core.core39_run_ticks(40); } }""", keys)
+
+            async def screen():
+                """The picture without the cursor's blink."""
+                return await calc.js("""() => { const { core } = lite.calc(); let seen = lite.pixels();
+                    for (let i = 0; i < 12; i++) { core.core39_run_ticks(10); const now = lite.pixels(); seen = seen.map((v, at) => Math.max(v, now[at])); }
+                    return seen; }""")
+
+            async def paste(text):
+                await calc.js("text => lite.paste(text)", text)
+                await go([])
+                return await calc.page.inner_text("#status")
+
+            async def shot(name):
+                if shots:
+                    await calc.page.screenshot(path=shots / f"place-{language}-{name}-{engine}.png")
+
+            async def refuses(name, message, text="12\n34\n56"):
+                before = await screen()
+                status = await paste(text)
+                same = await screen() == before
+                check(f"{language}, {name}: a paste is refused and changes nothing",
+                      status == message and same, status)
+                await shot(name)
+
+            await go([*choose, 5])
+            await calc.js("() => lite.calc().core.core39_run_ticks(700)")
+            for name, (keys, message) in refused.items():
+                await go([*home, *keys])
+                await refuses(name, message)
+            await go([*home, *[44, ENTER] * 8])  # a history that looks the same after one more
+            for name, keys in taken.items():
+                if not everything and name not in ("Home", "Symbolic view", "a new program's name", "a list's cell", "the program editor"):
+                    continue
+                if name in ("a statistics column", "a field of Inference"):
+                    await go([*home, *apps, DOWN, DOWN, ENTER])
+                await go([*home, *keys])
+                before = await screen()
+                await go([42, 43])
+                by_keys = await screen()
+                if name == "the program editor":  # what is typed stays there
+                    await go([20, 20])
+                else:
+                    await go([*home, *keys])
+                status = await paste("12")
+                check(f"{language}, {name}: a paste types what the keys do",
+                      status.startswith("Typed 2 ") and by_keys != before and await screen() == by_keys, status)
+                await shot(name)
+                if name == "the program editor":
+                    await go([20, 20])
+
+            # A line of the paste that opens a list ends it, and one that opens a choice.
+            for view, name in ((-7, "Program Catalog"), (-6, "Lists"), (-4, "Application Library")):
+                await go(home)
+                await paste(f"STARTVIEW({view})\n")
+                opened = await screen()
+                await go(home)
+                status = await paste(f"STARTVIEW({view})\n34\n56")
+                same = await screen() == opened
+                check(f"{language}: a line that opens the {name} stops the paste",
+                      status.startswith("The calculator shows a list, not a text field. Stopped after") and same, f"{status} same {same}")
+                await shot(f"opened{view}")
+                await refuses(f"{name} opened by a paste", listed)
+            async def write(letter, lines):
+                await go([*home, *program, 1, ALPHA, ALPHA, 21, letter, ENTER, ENTER, DOWN, DOWN])
+                await paste(lines)
+                await go(home)
+            await write(22, 'CHOOSE(A,"T","U","V");')
+            await go(home)
+            status = await paste("EF()\n34\n56")
+            check(f"{language}: a line that opens a choice stops the paste", status.startswith("The calculator shows a message or a menu. Close it first. Stopped after"), status)
+            await shot("stopped")
+            await go(home)
+            if everything:
+                await write(23, 'INPUT(B,"T","L","H",1);')
+                await go(home)
+                await paste("EG()\n")
+                await go([42, 43])
+                by_keys = await screen()
+                await go([ON, ON, ON, 11, ON])
+                await paste("EG()\n12")
+                check("an input form takes the rest of a paste", await screen() == by_keys)
+                await shot("input")
+                # A program started from the catalog that reads the keys itself gets them.
+                await write(24, "LOCAL K;\nK:=-1;\nWHILE K<0 DO K:=GETKEY; END;\nC:=K;")
+                await go([*home, *program, 2])
+                await refuses("Program Catalog, Other, over a program", listed)
+                await go([*home, *program, 5])
+                status = await paste("7")
+                await go(home)
+                await paste("C\n")
+                await shot("keys")
+                got = await calc.js(RESULT)
+                await paste("32\n")
+                check("a program started from the catalog that reads the keys gets a paste", status.startswith("Typed 1 ") and await calc.js(RESULT) == got, status)
+                await go([ON, ON, *notes, 1, ALPHA, 21, ENTER, ENTER, 42])
+                await go([*home, *notes])
+                await refuses("Note Catalog with a note", listed)
+                await go([*home, *notes, 2])
+                await refuses("Note Catalog, Other", listed)
+
+            # The same calculator from the browser's store.
+            await go([*home, *program])
+            await calc.wait(3)
+            await calc.reload()
+            await go([*home, *program])
+            await refuses("Program Catalog after the page was opened again", listed)
+            check(f"no page error ({language}, {engine})", not calc.errors, str(calc.errors))
+
+
 async def held_arrow(browser, page_path, firmware, engine):
     """The firmware repeats a held arrow: after half a second, then five times a second. Nothing else may repeat it too.
     The steps through the seven languages are counted; the time is the calculator's own."""
@@ -953,6 +1098,7 @@ async def main():
                     await pad(browser, arguments.page, arguments.firmware)
                     await with_firmware(browser, arguments.page, arguments.firmware, Path(work), arguments.shots, name)
                     await paste_and_speed(browser, arguments.page, arguments.firmware, arguments.shots, name)
+                    await places(browser, arguments.page, arguments.firmware, name, arguments.shots)
                     await held_arrow(browser, arguments.page, arguments.firmware, name)
                     await held_keys(browser, arguments.page, arguments.firmware, name)
                     await frozen(browser, arguments.page, arguments.firmware, name)

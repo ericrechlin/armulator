@@ -101,14 +101,40 @@ function createModel(host) {
 
   // Text goes in as the keys that type it (paste.js). Each is sent when the firmware
   // has read the one before, so it follows the calculator, not the clock.
+  // Where that would not type it, the calculator itself says so: six pointers to the soft keys it has now, each to
+  // its entry in the firmware, the same in every language. One not named here takes text.
+  const SOFT_KEY_ENTRIES = 0x1003a1c;
+  const LISTS = new Set([
+    0x45dd48, 0x45de20,  // Program Catalog: New; the first key after Other
+    0x3f6988, 0x3f6a84,  // Note Catalog: New; the first key after Other
+    0x3f61a4,            // Application Library: Save
+    0x3f75d4,            // Lists: Edit
+    0x3f7830,            // Matrices: Edit
+    0x3f6298,            // Memory Manager: Clone
+  ]);
+  const MENUS = new Set([
+    0x549474,            // Cancel under a menu or a choice; an open entry has another
+    0x3f62e0,            // Characters: Echo
+  ]);
+  /** Why text would not arrive as text, or "". */
+  function refusal(core) {
+    const entries = Array.from({ length: 6 }, (_, i) => core.core39_peek32(SOFT_KEY_ENTRIES + 4 * i) >>> 0);
+    // Under the hourglass (bit 4) a program runs that was started from the list; it may read the keys itself.
+    if (entries.some(entry => LISTS.has(entry)) && !(core.core39_annunciators() & 16)) return "The calculator shows a list, not a text field.";
+    if (entries.some(entry => MENUS.has(entry))) return "The calculator shows a message or a menu. Close it first.";
+    return "";
+  }
+
   let pasting = null;
   async function pasteText(text) {
     if (pasting) return;
     const calc = host.calc();
     if (!calc?.alive || host.booting() || calc.off) { page.notice("The calculator is off or still starting; nothing was typed."); return; }
     if (!text) { page.notice("There is no text on the clipboard."); return; }
-    const state = pasting = { stopped: false };
     const { core } = calc;
+    const refused = refusal(core);
+    if (refused) { page.notice(refused.endsWith("first.") ? refused.replace(/\.$/, "; nothing was typed.") : `${refused} Nothing was typed.`, true); return; }
+    const state = pasting = { stopped: false };
     $("paste").setAttribute("aria-pressed", "true");
     page.releaseAll();
     let drawn = performance.now();
@@ -162,12 +188,23 @@ function createModel(host) {
       }
       return entry() === "empty" ? PASTE_SIGN : code;
     };
+    /** After a line: why the next one has no place to go, once the calculator has dealt with this one, or "". */
+    const stopsHere = async () => {
+      for (let ticks = 0, waiting = 0; waiting < 3 && ticks < 300 && !state.stopped; ticks++) {
+        core.core39_run_ticks(1);
+        waiting = core.core39_running() || core.core39_annunciators() & 16 ? 0 : waiting + 1;
+        await breathe();
+      }
+      return refusal(core);
+    };
+    let why = "";
     try {
       await clear();
       const { keys, left } = planPaste(text);
       let done = 0, told = 0;
       for (const code of keys) {
         if (state.stopped || !calc.alive) break;
+        if (keys[done - 1] === PASTE_ENTER && (why = await stopsHere())) break;
         await send(await signed(code, keys[done - 1]));
         done++;
         if (performance.now() - told > 250) {
@@ -177,8 +214,8 @@ function createModel(host) {
       }
       await clear();
       const missed = left.length ? ` Left out, no way to type them: ${left.join(" ")}` : "";
-      page.notice(state.stopped ? `Stopped after ${Math.floor(100 * done / keys.length)}%.${missed}` :
-        `Typed ${[...text].length.toLocaleString()} characters.${missed}`, state.stopped || !!missed);
+      page.notice(why ? `${why} Stopped after ${Math.floor(100 * done / keys.length)}%.${missed}` : state.stopped ? `Stopped after ${Math.floor(100 * done / keys.length)}%.${missed}` :
+        `Typed ${[...text].length.toLocaleString()} characters.${missed}`, !!why || state.stopped || !!missed);
     } finally {
       pasting = null;
       $("paste").setAttribute("aria-pressed", "false");

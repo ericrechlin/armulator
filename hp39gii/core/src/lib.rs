@@ -414,6 +414,12 @@ pub mod ffi {
     #[no_mangle] pub extern "C" fn core39_warm_reset() -> i32 { m().warm_reset() as i32 }
     /// 1 while the calculator has been busy for two seconds of its own time without waiting for a key.
     #[no_mangle] pub extern "C" fn core39_busy() -> i32 { m().busy() as i32 }
+    /// 1 while the firmware is at work and not waiting for a key.
+    #[no_mangle] pub extern "C" fn core39_running() -> i32 { m().running() as i32 }
+    /// A word of the calculator's memory, 0 outside it. Reading changes nothing.
+    #[no_mangle] pub extern "C" fn core39_peek32(address: u32) -> u32 {
+        m().bus.ram.get(address as usize..).and_then(|rest| rest.get(..4)).map_or(0, |b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
     /// 1 while the calculator is worth saving; 0 when it has frozen or stopped (then what is stored is better).
     #[no_mangle] pub extern "C" fn core39_sound() -> i32 { m().sound() as i32 }
     #[no_mangle] pub extern "C" fn core39_ticks() -> u32 { m().bus.ticks as u32 }
