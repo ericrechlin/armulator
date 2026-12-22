@@ -1110,6 +1110,8 @@
     try {
       say("Opening…");
       const record = await model.readState(file);
+      const other = model.otherRom?.(record);
+      if (other) throw new Error(`it belongs to another ${other}`);
       if (!model.usable(record)) throw new Error("it was saved by another version of this page");
       if (question && !confirm(question)) { say(""); return; }
       const next = await model.revive(record, await model.create(null));
