@@ -50,10 +50,12 @@ function createModel(host) {
   function boot(calc) {
     const start = performance.now();
     let executed = 0, steps = 0, shown = false;
-    while (performance.now() - start < 40 && calc.alive) {
+    const from = calc.machine.ex.prime_clock_ms();
+    // Idle time passes almost for free here: without a limit, minutes of it in one go once the
+    // calculator is up, and after five or so it switches itself off.
+    while (performance.now() - start < 40 && calc.alive && calc.machine.ex.prime_clock_ms() - from < 3000n) {
       const before = calc.executed();
-      // Idle time passes almost for free here, minutes of it in one go. Set the
-      // clock each time round, or the firmware would paint a time that is ahead.
+      // Set the clock each time round, or the firmware would paint a time that is ahead.
       setClock();
       calc.advance(20);
       executed += calc.executed() - before;

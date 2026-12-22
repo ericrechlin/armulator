@@ -228,14 +228,18 @@ async def session(playwright, name, shots):
         await calc.js(f"void primeLite.paste({text!r})")
         await asyncio.sleep(wait)
 
+    started = []   # the calculator's own clock at the end of each start, in seconds
+
     async def reset():
         await calc.js("void (window.beforeReset = primeLite.machine())")
         await calc.page.locator("#settings-link").click()
         await calc.page.locator("#restart").click()
-        for _ in range(600):
-            if await calc.js("primeLite.machine() !== window.beforeReset"):
-                break
-            await asyncio.sleep(.5)
+        started.append(await calc.page.evaluate("""async () => {
+            const wait = ms => new Promise(resume => setTimeout(resume, ms));
+            for (let i = 0; i < 60000 && primeLite.machine() === window.beforeReset; i++) await wait(5);
+            while (primeLite.booting()) await wait(5);
+            return Number(primeLite.machine().ex.prime_clock_ms()) / 1000;
+        }"""))
         await calc.ready()
         await asyncio.sleep(3)
         await calc.shot("reset")
@@ -306,6 +310,7 @@ async def session(playwright, name, shots):
     await reset()
     await calc.shot("after-reset-running")
     await holds(63, "Reset while a program runs keeps the variable")
+    check("a start takes seconds of the calculator's time, not minutes (it switches itself off after some)", max(started) < 20, str(started))
     await paste("A:=72\n")
     await reset()
     await calc.page.reload()
