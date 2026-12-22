@@ -228,9 +228,10 @@ def check_site(rom33):
     """The web page with every model: each starts, calculates and keeps that over a reload and a model switch."""
     ready = step("get HP's Prime files", sys.executable, "prime/tools/fetch-hp-files.py")
     if ready and step("build site", sys.executable, "build.py", "site", *(["--rom33s", rom33] if rom33 else [])):
-        # without the 33s's firmware its page only asks for the file: it is not tried
+        # Named, so that one whose firmware did not get into the build is a failure. Without the 33s's firmware
+        # its page only asks for the file: it is not tried.
         page_test("site page", sys.executable, "site/tests/site_test.py",
-                  *([] if rom33 else ["--models", "prime,39gii,35s,30b,20b,10bii"]))
+                  "--models", "prime,39gii,35s,33s,30b,20b,10bii" if rom33 else "prime,39gii,35s,30b,20b,10bii")
 
 
 def main():

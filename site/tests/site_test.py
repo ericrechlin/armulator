@@ -760,16 +760,18 @@ FAULTS = [theme_without_storage, leaving_the_keypad, lists_clicked_with_the_mous
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
-    parser.add_argument("--models", default=",".join(MODELS))
+    parser.add_argument("--models", help="these must be there with their firmware; without it, all that have theirs")
     parser.add_argument("--shots", type=Path)
     parser.add_argument("--faults", nargs="*", metavar="NAME", help="only the tests of faults found in use (all, or those named)")
     arguments = parser.parse_args()
-    models = arguments.models.split(",")
+    models = arguments.models.split(",") if arguments.models else list(MODELS)
     listed = [path.stem for path in (SITE / "models").glob("*.json")]
     missing = set(models) - set(listed)
     if missing:
         raise SystemExit(f"build/site has no {', '.join(sorted(missing))}: python3 build.py site")
     skipped = [model for model in listed if asks_for_firmware(model)]
+    if arguments.models and set(models) & set(skipped):
+        raise SystemExit(f"build/site has no firmware for {', '.join(sorted(set(models) & set(skipped)))}")
     models = [model for model in models if model not in skipped]
     skipping = f"NOT TESTED, built without firmware: {', '.join(sorted(skipped))}" if skipped else ""
     if skipping:
