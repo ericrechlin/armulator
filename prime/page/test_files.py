@@ -19,7 +19,8 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 sys.dont_write_bytecode = True
-from test import FAILURES, PAGE, check  # noqa: E402
+from test import FAILURES, PAGE, check, same  # noqa: E402
+from test_brackets import RESULT  # noqa: E402
 from test_lastcalc import attach, first_run  # noqa: E402
 from test_paste import Paster, text_of  # noqa: E402
 
@@ -347,26 +348,37 @@ async def session(playwright, name, shots):
         listing = await calc.listing()
         check("after Reset the programs are still there", "AASPIN" in listing and "HELLO" in listing, listing.replace("\n", " | ")[:200])
 
-        # 9. During a paste.
-        await calc.page.evaluate("text => navigator.clipboard.writeText(text)", "+".join(str(n) for n in range(1, 120)))
+        # 9. During a paste. Every message is kept as the page shows it: "Typed" can be replaced at once by "Loaded".
+        async def kept_in_a():
+            """The screen with the value of A alone."""
+            await calc.keys(ESC, ESC, SHIFT, ESC, wait=.5)
+            await calc.js("() => { document.getElementById('status').textContent = ''; }")
+            await calc.paste("A")
+            await calc.keys(ENTER, wait=1.5)
+            return await calc.screen()
+
+        await calc.js("""(() => { const seen = window.said = []; new MutationObserver(changes => {
+            for (const change of changes) for (const node of change.addedNodes) seen.push(node.textContent);
+        }).observe(document.getElementById('status'), { childList: true }); })()""")
+        await calc.keys(HOME, ESC, ESC, wait=1)   # after Reset it is in the program list, which takes no text
+        await calc.page.evaluate("text => navigator.clipboard.writeText(text)", "A:=" + "+".join(str(n) for n in range(1, 120)))
         await calc.page.locator("#face").focus()
         await calc.page.keyboard.press("Control+V")
         await asyncio.sleep(1)
-        seen = []
-
-        async def watch():
-            while True:
-                seen.append(await calc.message())
-                await asyncio.sleep(.2)
-        watcher = asyncio.ensure_future(watch())
         result = await send_all(calc, upload("INPASTE.hpprgm", utf16("EXPORT INPASTEF()\r\nBEGIN\r\n  RETURN 6;\r\nEND;\r\n")))
-        until = time.time() + 120
-        while time.time() < until and not any(m.startswith(("Typed", "Stopped")) for m in seen):
-            await asyncio.sleep(1)
-        watcher.cancel()
-        typing = [m for m in seen if m.startswith("Typing")]
+        await calc.until("said.some(text => /^(Typed|Stopped)/.test(text))", 120)
+        said = await calc.js("said.filter(text => !text.startsWith('Typing'))")
         check("a file goes in during a paste and the paste finishes",
-              "INPASTE: stored" in result and any(m.startswith("Typed") for m in seen), f"{result!r} typing messages: {len(typing)}"[:240])
+              "INPASTE: stored" in result and any(text.startswith("Typed") for text in said), f"{result!r} {said}"[:240])
+        await calc.keys(ENTER, wait=2)
+        pasted = await kept_in_a()
+        screens = []
+        for value in (sum(range(1, 120)), sum(range(1, 120)) - 1):
+            await calc.js("() => { document.getElementById('status').textContent = ''; }")
+            await calc.paste(f"A:={value}")
+            await calc.keys(ENTER, wait=1.5)
+            screens.append(await kept_in_a())
+        check("and all of it arrived: its sum is right", same(pasted, screens[0], RESULT) and not same(pasted, screens[1], RESULT))
 
         # Keyboard, light and dark, phone.
         await calc.page.locator("#face").focus()
