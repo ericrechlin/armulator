@@ -131,7 +131,14 @@ async def session(playwright, name, shots):
         check("a drop on the calculator still loads", "1 stored" in await result())
         await calc.close_dialogs()
 
-        # Save files closed while the cable is still being plugged in: that transfer ends, and others can follow.
+        # Files dropped and the dialog closed before they were read: nothing is sent.
+        await calc.page.evaluate(f"args => {{ ({DROP})(args); document.getElementById('load-dialog').close(); }}",
+                                 [{"GONE.hpprgm": list(program("GONE"))}, "#stage-area", None])
+        await asyncio.sleep(15)
+        stored = {p.rsplit("\\", 1)[-1].lower() for p in await calc.disk()}
+        check("files dropped and the dialog closed at once are not sent",
+              "gone.hpprgm" not in stored and not await calc.js("document.getElementById('load-dialog').open"), str(sorted(stored)))
+
         await calc.js("(() => { document.getElementById('save-link').click(); document.getElementById('save-dialog').close(); })()")
         await asyncio.sleep(3)
         check("Save files closed while it connects ends its transfer, and Load files is offered again",

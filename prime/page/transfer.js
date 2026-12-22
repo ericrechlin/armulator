@@ -136,6 +136,7 @@ function setupTransfer(host) {
   const loadResult = $("load-result");
   const sendButton = $("load-send");
   let model = null; // { items, existing, skipped, problems }
+  let closed = 0;   // how often the dialog was closed: closing it stops what was being prepared for it
 
   const sameName = (a, b) => a.type === b.type && a.name.toLowerCase() === b.name.toLowerCase();
 
@@ -229,9 +230,11 @@ function setupTransfer(host) {
     loadResult.replaceChildren();
     showLoad("busy");
     if (!dialog.open) dialog.showModal();
+    const round = closed;
     try {
       const { files, problems } = await read();
       const opened = await expand(files);
+      if (round !== closed) return;  // the dialog was closed while the files were read: nothing is sent
       // The new files replace those of the same path in a waiting list; the rest stays.
       const all = new Map([...(joining?.files ?? []), ...opened.files].map((f) => [f.path, f]));
       const { items, skipped } = plan([...all.values()]);
@@ -365,7 +368,7 @@ function setupTransfer(host) {
   }
 
   sendButton.onclick = () => send();
-  dialog.addEventListener("close", () => { busy?.cancel("Stopped."); model = null; refused.hidden = true; delete dialog.dataset.state; });
+  dialog.addEventListener("close", () => { closed++; busy?.cancel("Stopped."); model = null; refused.hidden = true; delete dialog.dataset.state; });
 
   const chooser = $("load-input");
   const folder = $("load-folder");
