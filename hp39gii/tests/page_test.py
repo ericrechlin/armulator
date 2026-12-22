@@ -103,7 +103,11 @@ class Page:
         return self
 
     async def js(self, expression, argument=None):
-        return await self.page.evaluate(expression, argument)
+        # The browser sets no limit of its own: a page that hangs would hold the test for ever.
+        try:
+            return await asyncio.wait_for(self.page.evaluate(expression, argument), 240)
+        except asyncio.TimeoutError:
+            raise RuntimeError(f"no answer from the page in 240 s: {expression[:120]} {str(argument)[:60]}") from None
 
     async def wait(self, seconds):
         await self.page.wait_for_timeout(seconds * 1000)
