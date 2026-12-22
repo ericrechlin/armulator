@@ -155,11 +155,19 @@ class Page:
         pressed, and that press goes with it (the core does this): press one."""
         await self.press(DOWN, wait=1)
 
-    async def shows(self, expected):
+    async def shows(self, expected, tries=30):
         """Whether the screen comes to be the expected one: a cursor blinks, and an
         icon blinks over the middle of the first screen."""
-        for _ in range(30):
+        for _ in range(tries):
             if without_icon(await self.screen()) == without_icon(expected):
+                return True
+            await self.wait(.07)
+        return False
+
+    async def leaves(self, was):
+        """Whether the screen comes to be another one: on a busy computer a key can take a second or two."""
+        for _ in range(100):
+            if without_icon(await self.screen()) != without_icon(was):
                 return True
             await self.wait(.07)
         return False
@@ -232,6 +240,37 @@ async def without_firmware(browser, page_path, work, shots=None):
         check("no page error", not calc.errors, str(calc.errors))
 
 
+async def pad(browser, page_path, firmware):
+    """The language list: the cursor pad moves the highlight, by mouse on the face. Each press must move it. That Up
+    undoes Down is only so for short presses: a key held for 0.4 s repeats, and a busy computer can take that long
+    to let the mouse go. Then that part is tried again."""
+    for _ in range(6):
+        async with await browser.new_context(viewport={"width": 480, "height": 900}) as context:
+            calc = await Page(context, page_path).open()
+            await calc.page.wait_for_selector("#loader", state="visible")
+            await calc.start(firmware)
+            await calc.settle()
+            first = await calc.screen()
+            await calc.js("""() => {
+                let down;
+                window.held = 0;
+                addEventListener("pointerdown", () => { down = performance.now(); }, true);
+                addEventListener("pointerup", () => { held = Math.max(held, performance.now() - down); }, true);
+            }""")
+            await calc.click(DOWN, hold=0)
+            down = await calc.leaves(first)
+            await calc.wait(1)   # a repeat is over
+            below = await calc.screen()
+            await calc.click(UP, hold=0)
+            up = await calc.leaves(below)
+            back = await calc.shows(first, 100)
+            held = await calc.js("() => held")
+        if not (down and up) or back or held < 350:
+            break
+    check("the pad's Down and Up move the highlight", down and up and back,
+          f"Down {down}, Up {up}, back {back}, held {held:.0f} ms at most")
+
+
 async def with_firmware(browser, page_path, firmware, work, shots, name):
     async with await browser.new_context(viewport={"width": 480, "height": 900}, accept_downloads=True) as context:
         calc = await Page(context, page_path).open()
@@ -250,11 +289,6 @@ async def with_firmware(browser, page_path, firmware, work, shots, name):
         first = await calc.screen()
         check("a dropped firmware starts the calculator", sum(1 for v in first if v) > 1000)
 
-        # The language list: the cursor pad moves the highlight, by mouse on the face.
-        await calc.click(DOWN, .8)
-        below = await calc.screen()
-        await calc.click(UP, .8)
-        check("the pad's Down and Up move the highlight", without_icon(below) != without_icon(first) and await calc.shows(first))
         await calc.press(ENTER, wait=1.5)
 
         # The gray title bar is one solid gray.
@@ -870,6 +904,7 @@ async def main():
             with tempfile.TemporaryDirectory() as work:
                 await without_firmware(browser, arguments.page, Path(work), arguments.shots)
                 if arguments.firmware:
+                    await pad(browser, arguments.page, arguments.firmware)
                     await with_firmware(browser, arguments.page, arguments.firmware, Path(work), arguments.shots, name)
                     await paste_and_speed(browser, arguments.page, arguments.firmware, arguments.shots, name)
                     await held_keys(browser, arguments.page, arguments.firmware, name)
