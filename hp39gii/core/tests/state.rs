@@ -1,80 +1,77 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! A saved state holds the runtime it was saved with, so it must go on with the redirects into that runtime, not
-//! with those of the build that reads it. Needs no firmware.
+//! A saved state goes on as the calculator it was taken from, and one that has frozen says so, so that the page does not
+//! store it. The tests with the firmware need FIRMWARE and are skipped otherwise.
 use core39::Machine;
 
-const LOOP: u32 = 0xEAFF_FFFE;            // b .
-
-/// The redirect with the lowest address in a redirects.txt (the first one in a saved state): (address in the
-/// firmware, function of the runtime). And how many there are.
-fn first(text: &str) -> (u32, u32) {
-    let line = |l: &str| { let mut w = l.split_whitespace().map(|w| u32::from_str_radix(w, 16).unwrap()); (w.next().unwrap(), w.next().unwrap()) };
-    text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()).map(line).min().unwrap()
+/// A calculator waiting for keys in Home.
+fn started() -> Option<Machine> {
+    let mut m = empty()?;
+    m.press(4, 1600); m.press(4, 1800);
+    m.run_to_tick(2200);
+    assert!(m.sound() && m.bus.faults == 0, "it starts");
+    Some(m)
 }
-/// Where the redirects start in a saved state: after their count, with the lowest address first.
-fn table_in(state: &[u8], count: usize, call: u32) -> usize {
-    let start: Vec<u8> = [(count as u32).to_le_bytes(), call.to_le_bytes()].concat();
-    state.windows(8).rposition(|w| w == &start[..]).expect("a saved state has its redirects") + 4
+fn empty() -> Option<Machine> {
+    let mut m = Machine::new();
+    m.load_firmware(&std::fs::read(std::env::var("FIRMWARE").ok()?).ok()?).ok()?;
+    m.fast_idle = true;
+    Some(m)
 }
-fn count(text: &str) -> usize { text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()).count() }
-/// Where the processor is after a call of the firmware address `call`.
-fn lands(m: &mut Machine, call: u32) -> u32 {
-    m.cpu.set_cpsr(0xD3);
-    m.cpu.pc = call;
-    m.chunk = 100;
-    m.run(100);
-    m.cpu.pc
+fn opened(state: &[u8]) -> Machine { let mut m = empty().unwrap(); m.load_state(state).unwrap(); m }
+/// The pictures after each of a few keys, all taken and without a memory fault.
+fn keys(m: &mut Machine, what: &str) -> Vec<u64> {
+    let faults = m.bus.faults;
+    let pictures: Vec<u64> = [32u8, 45, 33, 50, 5, 6, 11, 32].iter().map(|&key| {
+        let t = m.ticks();
+        m.press(key, t + 1);
+        m.run_to_tick(t + 60);
+        assert!(m.sound() && !m.busy() && m.bus.keyq.is_empty() && m.bus.faults == faults, "{what}: key {key}");
+        m.frame_hash().unwrap()
+    }).collect();
+    assert!(pictures.windows(2).filter(|w| w[0] != w[1]).count() >= 4, "{what}: the keys show");
+    pictures
 }
 
 #[test]
-fn a_saved_state_goes_on_with_its_own_redirects() {
-    let (call, _) = first(include_str!("../runtime/redirects.txt"));
-    let mut m = Machine::new();
-    m.bus.write32(0x60_0000, LOOP);
-    let mut state = m.save_state();
-    // As a build with another runtime saved it: the first redirect (they are in order of address) goes elsewhere.
-    let count = count(include_str!("../runtime/redirects.txt"));
-    let table = table_in(&state, count, call);
-    state[table + 4..table + 8].copy_from_slice(&0x60_0000u32.to_le_bytes());
-    let mut other = Machine::new();
-    other.load_state(&state).unwrap();
-    assert_eq!(lands(&mut other, call), 0x60_0000);
-    // and it saves them again
-    let again = other.save_state();
-    assert_eq!(again[table..table + 8 * count], state[table..table + 8 * count]);
-    // A new calculator in the same core is not touched by that.
-    let mut fresh = Machine::new();
-    fresh.bus.write32(0x60_0000, LOOP);
-    assert_ne!(lands(&mut fresh, call), 0x60_0000);
-}
-
-#[test]
-fn a_state_saved_before_states_had_redirects_goes_on_with_those_of_its_time() {
-    let (call, target) = first(include_str!("../runtime/redirects-1.txt"));
-    let mut m = Machine::new();
-    m.bus.write32(target & !3, LOOP);          // stands for the function of the runtime of that time
+fn a_saved_calculator_opens_and_takes_keys_as_before() {
+    let Some(mut m) = started() else { eprintln!("FIRMWARE not set: skipped"); return; };
     let state = m.save_state();
-    let count = count(include_str!("../runtime/redirects.txt"));
-    let old = &state[..table_in(&state, count, first(include_str!("../runtime/redirects.txt")).0) - 4];
-    let mut other = Machine::new();
-    other.load_state(old).unwrap();
-    assert_eq!(lands(&mut other, call), target & !3);
+    let mut other = opened(&state);
+    assert_eq!(keys(&mut other, "opened"), keys(&mut m, "the one it was saved from"));
+    // and what it saves then opens as well
+    assert_eq!(keys(&mut opened(&other.save_state()), "opened again"), keys(&mut m, "still the first"));
+}
+
+#[test]
+fn a_calculator_at_work_is_worth_saving_and_a_lost_one_is_not() {
+    let Some(first) = started() else { return; };
+    let mut m = opened(&first.save_state());
+    assert!(!m.sound(), "nothing has run yet");
+    let t = m.ticks(); m.run_to_tick(t + 3);
+    assert!(m.sound());
+    // the processor in empty memory with its interrupts off, as a hang leaves it
+    let mut lost = opened(&m.save_state());
+    lost.run_to_tick(t + 6);
+    lost.cpu.set_cpsr(0xD3); lost.cpu.pc = 0x100; lost.cpu.r[13] = 0; lost.cpu.r[14] = 0;
+    lost.run_to_tick(t + 12);
+    assert!(!lost.sound());
+    lost.run_to_tick(t + 300);
+    assert!(!lost.sound() && lost.busy());
+    lost.press(32, t + 301); lost.run_to_tick(t + 310);
+    assert!(!lost.warm_reset() || lost.ticks() < t + 6, "the state to go back to is not one of the lost calculator");
 }
 
 #[test]
 fn a_cut_off_end_is_refused() {
     let state = Machine::new().save_state();
     let mut m = Machine::new();
-    let (count, call) = (count(include_str!("../runtime/redirects.txt")), first(include_str!("../runtime/redirects.txt")).0);
-    let table = table_in(&state, count, call);
-    for end in [state.len() - 5, table + 8 * count + 2, table + 8 * count - 5, table - 2] { assert!(m.load_state(&state[..end]).is_err(), "{}", state.len() - end); }
-    assert!(m.load_state(&state[..table + 8 * count]).is_ok(), "as saved before states had the transfers");
+    for cut in [1, 5, 20, 60] { assert!(m.load_state(&state[..state.len() - cut]).is_err(), "{cut}"); }
     assert!(m.load_state(&state).is_ok());
 }
 
 #[test]
 fn memory_that_was_empty_when_saved_is_empty_again() {
-    // Also where this build's runtime has something: the saved runtime may be a shorter one, with its own variables there.
+    // Also where a new calculator has something, the runtime's pages among them.
     let page = 0x70_1000..0x70_2000;
     let mut m = Machine::new();
     assert!(m.bus.ram[page.clone()].iter().any(|&b| b != 0), "the runtime reaches into this page");

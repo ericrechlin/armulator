@@ -30,13 +30,9 @@ pub const FB_ROWS: usize = 127;
 pub const FB_ROW_BYTES: usize = 86;       // 86 bytes of three pixels = 258 columns (the panel shows 256)
 const RUNTIME: &[u8] = include_bytes!("../runtime/runtime.bin");
 const REDIRECTS: &str = include_str!("../runtime/redirects.txt");
-/// The redirects of the runtime as it was before a saved state carried its own (see `save_state`): a state without
-/// them was saved by that runtime, which is part of its memory, and goes on with these. Never rebuilt.
-const REDIRECTS_1: &str = include_str!("../runtime/redirects-1.txt");
 const ENTRY: u32 = 0x70_0000;
 
 pub mod fat;
-mod repair;
 fn fnv(d: &[u8]) -> u64 { let mut h = 0xcbf29ce484222325u64; for &b in d { h = (h ^ b as u64).wrapping_mul(0x100000001b3); } h }
 
 /// What tells a calculator that lost its way from one that is at work (see `sound`). Not part of a saved state.
@@ -176,12 +172,7 @@ impl Machine {
         }
         w.u32(pages.len() as u32);
         for pg in pages { w.u32(pg); w.0.extend_from_slice(&self.bus.ram[pg as usize * 4096..pg as usize * 4096 + 4096]); }
-        w.0.extend_from_slice(&self.bus.ann);       // after the pages: older saved states end without them
-        // The runtime is in the pages above, as this build or an earlier one loaded it, and the state goes on running that
-        // one: its stacks and tables are full of its addresses. So the redirects into it belong to the state as well. (A
-        // newer build's would call into the middle of the older runtime's functions.)
-        let mut redirects: Vec<(&u32, &u32)> = self.redirects.iter().collect(); redirects.sort();
-        w.u32(redirects.len() as u32); for (a, t) in redirects { w.u32(*a); w.u32(*t); }
+        w.0.extend_from_slice(&self.bus.ann);
         self.bus.save_transfers(&mut w);
         w.0
     }
@@ -193,26 +184,16 @@ impl Machine {
         let mut cpu = Cpu::new(); cpu.load(&mut r)?;
         let (executed, since_tick, irqs) = (r.u64()?, r.u64()?, r.u64()?);
         let mut sched = vec![]; for _ in 0..r.u32()? { let t = r.u64()?; let c = r.u8()?; sched.push((t, c)); }
-        // The memory is the image plus the saved pages, the saved runtime among them. This build's runtime is not put
-        // under them: where it is longer than the saved one, it would show through in pages the saved one has empty.
+        // The memory is the image plus the saved pages, the runtime among them.
         let mut bus = Bus::new(); bus.load(IMAGE_BASE, &self.image);
         bus.load_devices(&mut r)?;
-        let mut pages = vec![];
         for _ in 0..r.u32()? {
             let pg = r.u32()? as usize; if pg >= bus.ram.len() / 4096 { return Err("saved state does not fit".into()); }
             let page = r.take_page()?; bus.ram[pg * 4096..pg * 4096 + 4096].copy_from_slice(page);
-            pages.push(pg);
         }
-        repair::runtime(&mut bus.ram, &pages, &cpu);
-        if r.d.len() - r.p >= 10 { for i in 0..10 { bus.ann[i] = r.u8()?; } bus.ann_seen_battery = bus.ann[6..].iter().any(|&x| x != 0); }
-        let redirects = if r.d.len() - r.p >= 4 {
-            let mut redirects = HashMap::new();
-            for _ in 0..r.u32()? { let a = r.u32()?; redirects.insert(a, r.u32()?); }
-            Some(redirects)
-        } else { None };                             // saved before states had them
-        let redirects = repair::redirects(&bus.ram, redirects);
-        if r.d.len() > r.p { bus.load_transfers(&mut r)?; }
-        self.inside = redirects_inside(&redirects); self.redirects = redirects;
+        for i in 0..10 { bus.ann[i] = r.u8()?; }
+        bus.ann_seen_battery = bus.ann[6..].iter().any(|&x| x != 0);
+        bus.load_transfers(&mut r)?;
         self.cpu = cpu; self.bus = bus; self.bus.last_idle = self.bus.ticks; self.executed = executed; self.since_tick = since_tick; self.irqs = irqs; self.sched = sched;
         self.health = Health { faults: self.bus.faults, irqs, ..Health::default() };
         Ok(())

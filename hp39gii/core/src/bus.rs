@@ -84,7 +84,7 @@ impl Bus {
         self.nand.save(w);
     }
     /// The transfers a program can be in the middle of: the drive's sector and buffer, written before its command, and the
-    /// panel port's command with its arguments. (They follow the rest of a saved state: older ones end without them.)
+    /// panel port's command with its arguments.
     pub fn save_transfers(&self, w: &mut crate::state::W) {
         w.words(&self.disk_regs);
         w.u32(self.lcd_cmd); w.u32(self.lcd_x); w.u32(self.lcd_y); w.words(&self.lcd_args);
