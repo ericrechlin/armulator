@@ -1152,3 +1152,21 @@ fn arm_unknown_miscellaneous_encodings_fault_instead_of_running_as_compares() {
     let mut cpu = arm(&[0xe120_0070]); // bkpt
     assert!(matches!(cpu.step(), Err(Fault::Unimplemented { .. })));
 }
+
+#[test]
+fn arm_shift_right_by_more_than_32_leaves_no_carry() {
+    // movs r0, r1, lsr r2: by exactly 32 the carry is the operand's top bit, by more there is nothing left of it.
+    let c = arm1(0xe1b0_0231, [9, 0x8000_0000, 32, 0], false);
+    assert_eq!((c.r[0], nzcv(&c)), (0, (false, true, true, false)));
+    for amount in [33, 64, 255] {
+        let c = arm1(0xe1b0_0231, [9, 0x8000_0000, amount, 0], true);
+        assert_eq!((c.r[0], nzcv(&c)), (0, (false, true, false, false)), "lsr by {amount}");
+    }
+    // the same in Thumb: lsrs r0, r1
+    let mut cpu = thumb(&[0x40c8]);
+    cpu.r[0] = 0x8000_0000;
+    cpu.r[1] = 33;
+    cpu.cpsr |= FLAG_C;
+    run(&mut cpu, 1);
+    assert_eq!((cpu.r[0], cpu.cpsr & FLAG_C), (0, 0));
+}

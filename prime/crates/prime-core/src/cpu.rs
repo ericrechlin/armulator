@@ -376,7 +376,8 @@ impl Cpu {
             0 if amount == 32 => (0, value & 1 != 0),
             0 => (0, false),
             1 if amount < 32 => (value >> amount, (value >> (amount - 1)) & 1 != 0),
-            1 => (0, value & 0x8000_0000 != 0),
+            1 if amount == 32 => (0, value & 0x8000_0000 != 0),
+            1 => (0, false),
             2 if amount < 32 => (
                 ((value as i32) >> amount) as u32,
                 (value >> (amount - 1)) & 1 != 0,
