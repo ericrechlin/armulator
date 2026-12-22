@@ -546,6 +546,33 @@ async def run(engine, arguments, work):
     check("when the browser stores again, the page says Saved", said == "Saved.", said)
     await calc.press("Escape")
 
+    # A second tab of the same calculator does not save; New Calculator there must not erase what the first one saved.
+    await calc.type("4711")
+    await calc.until("!lite.unsaved()")
+    kept = await calc.number()
+    second = await context.new_page()
+    asked = []
+    async def accept(dialog):
+        asked.append(dialog.message)
+        await dialog.accept()
+    second.on("dialog", accept)
+    await second.goto(page.url)
+    await second.wait_for_selector("#stage[data-running]")
+    said = await second.inner_text("#status")
+    check("a second tab says it does not save", "another tab" in said, said)
+    other = Calculator(second)
+    await second.click("#settings-link")
+    await second.click("#reset")
+    await second.wait_for_timeout(2000)
+    check("New Calculator there starts over in that tab", await other.number() == "0.00", await other.number())
+    check("and asks without saying that what is stored is erased",
+          len(asked) == 1 and "Erase" not in asked[0] and "not erased" in asked[0], str(asked))
+    await second.close()
+    await page.reload()
+    await page.wait_for_selector("#stage[data-running]")
+    check("the first tab's saved calculator is still there", await calc.number() == kept, f"{kept} -> {await calc.number()}")
+    await calc.press("Escape")
+
     await panels(page, calc, arguments, engine.name)
 
     await overlay(page, calc, arguments, engine.name)

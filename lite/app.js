@@ -1040,14 +1040,19 @@
     changed();
   };
   $("reset").onclick = async () => {
-    if (!confirm("Erase everything stored on this calculator and start over?")) return;
+    // In a second tab the stored calculator belongs to the first one: only this tab starts over.
+    const second = readOnly === "tab";
+    if (!confirm(second ? "Start a new calculator in this tab? What is stored is not erased: the calculator is open in another tab."
+      : "Erase everything stored on this calculator and start over?")) return;
     settings.close();
     await saving;
     unsaved = false;
     inputAt = 0;
-    try { await store("readwrite", s => s.delete("current")); }
-    catch (error) { console.warn("Could not erase the saved calculator", error); }
-    readOnly = readOnly === "tab" ? readOnly : "";
+    if (!second) {
+      try { await store("readwrite", s => s.delete("current")); }
+      catch (error) { console.warn("Could not erase the saved calculator", error); }
+      readOnly = "";
+    }
     delete stage.dataset.saved;
     install(await model.create(null));
     startBoot();
