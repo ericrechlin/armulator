@@ -598,6 +598,7 @@ async def speed_and_auto_off(engine, arguments):
 
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("browsers", nargs="*", help="chromium, firefox (default: both)")
     parser.add_argument("--rom", type=Path, help="the firmware image, for the calculation tests")
     parser.add_argument("--shots", type=Path)
     arguments = parser.parse_args()
@@ -606,7 +607,7 @@ async def main():
     glass_data()
     keyboard_map()
     async with async_playwright() as playwright:
-        for engine in (playwright.chromium, playwright.firefox):
+        for engine in (getattr(playwright, name) for name in arguments.browsers or ("chromium", "firefox")):
             print(f"== {engine.name}", flush=True)
             with tempfile.TemporaryDirectory() as work:
                 await page_without_rom(engine, arguments, Path(work))

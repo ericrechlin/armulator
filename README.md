@@ -55,12 +55,13 @@ To try it on your own computer:
 ## Check
 
     python3 check.py [prime|39gii|30b|10bii|35s|site] [--firmware firmware.sb]
-                     [--rom30b HP30B.bin] [--rom20b HP20B.bin] [--release]
+                     [--rom30b HP30B.bin] [--rom20b HP20B.bin] [--release] [--jobs N]
 
 builds, runs the cores' tests and the pages' tests in Chromium and Firefox
 (Playwright), looks for names and paths of the person building, and prints how
-long each step took. `--release` also builds each model again from a fresh
-clone; run it before a release.
+long each step took. The pages' tests run side by side, `--jobs` at a time
+(half the processors unless you say). `--release` also builds each model again from a
+fresh clone; run it before a release.
 
 ## License
 

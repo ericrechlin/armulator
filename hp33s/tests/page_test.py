@@ -299,7 +299,7 @@ async def main(arguments):
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
         async with async_playwright() as playwright:
-            for engine in (playwright.chromium, playwright.firefox):
+            for engine in (getattr(playwright, name) for name in arguments.browsers or ("chromium", "firefox")):
                 print(f"--- {engine.name}")
                 await without_firmware(engine, work)
                 if arguments.firmware:
@@ -310,6 +310,7 @@ async def main(arguments):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("browsers", nargs="*", help="chromium, firefox (default: both)")
     parser.add_argument("--firmware", type=Path)
     parser.add_argument("--shots", type=Path)
     given = parser.parse_args()

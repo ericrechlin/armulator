@@ -579,13 +579,14 @@ async def run(engine, arguments, work):
 
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("browsers", nargs="*", help="chromium, firefox (default: both)")
     parser.add_argument("--rom", type=Path, required=True)
     parser.add_argument("--model", choices=("30b", "20b"), default="30b")
     parser.add_argument("--included", type=Path)
     parser.add_argument("--shots", type=Path)
     arguments = parser.parse_args()
     async with async_playwright() as playwright:
-        for engine in (playwright.chromium, playwright.firefox):
+        for engine in (getattr(playwright, name) for name in arguments.browsers or ("chromium", "firefox")):
             print(f"== {engine.name}", flush=True)
             with tempfile.TemporaryDirectory() as work:
                 await run(engine, arguments, Path(work))
