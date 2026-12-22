@@ -328,6 +328,16 @@ async def overlay(page, calc, arguments, engine):
     """The stick-on programming-key labels: a choice on the 30b only, off at first."""
     face = "document.getElementById('face').toDataURL()"
     await page.click("#settings-link")
+    # The word in front of the ROM buttons is no button: a click on it opens no file chooser.
+    row = await page.evaluate("(() => { const r = document.getElementById('rom-load').parentElement.parentElement.getBoundingClientRect();"
+                              " return [r.left + 12, r.top + r.height / 2]; })()")
+    opened = True
+    try:
+        async with page.expect_file_chooser(timeout=1500):
+            await page.mouse.click(*row)
+    except PlaywrightTimeout:
+        opened = False
+    check("a click on the word ROM in Settings opens no file chooser", not opened)
     if arguments.model != "30b":
         check("no programming overlay to offer", not await page.is_visible("#overlay"))
         await page.keyboard.press("Escape")

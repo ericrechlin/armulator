@@ -6,8 +6,8 @@
 <!-- @fields -->
     <label>Speed <span class="speed"><input type="range" id="speed" min="0" max="7" step="1" aria-label="Speed" aria-describedby="speed-value">
       <output id="speed-value" for="speed"></output></span></label>
-    <label>Firmware <span><button type="button" id="rom-load">Load Another</button>
-      <button type="button" id="rom-included" hidden>Use Included</button></span></label>
+    <div class="row">Firmware <span><button type="button" id="rom-load" aria-label="Load Another Firmware">Load Another</button>
+      <button type="button" id="rom-included" aria-label="Use Included Firmware" hidden>Use Included</button></span></div>
 <!-- @dialogs -->
 <aside id="memory-panel" aria-labelledby="memory-title" hidden>
   <div class="title"><h2 id="memory-title">Stack and registers</h2><button type="button" id="memory-close">Close</button></div>
