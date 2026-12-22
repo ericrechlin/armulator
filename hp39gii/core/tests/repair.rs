@@ -6,12 +6,12 @@ use core39::Machine;
 /// The published runtimes (each stands for the tests up to the next one) and their redirects: our own code, built from
 /// ../../runtime as it was then, nothing of HP's.
 const PUBLISHED: [(&str, &[u8], &str); 6] = [
-    ("build 2", include_bytes!("runtimes/build-2.bin"), include_str!("runtimes/build-2.txt")),
-    ("build 3", include_bytes!("runtimes/build-3.bin"), include_str!("runtimes/build-3.txt")),
-    ("build 4", include_bytes!("runtimes/build-4.bin"), include_str!("runtimes/build-4.txt")),
-    ("build 5", include_bytes!("runtimes/build-5.bin"), include_str!("runtimes/build-5.txt")),
-    ("build 9", include_bytes!("runtimes/build-9.bin"), include_str!("runtimes/build-9.txt")),
-    ("build 11", include_bytes!("runtimes/build-11.bin"), include_str!("runtimes/build-11.txt")),
+    ("build 2", include_bytes!("runtimes/build-2.bin"), include_str!("../runtime/published/build-2.txt")),
+    ("build 3", include_bytes!("runtimes/build-3.bin"), include_str!("../runtime/published/build-3.txt")),
+    ("build 4", include_bytes!("runtimes/build-4.bin"), include_str!("../runtime/published/build-4.txt")),
+    ("build 5", include_bytes!("runtimes/build-5.bin"), include_str!("../runtime/published/build-5.txt")),
+    ("build 9", include_bytes!("runtimes/build-9.bin"), include_str!("../runtime/published/build-9.txt")),
+    ("build 11", include_bytes!("runtimes/build-11.bin"), include_str!("../runtime/redirects-1.txt")),
 ];
 const RUNTIME: usize = 0x70_0000;
 const SWITCH: std::ops::Range<usize> = 0x70_0150..0x70_015C;       // what is replaced
@@ -68,9 +68,10 @@ fn with_redirects(state: &[u8], text: &str) -> Vec<u8> {
 /// as it is once the calculator has been idle: the scheduler has its interrupts off.
 fn machine(runtime: &[u8], text: &str) -> Machine {
     let mut m = Machine::new();
-    m.load_state(&with_redirects(&m.save_state(), text)).unwrap();
     m.bus.ram[RUNTIME..RUNTIME + 0x1_0000].fill(0);
     m.bus.ram[RUNTIME..RUNTIME + runtime.len()].copy_from_slice(runtime);
+    m.load_state(&with_redirects(&m.save_state(), text)).unwrap();
+    m.bus.ram[SWITCH].copy_from_slice(&runtime[SWITCH.start - RUNTIME..SWITCH.end - RUNTIME]);      // not mended yet
     for (i, word) in [0xE59F_3004, 0xE12F_FF33, 0xEAFF_FFFC, target(text, YIELD)].into_iter().enumerate() { m.bus.write32(CODE + 4 * i as u32, word); }   // 1: ldr r3, =yield; blx r3; b 1b
     m.bus.write32(CODE + 0x20, 0xE12F_FF1E);           // bx lr: what the timer does
     m.bus.write32(0x38, target(text, IRQ_ENTRY) & !3);

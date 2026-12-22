@@ -195,8 +195,9 @@ impl Machine {
         let redirects = if r.d.len() - r.p >= 4 {
             let mut redirects = HashMap::new();
             for _ in 0..r.u32()? { let a = r.u32()?; redirects.insert(a, r.u32()?); }
-            redirects
-        } else { redirects_in(REDIRECTS_1) };       // saved before states had them
+            Some(redirects)
+        } else { None };                             // saved before states had them
+        let redirects = repair::redirects(&bus.ram, redirects);
         if r.d.len() > r.p { bus.load_transfers(&mut r)?; }
         self.inside = redirects_inside(&redirects); self.redirects = redirects;
         self.cpu = cpu; self.bus = bus; self.bus.last_idle = self.bus.ticks; self.executed = executed; self.since_tick = since_tick; self.irqs = irqs; self.sched = sched;
