@@ -588,6 +588,8 @@ async def earlier_calculator(calc, page, work):
     kept = await names()
     check("and the earlier one is still there, unchanged", len(kept) == 1 and await page.evaluate(STORE, ["readonly", "get", kept[0], None]) == was, str(kept))
     answers, asked = [False, True], []
+    async def accept(dialog):
+        await dialog.accept()
     async def answer(dialog):
         asked.append(dialog.message)
         await (dialog.accept() if answers.pop(0) else dialog.dismiss())
@@ -620,6 +622,27 @@ async def earlier_calculator(calc, page, work):
     await page.wait_for_timeout(2500)
     check("with no room to keep it, it stays stored and the page says that the new one is not saved",
           await page.evaluate(STORE, ["readonly", "get", "current", None]) == was and not await names() and "is not saved" in said, repr(said))
+
+    await page.click("#settings-link")
+    async with page.expect_download() as download:
+        await page.click("#state-earlier")
+    await (await download.value).save_as(file)
+    await page.wait_for_timeout(500)
+    check("it can be saved as a file then too, and is not erased", file.read_bytes().endswith(b"\n" + bytes(was[2]))
+          and await page.evaluate(STORE, ["readonly", "get", "current", None]) == was)
+
+    # New Calculator erases it, after a yes; then there is nothing to offer.
+    page.on("dialog", accept)
+    await page.click("#reset")
+    await page.wait_for_timeout(500)
+    await calc.until("lite.waiting()")
+    page.remove_listener("dialog", accept)
+    await calc.type("6")
+    await calc.until("!lite.unsaved()")
+    check("after New Calculator it is not offered any more", await page.locator("#state-earlier").get_attribute("hidden") is not None
+          and (await page.evaluate(STORE, ["readonly", "get", "current", None]))[0] != "1-2")
+    await page.evaluate(STORE, ["readwrite", "other firmware", "current", "1-2"])
+    was = await page.evaluate(STORE, ["readonly", "get", "current", None])
 
     # With room again it is put aside once, also when a second tab opens before the new one is saved.
     await page.evaluate("delete sessionStorage.noRoom")

@@ -1070,6 +1070,7 @@
     startBoot();
     unsaved = false;
     inputAt = 0;
+    offerEarlier();   // the stored one that there was no room for is gone
   };
 
   function download(record, date, name = "") {
@@ -1104,16 +1105,17 @@
     await store("readwrite", s => s.put(record, name));
   }
   async function offerEarlier() {
-    try { $("state-earlier").hidden = !(await earlierNames()).length; }
+    // Without room for a second one the earlier calculator is still the stored one.
+    try { $("state-earlier").hidden = readOnly !== "earlier" && !(await earlierNames()).length; }
     catch (error) { console.warn("Could not look for an earlier calculator", error); }
   }
   $("state-earlier").onclick = async () => {
     try {
-      const [name] = await earlierNames();
+      const [name = readOnly === "earlier" ? "current" : null] = await earlierNames();
       if (!name) return;
       const record = await store("readonly", s => s.get(name));
       download(record, new Date(record.saved || Date.now()), "-earlier");
-      if (confirm("The earlier calculator was given to the browser as a file. The version of this page that it was " +
+      if (name !== "current" && confirm("The earlier calculator was given to the browser as a file. The version of this page that it was " +
           "saved with opens it. Is the file there, and can the copy in this browser be erased?"))
         await store("readwrite", s => s.delete(name));
     } catch (error) {
@@ -1216,7 +1218,8 @@
             } catch (error) {
               console.error(error);
               readOnly = "earlier";   // it stays where it is, so nothing is stored over it
-              message += " The earlier one could not be put aside, so it stays stored and this one is not saved.";
+              message += " The earlier one could not be put aside, so it stays stored and this one is not saved. " +
+                `To have the earlier one as a file, see ${$("state-earlier").textContent} in Settings.`;
             }
           }
         }
