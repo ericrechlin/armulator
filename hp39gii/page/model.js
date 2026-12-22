@@ -416,7 +416,7 @@ function createModel(host) {
       } else if (identify(bytes) !== firmwareId &&
           confirm("Start over with this firmware? The calculator's memory will be erased.")) {
         await keepFirmware(bytes);
-        location.reload();
+        page.startOver();
       }
     } catch (error) {
       say(error.message);
@@ -441,7 +441,7 @@ function createModel(host) {
     $("firmware-included").onclick = async () => {
       if (!confirm("Go back to the firmware that came with this page? The calculator's memory will be erased.")) return;
       await host.store("readwrite", s => s.delete("firmware"));
-      location.reload();
+      page.startOver();
     };
   }
 
@@ -581,6 +581,8 @@ function createModel(host) {
       return { format: 1, build: payload.build, firmware: firmwareId, saved: Date.now(), state };
     },
     usable: record => record.format === 1 && record.build === payload.build && record.firmware === firmwareId && !!record.state,
+    /** What a calculator saved by this version of the page needs and does not find here, or "". */
+    otherRom: record => record.build === payload.build && record.firmware !== firmwareId ? "firmware" : "",
     async revive(record, calc) {
       fill(calc.core, record.state);
       if (calc.core.core39_load() !== 0) throw new Error("the saved memory does not fit this calculator");

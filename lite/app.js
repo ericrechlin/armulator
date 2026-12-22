@@ -1141,7 +1141,7 @@
   $("restart").hidden = model.restartable === false;
   $("state-file").accept = `.${model.stateExtension}`;
   model.setup?.({ notice, afterStart, preference, remember, send, tap, releaseAll, changed, paintScreen,
-    drewScreen: () => { screenChanged = true; }, checkPower, isState, dropState,
+    drewScreen: () => { screenChanged = true; }, checkPower, isState, dropState, startOver,
     // After the model has changed which face `faces` names.
     reloadFace: () => { releaseAll(); loadFace(); layout(); } });
 
@@ -1166,6 +1166,21 @@
     }).catch(() => done(null));
   });
 
+  // Loading another ROM asks whether the calculator may go. The page is loaded again then, and does not ask twice.
+  // Where this page is not saved, the yes was for its own calculator, not for the stored one: then it asks.
+  const AGREED = `${namespace}:startOver`;
+  function startOver() {
+    if (!readOnly) try { sessionStorage.setItem(AGREED, "1"); } catch { /* it asks again */ }
+    location.reload();
+  }
+  function agreed() {
+    try {
+      const yes = sessionStorage.getItem(AGREED);
+      sessionStorage.removeItem(AGREED);
+      return !!yes;
+    } catch { return false; }
+  }
+
   /** The stored calculator, or a new one, into the page. `greeting` is said when there is nothing else to say. */
   async function begin(greeting = "") {
     let next = await model.create(null);
@@ -1178,7 +1193,13 @@
         "Use Save State As in Settings to keep your work.";
     }
     let restored = false;
-    if (record) {
+    const said = agreed(), other = record && !readOnly && !said && model.otherRom?.(record);
+    if (other && !confirm(`The saved calculator belongs to another ${other}. Start a new one in its place? ` +
+        "If you cancel, the saved calculator is kept and the new one is not saved.")) {
+      readOnly = "kept";
+      message = `The saved calculator belongs to another ${other} and is kept. This one is not saved. ` +
+        "Use Save State As in Settings to keep your work.";
+    } else if (record) {
       const ours = model.usable(record);
       try {
         if (ours) { next = await model.revive(record, next); restored = true; }
@@ -1191,7 +1212,8 @@
         const kept = ours ? model.carried?.(record) : null;
         try {
           next = await model.create(kept ?? null);
-          if (!ours) message = "The stored calculator was saved by another version of this page, so a new one was started.";
+          if (!ours && model.otherRom?.(record)) message = "";   // it was asked
+          else if (!ours) message = "The stored calculator was saved by another version of this page, so a new one was started.";
           else if (!model.carried) message = "The saved memory could not be read, so the calculator started fresh.";
           else if (kept && model.holdsFiles(kept)) message = "The saved calculator was damaged, so it restarted. The files on its drive were kept.";
           else message = "The calculator was restarted.";

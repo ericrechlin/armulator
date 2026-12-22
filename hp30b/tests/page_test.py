@@ -523,6 +523,94 @@ async def other_tab(page, arguments):
     await context.close()
 
 
+async def other_rom(page, arguments):
+    """Another ROM was chosen in a second tab: the first one, loaded again, asks before its calculator goes."""
+    context = await page.context.browser.new_context(viewport=page.viewport_size)
+    asked, answer, keep = [], [True], [False]   # keep: no to the question about the saved calculator
+
+    async def reply(dialog):
+        asked.append(dialog.message)
+        yes = answer[0] and not (keep[0] and "belongs to another" in dialog.message)
+        await (dialog.accept() if yes else dialog.dismiss())
+
+    async def tab():
+        new = Calculator(await context.new_page())
+        new.page.on("dialog", reply)
+        await new.page.goto(page.url)
+        return new
+
+    async def again(calc, yes):
+        asked.clear()
+        answer[0] = yes
+        await calc.page.reload()
+        await calc.page.wait_for_selector("#stage[data-running]")
+        await calc.number()
+
+    async def stored(calc):
+        names = await calc.page.evaluate("indexedDB.databases().then(all => all.map(one => one.name))")
+        path = await calc.page.evaluate("location.pathname")
+        return await calc.page.evaluate(STORED.replace("NAME", repr(next(name for name in names if name.endswith(path)))))
+
+    async def choose(calc, rom):
+        """Another ROM on the page, and yes to the question; how many questions there were."""
+        asked.clear()
+        answer[0] = True
+        async with calc.page.expect_navigation():
+            await calc.page.set_input_files("#rom-file", {"name": "rom.bin", "mimeType": "application/octet-stream", "buffer": rom})
+        await calc.page.wait_for_selector("#stage[data-running]")
+        await calc.number()
+        await calc.page.wait_for_timeout(1500)
+        return len(asked)
+
+    rom = Path(arguments.rom).read_bytes()
+    empty = max(re.finditer(rb"(?s)(.)\1{31,}", rom), key=lambda run: len(run.group()))   # nothing is there
+    other = bytearray(rom)
+    other[(empty.start() + empty.end()) // 2] ^= 1
+    first = await tab()
+    await first.page.wait_for_selector("#loader", state="visible")
+    await first.page.set_input_files("#rom-file", arguments.rom)
+    await first.page.wait_for_selector("#stage[data-running]")
+    await first.number()
+    await first.type("456")
+    await first.until("!lite.unsaved()")
+    second = await tab()
+    await second.page.wait_for_selector("#stage[data-running]")
+    once = await choose(second, bytes(other))
+    await second.page.close()
+    before = await stored(first)
+
+    await again(first, False)
+    said = await first.page.inner_text("#status")
+    await first.page.wait_for_timeout(1000)
+    said = said or await first.page.inner_text("#status")
+    await first.type("7")
+    await first.page.wait_for_timeout(3000)
+    check("a calculator of another ROM is not replaced without a question", len(asked) == 1 and "belongs to another ROM" in asked[0], str(asked))
+    check("a no keeps it, and the page says that the new one is not saved", "is not saved" in said and await stored(first) == before,
+          f"{said!r} {before} -> {await stored(first)}")
+    third = bytearray(other)
+    third[(empty.start() + empty.end()) // 2 + 1] ^= 1
+    keep[0] = True
+    count = await choose(first, bytes(third))
+    keep[0] = False
+    await first.type("7")
+    await first.page.wait_for_timeout(3000)
+    check("a third ROM after that asks about it again, and a no keeps it", count == 2 and "belongs to another ROM" in asked[1]
+          and await stored(first) == before, f"{asked} {before} -> {await stored(first)}")
+    count = await choose(first, rom)
+    check("with its own ROM again it is there, after one question", count == 1 and await first.number() == "456", f"{count} {await first.number()}")
+    count = await choose(first, bytes(other))
+    fresh = await first.number()
+    await first.type("8")
+    await first.until("!lite.unsaved()")
+    check("one who chooses another ROM is asked once, and the new calculator is saved", (once, count, fresh) == (1, 1, "0.00")
+          and await stored(first) > before, f"{once} {count} {fresh} {await first.page.inner_text('#status')!r}")
+    await again(first, True)
+    check("no question after that", not asked and await first.number() == "8", f"{asked} {await first.number()}")
+    check("no page error with another ROM", not first.errors and not second.errors)
+    await context.close()
+
+
 async def run(engine, arguments, work):
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 700, "height": 900}, accept_downloads=True)
@@ -770,6 +858,7 @@ async def run(engine, arguments, work):
     await calc.press("Escape")
 
     await other_tab(page, arguments)
+    await other_rom(page, arguments)
 
     await panels(page, calc, arguments, engine.name)
 
