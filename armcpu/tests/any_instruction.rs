@@ -45,3 +45,10 @@ fn an_instruction_that_may_not_name_r15_does_not_change_the_other_registers() {
     assert_eq!(cpu.r[..15], before[..]);
     assert_eq!(cpu.pc, 0x104);
 }
+
+#[test]
+fn a_double_word_store_from_r15_does_not_stop_the_core() {
+    // strd r15, [r1]: there is no register after r15
+    let mut s = 7;
+    assert_eq!(step(0xE1C1_F0F0, 0xD3, &mut s).pc, 0x104);
+}

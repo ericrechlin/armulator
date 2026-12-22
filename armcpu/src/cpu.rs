@@ -409,7 +409,8 @@ impl Cpu {
                 if !p || w { self.r[rn as usize] = off_addr; }
                 self.r[rd as usize] = lo; if rd + 1 < 15 { self.r[(rd + 1) as usize] = hi; }
             } else {
-                let a = addr & !3; let lo = self.rd(rd, 4); let hi = self.rd(rd + 1, 4);
+                // (r15 has no register after it: unpredictable, and here r15 again)
+                let a = addr & !3; let lo = self.rd(rd, 4); let hi = self.rd((rd + 1).min(15), 4);
                 bus.write32(a, lo); bus.write32(a + 4, hi);
                 if !p || w { self.r[rn as usize] = off_addr; }
             }
