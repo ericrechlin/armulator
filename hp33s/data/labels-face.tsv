@@ -15,7 +15,7 @@ teal	519	526	20	{S}−
 purple	559.5	519	19	SUMS
 ink	199	585	17	A
 ink	293	601	17	B
-ink	395	604	17	C
+ink	396.8	604	17	C
 ink	490	589	17	D
 ink	584	569	17	E
 teal	130	589	19	HYP
@@ -30,7 +30,7 @@ teal	526	597	19	INT÷
 purple	570	589	19	Rmdr
 ink	197	656	18	:
 ink	293	676	17	F
-ink	395	678	17	G
+ink	396.8	678	17	G
 ink	490	661	17	H
 ink	582	640	17	I
 teal	126	662	18	CMPLX
@@ -44,7 +44,7 @@ purple	478	679	21	{pi}
 teal	518	671	18	ATAN
 purple	573	662	18	%CHG
 ink	293	745	17	J
-ink	395	749	17	K
+ink	396.2	749	17	K
 ink	490	732	17	L
 ink	585	714	17	M
 teal	125	734	19	GTO
@@ -58,7 +58,7 @@ purple	473	749	19	)
 teal	532	741	19	CLEAR
 purple	575	734	21	=
 ink	293	821	17	N
-ink	395	822	17	O
+ink	396.8	822	17	O
 ink	489	802	17	P
 teal	129	806	19	PRGM
 purple	175	814	19	PSE
@@ -71,15 +71,15 @@ purple	475	822	19	DSE
 teal	527	813	22	{ix}?{iy}
 purple	573	806	22	{ix}?0
 ink	151	890	17.5	SPACE
-ink	292	905	17	Q
+ink	293.2	905	17	Q
 ink	395	904	17	R
 ink	490	886	17	S
 teal	216	907	19	{ar}{th},{ir}
 purple	269	915	19	{ar}{iy},{ix}
 teal	318	927	19	{ar}HR
 purple	372	922	18	{ar}HMS
-teal	428	914	18	{ar}DEG
-purple	476	906	18	{ar}RAD
+teal	427	914	18	{ar}DEG
+purple	477.5	905.5	18	{ar}RAD
 teal	525	898	17	BASE
 purple	573	888	17	FLAGS
 ink	293	983	17	T
@@ -102,12 +102,12 @@ teal	213	1071	17.5	INPUT
 purple	261	1080	17.5	VIEW
 teal	326	1092	19	FDISP
 purple	378	1090	19	/c
-teal	428	1082	19	LAST{ix}
+teal	428	1082	19	LAST {ix}
 purple	484	1072	18	SHOW
 teal	528	1065	19	LBL
 purple	569	1057	19	RTN
 ink	292	1156	17	Z
-ink	394	1155	19	{it}
-ink	489	1141	19	({it})
+ink	395	1155	16.7	i
+ink	489	1141.5	16.7	(i)
 ink	331	1180	25	a
 ink	355	1174	20	b/c

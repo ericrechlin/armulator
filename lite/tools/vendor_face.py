@@ -15,7 +15,8 @@ import sys
 from pathlib import Path
 
 PAGE = Path(__file__).resolve().parent.parent
-FILES = ("face.c", "face.h", "face_raster.c", "face_raster.h", "face_font_validate.h", "strict_assert.h")
+FILES = ("face.c", "face.h", "face_raster.c", "face_raster.h", "face_font_validate.h", "face_compat.h",
+         "strict_assert.h")
 
 
 def without(source, symbol):

@@ -5,16 +5,25 @@
 #ifndef NP_FACE_RASTER_H
 #define NP_FACE_RASTER_H
 #include "face.h"
-#include <stdatomic.h>
+#ifndef __cplusplus
+#include "face_compat.h"
+#endif
+#ifdef NP_FACE_INT_BOOL
+#define bool int
+#endif
 
 /* Paint the face into width*height ARGB pixels (opaque), each switch at
  * layout->position[N]. */
+bool np_face_paint_view(const np_face *face, const np_face_layout *layout,
+                        uint32_t *pixels, int x, int y, int width, int height);
 bool np_face_paint(const np_face *face, const np_face_layout *layout,
                    uint32_t *pixels);
+#ifndef __cplusplus
 /* The same, on any thread, giving up (false) as soon as *stop is set (stop may be NULL): the
- * faceplate painted ahead in the background . */
+ * faceplate painted ahead in the background (native/face.c). */
 bool np_face_paint_stoppable(const np_face *face, const np_face_layout *layout,
                              uint32_t *pixels, const atomic_bool *stop);
+#endif
 /* Cache the backing, moving sprite and glazing in the printer cover. */
 bool np_face_prepare_printer(const np_face *face, const np_face_layout *layout,
                              np_face_printer *printer);
@@ -67,6 +76,9 @@ bool np_face_annunciator_ink_around(const np_face *face, const np_face_layout *l
                                     np_face_box *ink);
 /* Test hook: clear width*height pixels to opaque black and draw one item in
  * opaque white (to measure a single legend's ink). */
+bool np_face_sample_item(const np_face *face, const np_face_draw *item,
+                         int x, int y, uint32_t *paint);
+double np_face_draw_text_width(const np_face *face, const np_face_draw *draw);
 bool np_face_paint_item(const np_face *face, const np_face_draw *item,
                         uint32_t *pixels, int width, int height);
 /* True when both fonts parse and contain every character the face prints;
@@ -86,4 +98,23 @@ bool np_raster_paint(const np_raster_font fonts[2], const np_face_draw *items, s
 double np_raster_text_width(const np_raster_font *font, const char *text, double size);
 /* True when the font has a glyph for every character of text. */
 bool np_raster_covers(const np_raster_font *font, const char *text);
+/* Vertical extent of the text anchor and outlines at an em of one. */
+void np_raster_text_vertical_bounds(const np_raster_font *font, const char *text,
+                                    double *top, double *bottom);
+/* A terminal's character cells have one fixed advance: rasterize count glyphs
+ * into cells of cell_width x cell_height, ceil(width) * ceil(height) bytes
+ * each, centered by their advance on a common baseline. A missing glyph leaves
+ * its bytes as they were. With a null output, validate the font only. */
+bool np_raster_mono_atlas(const np_raster_font *font, const int *codepoints,
+                          size_t count, double cell_width, double cell_height, unsigned char *out);
+#ifdef FACE_EDITOR_TRACE
+#include "engine.h"
+bool np_face_svg_text(const np_face *face, const np_face_draw *d, SvgBuffer *out);
+bool np_face_trace(void *face, int weight, const char *label, double size, double height,
+                   int align, FaceGlyphWriter write, void *output, char *error, size_t limit);
+#endif
+
+#ifdef NP_FACE_INT_BOOL
+#undef bool
+#endif
 #endif

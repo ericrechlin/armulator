@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Adaptive (parametric vector) calculator faces. See the design notes of the face format.
+/* Adaptive (parametric vector) calculator faces. See
+ * doc/native/adaptive-skins-poc.md.
  *
  * A face description (*.face) is resolved for any target width x height:
  * shapes, keys and spacing normally stretch per axis (sx, sy). Text, corner
@@ -23,12 +24,15 @@
  * the bezel. Everything a face had before reads as before. */
 #ifndef NP_FACE_H
 #define NP_FACE_H
-#include <stdbool.h>
+#include "face_compat.h"
 #include <stddef.h>
-#include <stdint.h>
+#ifdef NP_FACE_INT_BOOL
+#define bool int
+#endif
 
 #define NP_FACE_MAX_KEYS 96
-#define NP_FACE_MAX_ANN 16
+#define NP_FACE_CAP_KEYS 4        /* the keys one "cap" item can move with: a four-way key */
+#define NP_FACE_MAX_ANN 64
 #define NP_FACE_MAX_SEGMENTS 17      /* KML_MAX_SEGMENT */
 #define NP_FACE_MAX_POINTS 60        /* per segment outline and per hole (the HP-19C roundel is 57; a line holds 62) */
 #define NP_FACE_MAX_HOLES 4          /* per segment: "hole" rings, filled even-odd with the outline (the 19C ring: inner circle and two letters) */
@@ -63,7 +67,8 @@ enum {
   NP_FACE_TAG_OVERLAY_UP, NP_FACE_TAG_OVERLAY_DOWN, NP_FACE_TAG_KEY_LEGEND,
   NP_FACE_TAG_WORDMARK, NP_FACE_TAG_KEY_FRONT
 };
-#if defined(NP_LITE_CORE) || defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+/* NP_FACE_TRANSLUCENT_WINDOW: the Qt front end draws into a translucent window, as a web page or a phone's view is. */
+#if defined(NP_LITE_CORE) || defined(__EMSCRIPTEN__) || defined(__ANDROID__) || defined(NP_FACE_TRANSLUCENT_WINDOW)
 #define NP_FACE_ALPHA_SURROUND
 /* A path that removes coverage from the premultiplied face layer. */
 #define NP_FACE_CUTOUT 0x00ffffffu
@@ -122,6 +127,11 @@ typedef struct {
   uint32_t stroke;        /* ARGB stroke colour, 0 = none */
   double size;            /* text em size in pixels */
   double yscale;          /* Saturn: vertical text scale, zero means default */
+  double angle;           /* text: degrees about (x, y), clockwise as seen ("angle"); 0 level */
+  /* "cap CODE[,CODE...]": the item is part of these keys' caps. While one of them is pressed it is
+   * drawn (cap_dx, cap_dy) from its place, that key's travel; cap_count 0: not a cap's item. */
+  int cap_count, cap_key[NP_FACE_CAP_KEYS];
+  double cap_dx[NP_FACE_CAP_KEYS], cap_dy[NP_FACE_CAP_KEYS];
   int align;              /* text horizontal alignment at x */
   int bold;               /* text weight: NP_FACE_REGULAR, _BOLD or _MEDIUM */
   const char *text;       /* UTF-8, owned by the face; y is the cap-height centre */
@@ -138,6 +148,7 @@ typedef struct {
   const np_face_path_vertex *path; /* Owned by the face or layout. */
   int path_count;         /* target = (px + x * psx, py + y * psy) */
   double px, py, psx, psy;
+  int source_line;        /* original editor selection row */
 } np_face_draw;
 
 typedef struct {
@@ -173,7 +184,6 @@ typedef struct {
   double cell_x0, cell_y0; /* design origin the cell maps from: 0 0, or the
                             * ink box's corner when Magnify Display crops the
                             * cell to the glyphs */
-  bool dense_grain;       /* opt in to reproducible Win32 outline coverage */
   int ann_count;
   int ann_index[NP_FACE_MAX_ANN];      /* KML annunciator number = digit 0..15; a dot matrix face: the
                                         * number of the KML's "Annunciator N" block, from 1 */
@@ -216,17 +226,31 @@ typedef struct {
   /* A keyboard overlay's button (a board's, native/overlay.h) has this key's box: its pressed look
    * is the overlay's ("when key" items), painted as a key's pressed artwork (np_face_press_art). */
   bool key_overlay[NP_FACE_MAX_KEYS];
+  double editor_overlay_board[4];  /* origin and scales of board coordinates */
+  double editor_overlay_wordmark[4]; /* bounds of the reference's wordmark */
+  double editor_overlay_legend[NP_FACE_MAX_KEYS]; /* reference legend baseline by key */
   void *overlay_memory;   /* path vertices of an applied overlay (np_overlay_apply) */
   void *guise_memory;     /* path vertices of another face's keys (np_face_apply_guise) */
   void *keymap_memory;    /* the computer keys' names (np_face_apply_keymap) */
+  bool artwork;           /* an artwork-only face: its background keeps its alpha */
   int compact;            /* Saturn: the "compact" rectangle was resolved */
   np_face_box compact_clip; /* target viewport of the compact crop */
   int seam_x, seam_y;     /* compact artwork is spliced at these raster edges */
   double cut_x, cut_y;    /* scroll the source artwork by these amounts past the seams */
 } np_face_layout;
 
+/* The box (x0, y0, x1, y1) that holds the box given after it is turned "angle" degrees about (ax, ay). */
+void np_face_turn_box(double ax, double ay, double angle, double *x0, double *y0, double *x1, double *y1);
 /* Parse a face file. On failure returns NULL and writes a message. */
 np_face *np_face_load(const char *path, char *error, size_t error_size);
+np_face *np_face_load_checked(const char *path, const char *bytes, size_t size,
+                              char *error, size_t error_size, int *bad_statement);
+np_face *np_face_load_bytes(const char *path, const char *bytes, size_t size,
+                            char *error, size_t error_size);
+/* An artwork-only face (a printer plate or case component) needs no display,
+   keys or font, and its lettering is outlined. */
+np_face *np_face_load_artwork(const char *path, const char *bytes, size_t size,
+                              char *error, size_t error_size);
 void np_face_free(np_face *face);
 /* Load the face a KML names (a plain file name beside the KML). */
 np_face *np_face_load_beside(const char *kml_path, const char *face_name,
@@ -250,9 +274,10 @@ const char *np_face_text(const np_face *face, size_t i, int *bold);
  * allocation failure, leaving *out zeroed. Free with np_face_layout_free. */
 bool np_face_resolve(const np_face *face, int width, int height,
                      np_face_layout *out);
+bool np_face_resolve_preview(const np_face *face, double width, double height, np_face_layout *layout);
 void np_face_layout_free(np_face_layout *layout);
 
-/* Panamatik (a face of one calculator dressed as another): a calculator's default face dressed as the calculator its board
+/* Panamatik: a calculator's default face dressed as the calculator its board
  * runs. Each key the guest face also has gets the guest's artwork from its cover (cap, colours,
  * legends; the guest's fonts), fitted to this key; the items between the bottom key row and the
  * nameplate (the Continuous Memory emblem) give way to the label, which is drawn there in
@@ -305,6 +330,9 @@ bool np_face_key(const np_face *face, int k, int *code, bool *has_down);
 bool np_face_matrix(const np_face *face, int *cols, int *rows);
 #ifndef NP_FACE_EMBED
 struct np_app;
+/* The digit segments in cells of another size, w x h pixels, from the laid-out face
+ * of an open app (the DM Style HP-41's smaller lines); NULL without one. */
+struct np_segment_coverage *np_face_segment_coverage(struct np_app *a, int w, int h);
 /* The HP-75C: lit annunciator N of a dot matrix face drawn onto the frame. */
 bool np_face_matrix_annunciator(struct np_app *a, int n, uint32_t fg);
 #endif
@@ -328,8 +356,8 @@ bool np_face_compatible(const np_face *a, const np_face *b, char *error,
                         size_t error_size);
 /* The face to show at width x height, current or other (other may be NULL):
  * the portrait face when the window is taller than square, the landscape face
- * when it is wider, and current when it is exactly square (one adaptive skin per
- * model). A face is landscape when its design is at
+ * when it is wider, and current when it is exactly square
+ * (one adaptive skin per model). A face is landscape when its design is at
  * least as wide as tall. */
 const np_face *np_face_pick(const np_face *current, const np_face *other,
                             int width, int height);
@@ -423,6 +451,11 @@ char np_orientation_lock(const struct np_app *a);
  * needed), so a frontend that sizes its window or canvas from the design size
  * opens in the locked orientation. False when nothing changed. */
 bool np_show_locked_face(struct np_app *a);
+/* Show the face of ORIENTATION ('L' or 'P') at its design size without locking it, so a frontend
+ * can reopen a calculator in the orientation it was last shown in (the window's shape, or Rotate,
+ * chose it) and size its window or canvas from the design size. False when nothing changed: a
+ * skin with one face, or another letter. */
+bool np_show_orientation(struct np_app *a, char orientation);
 /* 'L' or 'P': the orientation of the KML's first face, the model's standard
  * one (landscape for the Voyagers, portrait for the upright models); 0 for a
  * bitmap skin. */
@@ -481,7 +514,7 @@ struct np_overlay;
  * is not in the face's fonts (the plate is then left as it was). */
 bool np_set_overlay(struct np_app *a, struct np_overlay *overlay, char *error, size_t error_size);
 
-/* Panamatik (a face of one calculator dressed as another), app-wide and on by default: a default face whose board runs
+/* Panamatik, app-wide and on by default: a default face whose board runs
  * another calculator (from the firmware's model menu) shows that calculator's keys and the
  * firmware's name for it, "Panamatik HP-27E LP", under the bottom key row
  * (np_face_apply_guise). Call np_lp_guise_update after running the calculator and after
@@ -498,4 +531,7 @@ const struct np_overlay *np_overlay_shown(const struct np_app *a);
  * any letterbox bars): its "background", black when it names none. False for
  * bitmap skins. The window outline of Windows follows what this leaves. */
 bool np_face_background(const struct np_app *a, uint32_t *colour);
+#ifdef NP_FACE_INT_BOOL
+#undef bool
+#endif
 #endif
