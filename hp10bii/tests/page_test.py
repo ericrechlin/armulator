@@ -383,6 +383,21 @@ async def with_firmware(engine, arguments, work):
     await page.wait_for_selector("#settings", state="hidden")
     await calc.until("document.activeElement.id === 'face'")
     check("a saved state opens", await calc.text() == "77", str(await calc.text()))
+    # One saved when the page still came with firmware EDED: other marks in the page's line and in the core's.
+    mark, line, state = saved.read_bytes().split(b"\n", 2)
+    if b'"114688-d76b27"' in line:
+        await calc.type("c9")
+        saved.write_bytes(b"\n".join((mark, line.replace(b"114688-d76b27", b"114688-258adb8b"),
+                                      state[:4] + (0x8AC2452F761CF607).to_bytes(8, "little") + state[12:])))
+        await page.click("#settings-link")
+        await page.set_input_files("#state-file", saved)
+        opened = await calc.until("!document.getElementById('settings').open", 50)
+        check("one from the earlier firmware opens too", opened and await calc.text() == "77",
+              f"{await calc.text()} {await page.inner_text('#settings-status')}")
+        if not opened:
+            await page.keyboard.press("Escape")
+            await calc.type("c77")
+        await calc.until("document.activeElement.id === 'face'")
     # OFF is orange, then ON (Delete): the glass goes dark, and ON brings it back
     await page.keyboard.press("Tab")
     await page.keyboard.press("Escape")

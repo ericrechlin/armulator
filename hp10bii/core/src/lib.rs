@@ -17,6 +17,13 @@ pub struct Machine {
 }
 
 const STATE_MAGIC: &[u8] = b"10S1";
+/// The checksums (`image_sum`) of the two versions of the firmware with RPN that the page came with: EDED at first, now
+/// A7A7. A7A7 is EDED plus a USB transfer in one menu: what the calculator keeps lies where it lay, and the new part
+/// starts its own memory by itself. So a calculator saved with EDED goes on with A7A7.
+const EDED: u64 = 0x8ac2_452f_761c_f607;
+const A7A7: u64 = 0x0701_b49b_13d7_f92b;
+/// Where EDED has instructions that A7A7 has other ones over: a calculator stopped before one of these cannot go on.
+const EDED_ONLY: [u32; 3] = [0x517c, 0x5180, 0x5184];
 
 impl Default for Machine { fn default() -> Self { Machine::new() } }
 
@@ -61,13 +68,17 @@ impl Machine {
         o.0
     }
     /// Put a snapshot back: false (and the machine untouched) when it is not one of this model's, or was taken with
-    /// another firmware image.
+    /// another firmware image (but see `EDED`).
     pub fn load(&mut self, state: &[u8]) -> bool {
         let mut i = cortexm::In(state);
-        if i.bytes_n(4) != Some(STATE_MAGIC) || i.u64() != Some(self.image_sum()) { return false; }
+        if i.bytes_n(4) != Some(STATE_MAGIC) { return false; }
+        let (Some(saved), own) = (i.u64(), self.image_sum()) else { return false };
+        let earlier = saved == EDED && own == A7A7;
+        if saved != own && !earlier { return false; }
         let (mut cpu, mut bus) = (Cpu::new(), Bus::new());
         bus.flash.copy_from_slice(&self.bus.flash);
         if cpu.load(&mut i).is_none() || bus.load(&mut i).is_none() || !i.0.is_empty() { return false; }
+        if earlier && stopped_in(&cpu, &bus, &EDED_ONLY) { return false; }
         self.cpu = cpu;
         self.bus = bus;
         true
@@ -100,4 +111,14 @@ impl Machine {
         let end = self.elapsed_ms() + ms;
         while self.elapsed_ms() < end && self.cpu.fault.is_none() { self.run(4000); }
     }
+}
+
+/// Whether the processor is at one of these addresses, or comes back to one by what is on its stack.
+fn stopped_in(cpu: &Cpu, bus: &Bus, places: &[u32]) -> bool {
+    let top = u32::from_le_bytes(bus.flash[bus::APP_BASE as usize..][..4].try_into().unwrap());
+    let stack = (cpu.r[13] & !3..top).step_by(4).filter_map(|a| {
+        let at = (a as usize).checked_sub(0x2000_0000)?;
+        Some(u32::from_le_bytes(bus.ram.get(at..at + 4)?.try_into().unwrap()))
+    });
+    stack.chain([cpu.pc, cpu.r[14]]).any(|a| places.contains(&(a & !1)))
 }

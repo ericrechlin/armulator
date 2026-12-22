@@ -377,9 +377,10 @@ function createModel(host) {
       const state = new Uint8Array(calc.core.memory.buffer, at, length).slice();
       return { format: 1, build: payload.build, rom: romId, saved: Date.now(), state };
     },
-    // Any build of this page reads it, as long as the firmware is the same; the core refuses a state
-    // that does not fit.
-    usable: record => record.format === 1 && record.rom === romId && !!record.state,
+    // Any build of this page reads it, as long as the firmware is the same, or the one this page came with
+    // earlier (EDED) while this is the one it comes with now (A7A7); the core refuses a state that does not fit.
+    usable: record => record.format === 1 && !!record.state &&
+      (record.rom === romId || (record.rom === "114688-258adb8b" && romId === "114688-d76b27")),
     async revive(record, calc) {
       fill(calc.core, record.state);
       if (calc.core.core10b_load() !== 0) throw new Error("the saved memory does not fit this calculator");
