@@ -614,6 +614,14 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         await calc.running()
         check("the speed setting is kept", await calc.js("() => [document.querySelector('#speed').value, lite.mips()]") == ["80", 80])
 
+        # A paste alone, with no key pressed on this page since it was loaded, is saved as typing is.
+        before = await calc.js(RESULT)
+        pasted = await result("4321")
+        await calc.wait(2.5)
+        await calc.reload()
+        check("what was pasted with no key pressed before it is still there after a reload",
+              pasted != before and await calc.js(RESULT) == pasted)
+
         # A paste still typing when the calculator is replaced stops: it was meant for the one that went.
         await calc.js("() => { lite.paste('1+'.repeat(5000)); }")
         await calc.wait(.5)

@@ -115,6 +115,7 @@ function createModel(host) {
     /** Run until the key sent has been read and dealt with; the page gets its turn meanwhile. */
     const send = async code => {
       core.core39_key(code);
+      page.changed();  // typed, as by hand: saved soon after the last key
       for (let ticks = 0; core.core39_queued() && ticks < 3000 && !state.stopped; ticks++) {
         core.core39_run_ticks(1);
         await breathe();
