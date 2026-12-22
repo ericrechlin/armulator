@@ -20,6 +20,7 @@ pub const KEY_STATE: u32 = 0x42E0;
 pub const KEY_HOLD_MIN: u64 = 10;
 fn is_modifier(code: u8) -> bool { matches!(code, 36 | 41 | 46) }
 pub const LOW: u32 = 0x1000;
+const HOOKS_IN_A_ROW: u32 = 10_000;       // more answered library calls than this with no instruction between them is a loop
 pub const TICK_INSNS: u64 = 1_000_000;    // instructions to a tick unless set otherwise (100 MIPS)
 pub const FB_PTR_OBJ: u32 = 0x91A8;       // pointer to the screen object; its +0x10 is the bitmap
 pub const FB_ROWS: usize = 127;
@@ -238,7 +239,7 @@ impl Machine {
             if self.bus.tick_pending && !self.cpu.irq_masked() && self.cpu.pc >= LOW && (LOW..IMAGE_BASE).contains(&vec38) {
                 self.cpu.irq_to(vec38); self.irqs += 1;
             }
-            let mut k = 0;
+            let (mut k, mut hooks) = (0, 0u32);
             while k < self.chunk {
                 self.bus.cur_pc = self.cpu.pc;
                 if let Some((from, n)) = self.pctrace { if self.bus.ticks >= from && self.bus.ticks < from + n { { let r = &self.cpu.r; eprintln!("pc {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x}", self.cpu.pc, r[13], r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]); } } }
@@ -253,7 +254,10 @@ impl Machine {
                     let sp = self.cpu.r[13];
                     if sp >= 0x1000 && (sp as usize) + 256 < 0x200_0000 { let st: Vec<String> = (0..64).map(|k| self.bus.read32(sp + 4 * k)).filter(|v| v & 1 == 1 && *v >= 0x100000 && *v < 0x6b8000).map(|v| format!("{:x}", v)).collect(); eprintln!("   stack-ret {}", st.join(" ")); }
                 }
-                if self.hook() { if self.count_hooks { k += 1; } continue; }
+                // A library call that is answered here takes no time. A call that "returns" into another such call and so on without
+                // end (a damaged saved state can hold that) would never leave this loop, so past any number a program makes, they count.
+                if self.hook() { hooks += 1; if self.count_hooks || hooks > HOOKS_IN_A_ROW { k += 1; } continue; }
+                hooks = 0;
                 self.cpu.step(&mut self.bus);
                 k += 1;
                 if self.halt_fault && (self.bus.first_fault.is_some() || (self.bus.ticks > 100 && (self.cpu.r[13] > 0x0200_0000 || self.cpu.r[13] < 0x1000))) { self.halt_fault = false; eprintln!("HALT at fault: pc {:x} lr {:x} r0-7 {:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x} sp {:x}", self.cpu.pc, self.cpu.r[14], self.cpu.r[0], self.cpu.r[1], self.cpu.r[2], self.cpu.r[3], self.cpu.r[4], self.cpu.r[5], self.cpu.r[6], self.cpu.r[7], self.cpu.r[13]); self.halted = true; }
