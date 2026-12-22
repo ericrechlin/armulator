@@ -510,8 +510,11 @@
   let saving = null, saveFailed = false;
   const timing = []; // milliseconds to snapshot and to store, and bytes stored, for the tests
 
+  const frozen = () => !!model.sound && !!calc && !model.sound(calc);
   function save() {
     if (saving || readOnly || crashed || booting || !calc?.alive) return saving;
+    // What is stored is better than a calculator that has frozen; the model tells the user.
+    if (frozen()) return saving;
     unsaved = screenChanged = false;
     savedAt = performance.now();
     saving = (async () => {
@@ -568,8 +571,8 @@
   });
   addEventListener("pagehide", () => { if (unsaved || screenChanged && inputAt) save(); });
   addEventListener("beforeunload", event => {
-    // Ask only while something typed is not yet stored.
-    if (!readOnly && !crashed && (unsaved && inputAt || saving)) {
+    // Ask only while something typed is not yet stored, and can be.
+    if (!readOnly && !crashed && !frozen() && (unsaved && inputAt || saving)) {
       save();
       event.preventDefault();
       event.returnValue = "";

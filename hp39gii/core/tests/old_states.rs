@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Calculators saved by earlier published versions open and take keys, whatever redirects came with them.
-//! The firmware (needs FIRMWARE; skipped otherwise) runs here on
+//! Calculators saved by earlier published versions open and take keys, whatever redirects came with them; and one that has
+//! frozen says so, so that the page does not store it. The firmware (needs FIRMWARE; skipped otherwise) runs here on
 //! the runtime of each version, as it did in that version.
 use core39::Machine;
 use std::sync::OnceLock;
@@ -57,7 +57,7 @@ fn saved() -> Option<&'static Vec<Vec<u8>>> {
             m.bus.ram[RUNTIME..RUNTIME + runtime.len()].copy_from_slice(runtime);      // as it was: loading mends it
             m.press(4, 1600); m.press(4, 1800);
             m.run_to_tick(2200);
-            assert!(m.bus.faults == 0, "{name} starts on its own runtime");
+            assert!(m.sound() && m.bus.faults == 0, "{name} starts on its own runtime");
             m.save_state()
         })).collect();
         Some(all.into_iter().map(|t| t.join().unwrap()).collect())
@@ -70,7 +70,7 @@ fn keys(m: &mut Machine, what: &str) -> Vec<u64> {
         let t = m.ticks();
         m.press(key, t + 1);
         m.run_to_tick(t + 60);
-        assert!(!m.busy() && m.bus.keyq.is_empty() && m.bus.faults == faults, "{what}: key {key}");
+        assert!(m.sound() && !m.busy() && m.bus.keyq.is_empty() && m.bus.faults == faults, "{what}: key {key}");
         m.frame_hash().unwrap()
     }).collect();
     assert!(pictures.windows(2).filter(|w| w[0] != w[1]).count() >= 4, "{what}: the keys show");
@@ -105,8 +105,52 @@ fn a_calculator_of_every_version_opens_and_takes_keys() {
 fn a_calculator_of_test_5_that_was_open_in_tests_12_and_13_takes_keys() {
     let Some(saved) = saved() else { return; };
     let (state, own) = (&saved[3], PUBLISHED[3].2);
-    let (_, in_13) = in_test_12(state, own, |m| { let t = m.ticks(); m.run_to_tick(t + 100); });
+    let (_, in_13) = in_test_12(state, own, |m| { let t = m.ticks(); m.run_to_tick(t + 100); assert!(m.sound(), "no key was pressed yet"); });
     let expected = keys(&mut opened(&in_13), "open in build 13 without a key");
     table_in(&in_13, OF_12);
     assert_eq!(keys(&mut opened(&without_redirects(&in_13, OF_12)), "open in build 12 without a key"), expected);
+}
+
+#[test]
+fn a_calculator_that_went_on_with_the_wrong_redirects_is_not_worth_saving() {
+    let Some(saved) = saved() else { return; };
+    let all: Vec<_> = (0..5).map(|i| std::thread::spawn(move || {
+        let (name, _, own) = PUBLISHED[i];
+        let (_, frozen) = in_test_12(&saved[i], own, |m| {
+            m.tick_insns /= 10;                       // it runs wild all the time: less of that to a tick
+            for key in [5u8, 6] { let t = m.ticks(); m.press(key, t + 1); m.run_to_tick(t + 5); assert!(!m.sound(), "{name}: 50 ms after a key"); m.run_to_tick(t + 60); assert!(!m.sound(), "{name}"); }
+            for _ in 0..30 { let t = m.ticks(); m.run_to_tick(t + 10); assert!(!m.sound(), "{name}: at tick {}", m.ticks()); }
+            assert!(m.busy(), "{name}: the page offers the reset");
+        });
+        // It comes back as it is, and still is not saved: not at once and not later, with a key or without.
+        let mut m = opened(&frozen);
+        m.tick_insns /= 10;
+        assert!(!m.sound(), "{name}: before it has run");
+        for n in 0..60 {
+            let t = m.ticks();
+            if n == 20 { m.press(32, t + 1); }
+            m.run_to_tick(t + 5);
+            assert!(!m.sound(), "{name}: opened again, {} ticks later", 5 * (n + 1));
+        }
+    })).collect();
+    for t in all { t.join().unwrap(); }
+}
+
+#[test]
+fn a_calculator_at_work_is_worth_saving_and_a_lost_one_is_not() {
+    let Some(saved) = saved() else { return; };
+    let mut m = opened(&saved[6]);
+    assert!(!m.sound(), "nothing has run yet");
+    let t = m.ticks(); m.run_to_tick(t + 3);
+    assert!(m.sound());
+    // the processor in empty memory with its interrupts off, as the hang in the thread switch left it
+    let mut lost = opened(&m.save_state());
+    lost.run_to_tick(t + 6);
+    lost.cpu.set_cpsr(0xD3); lost.cpu.pc = 0x100; lost.cpu.r[13] = 0; lost.cpu.r[14] = 0;
+    lost.run_to_tick(t + 12);
+    assert!(!lost.sound());
+    lost.run_to_tick(t + 300);
+    assert!(!lost.sound() && lost.busy());
+    lost.press(32, t + 301); lost.run_to_tick(t + 310);
+    assert!(!lost.warm_reset() || lost.ticks() < t + 6, "the state to go back to is not one of the lost calculator");
 }

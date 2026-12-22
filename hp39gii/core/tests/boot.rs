@@ -15,7 +15,8 @@ fn dark_rows(m: &mut Machine) -> usize {
 #[test]
 fn boots_to_language_list_then_home() {
     let Some(mut m) = boot() else { eprintln!("FIRMWARE not set: skipped"); return; };
-    m.run_to_tick(1500);
+    m.run_to_tick(50);
+    while m.ticks() < 1500 { let t = m.ticks(); m.run_to_tick(t + 1); assert!(m.sound(), "a calculator that starts takes its ticks: {t}"); }
     let first = m.frame_hash().expect("a picture after 15 s of virtual time");
     assert!(dark_rows(&mut m) >= 8, "the language list has a highlighted row and a soft key bar");
     assert_eq!(m.bus.faults, 0);
@@ -648,6 +649,13 @@ fn lost_in_a_program() -> Option<Machine> {
     for &k in &call { m.press(k, t); t += 100; }
     m.run_to_tick(t + 800);
     assert!(m.busy(), "the program never ends");
+    for _ in 0..300 { let t = m.ticks(); m.run_to_tick(t + 1); assert!(m.sound(), "a program at work is worth saving, at tick {t}"); }
+    let mut keyed = Machine::new();                                                                     // also with a key it does not read
+    keyed.load_firmware(&std::fs::read(std::env::var("FIRMWARE").unwrap()).unwrap()).unwrap();
+    keyed.load_state(&m.save_state()).unwrap();
+    let t = keyed.ticks(); keyed.press(32, t + 5);
+    for n in 1..=600 { keyed.run_to_tick(t + n); assert!(keyed.sound(), "{n} ticks after it was opened"); }
+    assert!(keyed.busy());
     Some(m)
 }
 

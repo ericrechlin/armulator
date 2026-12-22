@@ -39,6 +39,18 @@ pub mod fat;
 mod repair;
 fn fnv(d: &[u8]) -> u64 { let mut h = 0xcbf29ce484222325u64; for &b in d { h = (h ^ b as u64).wrapping_mul(0x100000001b3); } h }
 
+/// What tells a calculator that lost its way from one that is at work (see `sound`). Not part of a saved state.
+#[derive(Default)]
+struct Health {
+    missed: u64,                 // ticks in a row whose interrupt the firmware did not take
+    faults: u32, fault_at: Option<u64>,   // memory faults up to the last tick, and the last tick with new ones
+    lost_at: Option<u64>,        // since when it is not on its way (the tick)
+    irqs: u64,                   // interrupts taken before the start or the load
+    running: bool,               // inside run(): still set when that ended with an error
+}
+const LOST_TICKS: u64 = 3;       // interrupts are off for microseconds; the third tick missed in a row is no such moment
+const FAULT_TICKS: u64 = 100;    // this long after a memory fault the memory is not trusted
+
 pub struct Machine {
     pub cpu: Cpu,
     pub bus: Bus,
@@ -46,6 +58,7 @@ pub struct Machine {
     inside: Vec<bool>,           // redirect hooks inside the image, per halfword
     pub executed: u64,
     since_tick: u64,
+    health: Health,
     pub chunk: u64,
     pub tick_insns: u64,         // instructions the processor gets to one 10 ms tick: its speed
     pub fast_idle: bool,
@@ -122,7 +135,7 @@ impl Machine {
         let redirects = redirects_in(REDIRECTS);
         let inside = redirects_inside(&redirects);
         let mut m = Machine {
-            cpu: Cpu::new(), bus: Bus::new(), key_hold_until: [0; 64], key_down: 0, press_holds: vec![], redirects, inside, executed: 0, since_tick: 0, chunk: 20000,
+            cpu: Cpu::new(), bus: Bus::new(), key_hold_until: [0; 64], key_down: 0, press_holds: vec![], redirects, inside, executed: 0, since_tick: 0, health: Health::default(), chunk: 20000,
             tick_insns: TICK_INSNS,
             fast_idle: false, count_hooks: false, track_calls: false, redirect_hits: HashMap::new(), stub_callers: HashMap::new(), stubbed: HashMap::new(), sched: vec![], on_at: 30, on_for: 350, irqs: 0, stublog: None, watch: vec![], pctrace: None, halt_fault: false, halted: false, image: vec![], checkpoint: None, checkpoint_tick: 0,
         };
@@ -201,6 +214,7 @@ impl Machine {
         if r.d.len() > r.p { bus.load_transfers(&mut r)?; }
         self.inside = redirects_inside(&redirects); self.redirects = redirects;
         self.cpu = cpu; self.bus = bus; self.bus.last_idle = self.bus.ticks; self.executed = executed; self.since_tick = since_tick; self.irqs = irqs; self.sched = sched;
+        self.health = Health { faults: self.bus.faults, irqs, ..Health::default() };
         Ok(())
     }
     /// A key counts as held for at least `ticks` ticks from now.
@@ -235,6 +249,9 @@ impl Machine {
         true
     }
     fn tick_work(&mut self) {
+        self.health.missed = if self.bus.tick_pending { self.health.missed + 1 } else { 0 };
+        if self.bus.faults != self.health.faults { self.health.faults = self.bus.faults; self.health.fault_at = Some(self.bus.ticks); }
+        self.health.lost_at = if self.on_its_way() { None } else { self.health.lost_at.or(Some(self.bus.ticks)) };
         self.bus.tick_pending = true; self.bus.force = false; self.since_tick = 0; self.bus.ticks += 1;
         let t = self.bus.ticks;
         let on = self.on_at <= t && t < self.on_at + self.on_for;
@@ -253,16 +270,26 @@ impl Machine {
     /// (core39_key) is taken by the firmware before the next tick, so it is called for those as well, before the key is queued.
     fn checkpoint_before_key(&mut self) {
         let t = self.bus.ticks;
-        if t.saturating_sub(self.bus.last_idle) <= 1 && t >= self.checkpoint_tick + CHECKPOINT_EVERY && !self.image.is_empty() {
+        if t.saturating_sub(self.bus.last_idle) <= 1 && self.on_its_way() && t >= self.checkpoint_tick + CHECKPOINT_EVERY && !self.image.is_empty() {
             let waiting = std::mem::take(&mut self.bus.keyq);      // the key press itself is not part of the state to go back to
             self.checkpoint = Some(self.save_state()); self.checkpoint_tick = t;
             self.bus.keyq = waiting;
         }
     }
+    /// Whether the firmware takes its ticks and stays within the memory there is.
+    fn on_its_way(&self) -> bool {
+        self.health.missed < LOST_TICKS && self.bus.faults == self.health.faults && self.health.fault_at.map_or(true, |at| self.bus.ticks.saturating_sub(at) > FAULT_TICKS)
+    }
+    /// Whether this calculator is worth keeping in place of the one that is stored: it has taken a tick since it was started
+    /// or loaded and takes them still, has made no memory fault lately and did not stop with an error. No calculator at work shows
+    /// one of these. Being busy is no sign: a program or a calculation that takes long is worth keeping, also one without end.
+    pub fn sound(&self) -> bool {
+        !self.health.running && self.irqs > self.health.irqs && self.on_its_way()
+    }
     /// Whether the firmware is at work and not waiting for input.
     fn running(&self) -> bool { self.bus.ticks.saturating_sub(self.bus.last_idle) > 1 }
     /// Whether the calculator has been busy for two seconds of its own time without once waiting for input.
-    pub fn busy(&self) -> bool { self.bus.ticks.saturating_sub(self.bus.last_idle) > BUSY_TICKS }
+    pub fn busy(&self) -> bool { self.bus.ticks.saturating_sub(self.bus.last_idle) > BUSY_TICKS || self.health.lost_at.map_or(false, |at| self.bus.ticks.saturating_sub(at) > BUSY_TICKS) }
     /// A reset that keeps what the calculator holds: go back to the state just before the key press that was last
     /// taken while it was waiting for input, which has every program and variable up to then. False when there is
     /// no such state yet (nothing was pressed since the start): the page then starts afresh.
@@ -275,6 +302,7 @@ impl Machine {
     /// Run roughly `n` instructions (rounded up to whole chunks).
     pub fn run(&mut self, n: u64) {
         let target = self.executed + n;
+        self.health.running = true;
         while self.executed < target {
             if self.bus.force || self.since_tick >= self.tick_insns { self.tick_work(); }
             let vec38 = self.bus.read32(0x38);
@@ -308,6 +336,7 @@ impl Machine {
             }
             self.executed += k; self.since_tick += k;
         }
+        self.health.running = false;
     }
     /// FNV-1a hash of the firmware's raw bitmap bytes (a cheap picture fingerprint for tests).
     pub fn frame_hash(&mut self) -> Option<u64> {
@@ -404,6 +433,8 @@ pub mod ffi {
     #[no_mangle] pub extern "C" fn core39_warm_reset() -> i32 { m().warm_reset() as i32 }
     /// 1 while the calculator has been busy for two seconds of its own time without waiting for a key.
     #[no_mangle] pub extern "C" fn core39_busy() -> i32 { m().busy() as i32 }
+    /// 1 while the calculator is worth saving; 0 when it has frozen or stopped (then what is stored is better).
+    #[no_mangle] pub extern "C" fn core39_sound() -> i32 { m().sound() as i32 }
     #[no_mangle] pub extern "C" fn core39_ticks() -> u32 { m().bus.ticks as u32 }
     /// Set the processor's speed, in millions of instructions a second of the calculator's time.
     #[no_mangle] pub extern "C" fn core39_speed(mips: u32) { m().tick_insns = mips.max(1) as u64 * 10_000; }

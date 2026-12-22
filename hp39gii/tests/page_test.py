@@ -568,6 +568,12 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
                 break
             await calc.wait(.5)
         check("a calculator lost in WHILE 1 DO END offers Reset calculator", came)
+        began = await calc.js("() => Date.now()")
+        await calc.press(32)      # a key it does not read does not make it a frozen one
+        await calc.wait(3)
+        await calc.saved()
+        kept = await calc.js("""() => Number(document.querySelector('#stage').dataset.saved)""")
+        check("and is saved while it runs", kept > began and "not being saved" not in await calc.page.inner_text("#status"), f"{kept - began} ms")
         if shots:
             await calc.page.screenshot(path=shots / f"reset-offered-{engine}.png")
         await calc.page.click("#reset-now")   # the page accepts the question
@@ -752,6 +758,70 @@ async def held_keys(browser, page_path, firmware, engine):
         check(f"no page error ({engine})", not calc.errors, str(calc.errors))
 
 
+async def frozen(browser, page_path, firmware, engine):
+    """A calculator that has frozen is not saved over the stored one."""
+    async with await browser.new_context(viewport={"width": 480, "height": 900}) as context:
+        calc = await Page(context, page_path).open()
+        await calc.start(firmware)
+        await calc.settle()
+        await calc.press(ENTER, wait=1.5)
+        await calc.press(32, 45, 33, ENTER)
+        await calc.wait(1)
+        # A calculator that has frozen is never saved over the stored one. The state of the running one, with the
+        # processor sent to empty memory and its interrupts off, is what the hang in the thread switch looked like.
+        stored = """() => new Promise((done, failed) => {
+            const request = indexedDB.open(`39gii-lite:${location.pathname}`); request.onerror = () => failed(request.error);
+            request.onsuccess = () => { const db = request.result, get = db.transaction('state').objectStore('state').get('current');
+                get.onsuccess = () => { db.close(); let sum = 0; for (const byte of get.result.state) sum = (Math.imul(sum, 31) + byte) | 0;
+                    done([get.result.saved, get.result.state.length, sum]); }; }; })"""
+        await calc.saved()
+        good = await calc.js(stored)
+        freeze = """() => { const { core } = lite.calc(), at = core.core39_save(), n = core.core39_saved_len();
+            const state = new Uint8Array(core.memory.buffer, at, n).slice(), view = new DataView(state.buffer);
+            view.setUint32(68, 0, true); view.setUint32(72, 0, true);          // stack pointer and return address
+            view.setUint32(76, 0x100, true); view.setUint32(80, 0xD3, true);   // pc and status
+            const to = core.core39_input(n); new Uint8Array(core.memory.buffer, to, n).set(state);
+            return core.core39_load(); }"""
+        check("the page test can freeze the calculator", await calc.js(freeze) == 0)
+        frozen = await calc.screen()
+        await calc.press(32, wait=1)
+        await calc.wait(4)
+        check("a frozen calculator does not take a key", await calc.screen() == frozen and await calc.js("() => lite.calc().core.core39_sound()") == 0)
+        await calc.js("() => { dispatchEvent(new Event('pagehide')); }")
+        await calc.wait(1)
+        check("and is not saved over the stored one", await calc.js(stored) == good and await calc.js("() => lite.unsaved()"))
+        check("Reset calculator is offered", await calc.js("() => !document.querySelector('#reset-now').hidden"))
+        check("the page says so", "not being saved" in await calc.page.inner_text("#status"), await calc.page.inner_text("#status"))
+        check("and leaving the page is not held up", await calc.js("() => dispatchEvent(new Event('beforeunload', { cancelable: true }))"))
+        await calc.page.click("#reset-now")   # as the message says: back to before the last key it took
+        # It first holds ON for the calculator, which takes some ten seconds of its time when nothing answers.
+        began = await calc.js("() => performance.now()")
+        await calc.page.wait_for_function("() => document.querySelector('#restart').disabled", timeout=5000)
+        await calc.page.wait_for_function("() => !document.querySelector('#restart').disabled", timeout=60000)
+        took = await calc.js("() => performance.now()") - began
+        await calc.running()
+        check("Reset calculator brings it back to life", await calc.js("() => lite.calc().core.core39_sound()") == 1
+              and "not being saved" not in await calc.page.inner_text("#status"), f"{took / 1000:.1f} s, {await calc.page.inner_text('#status')!r}")
+        await calc.press(32, wait=1)
+        await calc.saved()
+        reset = await calc.js(stored)
+        check("and then it is saved as usual", reset != good, str(reset))
+        await calc.press(ON, wait=.3)
+        await calc.press(45, wait=1)
+        await calc.saved()
+        good, before = await calc.js(stored), await calc.screen()
+        await calc.js(freeze)
+        await calc.press(32, wait=1)
+        await calc.wait(2)
+        await calc.reload()
+        check("the stored calculator comes back at a reload", await calc.shows(before))
+        await calc.press(32, wait=1)
+        check("and takes keys", not await calc.shows(before))
+        await calc.saved()
+        check("and is saved again", await calc.js(stored) != good)
+        check(f"no page error when it froze ({engine})", not calc.errors, str(calc.errors))
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("browsers", nargs="*")
@@ -772,6 +842,7 @@ async def main():
                     await with_firmware(browser, arguments.page, arguments.firmware, Path(work), arguments.shots, name)
                     await paste_and_speed(browser, arguments.page, arguments.firmware, arguments.shots, name)
                     await held_keys(browser, arguments.page, arguments.firmware, name)
+                    await frozen(browser, arguments.page, arguments.firmware, name)
                 if arguments.included:
                     await included(browser, arguments.included)
             await browser.close()

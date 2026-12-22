@@ -336,6 +336,11 @@ function createModel(host) {
     }
   }
 
+  /** Whether the calculator is worth saving: not one that has frozen or stopped. */
+  function sound(calc) {
+    try { return calc.core.core39_sound() === 1; } catch { return false; }
+  }
+
   const checksum = pixels => {
     let sum = 0;
     for (let i = 0; i < pixels.length; i++) sum = (Math.imul(sum, 31) + pixels[i]) | 0;
@@ -520,6 +525,12 @@ function createModel(host) {
       let busy = false;
       try { busy = !calc.off && calc.core.core39_busy() === 1; } catch { /* a core that stopped with an error */ }
       setBusy(busy);
+      // Said once. A moment of doubt (just opened) is not worth a word.
+      if (calc.off || calc.lostSaid || sound(calc)) calc.lostSince = 0;
+      else if (performance.now() - (calc.lostSince ||= performance.now()) > 2000) {
+        calc.lostSaid = true;
+        page.notice("The calculator has stopped working and is not being saved. What was saved before is kept: reload the page to go back to it, or use Reset calculator in Settings.", true);
+      }
       return ran;
     },
     powered(on) {
@@ -532,6 +543,8 @@ function createModel(host) {
     },
     // The core does not say when its memory changes: the keys and the screen do.
     version: () => 0,
+    // One that has frozen is not saved over the one that is stored. A long program has not (see the core).
+    sound,
 
     async snapshot(calc) {
       const at = calc.core.core39_save(), length = calc.core.core39_saved_len();
