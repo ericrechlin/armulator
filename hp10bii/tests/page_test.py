@@ -531,6 +531,8 @@ async def speed_and_auto_off(engine, arguments):
     """The speed slider, and the five minutes before the calculator switches itself off, on a clock the test moves."""
     browser = await engine.launch()
     page = await browser.new_page(viewport={"width": 700, "height": 1100})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
     await page.clock.install()
     await page.goto((ROOT / "build/10biiplus-nofw.html").as_uri())
     await page.wait_for_selector("#loader", state="visible")
@@ -592,7 +594,7 @@ async def speed_and_auto_off(engine, arguments):
     await page.reload()
     await page.wait_for_selector("#stage[data-running]", timeout=60000)
     check("the speed is kept with the settings", (await ev("lite.speed()"))["mhz"] == 16 and "16 MHz" in await shown(), str(await ev("lite.speed()")))
-    check("no page error", True)
+    check("no page error at any speed or while it is off", not errors, str(errors))
     await browser.close()
 
 
