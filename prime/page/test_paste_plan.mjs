@@ -144,6 +144,13 @@ check("in CAS a capital is [Shift][Alpha] and a small letter [Alpha]",
 check("what has no key is named, once", JSON.stringify(planPaste("a≈b≈∑").left) === JSON.stringify(["≈", "∑"]));
 check("what has no key is not typed", play(planPaste("a≈b").ops) === "ab");
 check("tabs are spaces, and said so", planPaste("a\tb").tabs && play(planPaste("a\tb").ops) === "a b");
+const arrows = (text, given) => planPaste(text, { math: true, ...given }).ops.filter(op => op.leaves).length;
+check("a fraction is left before the next operator, a power inside it with it", arrows("1/2+3") === 1 && arrows("1/2^2*3") === 2 && arrows("(1/2)*3") === 1);
+check("a sign and an exponent of an exponent stay", arrows("2^-1") === 1 && arrows("2^-1+1") === 1 && arrows("2^3^2") === 2);
+check("in quotes nothing is left", arrows('"1/2+3"') === 0);
+check("only a minus at the start is a sign for an empty entry", planPaste("-2-3", { math: true }).ops.filter(op => op.first).length === 1);
+const spare = text => planPaste(text, { math: true }).ops.filter(op => op.spare).length;
+check("spaces next to operators are spare, those between words and in quotes are not", spare("1 + 2 a") === 2 && spare('"1 + 2"') === 0 && spare(" 4 / 2 ") === 4);
 check("empty text types nothing", planPaste("").ops.length === 0);
 const long = Array.from({ length: 400 }, (_, i) => `  IF v[${i}]>${i} THEN w:=w+"x${i}"; END;`).join("\n");
 roundTrip("400 lines", long);

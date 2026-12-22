@@ -271,8 +271,8 @@ function createModel(host) {
   // calculator keeps up with, and can be stopped.
   let pasting = null;
   /** A fingerprint of the soft-key row at the bottom of the screen. */
-  function softKeys() {
-    const { data } = sourcePaint.getImageData(0, 228, 106, 12);
+  function softKeys(x = 0, width = 106) {
+    const { data } = sourcePaint.getImageData(x, 228, width, 12);
     let hash = 2166136261;
     for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data[i], 16777619) >>> 0;
     return hash;
@@ -435,6 +435,90 @@ function createModel(host) {
     // The firmware writes its drive before it switches off, and runs no further then.
     return off();
   }
+  // The soft keys of an open entry outside Home, of a message or menu, and of a field with a list to choose from.
+  const CANCEL_OK = 4243934981, ONLY_OK = 154582420, CHOOSE = 112228346;
+  /** Why text would not arrive as text, or "". */
+  function refusal() {
+    if (softKeys(0, 52) === CHOOSE) return "A choice is selected on the calculator, not a text field.";
+    if (softKeys(212, 108) === ONLY_OK) return "The calculator shows a message or a menu. Close it first.";
+    return "";
+  }
+  /** How high the line over an entry is: 202 when the entry is one line of text, less when it shows
+   *  a fraction, power or root, 0 when nothing is being entered (or it is a program or a note). */
+  function entryLine() {
+    if (!HOME_SOFT_KEYS.includes(softKeys()) && softKeys(212, 108) !== CANCEL_OK) return 0;
+    const { data } = sourcePaint.getImageData(0, 30, 320, 174);
+    const color = (x, y) => { const i = (y * 320 + x) * 4; return data[i] << 16 | data[i + 1] << 8 | data[i + 2]; };
+    const line = y => {
+      const c = color(0, y);
+      for (let x = 1; x < 320; x++) if (color(x, y) !== c) return false;
+      return color(0, y - 1) !== c && color(319, y - 1) !== c && color(319, y + 1) !== c;
+    };
+    for (let y = 202 - 30; y > 0; y--) if (line(y)) return y + 30;
+    return 0;
+  }
+  const raised = () => entryLine() > 0 && entryLine() < 202;
+  /** Nothing but the cursor is on the entry line. */
+  function entryEmpty() {
+    if (entryLine() !== 202) return false;
+    const { data } = sourcePaint.getImageData(0, 204, 320, 14), columns = new Set();
+    for (let x = 0; x < 320; x++) for (let y = 0; y < 14; y++) {
+      const i = (y * 320 + x) * 4;
+      if (data[i] !== data[1276] || data[i + 1] !== data[1277] || data[i + 2] !== data[1278]) columns.add(x);
+    }
+    return columns.size <= 2;
+  }
+
+  // ------------------------------------------------------------ closing brackets
+
+  // The calculator closes a bracket as soon as it is opened. So one that is typed on the computer
+  // steps over the one that is there, and is typed only where there is none.
+  const open = new OpenThings();
+  let typing = null;   // keys of the computer that wait for one that is being closed
+  const CLOSERS = { ")": [28], "]": [SHIFT_KEY, 38], "}": [SHIFT_KEY, 33] };
+  function closes(character) {
+    if (!(character in CLOSERS) && character !== '"' || pasting || resetting || programRunning()) return false;
+    return open.steps(character, true) > 0 || character !== '"' && editing();
+  }
+  async function tapSettled(code) {
+    if (code === KEY_RIGHT || code === KEY_LEFT || code === KEY_DELETE) await settled(150);
+    page.send(code, true);
+    await settled(1);
+    page.send(code, false);
+    await settled(1);
+  }
+  async function typeClosing(character) {
+    const steps = () => open.steps(character, raised());
+    if (open.steps(character, true)) {
+      await settled(150);
+      if (modifiers().shift) await tapSettled(SHIFT_KEY);
+      const count = steps();
+      for (let i = 0; i < count && !pasting.stopped; i++) await tapSettled(KEY_RIGHT);
+      return;
+    }
+    if (!(character in CLOSERS) || !await clearModifiers()) return;
+    for (const code of CLOSERS[character]) await tapSettled(code);
+    await settled(PASTE_OPEN_SETTLE);
+    for (const code of [KEY_LEFT, SHIFT_KEY, KEY_DELETE, KEY_RIGHT]) if (!pasting.stopped) await tapSettled(code);
+  }
+  async function typeQueued(first) {
+    typing = [first];
+    pasting = { stopped: false, breathed: performance.now() };
+    try {
+      while (typing.length && !pasting.stopped && host.calc()?.alive) {
+        const name = typing.shift(), lower = name.toLowerCase();
+        if (open.steps(name, true) || name in CLOSERS) await typeClosing(name);
+        else if (Object.hasOwn(PC_PAIRS, name)) for (const code of PC_PAIRS[name]) await tapSettled(code);
+        else {
+          const code = PC_CHARS[lower] ?? PC_CODES[name];
+          if (code !== undefined) await tapSettled(code);
+        }
+      }
+    } finally {
+      pasting = typing = null;
+    }
+  }
+
   async function pasteText(text) {
     if (pasting || resetting) return;
     if (!host.calc()?.alive || host.booting() || host.isOff()) { page.notice("The calculator is off or still starting; nothing was typed."); return; }
@@ -442,11 +526,19 @@ function createModel(host) {
     const state = pasting = { stopped: false, breathed: performance.now() };
     $("paste").setAttribute("aria-pressed", "true");
     page.releaseAll();
-    let plan = { ops: [], left: [], tabs: false };
+    let plan = { ops: [], left: [], tabs: false }, refused = "";
     try {
+      await settled(30);
+      refused = refusal();
+      if (refused) {
+        pasting = null;
+        $("paste").setAttribute("aria-pressed", "false");
+        page.notice(refused.endsWith("first.") ? refused.replace(/\.$/, "; nothing was typed.") : `${refused} Nothing was typed.`, true);
+        return;
+      }
       if (!await clearModifiers() && !state.stopped) page.notice("Shift or Alpha would not switch off; the text may come out wrong.", true);
       // after this: the soft keys are those of the plain screen
-      plan = planPaste(text, { autoIndent: inProgramEditor(), cas: inCas() });
+      plan = planPaste(text, { autoIndent: inProgramEditor(), cas: inCas(), math: !inProgramEditor() });
     } catch (error) {
       pasting = null;
       $("paste").setAttribute("aria-pressed", "false");
@@ -460,7 +552,11 @@ function createModel(host) {
         if (state.stopped || !host.calc().alive) break;
         // a menu or table opening: a while, not just a moment; after a bracket: longer
         if (op.settle) await settled(op.settle === true ? 30 : op.settle);
-        else if (op.touch) {
+        // After a line break: an error the calculator shows would take the next key, and a list to choose from all of them.
+        if (op.line && !editor && (refused = refusal())) state.stopped = true;
+        if (state.stopped) break;
+        if (op.settle) continue;
+        if (op.touch) {
           host.calc().touch(...op.touch, TOUCH.begin);
           host.calc().touch(...op.touch, TOUCH.end);
           page.changed();
@@ -476,11 +572,30 @@ function createModel(host) {
           // typed before, can act twice: a Right Arrow moved past text that was already
           // there, and a line break was lost, seemingly to a Backspace.
           if (EDITING_KEYS.includes(op.key)) await settled(150);
+          if (op.leaves && !raised()) { done++; continue; }
+          if (op.spare) {
+            await settled(done < 4 ? 150 : 1);
+            if (entryLine()) { done++; continue; }
+          }
+          let code = op.key;
+          if (op.first !== undefined) {
+            await settled(150);
+            if (entryEmpty()) code = op.first;
+            else if (!entryLine()) {
+              // The first key opens the entry of a formula or cell. If the minus did and took Ans: again, with the sign.
+              await tapSettled(op.key);
+              await settled(150);
+              if (!entryLine()) { done++; continue; }
+              await tapSettled(KEY_ESC);
+              await settled(150);
+              code = op.first;
+            }
+          }
           for (let attempt = 0; attempt < 4; attempt++) {
             const before = watch ? bodyPixels() : null;
-            page.send(op.key, true);
+            page.send(code, true);
             await settled(1);
-            page.send(op.key, false);
+            page.send(code, false);
             await settled(op.key === KEY_ENTER ? 150 : 1);  // 300 ms of calculator time after a line break
             if (!watch) break;
             let moved = false;
@@ -510,7 +625,7 @@ function createModel(host) {
       " In Home, brackets make matrices from templates unless Entry is Algebraic (Shift+Home)." : "";
     const left = plan.left.length ? ` Left out, no way to type them: ${plan.left.join(" ")}.` : "";
     const tabs = (plan.tabs ? " Tabs became spaces." : "") + (again ? ` ${again} line break${again > 1 ? "s were" : " was"} sent again.` : "");
-    page.notice(state.stopped ? `Stopped after ${Math.floor(100 * done / typed)}%.${left}${tabs}${home}`
+    page.notice(state.stopped ? `Stopped after ${Math.floor(100 * done / typed)}%.${refused && ` ${refused}`}${left}${tabs}${home}`
                          : `Typed ${[...text].length.toLocaleString()} characters.${left}${tabs}${home}`,
            state.stopped || !!(left || tabs || home));
   }
@@ -551,7 +666,28 @@ function createModel(host) {
       fresh = first;
     },
     create: createMachine,
-    installed() {
+    installed(calc) {
+      open.reset();
+      const { key, touch } = calc;
+      let last = 0;
+      calc.key = (code, down) => {
+        if (down) {
+          // Left alone for a moment, the calculator shows whether Shift and Alpha are on; it also switches them off itself.
+          const now = performance.now();
+          if (now - last > 400 && !calc.pending.length && calc.machine.ex.prime_queued_input() === 0) {
+            const { shift, alpha } = modifiers();
+            open.shift = shift;
+            if (!alpha) open.alpha = 0;
+            else if (!open.alpha) open.alpha = 2;
+          }
+          last = now;
+          // With Algebraic entry an arrow does not stop at the end of a fraction.
+          if (code === KEY_RIGHT && !raised()) while ("/^√".includes(open.top.close) && open.stack.length > 1) open.stack.pop();
+          open.pressed(code, !inProgramEditor());
+        }
+        return key.call(calc, code, down);
+      };
+      calc.touch = (...where) => { open.reset(); return touch.apply(calc, where); };
       stats.clear();
       chooseSpeed();
       setClock();
@@ -614,6 +750,8 @@ function createModel(host) {
       }
       return createMachine(calc.machine.saveDisk());
     },
+    types: name => typing ? name in PC_CODES || name.length === 1 : closes(name),
+    typeChar: name => { if (typing) typing.push(name); else typeQueued(name); },
     driving: () => !!(pasting || resetting),
     stopDriving: () => { if (pasting) pasting.stopped = true; },
     cancel: reason => transfer?.cancel(reason),
@@ -647,6 +785,7 @@ function createModel(host) {
       disk: () => host.calc()?.machine.saveDisk(),
       softKeys,
       paste: pasteText,
+      typing: () => !!typing,
       files: () => transfer,
     }),
   };

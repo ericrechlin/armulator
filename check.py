@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT / "hp39gii/tools"))
 import fetch_firmware  # noqa: E402
 
 # The longest first: side by side, the whole run is then no longer than it has to be.
-PRIME_TESTS = ("test_paste", "test_held", "test", "test_touch", "test_files", "test_dpad", "test_drop", "test_compact",
+PRIME_TESTS = ("test_paste", "test_brackets", "test_held", "test", "test_touch", "test_files", "test_dpad", "test_drop", "test_compact",
                "test_wheel", "test_labels", "test_carry", "test_upgrade")
 BROWSERS = ("chromium", "firefox")
 HP_FILES = ("prime/firmware/armfir.elf", "prime/workspace/A")
