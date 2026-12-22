@@ -405,6 +405,8 @@
   let inputAt = 0, unsaved = false, screenChanged = false, savedAt = performance.now();
 
   function install(next) {
+    // A paste that is still typing was meant for the calculator that goes.
+    if (model.driving?.()) model.stopDriving();
     model.cancel?.("The calculator was restarted.");
     releaseAll();
     calc = next;

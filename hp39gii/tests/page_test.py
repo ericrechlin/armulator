@@ -613,6 +613,17 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         await calc.page.wait_for_function("() => window.lite")
         await calc.running()
         check("the speed setting is kept", await calc.js("() => [document.querySelector('#speed').value, lite.mips()]") == ["80", 80])
+
+        # A paste still typing when the calculator is replaced stops: it was meant for the one that went.
+        await calc.js("() => { lite.paste('1+'.repeat(5000)); }")
+        await calc.wait(.5)
+        typing = await calc.js("() => document.querySelector('#paste').getAttribute('aria-pressed')")
+        await calc.page.click("#settings-link")
+        await calc.page.click("#reset")   # New Calculator; the page accepts the question
+        await calc.wait(1.5)
+        after = await calc.js("() => document.querySelector('#paste').getAttribute('aria-pressed')")
+        check("New Calculator stops a paste that is still typing", typing == "true" and after == "false", f"{typing} then {after}")
+        await calc.running()
         check("no page error", not calc.errors, str(calc.errors))
 
 
