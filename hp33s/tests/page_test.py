@@ -247,8 +247,9 @@ async def with_firmware(engine, arguments, work):
     await calc.type("Escape", "Backquote", " ", "Backquote", "+", "f", "Backquote", "Insert", "f", "Backquote", " ")
     await calc.type("Escape")
     await page.keyboard.press("Insert")
-    await page.wait_for_timeout(300)
+    asked_for = await calc.until("lite.text(1).startsWith('XEQ')")   # the calculator asks which program
     await page.keyboard.press("f")
+    started = asked_for and await calc.until("lite.text(1).startsWith('RUN')")
     async def typed():   # what a digit does: nothing while a program runs
         await page.keyboard.press("5")
         await page.wait_for_timeout(1500)
@@ -256,8 +257,8 @@ async def with_firmware(engine, arguments, work):
     running = await typed()
     await reset()
     stopped = await typed()
-    check("Reset stops a program that never ends", not running.startswith("5") and stopped.startswith("5")
-          and (await recall() or "").startswith("6"), f"{running!r} then {stopped!r}, A {await calc.lines()}")
+    check("Reset stops a program that never ends", started and not running.startswith("5") and stopped.startswith("5")
+          and (await recall() or "").startswith("6"), f"started {started}, {running!r} then {stopped!r}, A {await calc.lines()}")
     await calc.type("Escape", "4", "2", "]", "a")
     await reset()
     await page.reload()
