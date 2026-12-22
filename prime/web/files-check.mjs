@@ -6,6 +6,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { deflateRawSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TYPES, encodeText } from './link.js';
@@ -105,6 +106,29 @@ check('CRC-32 of "123456789" is 0xcbf43926', crc32(utf8('123456789')) === 0xcbf4
     rmSync(dir, { recursive: true });
   }
   check('something that is no ZIP is an error', await readZip(utf8('PK but no')).then(() => false, () => true));
+  {
+    // An entry that says it holds 100 bytes and unpacks to 100 MB: refused without unpacking it all.
+    const body = new Uint8Array(deflateRawSync(new Uint8Array(100 << 20)));
+    const lying = writeZip([{ path: 'small.txt', data: new Uint8Array(100) }]);
+    const name = lying.subarray(30, 39), central = lying.slice(139, 139 + 46 + 9), end = lying.slice(lying.length - 22);
+    const local = lying.slice(0, 30);
+    for (const [part, at] of [[local, 8], [central, 10]]) new DataView(part.buffer).setUint16(at, 8, true);            // deflated
+    for (const [part, at] of [[local, 18], [central, 20]]) new DataView(part.buffer).setUint32(at, body.length, true);  // packed size
+    new DataView(end.buffer).setUint32(16, 39 + body.length, true);
+    const bomb = Uint8Array.from([...local, ...name, ...body, ...central, ...end]);
+    const Real = globalThis.DecompressionStream;
+    let unpacked = 0;
+    globalThis.DecompressionStream = class {
+      constructor(format) {
+        const real = new Real(format);
+        this.writable = real.writable;
+        this.readable = real.readable.pipeThrough(new TransformStream({ transform(chunk, to) { unpacked += chunk.length; to.enqueue(chunk); } }));
+      }
+    };
+    const refused = await readZip(bomb).then(() => false, (e) => /damaged/.test(e.message));
+    globalThis.DecompressionStream = Real;
+    check('an entry that unpacks to far more than the archive says is refused before it is all unpacked', refused && unpacked < 8 << 20, `${unpacked} bytes unpacked`);
+  }
   const climbing = await readZip(writeZip([{ path: '../../etc/passwd', data: Uint8Array.of(1) }]));
   const nested = await expand([{ path: 'outer.zip', data: writeZip([{ path: 'App.hpappdir.zip', data: writeZip([{ path: 'App.hpappdir/App.hpapp', data: Uint8Array.of(1) }]) }]) }]);
   check('a ZIP inside a ZIP is opened', nested.files.length === 1 && nested.files[0].path === 'App.hpappdir/App.hpapp' && !nested.problems.length);

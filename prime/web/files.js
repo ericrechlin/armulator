@@ -258,8 +258,22 @@ export function crc32(bytes) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-const inflateRaw = async (bytes) => new Uint8Array(await new Response(
-  new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+/** Unpack deflated bytes, and stop as soon as more comes out than `limit`: the size the archive gives for them. */
+async function inflateRaw(bytes, limit) {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const out = new Uint8Array(limit);
+  let length = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return out.subarray(0, length);
+    if (length + value.length > limit) {
+      await reader.cancel().catch(() => {});
+      throw new Error('more data than the archive says');
+    }
+    out.set(value, length);
+    length += value.length;
+  }
+}
 
 export const ZIP_LIMITS = { entries: 2000, entryBytes: 64 << 20, totalBytes: 256 << 20 };
 
@@ -304,7 +318,7 @@ export async function readZip(bytes) {
     const body = bytes.subarray(start, start + packed);
     let data;
     if (method === 0) data = body.slice();
-    else if (method === 8) data = await inflateRaw(body).catch(() => { throw new Error(`${path} is damaged in the archive.`); });
+    else if (method === 8) data = await inflateRaw(body, size).catch(() => { throw new Error(`${path} is damaged in the archive.`); });
     else throw new Error(`${path} is packed in a way this page does not read.`);
     if (data.length !== size || crc32(data) !== crc) throw new Error(`${path} is damaged in the archive.`);
     // A path that climbs out of the archive is not a file name.
