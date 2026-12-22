@@ -26,6 +26,8 @@ import functools  # noqa: E402
 G.advance = functools.lru_cache(None)(G.advance)
 import ink  # noqa: E402
 from eric_glyphs import GLYPHS  # noqa: E402
+from italic_greek import GREEK  # noqa: E402
+GLYPHS.update(GREEK)
 
 SCALE = 2
 # The proportions come from the dimension drawing (531 by 1020 units: Eric's line drawing of the faceplate); D turns its
@@ -187,9 +189,8 @@ class Run(T.Run):
 
     def draw(self, cx, cy, markup, shrink_to=None):
         """as the 10bII+'s, but each run of plain letters is one text, so the face can be edited by hand"""
-        if markup.startswith('~'):
-            return super().draw(cx, cy, markup, shrink_to)
-        self.serif = False
+        self.serif = markup.startswith('~')            # (its letters named as variables are italic serif ones)
+        markup = markup[1:] if self.serif else markup
         total = self.width(markup)
         k = min(1, shrink_to / total) if shrink_to else 1
         if k < 1:
@@ -603,7 +604,8 @@ class Keycaps(Run):
     # token: its parts as (letter or figure, size, raise), in units of the type size
     PARTS = {'ix': (('x', 1, 0),), 'iy': (('y', 1, 0),), 'ie': (('e', 1, 0),), 'sx': (('x', .82, .3),),
              'ex': (('e', 1, 0), ('x', .8, .36)), 'yx': (('y', 1, 0), ('x', .8, .36)), 'x2': (('x', 1, 0), ('2', .7, .36)),
-             '1x': (('1/', 1, 0), ('x', 1, 0)), 'xb': (('x', 1, 0),), 'yb': (('y', 1, 0),)}
+             '1x': (('1/', 1, 0), ('x', 1, 0)), 'xb': (('x', 1, 0),), 'yb': (('y', 1, 0),),
+             'pi': (('pi', .86, 0),), 's': (('sigma', 1, 0),)}
 
     def part_width(self, what, size):
         if what in GLYPHS:
@@ -612,6 +614,8 @@ class Keycaps(Run):
 
     def piece_width(self, piece):
         braced, p = piece
+        if self.serif and not braced and p not in 'xy':     # printed upright, in our font
+            return G.advance(p, self.weight) * self.size
         if braced and p in self.PARTS:
             return sum(self.part_width(what, k * self.size) for what, k, _ in self.PARTS[p])
         return super().piece_width(piece)
@@ -657,6 +661,11 @@ class Keycaps(Run):
         if p in ('xb', 'yb'):
             w = self.part_width(p[0], size)
             f.line(x - w * .8, cy - .34 * size, x - w * .15, cy - .34 * size, size * .065, self.color)
+
+    def plain(self, piece):
+        if self.serif and not piece[0] and piece[1] in 'xy':
+            return None
+        return super().plain(piece)
 
     def one(self, piece, x, w, cy):
         if piece[0] and piece[1] in self.PARTS:

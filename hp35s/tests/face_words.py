@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""A face is edited by hand, so a word in it is one text: no two neighboring plain letters are separate texts."""
+"""A face is edited by hand, so a word in it is one text: no two neighboring plain letters are separate texts. The
+texts of the plate, of a key's moving cap ("cap") and of a key's two states ("when") are each compared among
+themselves."""
 import math
 import re
 import shlex
@@ -9,6 +11,8 @@ from fontTools.ttLib import TTFont
 
 FONTS = Path(__file__).resolve().parents[2] / "hp30b/faces"
 _metrics = {}
+# a line that draws a text; what stands before "text" says whose it is
+TEXT = re.compile(r"((?:when key \d+ \d+ )?(?:cap [\d,]+ )?)text ")
 
 
 def width(value, weight, size):
@@ -22,9 +26,10 @@ def width(value, weight, size):
 
 def texts(face):
     for line in face.splitlines():
-        if not line.startswith("text "):
+        found = TEXT.match(line)
+        if not found:
             continue
-        _, x, y, size, color, align, *rest = shlex.split(line)
+        x, y, size, color, align, *rest = shlex.split(line[found.end():])
         value = rest.pop()
         weight = rest.pop(0) if rest and rest[0] in ("bold", "medium", "book") else "regular"
         clauses = dict(zip(rest[::2], rest[1::2]))
@@ -34,7 +39,7 @@ def texts(face):
         turn = math.radians(angle)
         along = x * math.cos(turn) + y * math.sin(turn) - {"left": 0, "center": wide / 2, "right": wide}[align]
         across = -x * math.sin(turn) + y * math.cos(turn)
-        yield (color, size, weight, angle, clauses.get("yscale")), along, along + wide, across, value
+        yield (color, size, weight, angle, clauses.get("yscale"), found.group(1)), along, along + wide, across, value
 
 
 def split_words(path):

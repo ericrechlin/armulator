@@ -162,8 +162,12 @@ def centred():
 
 
 def main():
+    other = []                                      # letters drawn from another font's outlines
+    draw = g.T.draw_glyph
+    g.T.draw_glyph = lambda f, char, *rest: (other.append(char), draw(f, char, *rest))[1]
     text = g.face()
-    bad = []
+    g.T.draw_glyph = draw
+    bad = ['the outline of "%s" is another font\'s' % char for char in sorted(set(other))]
     with open(os.path.join(HERE, '..', 'faces', '33s.face'), encoding='utf-8') as file:
         if file.read() != text:
             bad.append('faces/33s.face is not the generator\'s output')

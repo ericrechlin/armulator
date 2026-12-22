@@ -198,18 +198,6 @@ GLYPHS.update({
 })
 
 
-def pi_ink():
-    """the serif pi's lowest and highest ink, in units of its type size"""
-    ys = [v for _, *point in T.glyph('\u03c0', False)[0] for v in point[1::2]]
-    return min(ys) / 2048, max(ys) / 2048
-
-
-def pi_size(size):
-    """the size at which it stands as tall as the capitals of text of `size`"""
-    low, high = pi_ink()
-    return size * .62 / (high - low)
-
-
 class Lean(S35.Run):
     """The 35s's legend line with the variables' letters and the i as Eric Rechlin's keycaps have them. (The other
     letters are our font's; the other signs are those of the 35s.)"""
@@ -269,7 +257,9 @@ class Lean(S35.Run):
             letter, size, x, up = self.LETTERS[p][0]
             return (x + self.advance(letter, size) + (.07 if up else .03)) * self.size
         if braced and p in ('s', 'pi', 'th'):
-            return pi_size(self.size) * T.serif_advance('\u03c0', False) if p == 'pi' else {'s': .66, 'th': .52}[p] * self.size
+            if p == 'th':
+                return .52 * self.size
+            return self.advance({'s': 'sigma', 'pi': 'pi'}[p], self.size)
         if braced and p in ('sq', 'cube', 'xroot'):
             return {'sq': .5, 'cube': .88, 'xroot': .76}[p] * self.size
         return super().piece_width(piece)
@@ -307,12 +297,8 @@ class Lean(S35.Run):
                 f.line(x + .14 * s, cy - .3 * s, x + .5 * s, cy - .3 * s, lw * .8, self.color)
         elif braced and p in ('s', 'pi', 'th'):
             top, bottom = cy - cap * .24, cy + cap / 2
-            if p == 's':
-                f.ellipse(x + .27 * s, cy + cap * .15, s * .23, cap * .35, self.color)
-                f.ellipse(x + .27 * s, cy + cap * .15, s * .23 - lw, cap * .35 - lw, self.bg)
-                f.line(x + .27 * s, top + lw * .2, x + .62 * s, top + lw * .2, lw, self.color)
-            elif p == 'pi':                                  # the italic serif one, as the calculator prints it
-                T.draw_glyph(f, '\u03c0', x, cy + s * .35 + pi_ink()[0] * pi_size(s), pi_size(s), self.color, False)
+            if p in ('s', 'pi'):                             # the italic ones, as the calculator prints them
+                self.letter({'s': 'sigma', 'pi': 'pi'}[p], x, cy, s)
             else:
                 f.ellipse(x + s * .25, cy, s * .21, cap * .5, self.color)
                 f.ellipse(x + s * .25, cy, s * .21 - lw, cap * .5 - lw, self.bg)

@@ -5,6 +5,10 @@ Public License, version 2 or (at your option) any later version. The faceplate r
 (lite/third_party/stb/) are as their files say. Fonts (hp30b/faces/*.ttf): derived from Jost, SIL Open Font License 1.1
 (hp30b/faces/OFL.txt). The processor core is a 6502 written from the published instruction set, and the peripherals from
 watching the firmware run.
+The letters x, y, e and i in the faceplate's legends (hp35s/tools/eric_glyphs.py, drawn into hp33s/faces/33s.face as
+shapes) are from Eric Rechlin's HP-15C keycap font: "By Eric Rechlin. The two fonts are free for anyone to use for
+documenting HP calculators." The slanted i and parentheses beside two of the keys, and the italic pi and sigma
+(hp35s/tools/italic_greek.py), are this project's own drawing.
 
 HP and 33s are trademarks of HP Inc.; this project is not affiliated with or endorsed by HP. The firmware is HP's, and
 is not part of the repository.
