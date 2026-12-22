@@ -1031,11 +1031,15 @@
     const files = model.files(calc);
     // A model's reset can take a few seconds: no second reset meanwhile.
     $("restart").disabled = $("reset").disabled = true;
+    let next = null;
     try {
-      install(model.reset ? await model.reset(calc) : await model.create(files));
+      // A model's reset returns null when it leaves the calculator as it is.
+      next = model.reset ? await model.reset(calc) : await model.create(files);
     } finally {
       $("restart").disabled = $("reset").disabled = false;
     }
+    if (!next) return;
+    install(next);
     startBoot();
     changed();
   };

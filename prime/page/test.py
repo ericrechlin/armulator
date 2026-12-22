@@ -57,7 +57,13 @@ class Calculator:
         self.page = await context.new_page()
         self.page.on("console", lambda m: m.type == "error" and self.errors.append(m.text))
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
-        self.page.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        self.answer, self.asked = True, []
+        async def answered(dialog):
+            self.asked.append(dialog.message)
+            # answer False: "no" to restarting a calculator that did not switch off, "yes" to everything else
+            refuse = not self.answer and "could not be switched off" in dialog.message
+            await (dialog.dismiss() if refuse else dialog.accept())
+        self.page.on("dialog", lambda d: asyncio.ensure_future(answered(d)))
         started = time.time()
         await self.page.goto(PAGE.as_uri())
         await self.ready()
@@ -226,7 +232,7 @@ async def session(playwright, name, shots):
         await calc.js("void (window.beforeReset = primeLite.machine())")
         await calc.page.locator("#settings-link").click()
         await calc.page.locator("#restart").click()
-        for _ in range(60):
+        for _ in range(600):
             if await calc.js("primeLite.machine() !== window.beforeReset"):
                 break
             await asyncio.sleep(.5)
@@ -242,6 +248,51 @@ async def session(playwright, name, shots):
         await paste(f"{value}\n")
         await calc.shot(f"holds-{value}")
         check(what, same(got, await calc.screen(), (220, 186, 320, 201)) and not same(before, got, BODY))
+
+    async def typed(text):
+        """Paste, and wait until the calculator has taken all of it: a slow computer takes longer."""
+        await calc.js("() => { document.getElementById('status').textContent = ''; }")
+        await calc.js(f"void primeLite.paste({text!r})")
+        for _ in range(600):
+            if (await calc.js("document.getElementById('status').textContent")).startswith("Typed"):
+                return
+            await asyncio.sleep(.2)
+        check("the paste finishes", False, text)
+
+    # A calculator that falls far behind the clock: only one in a thousand of the page's slices of time runs.
+    async def slow():
+        await calc.js("""() => { const m = primeLite.machine(), ex = m.ex; let n = 0;
+            m.ex = { ...ex, prime_run_fast: steps => ++n % 1000 ? 0 : ex.prime_run_fast(steps) }; }""")
+        behind = await calc.js("""async () => { const m = primeLite.machine(), from = m.ex.prime_clock_ms(), at = performance.now();
+            await new Promise(r => setTimeout(r, 2000));
+            return Number(m.ex.prime_clock_ms() - from) / (performance.now() - at); }""")
+        check("the slowed calculator really falls behind the clock", behind < .05, f"{behind:.4f} of its time")
+
+    for value in (12, 22, 32):
+        await typed(f"A:={value}\n")
+        await slow()
+        await reset()
+        await holds(value + 1, f"Reset of a slow calculator, right after storing, keeps it ({value})")
+
+    # One that never switches off is not restarted unless the user says so.
+    await typed("A:=82\n")
+    await calc.js("""() => { const m = primeLite.machine(), ex = m.ex; window.kept = m; window.real = ex;
+        m.ex = { ...ex, prime_powered_off: () => 0 }; }""")
+    calc.answer, asked = False, len(calc.asked)
+    await calc.page.locator("#settings-link").click()
+    await calc.page.locator("#restart").click()
+    for _ in range(600):
+        if (await calc.js("document.getElementById('status').textContent")) == "The calculator was not reset.":
+            break
+        await asyncio.sleep(.5)
+    check("a calculator that does not switch off is not restarted, and the page says so",
+          await calc.js("primeLite.machine() === window.kept && document.getElementById('status').textContent === 'The calculator was not reset.'"))
+    check("after asking, with what would be lost", len(calc.asked) == asked + 2 and "are lost" in calc.asked[-1], str(calc.asked[asked:]))
+    calc.answer = True
+    await calc.js("() => { window.kept.ex = window.real; }")
+    if await calc.js("!!window.kept.ex.prime_powered_off()"):
+        await calc.click(ON, 3)
+    await holds(83, "and it still has what was stored")
 
     await paste("A:=42\n")
     await reset()

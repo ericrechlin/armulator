@@ -325,8 +325,75 @@ function createModel(host) {
     return apart;
   }
   const EDITING_KEYS = [KEY_RIGHT, KEY_LEFT, KEY_DELETE];
+
+  // ------------------------------------------------------------ reset
+
+  // Reset runs the calculator itself and goes by what the calculator does, never by
+  // the clock on the wall: a slow computer only takes longer. The limits are in the
+  // calculator's own milliseconds.
+  let resetting = null;
+  /** Runs `calc` until `done()`, for at most `ms` of its time; false when that passes first. */
+  async function runUntil(calc, done, ms) {
+    const { ex } = calc.machine, from = ex.prime_clock_ms();
+    // A calculator whose clock no longer moves (one that is off) ends the wait too.
+    for (let last = from, still = 0; still < 5000;) {
+      if (!calc.alive || host.calc() !== calc) return false;
+      if (done()) return true;
+      if (ex.prime_clock_ms() - from >= BigInt(ms)) return false;
+      if (performance.now() - resetting.breathed >= 15) {
+        if (page.paintScreen()) page.drewScreen();
+        await frame();
+        resetting.breathed = performance.now();
+      }
+      setClock();
+      calc.advance(2);
+      const now = ex.prime_clock_ms();
+      still = now === last ? still + 1 : 0;
+      last = now;
+    }
+    return done();
+  }
+  const taken = calc => !calc.pending.length && calc.machine.ex.prime_queued_input() === 0;
+  /** A test for runUntil: the firmware has read every key and mostly waits, three slices running. */
+  function waits(calc) {
+    const { ex } = calc.machine;
+    let total = ex.prime_instructions(), idle = ex.prime_idle_steps(), quiet = 0;
+    return () => {
+      const span = Number(ex.prime_instructions() - total), worked = span - Number(ex.prime_idle_steps() - idle);
+      if (span > 0) {
+        quiet = taken(calc) && worked < span * .15 ? quiet + 1 : 0;
+        total += BigInt(span);
+        idle = ex.prime_idle_steps();
+      }
+      return quiet >= 3;
+    };
+  }
+  /** Presses a key and lets it go, each seen by the firmware before the next step. */
+  async function press(calc, code, held = 0) {
+    calc.key(code, true);
+    await runUntil(calc, () => taken(calc), 10000);
+    if (held) await runUntil(calc, () => false, held);
+    calc.key(code, false);
+    await runUntil(calc, () => taken(calc), 10000);
+    await runUntil(calc, waits(calc), 5000);
+  }
+  /** Switches the calculator off with its own keys; true when it is off and its drive is written. */
+  async function switchOff(calc) {
+    const { ex } = calc.machine, off = () => !!ex.prime_powered_off();
+    // Held, ON stops a running program (which looks at the key only now and then) and drops an unfinished entry.
+    if (!off()) await press(calc, ON_KEY, 600);
+    for (let attempt = 0; attempt < 3 && !off(); attempt++) {
+      paint(calc, true);   // Shift as the calculator has it now, not as an earlier frame showed it
+      if (!modifiers().shift) await press(calc, SHIFT_KEY);
+      calc.key(ON_KEY, true);
+      calc.key(ON_KEY, false);
+      await runUntil(calc, off, 10000);
+    }
+    // The firmware writes its drive before it switches off, and runs no further then.
+    return off();
+  }
   async function pasteText(text) {
-    if (pasting) return;
+    if (pasting || resetting) return;
     if (!host.calc()?.alive || host.booting() || host.isOff()) { page.notice("The calculator is off or still starting; nothing was typed."); return; }
     if (![...text].length) { page.notice("There is no text on the clipboard."); return; }
     const state = pasting = { stopped: false, breathed: performance.now() };
@@ -478,27 +545,33 @@ function createModel(host) {
       return !((was.shift && !now.shift) || (was.alpha && !now.alpha));
     },
     // Variables and history are in memory until the firmware switches off and writes them to its
-    // drive, so Reset does that first. A calculator that does not answer is restarted as it is.
+    // drive, so Reset does that first. A calculator that cannot be switched off (stopped with an
+    // error, or lost in something ON does not stop) is restarted only if the user says so.
+    // Returns the new calculator, or null when this one stays.
     async reset(calc) {
-      const later = ms => new Promise(done => setTimeout(done, ms));
       if (pasting) pasting.stopped = true;   // a paste would go on typing into it
+      while (pasting) await frame();
+      resetting = { breathed: performance.now() };
+      let off = false;
       try {
-        const off = () => !!calc.machine.ex.prime_powered_off();
-        if (calc.alive && !off()) {
-          calc.key(ON_KEY, true);
-          await later(600);   // a running program looks at the key now and then: an instant tap is missed
-          calc.key(ON_KEY, false);
-          await later(1500);
-          const tap = code => { calc.key(code, true); calc.key(code, false); };
-          if (!modifiers().shift) tap(SHIFT_KEY);
-          tap(ON_KEY);
-          for (let i = 0; i < 150 && !off(); i++) await later(100);   // a slow computer takes its time
-          await later(1500);
+        if (calc.alive) {
+          page.notice("Resetting…");
+          off = await switchOff(calc);
         }
-      } catch (error) { console.warn("Could not switch the calculator off", error); }
+      } catch (error) {
+        console.warn("Could not switch the calculator off", error);
+      } finally {
+        resetting = null;
+      }
+      if (host.calc() !== calc) return null;   // replaced meanwhile
+      if (!off && !confirm("The calculator could not be switched off, so what it has not saved cannot be written " +
+          "first. Restart it anyway? Variables and history that were not saved are lost.")) {
+        page.notice("The calculator was not reset.");
+        return null;
+      }
       return createMachine(calc.machine.saveDisk());
     },
-    driving: () => !!pasting,
+    driving: () => !!(pasting || resetting),
     stopDriving: () => { if (pasting) pasting.stopped = true; },
     cancel: reason => transfer?.cancel(reason),
 
