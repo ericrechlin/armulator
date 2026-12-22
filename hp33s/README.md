@@ -16,7 +16,8 @@ What differs from the 35s:
 - Font: seven row bytes a glyph at 0x5E62, in the firmware's own order.
 - The minus sign of each line is a segment of its own, left of the first character.
 - It starts in ALG mode at 0, with no MEMORY CLEAR message.
-- Reset in the page's Settings presses C. The User's Guide resets by holding C and pressing LN; on this core the firmware
+- Reset in the page's Settings switches the calculator off and on with its own keys (a running program is stopped by the
+  C of it), so everything stored is kept. The User's Guide resets by holding C and pressing LN; on this core the firmware
   takes those keys as ENTER, so they are not used.
 
 Compared with HP's emulator (Wine in Docker, no network, validation only): start, ALG and RPN arithmetic, negative

@@ -218,24 +218,49 @@ async def session(playwright, name, shots):
     await calc.click(HOME, 2)
 
     # Reset keeps what is stored, as its question says. (The page accepts the question.)
-    await calc.js("primeLite.paste('A:=42\\n')")
-    await asyncio.sleep(4)
-    await calc.page.locator("#settings-link").click()
-    await calc.page.locator("#restart").click()
-    await asyncio.sleep(3)
-    await calc.ready()
-    await asyncio.sleep(3)
-    before = await calc.screen()
-    await calc.js("primeLite.paste('A+1\\n')")
-    await asyncio.sleep(4)
-    got = await calc.screen()
-    await calc.shot("after-reset")
-    await calc.type("43")
-    await calc.press("Enter", 1.5)
-    check("after Reset the stored variable is still 42: A+1 shows what 43 shows",
-          same(got, await calc.screen(), (220, 186, 320, 201)) and not same(before, got, BODY))
+    async def paste(text, wait=4):
+        await calc.js(f"void primeLite.paste({text!r})")
+        await asyncio.sleep(wait)
 
-    # Function app: F1(X) = X^2, then its plot.
+    async def reset():
+        await calc.js("void (window.beforeReset = primeLite.machine())")
+        await calc.page.locator("#settings-link").click()
+        await calc.page.locator("#restart").click()
+        for _ in range(60):
+            if await calc.js("primeLite.machine() !== window.beforeReset"):
+                break
+            await asyncio.sleep(.5)
+        await calc.ready()
+        await asyncio.sleep(3)
+        await calc.shot("reset")
+
+    async def holds(value, what):
+        """A+1 shows what `value` shows."""
+        before = await calc.screen()
+        await paste("A+1\n")
+        got = await calc.screen()
+        await paste(f"{value}\n")
+        await calc.shot(f"holds-{value}")
+        check(what, same(got, await calc.screen(), (220, 186, 320, 201)) and not same(before, got, BODY))
+
+    await paste("A:=42\n")
+    await reset()
+    await holds(43, "Reset at once keeps the variable")
+    await paste("A:=52\n")
+    await asyncio.sleep(8)
+    await reset()
+    await holds(53, "Reset a while after storing keeps it")
+    await paste("A:=62\n")
+    await paste("WHILE 1 DO END;\n", 6)
+    await reset()
+    await calc.shot("after-reset-running")
+    await holds(63, "Reset while a program runs keeps the variable")
+    await paste("A:=72\n")
+    await reset()
+    await calc.page.reload()
+    await calc.ready()
+    await asyncio.sleep(2)
+    await holds(73, "a reload straight after Reset keeps the variable")
     await calc.click(APPS, 2)
     await calc.touch(40, 60, 3)
     await calc.click(XTTN)

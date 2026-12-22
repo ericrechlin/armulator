@@ -526,8 +526,37 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         check("Esc stops a paste", status.startswith("Stopped after"), status)
         await calc.press(ON, wait=1)
 
+        # Reset calculator right after storing something: nothing is stuck, so nothing is lost.
+        await paste("B:=42\n", 2)
+        await calc.page.click("#settings-link")
+        await calc.page.click("#restart")   # the page accepts the question
+        await calc.wait(3)
+        await calc.running()
+        kept = await result("B+1")
+        check("Reset calculator at once keeps what was just stored", kept == await result("43") and kept != await result("1"))
+        await calc.press(ON, wait=1)
+
+        async def reset():
+            await calc.page.click("#settings-link")
+            await calc.page.click("#restart")
+            await calc.wait(5)
+            await calc.running()
+
+        await paste("C:=43\n", 3)
+        await calc.wait(3)
+        await reset()
+        check("Reset calculator a while after storing keeps it", await result("C") == await result("43"))
+        await calc.press(ON, wait=1)
+        await paste("C:=44\n", 2)
+        await reset()
+        await calc.page.reload()
+        await calc.running()
+        await calc.settle()
+        check("a reload straight after Reset keeps what was stored", await result("C") == await result("44"))
+        await calc.press(ON, wait=1)
+
         # Reset calculator after a program that never ends: the calculator is offered it, and keeps what was stored (A is 7).
-        await paste("WHILE 1 DO END;\n", 2)
+        await paste("D:=9;WHILE 1 DO END;\n", 2)
         came = False
         for _ in range(120):
             if await calc.js("() => !document.querySelector('#reset-now').hidden"):
@@ -544,6 +573,7 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         await calc.press(ON, wait=1)
         kept = await result("A−2")
         check("Reset calculator keeps what was stored", kept == await result("5") and kept != await result("6"))
+        check("and what the program stored before it was lost", await result("D+1") == await result("10"))
         await calc.press(ON, wait=1)
 
         # A long loop keeps the processor busy: what it gets in a tick is the setting.

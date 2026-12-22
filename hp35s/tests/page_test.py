@@ -438,24 +438,61 @@ async def with_firmware(engine, arguments, work):
     await calc.type("Backquote", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowRight", "Enter")
     found = await rows()
     check("in polar form the values read radius, an angle sign and the angle", found.get("State/Complex") == "Polar" and "\u2220" in (found.get("Stack/X") or "") and "\u2220" in (found.get("Variables/A") or ""), str((found.get("State/Complex"), found.get("Stack/X"), found.get("Variables/A"))))
-    # Reset, in Settings: the question says what happens, and it happens: X cleared, the rest and the variables kept
-    await calc.type("Escape", "7", "Enter", "8", "]", "a", "5")
-    before = await calc.lines()
+    # Reset, in Settings, loses nothing that was stored: the stack, the variables and the programs
     asked = []
     async def accept(dialog):
         asked.append(dialog.message)
         await dialog.accept()
     page.on("dialog", accept)
-    await page.click("#settings-link")
-    await page.click("#restart")
-    await calc.until("document.activeElement.id === 'face'")
-    await calc.until("lite.booting() === false")
+
+    async def reset():
+        await page.click("#settings-link")
+        await page.click("#restart")
+        await page.wait_for_timeout(300)
+        await calc.until("!document.getElementById('restart').disabled && !lite.booting()", 600)
+        if await page.locator("#settings").is_visible():
+            await page.keyboard.press("Escape")
+        await calc.until("document.activeElement.id === 'face'")
+        await calc.settled()
+
+    async def recall():
+        await calc.type("Escape", "[", "a")
+        return await calc.bottom()
+
+    await calc.type("Escape", "7", "Enter", "8", "]", "a")
+    before = await calc.lines()
+    await reset()
+    check("Reset asks, saying that what is stored is kept", len(asked) == 1 and "is kept" in asked[0], str(asked))
+    check("Reset at once keeps X and the stack", await calc.lines() == before, str((before, await calc.lines())))
+    check("and the variable (A is 8)", (await recall() or "").startswith("8"), str(await calc.lines()))
+    await calc.type("Escape", "6", "]", "a")
+    await page.wait_for_timeout(2500)
+    before = await calc.lines()
+    await reset()
+    check("Reset a while after storing keeps it too", await calc.lines() == before and (await recall() or "").startswith("6"),
+          str((before, await calc.lines())))
+    # a program that never ends: PRGM, LBL A, GTO A001, leave PRGM, XEQ A
+    await calc.type("Escape", "Tab", "a", "Tab", "c", "a", "b", "a", "0", "0", "1", "Tab", "a")
+    await calc.type("c", "a")
+    await page.keyboard.press("Enter")
+    await page.wait_for_timeout(2000)
+    async def typed():   # what a digit does: nothing while a program runs
+        await page.keyboard.press("5")
+        await page.wait_for_timeout(1500)
+        return str(await page.evaluate("lite.text(1)"))
+    running = await typed()
+    await reset()
+    stopped = await typed()
+    check("Reset stops a program that never ends", not running.startswith("5") and stopped.startswith("5")
+          and (await recall() or "").startswith("6"), f"{running!r} then {stopped!r}, A {await calc.lines()}")
+    await calc.type("Escape", "4", "2", "]", "a")
+    await reset()
+    await page.reload()
+    await page.wait_for_selector("#stage[data-running]", timeout=90000)
+    await page.click("#face", position={"x": 2, "y": 2})
     await calc.settled()
-    after = await calc.lines()
-    check("Reset asks, saying what it does", len(asked) == 1 and "clears X" in asked[0], str(asked))
-    check("it clears X and keeps the rest of the stack", after[1].startswith("0") and after[0] == before[0], str((before, after)))
-    await calc.type("[", "a")
-    check("and the variables are kept (A is 8)", (await calc.bottom() or "").startswith("8"), str(await calc.lines()))
+    check("a reload straight after Reset keeps what was stored", (await recall() or "").startswith("42"), str(await calc.lines()))
+    page.remove_listener("dialog", accept)
     check("no page error with the firmware", not calc.errors, str(calc.errors))
     await browser.close()
 

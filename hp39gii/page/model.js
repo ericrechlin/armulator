@@ -461,13 +461,27 @@ function createModel(host) {
     },
     create: async () => new Calculator39(await start(firmware)),
     installed() { annunciate(0); setBusy(false); },
-    /** The reset button on the back: back to just before the last key press the calculator took while it
-     * waited for input, which has every program and variable. Without such a state: a fresh start. */
+    /** The reset button on the back. ON/C is held, which stops a running program and drops what is being
+     * entered, and everything stored stays. Only a calculator that is still lost after that, or stopped with
+     * an error, goes back to just before the last key press it took while it waited for input. */
     async reset(calc) {
+      const later = ms => new Promise(done => setTimeout(done, ms));
+      const { core } = calc;
+      let lost = !calc.alive;
+      if (!lost) try {
+        // ON/C after Shift would be OFF, so a pending Shift is taken back first.
+        if (core.core39_annunciators() & 1) core.core39_key(SHIFT_KEY);
+        core.core39_key_down(ON_KEY);
+        await later(600);
+        core.core39_key_up(ON_KEY);
+        await later(2500);   // longer than it takes the core to call a calculator busy
+        lost = core.core39_busy() === 1;
+      } catch { lost = true; }
       calc.dispose();   // no timer of the old session stays behind
+      if (!lost) return new Calculator39(core);
       let kept = 0;
-      try { kept = calc.core.core39_warm_reset(); } catch { /* a core that stopped with an error */ }
-      if (kept) return new Calculator39(calc.core);
+      try { kept = core.core39_warm_reset(); } catch { /* a core that stopped with an error */ }
+      if (kept) return new Calculator39(core);
       page.afterStart("There was nothing to go back to, so the calculator started afresh.", false);
       return new Calculator39(await start(firmware));
     },

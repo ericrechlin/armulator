@@ -484,7 +484,7 @@ async def with_firmware(engine, arguments, work):
         const image = new Image(); image.onload = () => done(image.width); image.onerror = () => done(0); image.src = link.href; })))""")
     check("the page sets its icon: 16, 32 and 64 px", icons == [16, 32, 64], str(icons))
     check("no page error with the firmware", not calc.errors, str(calc.errors))
-    # Reset, in Settings: the question says that it clears the memory, and it does
+    # Reset, in Settings, loses nothing that was stored
     await page.keyboard.press("Escape")
     await calc.type("c360n")
     async def registers():
@@ -493,19 +493,37 @@ async def with_firmware(engine, arguments, work):
         rows = dict(line.split("\t")[:2] for line in (await page.inner_text("#memory-panel")).splitlines() if "\t" in line)
         await page.click("#memory-close")
         return rows
-    stored = (await registers()).get("N")
     asked = []
     async def accept(dialog):
         asked.append(dialog.message)
         await dialog.accept()
     page.on("dialog", accept)
-    await page.click("#settings-link")
-    await page.click("#restart")
-    await page.wait_for_timeout(500)
-    await calc.until("lite.waiting()")
+    async def reset():
+        await page.click("#settings-link")
+        await page.click("#restart")
+        await page.wait_for_timeout(300)
+        await calc.until("!document.getElementById('restart').disabled && lite.waiting()", 600)
+        if await page.locator("#settings").is_visible():
+            await page.keyboard.press("Escape")
+        await page.wait_for_timeout(1500)
+    stored = await registers()
+    shown = await calc.text()
+    await reset()
+    check("Reset asks, saying that what is stored is kept", len(asked) == 1 and "is kept" in asked[0], str(asked))
+    check("Reset at once keeps the memory and the display", stored.get("N") == "360" and await registers() == stored and await calc.text() == shown,
+          str((shown, await calc.text(), await registers())))
+    await calc.type("c24i")
     await page.wait_for_timeout(2500)
-    check("Reset asks, saying that the memory is cleared", len(asked) == 1 and "clears its memory" in asked[0], str(asked))
-    check("and it is", (stored, (await registers()).get("N")) == ("360", "0"), str((stored, await registers())))
+    stored = await registers()
+    await reset()
+    check("Reset a while after storing keeps it too", stored.get("I/YR") == "24" and await registers() == stored, str(await registers()))
+    await calc.type("c5000p")
+    stored = await registers()
+    await reset()
+    await page.reload()
+    await page.wait_for_selector("#stage[data-running]", timeout=60000)
+    await calc.until("lite.waiting()")
+    check("a reload straight after Reset keeps what was stored", stored.get("PV") == "5000" and await registers() == stored, str((stored, await registers())))
     await browser.close()
 
 

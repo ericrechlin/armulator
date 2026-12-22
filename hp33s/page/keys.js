@@ -13,10 +13,6 @@ const GLYPHS = [[45, "0123456789"], [55, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"], [81, "ab
 const MODEL = {
   name: "33s",
   boot: { cycles: 3e6, settle: .5, tap: false },    // it shows 0 by itself
-  // The 33s has no reset button: its User's Guide resets by keys, to stop what is running with stored data kept. The C key
-  // does that on the running firmware; a restart of the processor would not keep the programs.
-  resetQuestion: "Reset the calculator? This presses C: it stops a running program, SOLVE or integration and cancels " +
-    "what is being entered. It also clears X. Variables, programs and the rest of the stack are kept.",
   signs: [28, 29],          // the minus sign of each line is a segment of its own, left of the first character
   character(rom, columns) {           // the firmware's font: seven row bytes a glyph, bit 4 the left pixel
     if (columns.join() === "0,32,32,32,32") return "-";             // an exponent's sign

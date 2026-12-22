@@ -323,7 +323,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
         context = await browser.new_context(viewport={"width": 1100, "height": 850})
         calc = await Calculator(context, address).open("35s")
         await calc.page.click("#reset-button")
-        check("35s: has a reset, and says that it clears X", await calc.js("!restart.hidden && document.getElementById('reset-note').textContent.includes('clears X')"))
+        check("35s: has a reset that keeps what is stored", await calc.js("!restart.hidden && document.getElementById('reset-note').textContent.includes('Reset keeps')"))
         await context.close()
 
     for model in ("prime", "39gii"):
@@ -356,6 +356,11 @@ async def chrome_test(browser, address, root, models, shots, engine):
                 "panels.querySelector('[data-panel=save]') && !document.getElementById('save-zip').disabled || "
                 "document.getElementById('save-empty')?.hidden === false", 40))
             await page.click("aside[data-panel=save] .panel-title button")
+        await page.click("#reset-button")
+        check(f"{model}: has a reset that keeps the memory", await calc.js("!restart.hidden && !restart.disabled"))
+        await page.click("#restart")
+        await calc.until(f"{calc.hooks()}.booting()", 15)  # the new start has begun
+        await calc.ready()
         # A browser that does not give the page the clipboard (refused here, so both browsers behave alike).
         await calc.js("void (navigator.clipboard.readText = () => Promise.reject(new Error('refused')))")
         before = (await calc.screen()).tobytes()
@@ -369,11 +374,6 @@ async def chrome_test(browser, address, root, models, shots, engine):
             await asyncio.sleep(.5)
         check(f"{model}: and types it into the calculator", (await calc.screen()).tobytes() != before and
               await calc.js("!panels.querySelector('[data-panel=paste]')"))
-        await page.click("#reset-button")
-        check(f"{model}: has a reset that keeps the memory", await calc.js("!restart.hidden && !restart.disabled"))
-        await page.click("#restart")
-        await calc.until(f"{calc.hooks()}.booting()", 15)  # the new start has begun
-        await calc.ready()
         check(f"{model}: no errors", not calc.errors, str(calc.errors[:3]))
         await context.close()
 

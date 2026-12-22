@@ -314,11 +314,24 @@ function createModel(host) {
     namespace: "10b-lite",
     screen: [WIDTH, HEIGHT],
     faces: FACE,
-    // The firmware clears its memory whenever the processor starts.
-    resetQuestion: "Reset the calculator, like the reset button on its back? This clears its memory: " +
-      "everything stored in it is lost.",
-    stateName: "hp-10b",
-    stateExtension: "10bstate",
+    // The firmware clears its memory whenever the processor starts, so Reset is the calculator's own OFF and ON.
+    resetQuestion: "Reset the calculator? This switches it off and on again with its own keys. " +
+      "What it has stored is kept.",
+    async reset(calc) {
+      const later = ms => new Promise(done => setTimeout(done, ms));
+      const tap = code => { calc.key(code, true); calc.key(code, false); };
+      const until = async good => { for (let i = 0; i < 100 && !good(); i++) await later(100); };
+      if (!calc.off) {
+        tap(SHIFT_KEY);
+        tap(ON_KEY);
+        await until(() => calc.off || (!calc.events.length && calc.since > 1.5));
+      }
+      if (calc.off) {
+        tap(ON_KEY);
+        await until(() => !calc.off);
+      }
+      return calc;
+    },
     crashMessage: "The calculator stopped with an error. Reload the page to start it again.",
     keysWhileOff: true,
 

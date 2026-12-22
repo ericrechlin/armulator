@@ -42,13 +42,14 @@ instruction by instruction.
 ## Reset that keeps the programs
 
 The firmware keeps programs and variables only in RAM, and a restart over old RAM does not come up (the threads it
-starts clash with the memory it finds), so a reset cannot simply restart the processor. Instead the core keeps one
-checkpoint: the whole machine as it was when a key press was about to be taken while the firmware was waiting for input
+starts clash with the memory it finds), so a reset cannot simply restart the processor. The page's Reset first holds
+ON/C, which stops a running program and drops what is being entered; a calculator that then waits for keys is left as
+it is, with everything stored. Only one that is still lost (or stopped with an error) is taken back: the core keeps one
+checkpoint, the whole machine as it was when a key press was about to be taken while the firmware was waiting for input
 (at most one every 0.3 s of the calculator's time), without that key. `core39_warm_reset()` goes back to it (1 = done,
 0 = nothing pressed yet, so the page should start afresh), which brings back every program and variable up to the last
 key press before the calculator was lost. `core39_busy()` says the calculator has not waited for input for two
-seconds of its own time, which is how a program that never ends, or a crash, looks from outside. A calculator that
-is lost while still waiting for input is not detected, so a reset after one goes back to the last key press too.
+seconds of its own time, which is how a program that never ends, or a crash, looks from outside.
 
 ## Build and test
 

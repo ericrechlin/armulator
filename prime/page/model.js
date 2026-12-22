@@ -473,15 +473,22 @@ function createModel(host) {
     // Variables and history are in memory until the firmware switches off and writes them to its
     // drive, so Reset does that first. A calculator that does not answer is restarted as it is.
     async reset(calc) {
-      const off = () => !!calc.machine.ex.prime_powered_off();
       const later = ms => new Promise(done => setTimeout(done, ms));
-      if (!off()) {
-        const tap = code => { calc.key(code, true); calc.key(code, false); };
-        if (!modifiers().shift) tap(SHIFT_KEY);
-        tap(ON_KEY);
-        for (let i = 0; i < 50 && !off(); i++) await later(100);
-        await later(1500);
-      }
+      if (pasting) pasting.stopped = true;   // a paste would go on typing into it
+      try {
+        const off = () => !!calc.machine.ex.prime_powered_off();
+        if (calc.alive && !off()) {
+          calc.key(ON_KEY, true);
+          await later(600);   // a running program looks at the key now and then: an instant tap is missed
+          calc.key(ON_KEY, false);
+          await later(1500);
+          const tap = code => { calc.key(code, true); calc.key(code, false); };
+          if (!modifiers().shift) tap(SHIFT_KEY);
+          tap(ON_KEY);
+          for (let i = 0; i < 150 && !off(); i++) await later(100);   // a slow computer takes its time
+          await later(1500);
+        }
+      } catch (error) { console.warn("Could not switch the calculator off", error); }
       return createMachine(calc.machine.saveDisk());
     },
     driving: () => !!pasting,

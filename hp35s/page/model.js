@@ -411,14 +411,29 @@ function createModel(host) {
     },
     faces: { portrait: MODEL.name },
     stateName: `hp-${MODEL.name}`,
-    ...(MODEL.resetQuestion && { resetQuestion: MODEL.resetQuestion, reset: calc => (calc.key(ON_KEY, true), calc.key(ON_KEY, false), calc) }),
     stateExtension: `${MODEL.name}state`,
     crashMessage: "The calculator stopped with an error. Reload the page to start it again.",
     keysWhileOff: true,
-    // C on the running firmware stops what is running with stored data kept; a restart of the processor would not keep it.
-    resetQuestion: "Reset the calculator? This presses C: it stops a running program, SOLVE or integration and cancels " +
-      "what is being entered. It also clears X. Variables, programs and the rest of the stack are kept.",
-    reset: calc => (calc.key(ON_KEY, true), calc.key(ON_KEY, false), calc),
+    // Reset is the calculator's own OFF and ON: a restart of the processor would lose what is stored, and C alone
+    // clears X. A running program takes no OFF: the C of it stops the program.
+    resetQuestion: "Reset the calculator? This switches it off and on again with its own keys, which stops a running " +
+      "program, SOLVE or integration. What it has stored is kept, the stack included.",
+    async reset(calc) {
+      const later = ms => new Promise(done => setTimeout(done, ms));
+      const tap = code => { calc.key(code, true); calc.key(code, false); };
+      const until = async good => { for (let i = 0; i < 100 && !good(); i++) await later(100); };
+      if (!calc.off) {
+        // Annunciator 0 is a pending yellow shift, which another press would cancel.
+        if (!calc.display()[DOTS]) tap(SHIFT_KEY);
+        tap(ON_KEY);
+        await until(() => calc.off || (!calc.events.length && calc.since > 1));
+      }
+      if (calc.off) {
+        tap(ON_KEY);
+        await until(() => !calc.off);
+      }
+      return calc;
+    },
 
     async load() {
       listen();

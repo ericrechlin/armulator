@@ -1010,11 +1010,17 @@
   }
 
   $("restart").onclick = async () => {
-    // What the reset button on the calculator's back does: a new processor on the same files.
-    if (!confirm(model.resetQuestion ?? "Reset the calculator, like the reset button on its back? What it has stored is kept.")) return;
+    // A model resets itself with what it stored kept (model.reset); else a new processor on the same files.
+    if (!confirm(model.resetQuestion ?? "Reset the calculator? This stops a running program and drops what is being entered. What it has stored is kept.")) return;
     settings.close();
     const files = model.files(calc);
-    install(model.reset ? await model.reset(calc) : await model.create(files));
+    // A model's reset can take a few seconds: no second reset meanwhile.
+    $("restart").disabled = $("reset").disabled = true;
+    try {
+      install(model.reset ? await model.reset(calc) : await model.create(files));
+    } finally {
+      $("restart").disabled = $("reset").disabled = false;
+    }
     startBoot();
     changed();
   };

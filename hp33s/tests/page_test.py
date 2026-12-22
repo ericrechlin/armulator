@@ -210,21 +210,62 @@ async def with_firmware(engine, arguments, work):
     await page.wait_for_selector("#settings", state="hidden")
     await calc.until("document.activeElement.id === 'face'")
     check("a saved state opens", (await calc.bottom() or "").startswith("42"), str(await calc.lines()))
-    # Reset, in Settings: the question says what happens, and it happens: X cleared, the rest and the variables kept
-    await calc.type("Escape", "7", "Enter", "8", "]", "a", "5")
+    # Reset, in Settings, loses nothing that was stored: the stack, the variables and the programs
     asked = []
-    async def answer(dialog):
+    async def accept(dialog):
         asked.append(dialog.message)
         await dialog.accept()
-    page.once("dialog", lambda dialog: asyncio.ensure_future(answer(dialog)))
-    await page.click("#settings-link")
-    await page.click("#restart")
-    await calc.until("document.activeElement.id === 'face'")
+    page.on("dialog", accept)
+
+    async def reset():
+        await page.click("#settings-link")
+        await page.click("#restart")
+        await page.wait_for_timeout(300)
+        await calc.until("!document.getElementById('restart').disabled && !lite.booting()", 600)
+        if await page.locator("#settings").is_visible():
+            await page.keyboard.press("Escape")
+        await calc.until("document.activeElement.id === 'face'")
+        await calc.settled()
+
+    async def recall():
+        await calc.type("Escape", "[", "a")
+        return await calc.bottom()
+
+    await calc.type("Escape", "7", "Enter", "8", "]", "a")
+    before = await calc.lines()
+    await reset()
+    check("Reset asks, saying that what is stored is kept", len(asked) == 1 and "is kept" in asked[0], str(asked))
+    check("Reset at once keeps X and the stack", await calc.lines() == before, str((before, await calc.lines())))
+    check("and the variable (A is 8)", (await recall() or "").startswith("8"), str(await calc.lines()))
+    await calc.type("Escape", "6", "]", "a")
+    await page.wait_for_timeout(2500)
+    before = await calc.lines()
+    await reset()
+    check("Reset a while after storing keeps it too", await calc.lines() == before and (await recall() or "").startswith("6"),
+          str((before, await calc.lines())))
+    # a program that never ends: PRGM, LBL F, GTO F, leave PRGM, XEQ F
+    await calc.type("Escape", "Backquote", " ", "Backquote", "+", "f", "Backquote", "Insert", "f", "Backquote", " ")
+    await calc.type("Escape")
+    await page.keyboard.press("Insert")
+    await page.wait_for_timeout(300)
+    await page.keyboard.press("f")
+    async def typed():   # what a digit does: nothing while a program runs
+        await page.keyboard.press("5")
+        await page.wait_for_timeout(1500)
+        return str(await page.evaluate("lite.text(1)"))
+    running = await typed()
+    await reset()
+    stopped = await typed()
+    check("Reset stops a program that never ends", not running.startswith("5") and stopped.startswith("5")
+          and (await recall() or "").startswith("6"), f"{running!r} then {stopped!r}, A {await calc.lines()}")
+    await calc.type("Escape", "4", "2", "]", "a")
+    await reset()
+    await page.reload()
+    await page.wait_for_selector("#stage[data-running]", timeout=90000)
+    await page.click("#face", position={"x": 2, "y": 2})
     await calc.settled()
-    check("Reset asks, saying what it does", len(asked) == 1 and "clears X" in asked[0], str(asked))
-    after = await calc.lines()
-    await calc.type("[", "a")
-    check("it clears X and keeps the stack above and the variable", after[1] == "0.0000" and await calc.bottom() == "8.0000", f"{after} then {await calc.lines()}")
+    check("a reload straight after Reset keeps what was stored", (await recall() or "").startswith("42"), str(await calc.lines()))
+    page.remove_listener("dialog", accept)
     await calc.type("Escape", "4", "2")
     # OFF is a shift then C; only C wakes it, with the entry kept
     await page.keyboard.press("Backquote")
