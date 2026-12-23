@@ -373,7 +373,10 @@ function createModel(host) {
   return {
     namespace: `${NAME}-lite`,
     screen: [WIDTH, HEIGHT],
-    get faces() { return { portrait: overlay ? `${NAME}-overlay` : NAME }; },
+    get faces() {
+      const name = overlay ? `${NAME}-overlay` : NAME;
+      return { portrait: name, landscape: `${name}-wide` };
+    },
     stateName: `hp-${NAME}`,
     stateExtension: `${NAME}state`,
     restartable: false,

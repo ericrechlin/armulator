@@ -4,9 +4,10 @@
 
     python3 hp30b/tests/geometry_test.py [--overlay OUT.png]
 
-Reads faces/30b.face and faces/20b.face (and 30b-overlay.face) and checks that, apart from colours,
+Reads faces/30b.face and faces/20b.face (and 30b-overlay.face, and the three in landscape) and checks that, apart from colours,
 textures and shading, the outlines are identical: the case's outer, inner and front shapes, the window's
-rectangles, the display, and for every key its hit box, its cover, its press travel and its cap. With --overlay
+rectangles, the display, and for every key its hit box, its cover, its press travel and its cap; and that
+the files are what tools/gen_face.py writes. With --overlay
 it draws both faces' outlines in two colours, one over the other, to a PNG (needs Pillow).
 """
 import argparse
@@ -50,7 +51,7 @@ def outlines(lines):
     return out
 
 
-def check(names):
+def check(names, cases=True):
     faces = {name: outlines(read(name)) for name in names}
     first = faces[names[0]]
     problems = []
@@ -64,7 +65,7 @@ def check(names):
             problems.append("%s: key boxes differ from %s's" % (name, names[0]))
         if face["caps"] != first["caps"]:
             problems.append("%s: key caps differ from %s's" % (name, names[0]))
-        for sheet in ("outer", "inner", "front"):
+        for sheet in ("outer", "inner", "front") if cases else ():      # the landscape's case is stretched
             x, y, w, h, top, bottom = G.CASE[sheet]
             # a sheet is one or two rects whose union is the shape: its left, right, top and bottom edges
             rects = [r for r in face["rects"] if abs(r[0] - x * scale) < .02 and abs(r[2] - w * scale) < .02]
@@ -106,6 +107,11 @@ def main():
     arguments = parser.parse_args()
     FACES = arguments.faces
     faces, problems = check(["30b.face", "20b.face", "30b-overlay.face"])
+    problems += check(["30b-wide.face", "20b-wide.face", "30b-overlay-wide.face"], cases=False)[1]
+    for name, model, stickers in (("30b", "30b", False), ("30b-overlay", "30b", True), ("20b", "20b", False)):
+        for end, layout in (("", "tall"), ("-wide", "wide")):
+            if (FACES / f"{name}{end}.face").read_text(encoding="utf-8") != G.face(model, stickers, layout):
+                problems.append(f"{name}{end}.face is not the generator's output")
     for problem in problems:
         print("FAIL", problem)
     if arguments.overlay:

@@ -111,13 +111,14 @@ def main():
     parser.add_argument("--35s", dest="d35", type=Path, default=ROOT / "hp35s/faces", help="the folder of the 35s's face")
     parser.add_argument("--10b", dest="d10", type=Path, default=ROOT / "hp10bii/faces", help="the folder of the 10bII+'s faces")
     arguments = parser.parse_args()
-    for name, model in (("30b.face", "30b"), ("30b-overlay.face", "30b"), ("20b.face", "20b")):
-        check_face(arguments.d30 / name, G.MODELS[model]["blue"])
+    for name, model in (("30b", "30b"), ("30b-overlay", "30b"), ("20b", "20b")):
+        for face in (f"{name}.face", f"{name}-wide.face"):
+            check_face(arguments.d30 / face, G.MODELS[model]["blue"])
     for name in ("10b.face", "10b-rpn.face"):
         check_face(arguments.d10 / name, gen_face_10b.ORANGE)
-    if (arguments.d35 / "35s.face").exists():
+    for face in sorted(arguments.d35.glob("35s*.face")):
         for colour in (gen_face_35s.cool(gen_face_35s.BLUE), gen_face_35s.cool(gen_face_35s.RED)):
-            check_face(arguments.d35 / "35s.face", colour)
+            check_face(face, colour)
     sys.exit(1 if failures else 0)
 
 

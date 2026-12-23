@@ -4,48 +4,88 @@ face 1
 size 1274 2458
 aspect free
 background #00000000
+compact 0 0 1076 1694
 font regular "PrimeJost-Regular.ttf"
 font medium "PrimeJost-Medium.ttf"
 font bold "PrimeJost-Bold.ttf"
+compact-group screen
 display 125 336 1012 268 #bccbae #141a12
 matrix 506 134
+compact-group row0
 key 0 136.13 806.16 127.06 125.32 cover 111.76 771.35 175.8 187.98 travel -5.22
+compact-group row0
 key 1 310.85 806.16 127.06 125.32 cover 286.48 771.35 175.8 187.98 travel -5.22
+compact-group row0
 key 2 486.11 806.16 127.06 125.32 cover 461.74 771.35 175.8 187.98 travel -5.22
+compact-group row0
 key 3 660.83 806.16 127.06 125.32 cover 636.46 771.35 175.8 187.98 travel -5.22
+compact-group row0
 key 4 836.09 806.16 127.06 125.32 cover 811.72 771.35 175.8 187.98 travel -5.22
+compact-group row0
 key 5 1010.81 806.16 127.06 125.32 cover 986.44 771.35 175.8 187.98 travel -5.22
+compact-group row1
 key 6 136.13 1011.66 127.06 125.32 cover 111.76 976.85 175.8 187.98 travel -5.22
+compact-group row1
 key 7 310.85 1011.66 127.06 125.32 cover 286.48 976.85 175.8 187.98 travel -5.22
+compact-group row1
 key 8 486.11 1011.66 127.06 125.32 cover 461.74 976.85 175.8 187.98 travel -5.22
+compact-group row1
 key 9 660.83 1011.66 127.06 125.32 cover 636.46 976.85 175.8 187.98 travel -5.22
+compact-group row1
 key 10 836.09 1011.66 127.06 125.32 cover 811.72 976.85 175.8 187.98 travel -5.22
+compact-group row1
 key 11 1010.81 1011.66 127.06 125.32 cover 986.44 976.85 175.8 187.98 travel -5.22
+compact-group row2
 key 12 136.13 1284.88 301.78 125.32 cover 111.76 1250.07 350.52 187.98 travel -5.22
+compact-group row2
 key 13 486.11 1284.88 127.06 125.32 cover 461.74 1250.07 175.8 187.98 travel -5.22
+compact-group row2
 key 14 660.83 1284.88 127.06 125.32 cover 636.46 1250.07 175.8 187.98 travel -5.22
+compact-group row2
 key 15 836.09 1284.88 127.06 125.32 cover 811.72 1250.07 175.8 187.98 travel -5.22
+compact-group row2
 key 16 1010.81 1284.88 127.06 125.32 cover 986.44 1250.07 175.8 187.98 travel -5.22
+compact-group row3
 key 18 140.11 1489.26 164.5 125.32 cover 115.74 1454.45 213.24 187.98 travel -5.22
+compact-group row3
 key 19 347.15 1489.26 164.5 125.32 cover 322.78 1454.45 213.24 187.98 travel -5.22
+compact-group row3
 key 20 555.31 1489.26 164.5 125.32 cover 530.94 1454.45 213.24 187.98 travel -5.22
+compact-group row3
 key 21 762.93 1489.26 164.5 125.32 cover 738.56 1454.45 213.24 187.98 travel -5.22
+compact-group row3
 key 22 969.97 1489.26 164.5 125.32 cover 945.6 1454.45 213.24 187.98 travel -5.22
+compact-group row4
 key 24 140.11 1695.88 164.5 125.32 cover 115.74 1661.07 213.24 187.98 travel -5.22
+compact-group row4
 key 25 347.15 1695.88 164.5 125.32 cover 322.78 1661.07 213.24 187.98 travel -5.22
+compact-group row4
 key 26 555.31 1695.88 164.5 125.32 cover 530.94 1661.07 213.24 187.98 travel -5.22
+compact-group row4
 key 27 762.93 1695.88 164.5 125.32 cover 738.56 1661.07 213.24 187.98 travel -5.22
+compact-group row4
 key 28 969.97 1695.88 164.5 125.32 cover 945.6 1661.07 213.24 187.98 travel -5.22
+compact-group row5
 key 30 140.11 1903.62 164.5 125.32 cover 115.74 1868.81 213.24 187.98 travel -5.22
+compact-group row5
 key 31 347.15 1903.62 164.5 125.32 cover 322.78 1868.81 213.24 187.98 travel -5.22
+compact-group row5
 key 32 555.31 1903.62 164.5 125.32 cover 530.94 1868.81 213.24 187.98 travel -5.22
+compact-group row5
 key 33 762.93 1903.62 164.5 125.32 cover 738.56 1868.81 213.24 187.98 travel -5.22
+compact-group row5
 key 34 969.97 1903.62 164.5 125.32 cover 945.6 1868.81 213.24 187.98 travel -5.22
+compact-group row6
 key 36 140.11 2110.24 164.5 125.32 cover 115.74 2075.43 213.24 187.98 travel -5.22
+compact-group row6
 key 37 347.15 2110.24 164.5 125.32 cover 322.78 2075.43 213.24 187.98 travel -5.22
+compact-group row6
 key 38 555.31 2110.24 164.5 125.32 cover 530.94 2075.43 213.24 187.98 travel -5.22
+compact-group row6
 key 39 762.93 2110.24 164.5 125.32 cover 738.56 2075.43 213.24 187.98 travel -5.22
+compact-group row6
 key 40 969.97 2110.24 164.5 125.32 cover 945.6 2075.43 213.24 187.98 travel -5.22
+compact-group case
 rect 0 1087 1274 1371 radius 142 gradient #5a6174 #4a5062
 rect 0 0 1274 1301 radius 72 gradient #666e82 #575e71
 rect 8 1095 1258 1355 radius 134 fill #5b6276
@@ -67,6 +107,29 @@ rect 1160 44 60 2352 gradient #22202000 #22202080 horizontal texture sheen 1 1 1
 path #5b6276 M 72 11 L 1202 11 C 1235.69 11 1263 38.31 1263 72 L 1263 2318 C 1263 2389.25 1205.25 2447 1134 2447 L 140 2447 C 68.75 2447 11 2389.25 11 2318 L 11 72 C 11 38.31 38.31 11 72 11 M 118 44 C 82.65 44 54 72.65 54 108 L 54 2308 C 54 2356.6 93.4 2396 142 2396 L 1132 2396 C 1180.6 2396 1220 2356.6 1220 2308 L 1220 108 C 1220 72.65 1191.35 44 1156 44 L 118 44
 rect 100 54 1074 48 radius 24 gradient #f4f2ee #f4f2ee00
 rect 114 106 1048 3 radius 2 fill #8a888650
+compact-group plate
+rect 1336 420.54 1364 1425.46 radius 142 gradient #5e6679 #4a5062
+rect 1336 -134 1364 1203.89 radius 72 gradient #666e82 #555b6e
+rect 1344 444.81 1348 1393.19 radius 134 fill #5b6276
+rect 1344 -126 1348 1171.61 radius 64 fill #5b6276
+rect 1390 -90 1256 194.21 radius 64 gradient #dddad7 #e4e4e2
+rect 1390 26 1256 78.21 gradient #e1e0dd #e4e4e2
+rect 1390 86 1256 348.95 gradient #e4e4e2 #c4c4c6 texture brushed 0 9 2 11
+rect 1390 434.95 1256 91.03 gradient #c4c4c6 #999a9f texture brushed 0 16 2 12
+rect 1390 525.98 1256 121.37 gradient #999a9f #858992 texture brushed 0 16 2 13
+rect 1390 647.35 1256 182.06 gradient #858992 #90939d texture brushed 0 16 2 14
+rect 1390 829.41 1256 182.06 gradient #90939d #bcbdc1 texture brushed 0 16 2 15
+rect 1390 1011.47 1256 166.89 gradient #bcbdc1 #a9a9ab texture brushed 0 16 2 16
+rect 1390 1178.36 1256 159.3 gradient #a9a9ab #e6e6e7 texture brushed 0 16 2 17
+rect 1390 1337.67 1256 159.3 gradient #e6e6e7 #eae9e9 texture brushed 0 9 2 18
+rect 1390 1496.97 1256 161.03 gradient #eae9e9 #d3d1cc texture brushed 0 9 2 19
+rect 1390 1569.79 1256 214.21 radius 88 gradient #e2e0de #8f867e
+rect 1390 -90 60 1874 gradient #22202078 #22202000 horizontal texture sheen 1 1 11 signed 140
+rect 2586 -90 60 1874 gradient #22202000 #22202080 horizontal texture sheen 1 1 12 signed 140
+path #5b6276 M 1408 -123 L 2628 -123 C 2661.69 -123 2689 -95.69 2689 -62 L 2689 1706 C 2689 1777.25 2631.25 1835 2560 1835 L 1476 1835 C 1404.75 1835 1347 1777.25 1347 1706 L 1347 -62 C 1347 -95.69 1374.31 -123 1408 -123 M 1454 -90 C 1418.65 -90 1390 -61.35 1390 -26 L 1390 1696 C 1390 1744.6 1429.4 1784 1478 1784 L 2558 1784 C 2606.6 1784 2646 1744.6 2646 1696 L 2646 -26 C 2646 -61.35 2617.35 -90 2582 -90 L 1454 -90
+rect 1436 -80 1164 48 radius 24 gradient #f4f2ee #f4f2ee00
+rect 1450 -28 1138 3 radius 2 fill #8a888650
+compact-group title
 rect 934 122 200 126.452 radius 14.194 gradient #262424 #4a4848
 rect 936.581 124.581 194.839 121.29 radius 11.613 fill #141214
 rect 939.161 127.161 189.677 116.129 radius 11.613 gradient #fcfcfd #dedee0 horizontal texture sheen 14 2 4201
@@ -86,10 +149,12 @@ path+ C 993.058 142.49 978.31 161.781 978.31 184.465 C 978.31 205.884 990.916 22
 path+ C 1034.34 162.568 1037.36 165.716 1037.36 169.381 C 1037.36 171.135 1036.1 174.168 1035.6 175.548 L 1035.6 175.548 M 1075.55 175.432 C 1074.79 177.703 1067.73 197.613 1066.48 201.019 C 1065.21 204.413 1063.44 209.329 1057.65 209.329 L 1044.17 209.329 L 1031.82 243.613 L 1019.46 243.613 L 1048.32 162.568 L 1070 162.568 C 1074.17 162.568 1077.32 165.729 1077.32 169.381
 path+ C 1077.32 170.89 1076.43 173.032 1075.55 175.432 M 1058.41 169.252 L 1046.56 202.658 L 1053.37 202.658 L 1065.21 169.252 L 1058.41 169.252
 text 160 178 54.95 #383436 left  "HP 30b Business Professional"
+compact-group screen
 rect 116 296 1044 356 radius 28 fill #f2f1ee90
 rect 119.47 300 1034.53 348 radius 26 fill #1b191a
 rect 125.47 312 1022.53 330 radius 14 fill #bccbae
 rect 125.47 312 1022.53 18 radius 8 gradient #00000050 #00000000
+compact-group row0
 rect 129.17 799.2 140.98 139.24 radius 17.41 gradient #1c1a1a #2c2a2a stroke #161414 1.3054166666666664
 when key 0 0 rect 136.13 806.16 127.06 125.32 radius 12.18 fill #3f3d3e
 when key 0 0 rect 137.87 809.64 123.58 4.35 radius 2.61 fill #5e5c5d
@@ -180,6 +245,7 @@ when key 5 1 rect 1133.47 811.38 2.66 114.88 radius 1.22 fill #4d4b4c
 when key 5 1 rect 1012.55 878.85 123.58 57.86 radius 6.96 fill #272526
 when key 5 1 text 1074.34 906.47 41.05 #7cb8f4 center medium yscale 1.095 "Depr"
 when key 5 1 text 1074.34 848.77 40.59 #f2f2ee center bold "Amort"
+compact-group row1
 rect 129.17 1004.7 140.98 139.24 radius 17.41 gradient #1c1a1a #2c2a2a stroke #161414 1.3054166666666664
 when key 6 0 rect 136.13 1011.66 127.06 125.32 radius 12.18 fill #3f3d3e
 when key 6 0 rect 137.87 1015.14 123.58 4.35 radius 2.61 fill #5e5c5d
@@ -271,6 +337,7 @@ when key 11 1 rect 1133.47 1016.88 2.66 114.88 radius 1.22 fill #4d4b4c
 when key 11 1 rect 1012.55 1084.35 123.58 57.86 radius 6.96 fill #272526
 when key 11 1 text 1074.34 1111.97 41.05 #7cb8f4 center medium yscale 1.095 "STO"
 when key 11 1 text 1074.34 1054.27 48.87 #f2f2ee center bold "RCL"
+compact-group row2
 rect 129.17 1277.92 315.7 139.24 radius 17.41 gradient #1c1a1a #2c2a2a stroke #161414 1.3054166666666664
 when key 12 0 rect 136.13 1284.88 301.78 125.32 radius 12.18 fill #3f3d3e
 when key 12 0 rect 137.87 1288.36 298.3 4.35 radius 2.61 fill #5e5c5d
@@ -366,6 +433,7 @@ when key 16 1 rect 1012.55 1357.57 123.58 57.86 radius 6.96 fill #272526
 when key 16 1 text 1074.34 1385.19 41.05 #7cb8f4 center medium yscale 1.095 "Reset"
 when key 16 1 rect 1067.5 1323.38 29.08 8.21 fill #f2f2ee
 when key 16 1 path #f2f2ee M 1067.5 1314.66 L 1050.39 1327.49 L 1067.5 1340.32
+compact-group row3
 rect 133.15 1482.3 178.42 139.24 radius 17.41 gradient #1c1a1a #2c2a2a stroke #161414 1.3054166666666664
 when key 18 0 rect 140.11 1489.26 164.5 125.32 radius 12.18 fill #3f3d3e
 when key 18 0 rect 141.85 1492.74 161.02 4.35 radius 2.61 fill #5e5c5d
@@ -445,6 +513,7 @@ when key 22 1 text 1052.22 1589.57 41.05 #7cb8f4 center medium yscale 1.095 "Mat
 when key 22 1 rect 1035.11 1528.79 34.21 6.16 radius 1.03 fill #f2f2ee
 when key 22 1 ellipse 1048.46 1515.79 7.53 7.53 fill #f2f2ee
 when key 22 1 ellipse 1048.46 1540.42 7.53 7.53 fill #f2f2ee
+compact-group row4
 rect 133.15 1688.92 178.42 139.24 radius 17.41 gradient #1c1a1a #2c2a2a stroke #161414 1.3054166666666664
 when key 24 0 rect 140.11 1695.88 164.5 125.32 radius 12.18 fill #3f3d3e
 when key 24 0 rect 141.85 1699.36 161.02 4.35 radius 2.61 fill #5e5c5d
@@ -530,6 +599,7 @@ when key 28 1 rect 971.71 1768.57 161.02 57.86 radius 6.96 fill #272526
 when key 28 1 path #7cb8f4 M 1024 1791.91 Q 1025.3 1789.78 1028.55 1789.92 L 1032.46 1790.49 L 1037.66 1805.45 L 1048.07 1779.09 Q 1050.67 1776.24 1055.55 1777.66 L 1079.96 1777.66 Q 1081.26 1779.8 1079.3 1781.58 L 1051 1782.65 L 1038.96 1813.29 Q 1036.69 1816.14 1033.43 1814.71 L 1027.58 1796.19 Q 1026.6 1794.41 1024.32 1794.05 L 1024 1791.91
 when key 28 1 line 1039.9 1726.17 1064.54 1750.81 6.5 #f2f2ee
 when key 28 1 line 1039.9 1750.81 1064.54 1726.17 6.5 #f2f2ee
+compact-group row5
 rect 133.15 1896.66 178.42 139.24 radius 17.41 gradient #1c1a1a #2c2a2a stroke #161414 1.3054166666666664
 when key 30 0 rect 140.11 1903.62 164.5 125.32 radius 12.18 fill #3f3d3e
 when key 30 0 rect 141.85 1907.1 161.02 4.35 radius 2.61 fill #5e5c5d
@@ -613,6 +683,7 @@ when key 34 1 path #7cb8f4 M 1054.43 1988.28 Q 1055.73 1986.62 1057.68 1986.62 L
 when key 34 1 path #7cb8f4 M 1057.62 1996.7 Q 1061.27 1993.76 1064.87 1992.91 Q 1066.19 1993.23 1067.28 1995.6 L 1070.16 2001.38 L 1072.92 1996.86 Q 1072.56 1995.47 1070.52 1995.73 L 1070.4 1993.76 Q 1075.2 1992.57 1079.05 1993.1 Q 1080.25 1993.49 1079.89 1994.94 Q 1077.13 1999.28 1071.6 2005.33 L 1073.76 2009.8 Q 1074.96 2012.7 1076.4 2013.09 L 1078.45 2012.43 Q 1079.41 2013.22 1078.93 2014.27 Q 1075.44 2017.69 1072.56 2018.09 Q 1070.88 2018.09 1069.44 2015.85 L 1066.92 2010.99 L 1063.43 2015.85 Q 1062.71 2016.91 1061.51 2016.85 L 1056.95 2017.83 Q 1055.74 2017.43 1056.22 2016.38 Q 1060.79 2012.17 1065.59 2006.65 L 1062.71 1999.28 Q 1061.75 1997.83 1060.07 1997.7
 path+ L 1057.91 1998.23 Q 1057.19 1997.44 1057.62 1996.7
 when key 34 1 rect 1035.11 1942.81 34.21 6.84 radius 1.37 fill #f2f2ee
+compact-group row6
 rect 133.15 2103.28 178.42 139.24 radius 17.41 gradient #1c1a1a #2c2a2a stroke #161414 1.3054166666666664
 when key 36 0 rect 140.11 2110.24 164.5 125.32 radius 12.18 fill #3f3d3e
 when key 36 0 rect 141.85 2113.72 161.02 4.35 radius 2.61 fill #5e5c5d
@@ -700,6 +771,7 @@ when key 40 1 rect 971.71 2182.93 161.02 57.86 radius 6.96 fill #272526
 when key 40 1 text 1052.22 2210.55 41.05 #7cb8f4 center medium yscale 1.095 "RND"
 when key 40 1 rect 1035.11 2149.43 34.21 6.84 radius 1.37 fill #f2f2ee
 when key 40 1 rect 1048.8 2135.74 6.84 34.21 radius 1.37 fill #f2f2ee
+compact-group row0
 text 199.66 782.16 39 #1d1a1b center medium "?="
 text 350.88 782.16 39 #1d1a1b left medium "?"
 line 375.65 776.31 395.15 776.31 3.7 #1d1a1b
@@ -715,16 +787,30 @@ line 900.89 766.56 920.39 776.31 3.7 #1d1a1b
 line 920.39 776.31 900.89 786.06 3.7 #1d1a1b
 line 900.89 793.86 920.39 793.86 3.7 #1d1a1b
 text 1074.34 782.16 39 #1d1a1b center medium "?>"
+compact-group row1
 text 199.66 983.66 39 #1d1a1b center medium "GOTO"
 text 374.38 983.66 39 #1d1a1b center medium "GOTOT"
 text 549.64 983.66 39 #1d1a1b center medium "GOTOF"
 text 899.62 983.66 39 #1d1a1b center medium "LBL"
 text 1074.34 983.66 39 #1d1a1b center medium "STOP"
+compact-group row2
 text 287.02 1256.88 39 #1d1a1b center medium "DISP"
 text 549.64 1256.88 39 #1d1a1b center medium "R/S"
 text 724.36 1256.88 39 #1d1a1b center medium "DSE"
 text 899.62 1256.88 39 #1d1a1b center medium "ISG"
+compact-group row3
 text 429.4 1461.26 39 #1d1a1b center medium "CALL"
 text 637.56 1461.26 39 #1d1a1b center medium "RETURN"
 text 845.18 1461.26 39 #1d1a1b center medium "MSG"
 text 1052.22 1461.26 39 #1d1a1b center medium "SOLVE"
+compact-hide case
+compact-hide title
+compact-move plate -1480 0
+compact-move screen -100 -276
+compact-move row0 -100 -362.16
+compact-move row1 -100 -387.66
+compact-move row2 -100 -464.88
+compact-move row3 -100 -489.26
+compact-move row4 -100 -515.88
+compact-move row5 -100 -543.62
+compact-move row6 -100 -570.24

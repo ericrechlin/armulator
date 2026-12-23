@@ -62,7 +62,7 @@ def main():
     # the page takes every face in the directory it is given: this model's only
     faces = work / "faces"
     faces.mkdir(parents=True, exist_ok=True)
-    own = [FACES / f"{model}.face", *([FACES / "30b-overlay.face"] if model == "30b" else [])]
+    own = sorted(FACES.glob(f"{model}*.face"))      # upright and landscape; the 30b's with its overlay too
     for path in [*own, *FACES.glob("*.ttf")]:
         shutil.copyfile(path, faces / path.name)
     compiler = lite.emcc()

@@ -166,11 +166,13 @@ def check_30b(rom, rom20, given, given20):
     step("30b and 20b core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "hp30b/core", env=env)
     if built:
         page_test("30b page", sys.executable, "hp30b/tests/page_test.py", "--rom", rom, "--included", "build/30b.html")
+        page_test("30b layouts", sys.executable, "hp30b/tests/layout_test.py", "--model", "30b", "--rom", rom)
     built = step("build 20b without the ROM", sys.executable, "build.py", "20b", "--no-rom")
     built &= step("build 20b", sys.executable, "build.py", "20b", *(["--rom", rom20] if given20 else []))
     if built:
         page_test("20b page", sys.executable, "hp30b/tests/page_test.py", "--model", "20b", "--rom", rom20,
                   "--included", "build/20b.html")
+        page_test("20b layouts", sys.executable, "hp30b/tests/layout_test.py", "--model", "20b", "--rom", rom20)
 
 
 def check_10bii(rom, given):
