@@ -6,7 +6,7 @@
 
 Every model starts, calculates, and keeps its result over a reload and over a
 switch to another model and back. Then the page around the calculators: panels,
-keyboard map, reset, theme, zoom, Compact and the name of the folder.
+keyboard map, reset, theme, zoom, Compact, the name of the folder and the model in the address.
 """
 import argparse
 import asyncio
@@ -64,6 +64,11 @@ class Calculator:
                 pass
             await asyncio.sleep(.1)
         return False
+
+    async def loaded(self, model):
+        """Until the page that was started anew with this model runs. (The address changes before the page goes.)"""
+        await self.until(f"performance.getEntriesByName(new URL('models/{model}.json', location.href).href).length > 0", 30)
+        await self.ready()
 
     async def ready(self):
         if not await self.until("document.getElementById('stage')?.dataset.running !== undefined && "
@@ -217,11 +222,10 @@ async def model_test(browser, address, model, other, shots, engine):
     await calc.ready()
     check(f"{model}: the result is there after a reload", await shows(calc, right))
     await calc.page.select_option("#model", other)
-    check(f"{model}: switches to {other}", await calc.until(f"location.search === '?model={other}'", 30))
-    await calc.ready()
+    check(f"{model}: switches to {other}", await calc.until(f"location.hash === '{mark(other)}'", 30))
+    await calc.loaded(other)
     await calc.page.select_option("#model", model)
-    await calc.until(f"location.search === '?model={model}'", 30)
-    await calc.ready()
+    await calc.loaded(model)
     check(f"{model}: the result is there after a switch and back", await shows(calc, right))
     check(f"{model}: no errors", not calc.errors, str(calc.errors[:3]))
     await context.close()
@@ -316,9 +320,9 @@ async def chrome_test(browser, address, root, models, shots, engine):
 
     await page.click("#theme")  # auto -> light
     await page.click("#theme")  # light -> dark
-    await page.select_option("#model", "35s" if "35s" in models else models[0])
-    await calc.until("location.search !== '?model=30b'", 30)
-    await calc.ready()
+    next_one = "35s" if "35s" in models else models[0]
+    await page.select_option("#model", next_one)
+    await calc.loaded(next_one)
     check("the theme is the same on every model", await calc.js("document.documentElement.dataset.theme") == "dark")
     await page.click("#collapse-header")
     await page.reload()
@@ -493,7 +497,7 @@ async def lists_clicked_with_the_mouse(engine, address):
             await asyncio.sleep(.3)
         check(f"{name} list: typing after it goes to the calculator", await shows(calc, number_is_five))
         check(f"{name} list: and leaves the choice alone", await calc.js(f"document.getElementById('{name}').value") == value
-              and await calc.js("location.search") == "?model=30b")
+              and await calc.js("location.hash") == mark("30b"))
     await browser.close()
 
 
@@ -502,7 +506,7 @@ async def model_list_by_keyboard(engine, address):
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
     calc = await Calculator(context, address).open("30b")
     page = calc.page
-    here, short = "location.search", "document.getElementById('model-short').textContent"
+    here, short = "location.hash", "document.getElementById('model-short').textContent"
     # Two that follow each other in the list, whichever models are built; both must start.
     listed = await calc.js("[...document.getElementById('model').options].map(o => o.value)")
     pairs = [(above, model) for above, model in zip(listed, listed[1:]) if model in ("30b", "20b") and not asks_for_firmware(above)]
@@ -510,31 +514,74 @@ async def model_list_by_keyboard(engine, address):
         raise RuntimeError(f"no model above the 30b or 20b that starts: {listed}")
     above, model = pairs[0]
     if model != "30b":
-        await page.goto(f"{address}?model={model}")
-        await calc.ready()
+        await page.select_option("#model", model)
+        await calc.loaded(model)
     name = await calc.js(short)
     await page.focus("#model")
     await page.keyboard.press("ArrowUp")
     await asyncio.sleep(2)
     check("model list: an arrow key picks a name and loads nothing",
-          await calc.js(here) == f"?model={model}" and await calc.js(short) != name, f"{await calc.js(here)} {await calc.js(short)}")
+          await calc.js(here) == mark(model) and await calc.js(short) != name, f"{await calc.js(here)} {await calc.js(short)}")
     await page.keyboard.press("Escape")
     check("model list: Escape goes back", await calc.js("document.getElementById('model').value") == model)
     await page.keyboard.press("ArrowUp")
     await page.keyboard.press("Enter")
-    check("model list: Enter loads it", await calc.until(f"location.search === '?model={above}'", 20), await calc.js(here))
-    await calc.ready()
+    check("model list: Enter loads it", await calc.until(f"location.hash === '{mark(above)}'", 20))
+    await calc.loaded(above)
     await page.focus("#model")
     await page.keyboard.press("ArrowDown")
     await page.keyboard.press("Tab")
-    check("model list: so does leaving the list", await calc.until(f"location.search === '?model={model}'", 20), await calc.js(here))
-    await calc.ready()
+    check("model list: so does leaving the list", await calc.until(f"location.hash === '{mark(model)}'", 20))
+    await calc.loaded(model)
     # Where an arrow key opens the list, the page sees the key go down but not come up.
     await calc.js("document.getElementById('model').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}))")
     await asyncio.sleep(.3)
     await page.select_option("#model", "35s")
-    check("model list: a choice in a list an arrow key opened loads at once", await calc.until("location.search === '?model=35s'", 20), await calc.js(here))
+    check("model list: a choice in a list an arrow key opened loads at once", await calc.until("location.hash === '#35s'", 20))
     await browser.close()
+
+
+async def address_names_the_model(engine, address):
+    """The model after the #: written by the page and by hand, and with the browser's Back and Forward."""
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 1100, "height": 850})
+    calc = await Calculator(context, address).open("30b")
+    page = calc.page
+    shown = "[location.hash, document.getElementById('model').value, document.getElementById('model-short').textContent, document.title.split(' — ')[0]]"
+    async def shows_model(name, model, short):
+        await calc.loaded(model)
+        now = await calc.js(shown)
+        check(f"address: {name}", now == [mark(model), model, short, short], str(now))
+    await shows_model("the 30b's is #30b", "30b", "HP 30b")
+    await financial(calc)
+    await page.select_option("#model", "10bii")     # at once: what was typed last must be stored first
+    await shows_model("a choice in the list changes it, and the 10bII+'s is #10biiplus", "10bii", "HP 10bII+")
+    await page.evaluate("history.back()")
+    await shows_model("Back goes to the 30b", "30b", "HP 30b")
+    check("address: with what was typed before", await shows(calc, number_is_five))
+    await page.evaluate("history.forward()")
+    await shows_model("Forward to the 10bII+", "10bii", "HP 10bII+")
+    await page.evaluate("void (location.hash = '#20B')")
+    await shows_model("a model written there by hand is loaded, in capitals too", "20b", "HP 20b")
+    await page.evaluate("history.back()")
+    await shows_model("and Back goes on from there", "10bii", "HP 10bII+")
+    await page.evaluate("void (location.hash = '')")
+    await asyncio.sleep(1.5)
+    check("address: without a model it stays, and is named again", await calc.js(shown) == ["#10biiplus", "10bii", "HP 10bII+", "HP 10bII+"], str(await calc.js(shown)))
+    await page.evaluate("void (location.hash = '#99z')")
+    await shows_model("one there is not gives the 35s", "35s", "HP 35s")
+    check("address: no errors", not calc.errors, str(calc.errors[:3]))
+    await page.close()
+    calc = await Calculator(context, address).open()
+    check("address: none has the model used last", await calc.js("location.hash") == "#35s", await calc.js("location.hash"))
+    await calc.page.close()
+    calc = await Calculator(context, address + "?model=30b").open()
+    check("address: a model after a ? is not read", await calc.js("document.getElementById('model').value") == "35s")
+    await calc.page.close()
+    calc = await Calculator(context, address + "index.html").open("20b")
+    check("address: index.html goes, the model stays", await calc.js("location.href") == address + "#20b", await calc.js("location.href"))
+    await browser.close()
+
 
 async def panel_on_a_small_phone_on_its_side(engine, address):
     browser = await engine.launch()
@@ -597,7 +644,7 @@ async def model_file_cannot_be_loaded(engine, address):
     await context.route("**/models/30b.json", lambda route: route.abort())
     calc = Calculator(context, address)
     calc.page = page = await context.new_page()
-    await page.goto(address + "?model=30b")
+    await page.goto(address + mark("30b"))
     await asyncio.sleep(3)
     said = await calc.js("document.getElementById('status-live').textContent")
     check("no model file: says what failed, to screen readers too", "30b" in said and "could not be loaded" in said, repr(said))
@@ -716,7 +763,7 @@ async def message_names_a_button_that_is_there(engine, address):
     """The message for a calculator that does not open says how to start a new one: with buttons of this page."""
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 1100, "height": 950})
-    await context.add_init_script("""if (location.hash === "#fail") {
+    await context.add_init_script("""if (sessionStorage.getItem("fail")) {
         const made = WebAssembly.instantiate;
         WebAssembly.instantiate = async (...all) => {
             const result = await made.apply(WebAssembly, all), { exports } = result;
@@ -726,7 +773,7 @@ async def message_names_a_button_that_is_there(engine, address):
     calc = await Calculator(context, address).open("30b")
     await financial(calc)
     await calc.stored()
-    await calc.js("void (location.hash = 'fail')")
+    await calc.js("sessionStorage.setItem('fail', '1')")
     await calc.page.reload()
     await calc.ready()
     await calc.until("document.getElementById('status').textContent !== ''", 10)
@@ -740,7 +787,7 @@ async def message_names_a_button_that_is_there(engine, address):
         await calc.until("lite.booting() === false && document.getElementById('status').textContent === ''", 30)
         await calc.keys("7")
         await calc.stored()
-        await calc.js("void (location.hash = '')")
+        await calc.js("sessionStorage.removeItem('fail')")
         await calc.page.reload()
         await calc.ready()
         check("message: and that button starts a new one, which is saved", await calc.js("lite.display()?.number") == "7",
@@ -779,7 +826,7 @@ async def fault_tests(engine, address, only, there):
 
 # Each with the models it works on.
 FAULTS = {theme_without_storage: ("30b",), leaving_the_keypad: ("30b", "35s"), lists_clicked_with_the_mouse: ("30b",),
-          model_list_by_keyboard: ("20b", "30b", "35s"), panel_on_a_small_phone_on_its_side: ("30b",),
+          model_list_by_keyboard: ("20b", "30b", "35s"), address_names_the_model: ("10bii", "20b", "30b", "35s"), panel_on_a_small_phone_on_its_side: ("30b",),
           toolbar_on_a_phone: ("30b", "39gii", "prime"), speed_text_fits_the_panel: ("35s",), model_file_cannot_be_loaded: ("30b",),
           dragging_an_enlarged_calculator: ("35s", "prime"), message_names_a_button_that_is_there: ("30b", "prime")}
 

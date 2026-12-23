@@ -11,7 +11,7 @@ SITE = Path(__file__).resolve().parents[2] / "build" / "site"
 
 def mark(model):
     """What the address says for a model."""
-    return f"?model={model}"
+    return "#" + {"10bii": "10biiplus"}.get(model, model)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

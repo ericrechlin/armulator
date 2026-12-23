@@ -13,14 +13,23 @@
 
   // One address for one saved calculator: the folder, never index.html.
   if (location.pathname.endsWith("/index.html"))
-    history.replaceState(null, "", location.pathname.slice(0, -10) + location.search);
+    history.replaceState(null, "", location.pathname.slice(0, -10) + location.search + location.hash);
 
-  const known = id => SITE_MODELS.some(model => model.id === id);
-  const asked = new URLSearchParams(location.search).get("model");
-  const id = [asked, read("armulator:model"), "35s", SITE_MODELS[0].id].find(known);
-  const entry = SITE_MODELS.find(model => model.id === id);
+  // The model is in the address after the #, in small letters and digits: #35s, #10biiplus. An address that names
+  // none has the model used last; one that names an unknown one, the 35s.
+  const plain = name => name.replace(/\+$/, "plus").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const hashOf = model => `#${plain(model.short.replace(/^HP /, ""))}`;
+  function asked() {
+    let name = location.hash.slice(1);
+    try { name = decodeURIComponent(name); } catch { /* as written */ }
+    return SITE_MODELS.find(model => hashOf(model) === `#${plain(name)}`);
+  }
+  const listed = id => SITE_MODELS.find(model => model.id === id);
+  const entry = asked() ?? (location.hash ? null : listed(read("armulator:model"))) ?? listed("35s") ?? SITE_MODELS[0];
+  const id = entry.id;
+  const nameHere = () => { if (location.hash !== hashOf(entry)) history.replaceState(null, "", hashOf(entry)); };
   write("armulator:model", id);
-  history.replaceState(null, "", `${location.pathname}?model=${id}`);
+  nameHere();
 
   $("model").value = id;
   $("model-short").textContent = entry.short;
@@ -39,14 +48,21 @@
   // leaving the list, loads it. A choice made in the open list, or with the mouse, loads it at once.
   const list = $("model");
   let stepping = false;
-  async function change() {
-    const next = list.value;
+  const change = () => { location.hash = hashOf(listed(list.value)); };
+  // Another model in the address, chosen in the list, written there or by going back: the page starts anew with it.
+  let leaving = false;
+  addEventListener("hashchange", async () => {
+    const next = location.hash ? asked() ?? listed("35s") ?? SITE_MODELS[0] : entry;
+    list.value = next.id;
+    showName();
+    if (leaving) return;
+    if (next === entry) { nameHere(); return; }
+    leaving = true;
     // What was typed last is stored before the page goes.
     for (let i = 0; i < 40 && hooks()?.unsaved(); i++) await new Promise(done => setTimeout(done, 100));
-    write("armulator:model", next);
-    location.assign(`${location.pathname}?model=${next}`);
-  }
-  const showName = () => { $("model-short").textContent = SITE_MODELS.find(model => model.id === list.value).short; };
+    location.reload();
+  });
+  const showName = () => { $("model-short").textContent = listed(list.value).short; };
   list.addEventListener("keydown", event => {
     if (event.key === "Enter" && list.value !== id) { event.preventDefault(); change(); }
     else if (event.key === "Escape") { list.value = id; showName(); }
