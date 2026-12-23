@@ -3,19 +3,20 @@
 //! HP's emulator was the yardstick for the key scan (measured under Wine: a held backspace deletes one digit at once and
 //! starts repeating after about 0.15 s), but it runs the processor about 2.6 times faster than a real 35s, which the core
 //! follows (see `CPU_HZ`: the benchmark of tests/benchmark.rs), so the deletions themselves take longer here. With the user's own firmware
-//! (CORE35S_ROM); skipped without it.
+//! (CORE35S_ROM); fails without it.
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core35s::Machine;
 
 const SEC: u64 = core35s::CPU_HZ;
 const MS: u64 = SEC / 1000;
 const BACKSPACE: (usize, usize) = (5, 2);
 
-fn machine() -> Option<Machine> {
-    let p = std::env::var("CORE35S_ROM").ok()?;
-    let mut m = Machine::new(core35s::rom_from_image(&std::fs::read(p).ok()?).ok()?);
+fn machine() -> Machine {
+    let mut m = Machine::new(firmware::taken("CORE35S_ROM", core35s::rom_from_image(&firmware::image("CORE35S_ROM"))));
     m.run(7 * SEC);
     m.set_key(0, 0, true); m.run(SEC / 2); m.set_key(0, 0, false); m.run(3 * SEC);
-    Some(m)
+    m
 }
 
 /// Types `count` digits, alternately 6 and 9, each key down for `hold` ms and then up for `gap` ms; returns the
@@ -39,7 +40,7 @@ fn type_digits(m: &mut Machine, count: usize, hold: u64, gap: u64) -> Option<u64
 
 #[test]
 fn a_tap_of_twenty_milliseconds_is_seen() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     // 12 keys, 20 ms down and 20 ms up: 25 keys a second, far faster than anyone types
     let done = type_digits(&mut m, 12, 20, 20);
     assert!(done.is_some(), "only {:?} showed", m.text(1));
@@ -48,7 +49,7 @@ fn a_tap_of_twenty_milliseconds_is_seen() {
 
 #[test]
 fn typing_keeps_up_with_a_fast_typist() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     // 8 keys a second (60 ms down, 60 ms up): the last digit shows within 0.2 s of the last key going down
     let done = type_digits(&mut m, 12, 60, 60).expect("all twelve digits");
     eprintln!("12 digits at 8 keys a second: shown after {done} ms");
@@ -57,7 +58,7 @@ fn typing_keeps_up_with_a_fast_typist() {
 
 #[test]
 fn a_digit_shows_within_a_tenth_of_a_second() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     m.set_key(8, 1, true);
     let mut shown = None;
     for t in 1..=300 { m.run(MS); if shown.is_none() && m.text(1).starts_with('6') { shown = Some(t); } }
@@ -69,7 +70,7 @@ fn a_digit_shows_within_a_tenth_of_a_second() {
 
 #[test]
 fn a_held_backspace_deletes_one_at_once_then_repeats() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     type_digits(&mut m, 12, 50, 50).unwrap();
     m.run(SEC);
     let digits = |m: &Machine| m.text(1).chars().filter(|c| c.is_ascii_digit()).count();
@@ -93,8 +94,7 @@ fn a_held_backspace_deletes_one_at_once_then_repeats() {
 
 #[test]
 fn the_calculator_switches_itself_off_after_ten_minutes() {
-    let Ok(p) = std::env::var("CORE35S_ROM") else { return };
-    let mut m = Machine::new(core35s::rom_from_image(&std::fs::read(p).unwrap()).unwrap());
+    let mut m = Machine::new(firmware::taken("CORE35S_ROM", core35s::rom_from_image(&firmware::image("CORE35S_ROM"))));
     m.run(7 * SEC);
     m.set_key(0, 0, true); m.run(SEC / 2); m.set_key(0, 0, false);
     m.set_key(7, 1, true); m.run(SEC / 16); m.set_key(7, 1, false); // a key, then nothing

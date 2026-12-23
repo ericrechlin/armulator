@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! The Savage benchmark typed in as a program with the keys (no memory poked), then run: the time the program takes
 //! against a real 35s (629 s; hpmuseum "Calculator Speed Benchmark"). A = 1; 2499 times A = tan(atan(e^ln(sqrt(A^2)))) + 1.
-//! With the user's own firmware (CORE35S_ROM); skipped without it. Slow: prints the calculator's time.
+//! With the user's own firmware (CORE35S_ROM); fails without it. Slow: prints the calculator's time.
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core35s::Machine;
 
 const SEC: u64 = core35s::CPU_HZ;
@@ -19,8 +21,7 @@ fn tap(m: &mut Machine, code: usize) {
 
 #[test]
 fn savage() {
-    let Ok(p) = std::env::var("CORE35S_ROM") else { return };
-    let mut m = Machine::new(core35s::rom_from_image(&std::fs::read(p).unwrap()).unwrap());
+    let mut m = Machine::new(firmware::taken("CORE35S_ROM", core35s::rom_from_image(&firmware::image("CORE35S_ROM"))));
     m.run(3 * SEC);
     tap(&mut m, 34);
     m.run(2 * SEC);

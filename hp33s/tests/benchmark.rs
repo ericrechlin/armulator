@@ -11,7 +11,7 @@ const REAL_SECONDS: f64 = 23.0;
 
 #[test]
 fn thirty_loops_of_the_performance_index_program() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     press(&mut m, "L RS");
     press(&mut m, "L + EXP  1 0  STO EXP");
     press(&mut m, "L + LN  1 +  4 . 5 6 7 E 4 CHS -  7 0 +  6 9 -  7 *  1 1 /  RCL EXP 1 -  STO EXP  R / 1  L XEQ LN");

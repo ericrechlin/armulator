@@ -20,7 +20,7 @@ fn changes<T: PartialEq>(m: &mut Machine, ms: u64, watch: impl Fn(&Machine) -> T
 
 #[test]
 fn a_held_arrow_repeats_at_the_firmware_s_pace() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     press(&mut m, "L RS L + SQ SQ SQ SQ SQ SQ SQ SQ SQ");
     hold(&mut m, "UP", true);
     // the step number in the second line
@@ -34,7 +34,7 @@ fn a_held_arrow_repeats_at_the_firmware_s_pace() {
 /// tick, whose rate was fitted to key repeat. Open until a real calculator is timed.
 #[test]
 fn a_pause_holds_the_display() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     press(&mut m, "L RS L + EXP 7 R RS 8 R + C XEQ");
     hold(&mut m, "EXP", true);
     m.run(100 * MS);
@@ -47,7 +47,7 @@ fn a_pause_holds_the_display() {
 
 #[test]
 fn it_switches_itself_off_after_ten_minutes() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     let mut seconds = 0;
     while !m.off() && seconds < 1200 { m.run(SEC); seconds += 1; }
     assert!((595..=605).contains(&seconds), "off after {seconds} s without a key");

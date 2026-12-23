@@ -1,12 +1,13 @@
-//! The replacement runtime's page-frame allocator (needs FIRMWARE; skipped otherwise): frames that are given back
+//! The replacement runtime's page-frame allocator (needs FIRMWARE; fails without it): frames that are given back
 //! are handed out again, runs never overlap, and the pool runs dry instead of reaching into the firmware image.
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core39::Machine;
 
-fn boot() -> Option<Machine> {
-    let p = std::env::var("FIRMWARE").ok()?;
+fn boot() -> Machine {
     let mut m = Machine::new();
-    m.load_firmware(&std::fs::read(p).ok()?).ok()?;
-    Some(m)
+    firmware::taken("FIRMWARE", m.load_firmware(&firmware::image("FIRMWARE")));
+    m
 }
 
 /// Where the runtime answers a call the firmware makes to `f`.
@@ -43,7 +44,7 @@ fn frames(m: &mut Machine, count: u32, cls: u32) -> Option<u32> {
 
 #[test]
 fn freed_frames_are_used_again_and_runs_never_overlap() {
-    let Some(mut m) = boot() else { eprintln!("FIRMWARE not set: skipped"); return; };
+    let mut m = boot();
     let a = frames(&mut m, 10, 0).expect("ten frames");
     let b = frames(&mut m, 5, 0).expect("five more");
     assert!(b >= a + 10 || b + 5 <= a, "the two runs overlap: {a} and {b}");
@@ -60,7 +61,7 @@ fn freed_frames_are_used_again_and_runs_never_overlap() {
 
 #[test]
 fn the_pool_runs_dry_and_recovers_when_frames_come_back() {
-    let Some(mut m) = boot() else { return; };
+    let mut m = boot();
     let mut got = vec![];
     while let Some(i) = frames(&mut m, 1, 0) { got.push(i); assert!(got.len() <= 4096, "no end to the pool"); }
     // region 0's frames are the RAM below the firmware image (0x35000..0xE8000)

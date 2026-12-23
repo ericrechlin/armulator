@@ -80,9 +80,8 @@ fn blx_reaches_the_dispatcher() {
     }
 }
 
-/// Strict version: fails until `BLX(imm)` adds `H << 1` to the target.
+/// Strict version: `BLX(imm)` adds `H << 1` to the target.
 #[test]
-#[ignore = "known decoder gap: BLX(imm) ignores the H bit (bit 24)"]
 fn blx_h_bit_is_applied() {
     let Some(mut soc) = boot() else { return };
     let (_, _, dispatcher) = run_to_call(&mut soc);

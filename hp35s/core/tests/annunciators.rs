@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! One test per annunciator name: what lights it, found by comparing with HP's emulator (CORE35S_ROM; skipped without it).
+//! One test per annunciator name: what lights it, found by comparing with HP's emulator (CORE35S_ROM; they fail without it).
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core35s::display::*;
 use core35s::Machine;
 
@@ -13,18 +15,17 @@ const D3: (usize, usize) = (9, 1);
 const D4: (usize, usize) = (8, 3);
 const D5: (usize, usize) = (7, 1);
 
-fn machine() -> Option<Machine> {
-    let p = std::env::var("CORE35S_ROM").ok()?;
-    let mut m = Machine::new(core35s::rom_from_image(&std::fs::read(p).ok()?).ok()?);
+fn machine() -> Machine {
+    let mut m = Machine::new(firmware::taken("CORE35S_ROM", core35s::rom_from_image(&firmware::image("CORE35S_ROM"))));
     m.run(7 * SEC); tap(&mut m, (0, 0)); m.run(3 * SEC);
-    Some(m)
+    m
 }
 fn tap(m: &mut Machine, k: (usize, usize)) { m.set_key(k.0, k.1, true); m.run(SEC / 16); m.set_key(k.0, k.1, false); m.run(SEC); }
 fn lit(m: &Machine) -> Vec<usize> { m.annunciators() }
 
 #[test]
 fn rpn_and_alg() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     assert_eq!(lit(&m), vec![ANN_RPN]);
     tap(&mut m, MODE); tap(&mut m, D4);
     assert_eq!(lit(&m), vec![ANN_ALG]);
@@ -34,7 +35,7 @@ fn rpn_and_alg() {
 
 #[test]
 fn rad_and_grad() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     tap(&mut m, MODE); tap(&mut m, D2);
     assert_eq!(lit(&m), vec![ANN_RPN, ANN_RAD]);
     tap(&mut m, MODE); tap(&mut m, D3); // GRAD is the G and the RAD segments together
@@ -45,7 +46,7 @@ fn rad_and_grad() {
 
 #[test]
 fn shift_marks() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     tap(&mut m, YEL);
     assert_eq!(lit(&m), vec![ANN_YELLOW, ANN_RPN]);
     tap(&mut m, YEL);
@@ -55,7 +56,7 @@ fn shift_marks() {
 
 #[test]
 fn prgm_eqn_alpha_and_hyp() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     tap(&mut m, BLU); tap(&mut m, (2, 4)); // PRGM
     assert!(m.annunciator(ANN_PRGM));
     tap(&mut m, (0, 0));
@@ -72,7 +73,7 @@ fn prgm_eqn_alpha_and_hyp() {
 
 #[test]
 fn error_triangle() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     tap(&mut m, D1); tap(&mut m, (5, 4)); tap(&mut m, (10, 4)); tap(&mut m, (7, 2)); // 1 ENTER 0 divide
     assert_eq!(m.text(1), "DIVIDE BY 0");
     assert!(m.annunciator(ANN_ERROR));
@@ -80,7 +81,7 @@ fn error_triangle() {
 
 #[test]
 fn bases() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     for (key, ann) in [(D2, ANN_HEX), (D3, ANN_OCT), (D4, ANN_BIN)] {
         tap(&mut m, BLU); tap(&mut m, D1); tap(&mut m, key);
         assert_eq!(lit(&m), vec![ANN_RPN, ann]);
@@ -91,7 +92,7 @@ fn bases() {
 
 #[test]
 fn flags_zero_to_four() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     for (i, key) in [(10, 4), (9, 4), (9, 3), (9, 1), (8, 3)].into_iter().enumerate() {
         tap(&mut m, YEL); tap(&mut m, (0, 4)); tap(&mut m, D1); tap(&mut m, key); // FLAGS, SF, n
         assert!(m.annunciator(ANN_FLAG[i]), "flag {i}");
@@ -102,7 +103,7 @@ fn flags_zero_to_four() {
 
 #[test]
 fn arrows_in_menus_and_lists() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     tap(&mut m, BLU); tap(&mut m, D1); // the BASE menu has more below
     assert!(ANN_DOWN.iter().all(|&a| m.annunciator(a)) && !ANN_UP.iter().any(|&a| m.annunciator(a)));
     tap(&mut m, (0, 0));
@@ -112,7 +113,7 @@ fn arrows_in_menus_and_lists() {
 
 #[test]
 fn busy_during_a_long_calculation() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     for k in [(8, 1), (6, 2), BLU] { tap(&mut m, k); } // 69 and the blue shift
     m.set_key(10, 1, true); // factorial: Σ+ with blue; it starts when the key is let go
     m.run(SEC / 2);
@@ -126,7 +127,7 @@ fn busy_during_a_long_calculation() {
 
 #[test]
 fn low_battery() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     assert!(!m.annunciator(ANN_BATTERY));
     m.bus.battery_ok = false;
     let mut seen = false; // it flashes
@@ -136,7 +137,7 @@ fn low_battery() {
 
 #[test]
 fn more_text_left_and_right() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     tap(&mut m, (6, 4)); tap(&mut m, (0, 1)); // EQN, then the new-equation line
     let digits = [(9, 4), (9, 3), (9, 1), (8, 3), (7, 1), (8, 1), (7, 3), (6, 1), (6, 2), (10, 4)];
     for k in digits.iter().chain(digits.iter()).chain(digits[..8].iter()) { tap(&mut m, *k); } // 28 characters

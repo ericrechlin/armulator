@@ -2,7 +2,9 @@
 //! The core's speed against a real 35s: the Calculator Performance Index program (thimet.de/CalcCollection/
 //! CalcPerformance.html, 34 operations a loop, ten loops) takes a real 35s 35.9 s. The program is typed in with the keys
 //! (PRGM, LBL A ... RTN, then a wrapper LBL C that calls it ten times), so it costs what a user's program costs.
-//! With the user's own firmware (CORE35S_ROM); skipped without it.
+//! With the user's own firmware (CORE35S_ROM); fails without it.
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core35s::Machine;
 
 const SEC: u64 = core35s::CPU_HZ;
@@ -23,8 +25,7 @@ const RUN_TEN: &str = "B rs 1 0 B rcl xeq xeq xeq enter";
 
 #[test]
 fn ten_loops_of_the_performance_index_program_take_as_long_as_on_a_real_35s() {
-    let Ok(p) = std::env::var("CORE35S_ROM") else { return };
-    let mut m = Machine::new(core35s::rom_from_image(&std::fs::read(p).unwrap()).unwrap());
+    let mut m = Machine::new(firmware::taken("CORE35S_ROM", core35s::rom_from_image(&firmware::image("CORE35S_ROM"))));
     m.run(7 * SEC); tap(&mut m, "C"); m.run(3 * SEC);
     for k in PROGRAM.split(' ').chain(WRAPPER.split(' ')).chain(RUN_TEN.split(' ')) { tap(&mut m, k); }
     let t0 = m.bus.cycles;

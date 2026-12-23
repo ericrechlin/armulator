@@ -1,11 +1,12 @@
-//! The CPU model against the firmware's own double-precision routines (needs FIRMWARE; skipped otherwise).
+//! The CPU model against the firmware's own double-precision routines (needs FIRMWARE; fails without it).
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core39::Machine;
 
-fn boot() -> Option<Machine> {
-    let p = std::env::var("FIRMWARE").ok()?;
+fn boot() -> Machine {
     let mut m = Machine::new();
-    m.load_firmware(&std::fs::read(p).ok()?).ok()?;
-    Some(m)
+    firmware::taken("FIRMWARE", m.load_firmware(&firmware::image("FIRMWARE")));
+    m
 }
 
 /// Call the ARM routine at `f` with two doubles (r0:r1, r2:r3); returns the double in r0:r1.
@@ -24,7 +25,7 @@ fn call(m: &mut Machine, f: u32, a: f64, b: f64) -> f64 {
 
 #[test]
 fn double_multiply_matches_the_host() {
-    let Some(mut m) = boot() else { eprintln!("FIRMWARE not set: skipped"); return; };
+    let mut m = boot();
     let f = 0xF1DF8;
     let mut bad = vec![];
     let mut cases = vec![(3.5, 1.0), (3.0, 1.0), (1.0, 3.5), (2.5, 2.5), (0.1, 0.2), (-3.5, 2.0), (1e300, 1e10), (3.0, 0.0), (5.0, 1.0), (8.0, 1.0)];
@@ -49,7 +50,7 @@ fn call_t(m: &mut Machine, f: u32, thumb: bool, regs: [u32; 4]) -> [u32; 4] {
 
 #[test]
 fn double_add_sub_div_match_the_host() {
-    let Some(mut m) = boot() else { return; };
+    let mut m = boot();
     // 0x3DA55C: add (ARM), 0x3D9F38: reverse subtract, 0x3DA2E4: divide (Thumb entries that switch to ARM code)
     let mut bad = vec![];
     let mut s = 0x9e37_79b9_7f4a_7c15u64;

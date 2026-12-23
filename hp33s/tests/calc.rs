@@ -7,14 +7,14 @@ use core35s::display::*;
 
 #[test]
 fn boots_to_zero_in_algebraic_mode() {
-    let Some(m) = machine() else { return };
+    let m = machine();
     assert_eq!(lines(&m), ("".into(), "0.0000".into()));
     assert!(m.annunciator(ANN_ALG) && !m.annunciator(ANN_RPN));
 }
 
 #[test]
 fn algebraic_and_rpn_arithmetic() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     press(&mut m, "7 + 8 ENTER");
     assert_eq!(lines(&m), ("7+8=".into(), "15.0000".into()));
     press(&mut m, "C L XRT");
@@ -29,7 +29,7 @@ fn algebraic_and_rpn_arithmetic() {
 
 #[test]
 fn negative_numbers_and_exponents_read_with_their_signs() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     press(&mut m, "4 CHS ENTER");
     assert_eq!(lines(&m), ("-4.0000".into(), "-4.0000".into()));
     press(&mut m, "3");
@@ -40,7 +40,7 @@ fn negative_numbers_and_exponents_read_with_their_signs() {
 
 #[test]
 fn off_blanks_and_only_c_wakes_it_with_the_entry_kept() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     press(&mut m, "8 L C");
     m.run(2 * SEC);
     assert!(m.off());
@@ -56,7 +56,7 @@ fn off_blanks_and_only_c_wakes_it_with_the_entry_kept() {
 
 #[test]
 fn a_program_solve_and_integration() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     // LBL F; INPUT X; RCL X; x squared; 4; -; RTN
     press(&mut m, "L RS L + SQ L 0 2 RCL 2 SQ 4 - R +");
     assert!(m.annunciator(ANN_PRGM));
@@ -71,7 +71,7 @@ fn a_program_solve_and_integration() {
 
 #[test]
 fn number_bases() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     press(&mut m, "1 0 0 L * 2");
     assert!(m.annunciator(ANN_HEX));
     assert_eq!(m.text(1).trim(), "64");

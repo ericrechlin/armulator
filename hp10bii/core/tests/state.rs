@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Saving and restoring the calculator, with the user's own firmware image (FIRMWARE10B).
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core10b::keys::key;
 use core10b::Machine;
 
-fn rom() -> Option<Vec<u8>> { std::fs::read(std::env::var("FIRMWARE10B").ok()?).ok() }
+fn rom() -> Vec<u8> { firmware::image("FIRMWARE10B") }
 fn tap(m: &mut Machine, k: (usize, usize)) { m.set_key(k.0, k.1, true); m.run_ms(120); m.set_key(k.0, k.1, false); m.run_ms(180); }
 fn number(m: &mut Machine, digits: &str) { for c in digits.chars() { tap(m, key::DIGITS[c as usize - '0' as usize]); } }
-fn machine(rom: &[u8]) -> Machine { let mut m = Machine::new(); m.load_rom(rom).unwrap(); m.run_ms(2500); m }
+fn machine(rom: &[u8]) -> Machine { let mut m = Machine::new(); firmware::taken("FIRMWARE10B", m.load_rom(rom)); m.run_ms(2500); m }
 
 #[test]
 fn a_restored_calculator_goes_on_where_the_saved_one_was() {
-    let Some(rom) = rom() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let rom = rom();
     let mut a = machine(&rom);
     number(&mut a, "12"); tap(&mut a, key::ORANGE); tap(&mut a, key::RCL); number(&mut a, "4");
     number(&mut a, "360"); tap(&mut a, key::N);
@@ -31,7 +33,7 @@ fn a_restored_calculator_goes_on_where_the_saved_one_was() {
 
 #[test]
 fn an_off_calculator_stays_off_and_wakes_after_a_restore() {
-    let Some(rom) = rom() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let rom = rom();
     let mut a = machine(&rom);
     number(&mut a, "42");
     tap(&mut a, key::ORANGE); tap(&mut a, key::ON);
@@ -48,7 +50,7 @@ fn an_off_calculator_stays_off_and_wakes_after_a_restore() {
 
 #[test]
 fn a_snapshot_of_something_else_is_refused() {
-    let Some(rom) = rom() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let rom = rom();
     let a = machine(&rom);
     let state = a.save();
     let mut b = Machine::new();
@@ -70,7 +72,7 @@ fn a_snapshot_of_something_else_is_refused() {
 /// periods for hours, so it is cut down to a fraction again and the calculator goes on.
 #[test]
 fn a_snapshot_with_an_impossible_timer_fraction_does_not_stall_the_calculator() {
-    let Some(rom) = rom() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let rom = rom();
     let mut a = machine(&rom);
     number(&mut a, "42");
     let state = a.save();

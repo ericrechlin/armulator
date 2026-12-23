@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Complex numbers in the report of stack, LAST x and variables, rectangular and polar, with the user's own firmware
-//! image (CORE35S_ROM; skipped without it).
+//! image (CORE35S_ROM; they fail without it).
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core35s::memory::{report, Angle, Value};
 use core35s::Machine;
 
@@ -13,11 +15,10 @@ fn key(n: &str) -> (usize, usize) {
 }
 fn tap(m: &mut Machine, k: &str) { let k = key(k); m.set_key(k.0, k.1, true); m.run(SEC / 4); m.set_key(k.0, k.1, false); m.run(SEC / 2); }
 fn keys(m: &mut Machine, ks: &str) { for k in ks.split(' ') { tap(m, k); } m.run(SEC); }
-fn machine() -> Option<Machine> {
-    let p = std::env::var("CORE35S_ROM").ok()?;
-    let mut m = Machine::new(core35s::rom_from_image(&std::fs::read(p).ok()?).ok()?);
+fn machine() -> Machine {
+    let mut m = Machine::new(firmware::taken("CORE35S_ROM", core35s::rom_from_image(&firmware::image("CORE35S_ROM"))));
     m.run(7 * SEC); tap(&mut m, "C"); m.run(3 * SEC);
-    Some(m)
+    m
 }
 fn get(r: &str, section: &str, name: &str) -> String {
     r.lines().filter_map(|l| { let f: Vec<&str> = l.split('\t').collect(); (f.len() == 3 && f[0] == section && f[1] == name).then(|| f[2].to_string()) }).next().unwrap_or_default()
@@ -28,7 +29,7 @@ const RECT: &str = "Y left down down down down left enter";
 
 #[test]
 fn a_complex_number_is_read_back_from_the_stack_and_a_variable() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     keys(&mut m, "3 i 4 enter B rcl rs 7 chs i 2 . 5 chs enter B rcl gto");
     let r = report(&m);
     assert_eq!(get(&r, "stack", "X"), "-7-2.5i");
@@ -42,7 +43,7 @@ fn a_complex_number_is_read_back_from_the_stack_and_a_variable() {
 
 #[test]
 fn a_real_number_after_a_complex_one_is_real_again() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     keys(&mut m, "3 i 4 enter 5 enter 6 enter");
     let r = report(&m);
     assert_eq!((get(&r, "stack", "X").as_str(), get(&r, "stack", "Y").as_str(), get(&r, "stack", "Z").as_str(), get(&r, "stack", "T").as_str()), ("6", "6", "5", "3+4i"));
@@ -50,7 +51,7 @@ fn a_real_number_after_a_complex_one_is_real_again() {
 
 #[test]
 fn last_x_holds_a_complex_number() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     keys(&mut m, "3 i 4 enter inv");
     let r = report(&m);
     assert_eq!(get(&r, "stack", "Last x"), "3+4i");
@@ -59,9 +60,8 @@ fn last_x_holds_a_complex_number() {
 
 #[test]
 fn last_x_keeps_the_sign_of_both_parts() {
-    if machine().is_none() { return; }
     for (typed, want) in [("3 chs i 4 chs enter inv", "-3-4i"), ("3 i 4 chs enter inv", "3-4i"), ("3 chs i 4 enter inv", "-3+4i"), ("3 enter 4 enter inv", "4")] {
-        let mut m = machine().unwrap();
+        let mut m = machine();
         keys(&mut m, typed);
         assert_eq!(get(&report(&m), "stack", "Last x"), want, "{typed}");
     }
@@ -69,7 +69,7 @@ fn last_x_keeps_the_sign_of_both_parts() {
 
 #[test]
 fn polar_is_what_the_calculator_is_set_to() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     keys(&mut m, "3 i 4 enter B rcl rs");
     keys(&mut m, POLAR);
     let r = report(&m);
@@ -84,7 +84,7 @@ fn polar_is_what_the_calculator_is_set_to() {
 
 #[test]
 fn a_polar_number_typed_in_is_kept_as_it_is_shown() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     keys(&mut m, "5 B i 4 enter");
     let r = report(&m);
     assert_eq!(get(&r, "stack", "X"), "4.9878202513+0.348782368721i");

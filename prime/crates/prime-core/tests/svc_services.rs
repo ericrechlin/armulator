@@ -187,7 +187,7 @@ fn blx_immediate_switches_to_thumb() {
 /// cargo test --offline --release -p prime-core --test services -- --ignored --nocapture state_changes
 /// ```
 #[test]
-#[ignore]
+#[ignore = "prints every jump for a person to read; it checks nothing"]
 fn state_changes() {
     let Some(mut soc) = boot() else { return };
     svc::reset();

@@ -2,17 +2,18 @@
 //! The points and the commas of the glass. Each cell has a point and a tail that makes it a comma (two segments, see
 //! `Machine::comma`). HP's emulator (compared under Wine) shows 1234567.89 as 1,234,567.8900 (radix point with digit
 //! grouping), 1.234.567,8900 (radix comma with grouping), 1234567.8900 and 1234567,8900 (without grouping); the DISPLAY menu
-//! chooses: 5 point, 6 comma, 7 grouping on, 8 off. With the user's own firmware (CORE35S_ROM); skipped without it.
+//! chooses: 5 point, 6 comma, 7 grouping on, 8 off. With the user's own firmware (CORE35S_ROM); fails without it.
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core35s::Machine;
 
 const SEC: u64 = core35s::CPU_HZ;
 fn tap(m: &mut Machine, k: (usize, usize)) { m.set_key(k.0, k.1, true); m.run(SEC / 16); m.set_key(k.0, k.1, false); m.run(SEC / 2); }
 fn digit(c: char) -> (usize, usize) { match c { '1'=>(9,4),'2'=>(9,3),'3'=>(9,1),'4'=>(8,3),'5'=>(7,1),'6'=>(8,1),'7'=>(7,3),'8'=>(6,1),'9'=>(6,2),'0'=>(10,4),'.'=>(10,3), _ => panic!() } }
-fn machine() -> Option<Machine> {
-    let p = std::env::var("CORE35S_ROM").ok()?;
-    let mut m = Machine::new(core35s::rom_from_image(&std::fs::read(p).ok()?).ok()?);
+fn machine() -> Machine {
+    let mut m = Machine::new(firmware::taken("CORE35S_ROM", core35s::rom_from_image(&firmware::image("CORE35S_ROM"))));
     m.run(7 * SEC); tap(&mut m, (0, 0)); m.run(3 * SEC);
-    Some(m)
+    m
 }
 fn display(m: &mut Machine, item: char) { tap(m, (7, 4)); tap(m, (0, 3)); tap(m, digit(item)); }
 fn enter_number(m: &mut Machine) {
@@ -25,7 +26,7 @@ fn marks(m: &Machine, line: usize) -> String {
     (0..14).map(|c| if m.comma(line, c) { 'c' } else if m.radix(line, c) { 'p' } else { '.' }).collect()
 }
 fn check(radix: char, grouping: char, text: &str, line: &str) {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     display(&mut m, radix);
     display(&mut m, grouping);
     enter_number(&mut m);
@@ -34,7 +35,7 @@ fn check(radix: char, grouping: char, text: &str, line: &str) {
 
 #[test]
 fn the_firmware_starts_with_a_point_and_grouping() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     enter_number(&mut m);
     assert_eq!(m.text(1), "1,234,567.8900");
     assert_eq!(marks(&m, 1), "c..c..p.......");
@@ -50,7 +51,7 @@ fn radix_comma_without_grouping() { check('6', '8', "1234567,8900", "......c....
 
 #[test]
 fn the_tail_is_its_own_segment_next_to_the_point() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     enter_number(&mut m);
     // the commas after the first and the fourth cell: point at pixel columns 4 and 19, tail at 5 and 20, on both lines
     for (cell, x) in [(0usize, 4usize), (3, 19)] {

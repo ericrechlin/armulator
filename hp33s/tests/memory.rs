@@ -11,7 +11,7 @@ fn stack(r: &str) -> [String; 4] { ["X", "Y", "Z", "T"].map(|n| get(r, "stack", 
 
 #[test]
 fn stack_and_last_x() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     press(&mut m, "1 ENTER 2 . 5 ENTER 3 CHS ENTER 4 E 2 0 CHS");
     press(&mut m, "ENTER");
     let r = report(&m);
@@ -23,7 +23,7 @@ fn stack_and_last_x() {
 
 #[test]
 fn variables_statistics_and_settings() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     press(&mut m, "1 . 5 STO EXP 2 STO LN 3 CHS STO 0 4 STO . 5 STO 3");
     press(&mut m, "ENTER 7 ENTER 9 SP 1 1 ENTER 1 3 SP");
     let r = report(&m);
@@ -46,11 +46,11 @@ fn variables_statistics_and_settings() {
 
 #[test]
 fn a_saved_state_comes_back_also_from_off() {
-    let Some(mut m) = rpn() else { return };
+    let mut m = rpn();
     press(&mut m, "4 2 STO EXP L C");
     m.run(2 * SEC);
     let saved = m.save();
-    let mut n = machine().unwrap();
+    let mut n = machine();
     assert!(n.load(&saved));
     n.run(SEC);
     assert!(n.off());

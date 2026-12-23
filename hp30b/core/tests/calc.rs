@@ -1,5 +1,7 @@
 //! Calculation tests with the user's own ROM images: set FIRMWARE30B and FIRMWARE20B to the paths of the 128 KB
-//! images; a model whose variable is unset is skipped.
+//! images; the tests of a model whose variable is unset fail.
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core30b::keys::key;
 use core30b::Machine;
 
@@ -13,16 +15,15 @@ struct Model { var: &'static str, mode_byte: usize }
 const HP30B: Model = Model { var: "FIRMWARE30B", mode_byte: 0x92 };
 const HP20B: Model = Model { var: "FIRMWARE20B", mode_byte: 0x9a };
 
-fn boot(model: &Model) -> Option<Machine> {
-    let path = std::env::var(model.var).ok()?;
+fn boot(model: &Model) -> Machine {
     let mut m = Machine::new();
-    m.load_rom(&std::fs::read(path).ok()?).ok()?;
+    firmware::taken(model.var, m.load_rom(&firmware::image(model.var)));
     // switch on: hold ON until the display is up, then let go (the calculator then sleeps until a key is pressed)
     m.set_on(true);
     m.run_ms(800);
     m.set_on(false);
     m.run_ms(SETTLE_MS);
-    Some(m)
+    m
 }
 fn tap(m: &mut Machine, k: (usize, usize)) {
     m.set_key(k.0, k.1, true);
@@ -34,14 +35,14 @@ fn type_keys(m: &mut Machine, keys: &[(usize, usize)]) { for &k in keys { tap(m,
 fn d(n: usize) -> (usize, usize) { key::DIGITS[n] }
 
 fn shows_zero_after_switching_on(model: &Model) {
-    let Some(m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    let m = boot(model);
     let shown = m.display();
     assert!(shown.on);
     assert_eq!(shown.number(), "0.00");
 }
 
 fn adds_subtracts_multiplies_and_divides(model: &Model) {
-    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    let mut m = boot(model);
     type_keys(&mut m, &[d(2), key::PLUS, d(3), key::ENTER]);
     assert_eq!(m.display().number(), "5.00");
     type_keys(&mut m, &[d(9), key::MINUS, d(4), key::ENTER]);
@@ -53,14 +54,14 @@ fn adds_subtracts_multiplies_and_divides(model: &Model) {
 }
 
 fn digits_appear_as_typed(model: &Model) {
-    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    let mut m = boot(model);
     type_keys(&mut m, &[d(1), d(2), d(3)]);
     assert_eq!(m.display().number(), "123");
 }
 
 /// Restoring a saved calculator that was in RPN mode: the mode is a byte of the backup RAM.
 fn rpn_mode_adds_with_enter(model: &Model) {
-    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    let mut m = boot(model);
     m.bus.backup[model.mode_byte] = 2;
     type_keys(&mut m, &[d(2), key::ENTER, d(3), key::PLUS]);
     let shown = m.display();
@@ -71,7 +72,7 @@ fn rpn_mode_adds_with_enter(model: &Model) {
 /// The user's guide's key sequence: shift and "(" (Mode), five presses of the down arrow to the calculation mode,
 /// INPUT twice (Chain, Algebraic, RPN), ON/CE to leave the menu.
 fn rpn_mode_by_keys(model: &Model) {
-    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    let mut m = boot(model);
     type_keys(&mut m, &[key::SHIFT, key::MODE]);
     assert_eq!(m.display().number(), "2.00", "the mode menu opens at FIX=2");
     type_keys(&mut m, &[key::DOWN, key::DOWN, key::DOWN, key::DOWN, key::DOWN, key::INPUT, key::INPUT, key::CLEAR]);
@@ -107,8 +108,8 @@ fn hp20b_rpn_mode_by_keys() { rpn_mode_by_keys(&HP20B); }
 
 /// The firmware's own timing: how long a key must stay down before the arrow keys repeat, and how fast they repeat.
 /// Returns the times (ms after key-down) at which the menu cursor moved while the key stayed down for 3 s.
-fn cursor_moves_while_held(model: &Model) -> Option<Vec<u64>> {
-    let mut m = boot(model)?;
+fn cursor_moves_while_held(model: &Model) -> Vec<u64> {
+    let mut m = boot(model);
     type_keys(&mut m, &[key::SHIFT, key::MODE]);
     let mut last = m.bus.backup[0x0f];
     let t0 = m.elapsed_ms();
@@ -119,13 +120,13 @@ fn cursor_moves_while_held(model: &Model) -> Option<Vec<u64>> {
         let c = m.bus.backup[0x0f];
         if c != last { last = c; moves.push(m.elapsed_ms() - t0); }
     }
-    Some(moves)
+    moves
 }
 /// On the real calculator a tap (about 120 ms) moves a menu one item, a key held down starts repeating after about half
 /// a second and then steps every 150 to 400 ms. The emulated timing has to be in that range or every tap on a page would
 /// run through a whole menu.
 fn repeat_timing(model: &Model) {
-    let Some(moves) = cursor_moves_while_held(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    let moves = cursor_moves_while_held(model);
     assert!(moves.len() >= 4, "a key held for 3 s repeats: {moves:?}");
     let first_repeat = moves[1] - moves[0];
     assert!((350..=1000).contains(&first_repeat), "repeat starts after about half a second, not {first_repeat} ms: {moves:?}");
@@ -135,7 +136,7 @@ fn repeat_timing(model: &Model) {
 
 /// A 120 ms tap moves the cursor exactly one item.
 fn tap_is_one_step(model: &Model) {
-    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    let mut m = boot(model);
     type_keys(&mut m, &[key::SHIFT, key::MODE]);
     let before = m.bus.backup[0x0f];
     tap(&mut m, key::DOWN);

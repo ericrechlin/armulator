@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! The report of stack, registers and financial values, with the user's own firmware image (FIRMWARE10B).
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core10b::keys::key;
 use core10b::memory::report;
 use core10b::Machine;
 
-fn boot() -> Option<Machine> {
-    let path = std::env::var("FIRMWARE10B").ok()?;
+fn boot() -> Machine {
     let mut m = Machine::new();
-    m.load_rom(&std::fs::read(path).ok()?).ok()?;
+    firmware::taken("FIRMWARE10B", m.load_rom(&firmware::image("FIRMWARE10B")));
     m.run_ms(2500);
-    Some(m)
+    m
 }
 fn tap(m: &mut Machine, k: (usize, usize)) { m.set_key(k.0, k.1, true); m.run_ms(120); m.set_key(k.0, k.1, false); m.run_ms(180); }
 fn number(m: &mut Machine, digits: &str) { for c in digits.chars() { tap(m, if c == '.' { key::POINT } else { key::DIGITS[c as usize - '0' as usize] }); } }
@@ -19,7 +20,7 @@ fn line(report: &str, section: &str, name: &str) -> String {
 
 #[test]
 fn reports_financial_values_registers_and_mode() {
-    let Some(mut m) = boot() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let mut m = boot();
     for (digits, k) in [("360", key::N), ("6", key::I_YR), ("100000", key::PV)] { number(&mut m, digits); tap(&mut m, k); }
     tap(&mut m, key::PMT);
     number(&mut m, "5000"); tap(&mut m, key::FV);
@@ -40,7 +41,7 @@ fn reports_financial_values_registers_and_mode() {
 
 #[test]
 fn reports_the_rpn_stack() {
-    let Some(mut m) = boot() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let mut m = boot();
     for _ in 0..2 { tap(&mut m, key::BLUE); tap(&mut m, key::ON); }
     for (n, digits) in ["1", "2", "3"].iter().enumerate() { number(&mut m, digits); if n < 2 { tap(&mut m, key::INPUT); } }
     number(&mut m, "");
@@ -55,7 +56,7 @@ fn reports_the_rpn_stack() {
 
 #[test]
 fn reports_the_settings() {
-    let Some(mut m) = boot() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let mut m = boot();
     let r = report(&m);
     for (n, v) in [("Payments", "End"), ("Angle", "Degrees"), ("Date format", "M.DY"), ("Days", "Actual"), ("Coupons", "Annual")] {
         assert_eq!(line(&r, "setting", n), v, "{r}");
@@ -76,7 +77,7 @@ fn reports_the_settings() {
 
 #[test]
 fn reports_the_statistics() {
-    let Some(mut m) = boot() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let mut m = boot();
     assert_eq!(line(&report(&m), "statistics", "n"), "0");
     for (x, y) in [("1", "2"), ("3", "5"), ("4", "9")] {
         number(&mut m, x); tap(&mut m, key::INPUT); number(&mut m, y); tap(&mut m, key::SIGMA_PLUS);
@@ -89,7 +90,7 @@ fn reports_the_statistics() {
 
 #[test]
 fn reports_the_cash_flow_list() {
-    let Some(mut m) = boot() else { eprintln!("FIRMWARE10B not set: skipped"); return; };
+    let mut m = boot();
     assert!(!report(&m).contains("cashflow"));
     number(&mut m, "1000"); tap(&mut m, key::CHANGE_SIGN); tap(&mut m, key::CFJ);
     assert_eq!(line(&report(&m), "cashflow", "CF0"), "-1000");

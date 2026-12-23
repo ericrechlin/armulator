@@ -1,4 +1,6 @@
 //! The report of stack, registers and financial values, with the user's own ROM images (FIRMWARE30B, FIRMWARE20B).
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core30b::keys::key;
 use core30b::Machine;
 
@@ -6,15 +8,14 @@ struct Model { var: &'static str, mode_byte: usize }
 const HP30B: Model = Model { var: "FIRMWARE30B", mode_byte: 0x92 };
 const HP20B: Model = Model { var: "FIRMWARE20B", mode_byte: 0x9a };
 
-fn boot(model: &Model) -> Option<Machine> {
-    let path = std::env::var(model.var).ok()?;
+fn boot(model: &Model) -> Machine {
     let mut m = Machine::new();
-    m.load_rom(&std::fs::read(path).ok()?).ok()?;
+    firmware::taken(model.var, m.load_rom(&firmware::image(model.var)));
     m.set_on(true);
     m.run_ms(800);
     m.set_on(false);
     m.run_ms(1500);
-    Some(m)
+    m
 }
 fn tap(m: &mut Machine, k: (usize, usize)) {
     m.set_key(k.0, k.1, true);
@@ -47,7 +48,7 @@ fn value(report: &str, section: &str, name: &str) -> String {
 }
 
 fn the_rpn_stack_registers_and_financial_values_are_read(model: &Model) {
-    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    let mut m = boot(model);
     m.bus.backup[model.mode_byte] = 2;
     for n in ["11", "22", "33", "44.5"] { type_number(&mut m, n); tap(&mut m, key::ENTER); }
     type_number(&mut m, "7"); tap(&mut m, key::CHANGE_SIGN);
@@ -72,7 +73,7 @@ fn the_rpn_stack_registers_and_financial_values_are_read(model: &Model) {
 }
 
 fn payments_at_the_beginning_show_as_begin(model: &Model) {
-    let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+    let mut m = boot(model);
     tap(&mut m, key::SHIFT); tap(&mut m, key::PV);                                        // Beg
     assert_eq!(value(&core30b::memory::report(&m), "state", "Payments"), "Begin");
     tap(&mut m, key::SHIFT); tap(&mut m, key::FV);                                        // End
@@ -92,7 +93,7 @@ fn before_the_first_power_up_there_is_nothing_to_read() {
 #[test]
 fn outside_rpn_only_the_last_result_is_reported() {
     for (model, mode) in [(&HP30B, 0u8), (&HP30B, 1), (&HP20B, 0), (&HP20B, 1)] {
-        let Some(mut m) = boot(model) else { eprintln!("{} not set: skipped", model.var); return; };
+        let mut m = boot(model);
         m.bus.backup[model.mode_byte] = mode;
         type_number(&mut m, "2"); tap(&mut m, key::PLUS); type_number(&mut m, "3"); tap(&mut m, key::ENTER);
         let r = core30b::memory::report(&m);
@@ -104,7 +105,7 @@ fn outside_rpn_only_the_last_result_is_reported() {
 
 #[test]
 fn hp30b_programs_are_read_step_by_step() {
-    let Some(mut m) = boot(&HP30B) else { eprintln!("FIRMWARE30B not set: skipped"); return; };
+    let mut m = boot(&HP30B);
     assert!(lines(&core30b::memory::report(&m), "program", "0").is_empty(), "no steps before any is entered");
     shifted(&mut m, key::CLOSE_PAREN);                       // PRGM: the program menu, program 0
     tap(&mut m, key::INPUT);                                 // edit it
@@ -125,13 +126,13 @@ fn hp30b_programs_are_read_step_by_step() {
 
 #[test]
 fn hp20b_has_no_programs() {
-    let Some(m) = boot(&HP20B) else { eprintln!("FIRMWARE20B not set: skipped"); return; };
+    let m = boot(&HP20B);
     assert!(!core30b::memory::report(&m).lines().any(|l| l.starts_with("program\t")));
 }
 
 #[test]
 fn hp30b_instructions_with_labels_and_the_rest_read_as_the_firmware_shows_them() {
-    let Some(mut m) = boot(&HP30B) else { eprintln!("FIRMWARE30B not set: skipped"); return; };
+    let mut m = boot(&HP30B);
     shifted(&mut m, key::CLOSE_PAREN);
     tap(&mut m, key::INPUT);
     type_number(&mut m, "5");

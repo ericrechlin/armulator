@@ -1,12 +1,13 @@
-// Needs the firmware image: CORE35S_ROM=/path/to/rom.bin cargo test --release (skipped when not set).
+// Needs the firmware image: CORE35S_ROM=/path/to/rom.bin cargo test --release (they fail when it is not set).
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core35s::Machine;
 
 /// One second of emulated time in cycles.
 const SEC: u64 = core35s::CPU_HZ;
 
-fn machine() -> Option<Machine> {
-    let p = std::env::var("CORE35S_ROM").ok()?;
-    Some(Machine::new(core35s::rom_from_image(&std::fs::read(p).ok()?).ok()?))
+fn machine() -> Machine {
+    Machine::new(firmware::taken("CORE35S_ROM", core35s::rom_from_image(&firmware::image("CORE35S_ROM"))))
 }
 /// Power on as the page does: the firmware shows MEMORY CLEAR until a key comes; C then shows the calculator.
 fn power_on(m: &mut Machine) { run(m, 7 * SEC); tap(m, 0, 0); run(m, 3 * SEC); }
@@ -15,7 +16,7 @@ fn tap(m: &mut Machine, c: usize, r: usize) { m.set_key(c, r, true); run(m, SEC 
 
 #[test]
 fn boots_to_zero_display() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     run(&mut m, 7 * SEC);
     assert_eq!(m.text(1), "MEMORY CLEAR");
     tap(&mut m, 0, 0); run(&mut m, 3 * SEC);
@@ -26,7 +27,7 @@ fn boots_to_zero_display() {
 
 #[test]
 fn three_enter_four_plus_is_seven() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     power_on(&mut m);
     for (c, r) in [(9, 1), (5, 4), (8, 3), (10, 2)] { tap(&mut m, c, r); }
     run(&mut m, 3 * SEC);
@@ -36,11 +37,11 @@ fn three_enter_four_plus_is_seven() {
     assert!(m.radix(1, 0) && !m.radix(1, 1));
 }
 
-fn booted() -> Option<Machine> { let mut m = machine()?; power_on(&mut m); Some(m) }
+fn booted() -> Machine { let mut m = machine(); power_on(&mut m); m }
 
 #[test]
 fn stays_on_memory_clear_until_a_key() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     run(&mut m, 140 * SEC); // two minutes and more: HP's emulator shows MEMORY CLEAR as long as nobody presses a key
     assert!(!m.off());
     assert_eq!(m.text(1), "MEMORY CLEAR");
@@ -48,7 +49,7 @@ fn stays_on_memory_clear_until_a_key() {
 
 #[test]
 fn off_blanks_and_c_wakes_with_the_entry_kept() {
-    let Some(mut m) = booted() else { return };
+    let mut m = booted();
     for (c, r) in [(9, 4), (9, 3)] { tap(&mut m, c, r); }
     assert_eq!(m.text(1), "12_");
     tap(&mut m, 7, 4); tap(&mut m, 0, 0); // yellow, C = OFF
@@ -62,7 +63,7 @@ fn off_blanks_and_c_wakes_with_the_entry_kept() {
 
 #[test]
 fn cursor_blinks_every_half_second() {
-    let Some(mut m) = booted() else { return };
+    let mut m = booted();
     tap(&mut m, 9, 4);
     // the cursor is solid until the boot phase is over (about 23 s of emulated time after power-up)
     run(&mut m, 30 * SEC);
@@ -83,10 +84,10 @@ fn cursor_blinks_every_half_second() {
 
 #[test]
 fn snapshot_continues_identically() {
-    let Some(mut a) = booted() else { return };
+    let mut a = booted();
     for (c, r) in [(9, 4), (5, 4), (8, 3)] { tap(&mut a, c, r); }
     let snap = a.save();
-    let mut b = Machine::new(core35s::rom_from_image(&std::fs::read(std::env::var("CORE35S_ROM").unwrap()).unwrap()).unwrap());
+    let mut b = Machine::new(firmware::taken("CORE35S_ROM", core35s::rom_from_image(&firmware::image("CORE35S_ROM"))));
     assert!(b.load(&snap));
     for m in [&mut a, &mut b] { tap(m, 10, 2); run(m, 3 * SEC); }
     assert_eq!(a.text(1), b.text(1));
@@ -102,7 +103,7 @@ fn refuses_other_images() {
 
 #[test]
 fn the_radix_mark_follows_the_digits_it_belongs_to() {
-    let Some(mut m) = booted() else { return };
+    let mut m = booted();
     for (c, r) in [(9, 4), (9, 3), (10, 3), (9, 1), (5, 4), (9, 4)] { tap(&mut m, c, r); } // 1 2 . 3 ENTER 1
     assert_eq!(m.text(0), "12.3000");
     assert!(m.radix(0, 1) && !m.radix(0, 0) && !m.radix(1, 1));

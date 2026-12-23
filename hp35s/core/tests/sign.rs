@@ -4,6 +4,8 @@
 //! exponent shows E, the exponent's sign (the same bar) and its digits in the cells after the mantissa, and the glass has
 //! no segments outside the 70x14 dots and the 30 annunciators. (Eric's drawing puts the sign in a margin left of the
 //! first cell and a 15th position at the right; neither the firmware nor HP's emulator has them.)
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core35s::display::column;
 use core35s::Machine;
 
@@ -11,11 +13,10 @@ const SEC: u64 = core35s::CPU_HZ;
 const BAR: [u8; 5] = [0, 32, 32, 32, 32];
 
 fn tap(m: &mut Machine, k: (usize, usize)) { m.set_key(k.0, k.1, true); m.run(SEC / 16); m.set_key(k.0, k.1, false); m.run(SEC / 2); }
-fn machine() -> Option<Machine> {
-    let p = std::env::var("CORE35S_ROM").ok()?;
-    let mut m = Machine::new(core35s::rom_from_image(&std::fs::read(p).ok()?).ok()?);
+fn machine() -> Machine {
+    let mut m = Machine::new(firmware::taken("CORE35S_ROM", core35s::rom_from_image(&firmware::image("CORE35S_ROM"))));
     m.run(7 * SEC); tap(&mut m, (0, 0)); m.run(3 * SEC);
-    Some(m)
+    m
 }
 fn no_segment_outside_the_dots(m: &Machine) {
     let mapped: std::collections::HashSet<_> = (0..70).map(column).collect();
@@ -30,7 +31,7 @@ fn no_segment_outside_the_dots(m: &Machine) {
 
 #[test]
 fn a_negative_number_has_its_sign_in_the_first_cell_and_its_digits_after_it() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     tap(&mut m, (8, 3)); tap(&mut m, (6, 3)); // 4 +/-
     m.run(SEC);
     assert_eq!(m.cell_columns(1, 0), BAR, "the sign: one bar, second row of the cell");
@@ -45,7 +46,7 @@ fn a_negative_number_has_its_sign_in_the_first_cell_and_its_digits_after_it() {
 
 #[test]
 fn an_exponent_shows_e_its_sign_and_its_digits_after_the_mantissa() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     for k in [(9, 4), (10, 3), (7, 1), (5, 1), (9, 3), (10, 4), (6, 3), (5, 4)] { tap(&mut m, k); } // 1.5 E 20 +/- ENTER
     m.run(SEC);
     assert_eq!(m.char_at(1, 0), '1');
@@ -58,7 +59,7 @@ fn an_exponent_shows_e_its_sign_and_its_digits_after_the_mantissa() {
 
 #[test]
 fn a_twelve_digit_negative_number_runs_out_of_cells_as_it_does_in_hp_s_emulator() {
-    let Some(mut m) = machine() else { return };
+    let mut m = machine();
     // DISPLAY ALL, then -1.23456789012E-20: sign, 12 digits and E fill the 14 cells; the exponent is behind the arrows
     for k in [(7, 4), (0, 3), (8, 3)] { tap(&mut m, k); }
     for k in [(9, 4), (10, 3), (9, 3), (9, 1), (8, 3), (7, 1), (8, 1), (7, 3), (6, 1), (6, 2), (10, 4), (9, 4), (9, 3), (5, 1), (9, 3), (10, 4), (6, 3), (5, 4), (6, 3)] { tap(&mut m, k); }

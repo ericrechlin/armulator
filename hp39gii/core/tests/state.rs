@@ -1,23 +1,25 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! A saved state goes on as the calculator it was taken from, and one that has frozen says so, so that the page does not
-//! store it. The tests with the firmware need FIRMWARE and are skipped otherwise.
+//! store it. The tests with the firmware need FIRMWARE and fail without it.
+#[path = "../../../lite/tests/firmware.rs"]
+mod firmware;
 use core39::Machine;
 
 /// A calculator waiting for keys in Home.
-fn started() -> Option<Machine> {
-    let mut m = empty()?;
+fn started() -> Machine {
+    let mut m = empty();
     m.press(4, 1600); m.press(4, 1800);
     m.run_to_tick(2200);
     assert!(m.sound() && m.bus.faults == 0, "it starts");
-    Some(m)
+    m
 }
-fn empty() -> Option<Machine> {
+fn empty() -> Machine {
     let mut m = Machine::new();
-    m.load_firmware(&std::fs::read(std::env::var("FIRMWARE").ok()?).ok()?).ok()?;
+    firmware::taken("FIRMWARE", m.load_firmware(&firmware::image("FIRMWARE")));
     m.fast_idle = true;
-    Some(m)
+    m
 }
-fn opened(state: &[u8]) -> Machine { let mut m = empty().unwrap(); m.load_state(state).unwrap(); m }
+fn opened(state: &[u8]) -> Machine { let mut m = empty(); m.load_state(state).unwrap(); m }
 /// The pictures after each of a few keys, all taken and without a memory fault.
 fn keys(m: &mut Machine, what: &str) -> Vec<u64> {
     let faults = m.bus.faults;
@@ -34,7 +36,7 @@ fn keys(m: &mut Machine, what: &str) -> Vec<u64> {
 
 #[test]
 fn a_saved_calculator_opens_and_takes_keys_as_before() {
-    let Some(mut m) = started() else { eprintln!("FIRMWARE not set: skipped"); return; };
+    let mut m = started();
     let state = m.save_state();
     let mut other = opened(&state);
     assert_eq!(keys(&mut other, "opened"), keys(&mut m, "the one it was saved from"));
@@ -44,7 +46,7 @@ fn a_saved_calculator_opens_and_takes_keys_as_before() {
 
 #[test]
 fn a_calculator_at_work_is_worth_saving_and_a_lost_one_is_not() {
-    let Some(first) = started() else { return; };
+    let first = started();
     let mut m = opened(&first.save_state());
     assert!(!m.sound(), "nothing has run yet");
     let t = m.ticks(); m.run_to_tick(t + 3);
