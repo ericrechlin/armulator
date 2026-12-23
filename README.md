@@ -37,6 +37,11 @@ PATH, or `EMSDK`).
     python3 build.py 30b                       # build/30b.html
     python3 build.py 20b                       # build/20b.html
 
+All seven pages in one ZIP, `build/modern-emulators-lite.zip`, with the license and
+SHA256SUMS:
+
+    python3 lite/pack.py --rom33s A06.sml      # builds them first; --built packs what is in build/
+
 ## Web site
 
     python3 build.py site --rom33s A06.sml
