@@ -8,8 +8,9 @@ Builds, runs the cores' tests and the pages' tests, and looks through the
 sources for names and paths of the person building; it prints how long each
 step took and the total. The builds and the cores' tests run one after
 another; the pages' tests, which only read what was built, then run --jobs at
-a time (default: half the processors, since a page test keeps a browser and a
-calculator busy), each once per browser. The 39gII uses HP's firmware as the build fetches it,
+a time (default: 8, and never more than there are processors), the longest first,
+each once per browser. Those that measure time come last, one after another with
+nothing beside them. The 39gII uses HP's firmware as the build fetches it,
 or --firmware. "site" builds the web page with every model and drives it in
 Chromium and Firefox. --release also builds each model again from a fresh clone (git
 keeps no empty folder and nothing ignored: what is committed must be what that
@@ -18,8 +19,8 @@ build needs): run it before a release, not after every change.
 Without a model it checks all seven and the web page. A test that could not test
 something ends with exit code 77 and says what in a line "NOT TESTED: ...". Then,
 or when a firmware is missing (HP's files could not be fetched, or no --rom33s),
-the last line is "NOT COMPLETE: ..." and the exit code is 77; after a failure it
-is 1. Only "All checks passed." and exit code 0 mean that everything asked for
+the last line is "NOT COMPLETE: ..." and the exit code is 77; after a failure of
+something else it is 1. Only "All checks passed." and exit code 0 mean that everything asked for
 was tested. A test that is in neither this file's checks nor the list here is a
 failure too.
 
@@ -47,23 +48,38 @@ import build as lite  # noqa: E402
 sys.path.insert(0, str(ROOT / "hp39gii/tools"))
 import fetch_firmware  # noqa: E402
 
-# The longest first: side by side, the whole run is then no longer than it has to be.
-PRIME_TESTS = ("test_paste", "test_lastcalc", "test_brackets", "test_held", "test", "test_touch", "test_files", "test_dpad", "test_drop", "test_compact",
-               "test_wheel", "test_labels", "test_places")
+PRIME_TESTS = ("test_paste", "test_brackets", "test_held", "test", "test_touch", "test_files", "test_dpad", "test_drop", "test_compact",
+               "test_wheel", "test_labels", "test_places", "test_lastcalc")
 # In Node, with the files of prime/tools/build-web.sh.
 PRIME_NODE_TESTS = ("web/link-proof.mjs", "web/scan-proof.mjs", "web/calculator-check.mjs", "web/usb-check.mjs", "web/jit-check.mjs",
                     "web/files-check.mjs", "web/link-check.mjs", "page/test_paste_plan.mjs")
 MODELS = ("prime", "39gii", "30b", "10bii", "35s", "33s", "site")
 NOT_TESTED = 77   # the exit code of a test that left something out
+# About how many seconds a long test takes in one browser: the longest start first, so that none is left over at the
+# end. A test that is not here starts after these; a wrong figure costs time and nothing else.
+SECONDS = {"prime test_paste": 640, "prime test_places": 530, "prime test_brackets": 485, "39gii page": 440, "prime test": 380,
+           "site page": 250, "prime test_touch": 230, "prime test_held": 225, "screen, sizes and copying": 215, "30b page": 215,
+           "prime test_files": 205, "20b page": 195, "prime test_drop": 120, "35s page": 105, "10bII+ page": 100, "prime test_dpad": 70,
+           "prime test_compact": 75, "33s page": 68, "prime test_wheel": 62, "prime test_labels": 57}
+ALONE = ("test_lastcalc", "web/calculator-check.mjs")   # the Prime's tests that measure time
+JOBS = 8
+# What each model needs from the web: its name, the file, and the script that gets it. (The Prime's go to their own place.)
+FETCH = {"prime": ("HP's Prime files", "", "prime/tools/fetch-hp-files.py"),
+         "39gii": ("HP's 39gII firmware", "firmware.sb", "hp39gii/tools/fetch_firmware.py"),
+         "30b": ("HP's 30b ROM", "HP30B.bin", "hp30b/tools/fetch_rom.py", "30b"),
+         "20b": ("HP's 20b ROM", "HP20B.bin", "hp30b/tools/fetch_rom.py", "20b"),
+         "10bii": ("the 10bII+ firmware", "10b.bin", "hp30b/tools/fetch_rom.py", "10b"),
+         "35s": ("HP's 35s firmware", "35s.rom", "hp35s/tools/fetch_firmware.py")}
+files = {}   # what fetched() got, by model
 BROWSERS = ("chromium", "firefox")
 HP_FILES = ("prime/firmware/armfir.elf", "prime/workspace/A")
 failed = []
 missing = []   # what was asked for and not tested
 times = []   # (step, seconds)
-tests = []   # (step, command, folder, environment): they wait for run_tests()
+tests = []   # (step, command, folder, environment, alone): they wait for run_tests()
 
 
-def step(name, *command, cwd=ROOT, env=None):
+def step(name, *command, cwd=ROOT, env=None, counts=True):
     print(f"\n=== {name}", flush=True)
     start = time.monotonic()
     result = subprocess.run([str(part) for part in command], cwd=cwd, env=env)
@@ -71,35 +87,59 @@ def step(name, *command, cwd=ROOT, env=None):
     print(f"--- {name}: {times[-1][1]:.1f} s", flush=True)
     if result.returncode == NOT_TESTED:
         missing.append(name)
-    elif result.returncode:
+    elif result.returncode and counts:
         failed.append(name)
     return not result.returncode
 
 
-def fetched(what, *command):
-    """HP's file for the tests. Without it `what` stays untested, and that is said at the end."""
-    if step(f"get {what}", sys.executable, *command):
-        return True
-    missing.append(f"{what} could not be fetched")
-    return False
+def fetched(model, work):
+    """HP's file for a model, fetched once into `work`, or None. A download that fails is not a failure of what is
+    checked: the model is left out, and the end of the check says so."""
+    if model not in files:
+        what, file, *command = FETCH[model]
+        path = Path(work) / file
+        got = step(f"get {what}", sys.executable, *command, *([] if model == "prime" else [path]), counts=False)
+        files[model] = path if got else None
+        if not got:
+            missing.append(f"the {model}: {what} could not be fetched")
+    return files[model]
 
 
-def test(name, *command, cwd=ROOT, env=None):
-    """A step that builds nothing and changes nothing the other tests read: it runs later, beside them."""
-    tests.append((name, command, cwd, env))
+def test(name, *command, cwd=ROOT, env=None, alone=False):
+    """A step that builds nothing and changes nothing the other tests read: it runs later, beside them, or `alone`
+    after them if it measures time."""
+    tests.append((name, command, cwd, env, alone))
 
 
-def page_test(name, *command, browsers=BROWSERS):
+def page_test(name, *command, browsers=BROWSERS, alone=False):
     for browser in browsers:
-        test(f"{name} ({browser})", *command, browser)
+        test(f"{name} ({browser})", *command, browser, alone=alone)
+
+
+def processors():
+    """How many this run may use: HPSLOT_J where a job slot says so, else the least of what the computer has, what the
+    process may run on and what a container's limit lets it have."""
+    if os.environ.get("HPSLOT_J"):
+        return max(1, int(os.environ["HPSLOT_J"]))
+    count = os.cpu_count() or 2
+    if hasattr(os, "sched_getaffinity"):
+        count = min(count, len(os.sched_getaffinity(0)))
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()
+        if quota != "max":
+            count = min(count, int(quota) // int(period))
+    except (OSError, ValueError):   # no such limit here
+        pass
+    return max(1, count)
 
 
 def run_tests(jobs):
-    """Run the waiting tests, `jobs` at a time; each one's output is printed whole when it ends."""
+    """Run the waiting tests, `jobs` at a time and the longest first, then those that measure time, one by one; each
+    one's output is printed whole when it ends."""
     printing = threading.Lock()
 
     def run(item):
-        name, command, cwd, env = item
+        name, command, cwd, env, _ = item
         start = time.monotonic()
         lines = []   # each with the second it came at, which shows where a slow test spends its time
         returncode = 1
@@ -124,9 +164,14 @@ def run_tests(jobs):
             if returncode not in (0, NOT_TESTED):
                 failed.append(name)
 
-    print(f"\n{len(tests)} tests, {jobs} at a time", flush=True)
+    beside = sorted((item for item in tests if not item[4]), key=lambda item: -SECONDS.get(item[0].split(" (")[0], 0))
+    alone = [item for item in tests if item[4]]
+    print(f"\n{len(beside)} tests, {jobs} at a time", flush=True)
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-        list(pool.map(run, tests))
+        list(pool.map(run, beside))
+    print(f"\n{len(alone)} tests that measure time, one at a time", flush=True)
+    for item in alone:
+        run(item)
     tests.clear()
 
 
@@ -223,7 +268,8 @@ def check_39gii(firmware, given):
     step("ARM processor tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "armcpu")
     step("39gii core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "hp39gii/core", env=env)
     page_test("39gii page", sys.executable, "hp39gii/tests/page_test.py", "--firmware", firmware,
-              "--included", "build/39gii.html")
+              "--included", "build/39gii.html", "--speed", "without")
+    page_test("39gii speed", sys.executable, "hp39gii/tests/page_test.py", "--firmware", firmware, "--speed", "only", alone=True)
     page_test("39gii keyboard", sys.executable, "hp39gii/tests/keyboard_test.py", "build/39gii-nofw.html", firmware)
 
 
@@ -263,12 +309,14 @@ def check_35s(rom, work):
     test("the legends of the 35s face are on their keys", sys.executable, "hp35s/tests/face_legend_test.py")
     test("the 35s face is within its size limit", sys.executable, "hp35s/tests/face_size_test.py")
     test("the 35s firmware fetch reads its files", sys.executable, "hp35s/tests/fetch_test.py")
-    image = Path(work) / "35s.rom"
     if rom:
+        image = Path(work) / "35s-given.rom"
         if not step("read the 35s firmware", sys.executable, "hp35s/tools/firmware.py", rom, image):
             return
-    elif not fetched("HP's 35s firmware", "hp35s/tools/fetch_firmware.py", image):
-        return
+    else:
+        image = fetched("35s", work)
+        if not image:
+            return
     step("35s core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "hp35s/core", env=dict(os.environ, CORE35S_ROM=str(image)))
     built = step("build 35s without the firmware", sys.executable, "build.py", "35s", "--no-firmware")
     built &= step("build 35s", sys.executable, "build.py", "35s", "--firmware", image)
@@ -290,8 +338,9 @@ def check_33s(rom, work):
     if not step("read the 33s firmware", sys.executable, "hp35s/tools/firmware.py", rom, image, "33s"):
         return
     step("33s core tests", "cargo", "test", "--offline", "--release", "--features", "hp33s", "--test", "calc33s", "--test", "memory33s",
-         "--test", "timing33s", "--test", "benchmark33s",
-         cwd=ROOT / "hp35s/core", env=dict(os.environ, CORE33S_ROM=str(image)))
+         "--test", "benchmark33s", cwd=ROOT / "hp35s/core", env=dict(os.environ, CORE33S_ROM=str(image)))
+    test("33s timing", "cargo", "test", "--offline", "--release", "--features", "hp33s", "--test", "timing33s",
+         cwd=ROOT / "hp35s/core", env=dict(os.environ, CORE33S_ROM=str(image)), alone=True)
     built &= step("build 33s", sys.executable, "build.py", "33s", "--rom33s", image)
     if built:
         step("33s core's size in the page", sys.executable, "hp35s/tests/core_size_test.py", "33s")
@@ -299,16 +348,16 @@ def check_33s(rom, work):
         page_test("33s layouts", sys.executable, "hp30b/tests/layout_test.py", "--model", "33s", "--rom", image)
 
 
-def check_site(rom33):
+def check_site(rom33, work):
     """The web page with every model: each starts, calculates and keeps that over a reload and a model switch."""
-    ready = fetched("HP's Prime files", "prime/tools/fetch-hp-files.py")
+    there = [model for model in ("prime", "39gii", "35s", "33s", "30b", "20b", "10bii") if (rom33 if model == "33s" else fetched(model, work))]
     if not rom33:
         missing.append("the 33s on the web page, whose firmware has to be given (--rom33s FILE)")
-    if ready and step("build site", sys.executable, "build.py", "site", *(["--rom33s", rom33] if rom33 else [])):
-        # Named, so that one whose firmware did not get into the build is a failure. Without the 33s's firmware
-        # its page only asks for the file: it is not tried.
-        page_test("site page", sys.executable, "site/tests/site_test.py",
-                  "--models", "prime,39gii,35s,33s,30b,20b,10bii" if rom33 else "prime,39gii,35s,30b,20b,10bii")
+    # All of them unless a download failed: without the 33s's firmware its page is there and asks for the file.
+    only = [] if len(there) == 6 + bool(rom33) else ["--models", ",".join(there)]
+    if there and step("build site", sys.executable, "build.py", "site", *only, *(["--rom33s", rom33] if rom33 else [])):
+        # Named, so that one whose firmware did not get into the build is a failure.
+        page_test("site page", sys.executable, "site/tests/site_test.py", "--models", ",".join(there))
 
 
 def main():
@@ -321,71 +370,66 @@ def main():
     parser.add_argument("--rom35s", type=Path, help="the 35s firmware (the image, a memory file or 35s.sml), instead of fetching it")
     parser.add_argument("--rom33s", type=Path, help="the 33s firmware (the image, a memory file or A06.sml)")
     parser.add_argument("--release", action="store_true", help="also build each model from a fresh clone")
-    parser.add_argument("--jobs", type=int, help="page tests at a time (default: half the processors)")
+    parser.add_argument("--jobs", type=int, help=f"page tests at a time (default: {JOBS}; no more than there are processors)")
     arguments = parser.parse_args()
     models = [arguments.model] if arguments.model else list(MODELS)
-    firmware = arguments.firmware and arguments.firmware.resolve()
+    firmware = None
 
-    # HPSLOT_J: this run's share of the processors, where a job slot gives it fewer than the computer has.
-    processors = int(os.environ.get("HPSLOT_J") or os.cpu_count() or 2)
-    jobs = arguments.jobs or max(1, processors // 2)
+    wanted = max(1, arguments.jobs or JOBS)
+    jobs = min(wanted, processors())
+    if jobs < wanted:
+        print(f"{jobs} tests at a time instead of {wanted}: there are no more processors for this run", flush=True)
     started = time.monotonic()
 
     private()
     every_test_is_known()
-    if "prime" in models and fetched("HP's Prime files", "prime/tools/fetch-hp-files.py") and step("build prime", sys.executable, "build.py", "prime"):
-        step("prime core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "prime")
-        step("prime test_fresh", sys.executable, "prime/page/test_fresh.py")   # it builds, so not beside the others
-        for name in PRIME_TESTS:
-            page_test(f"prime {name}", sys.executable, f"prime/page/{name}.py",
-                      browsers=("chromium",) if name == "test_files" else BROWSERS)
-        if step("build what the Prime's Node checks load", "bash", "prime/tools/build-web.sh"):
-            for name in PRIME_NODE_TESTS:
-                test(f"prime {name}", node(), name, cwd=ROOT / "prime")
     with tempfile.TemporaryDirectory() as work:
+        if "site" in models:   # first: its build writes the models' pages too, which their own builds and tests then replace and read
+            check_site(arguments.rom33s and arguments.rom33s.resolve(), work)
+        if "prime" in models and fetched("prime", work) and step("build prime", sys.executable, "build.py", "prime"):
+            step("prime core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "prime")
+            step("prime test_fresh", sys.executable, "prime/page/test_fresh.py")   # it builds, so not beside the others
+            for name in PRIME_TESTS:
+                page_test(f"prime {name}", sys.executable, f"prime/page/{name}.py",
+                          browsers=("chromium",) if name == "test_files" else BROWSERS, alone=name in ALONE)
+            if step("build what the Prime's Node checks load", "bash", "prime/tools/build-web.sh"):
+                for name in PRIME_NODE_TESTS:
+                    test(f"prime {name}", node(), name, cwd=ROOT / "prime", alone=name in ALONE)
         if "30b" in models:
-            rom = arguments.rom30b and arguments.rom30b.resolve()
-            ready = True
-            if not rom:
-                rom = Path(work) / "HP30B.bin"
-                ready &= fetched("HP's 30b ROM", "hp30b/tools/fetch_rom.py", "30b", rom)
-            rom20 = arguments.rom20b and arguments.rom20b.resolve()
-            if not rom20:
-                rom20 = Path(work) / "HP20B.bin"
-                ready &= fetched("HP's 20b ROM", "hp30b/tools/fetch_rom.py", "20b", rom20)
-            if ready:
+            rom = arguments.rom30b.resolve() if arguments.rom30b else fetched("30b", work)
+            rom20 = arguments.rom20b.resolve() if arguments.rom20b else fetched("20b", work)
+            if rom and rom20:
                 check_30b(rom, rom20, bool(arguments.rom30b), bool(arguments.rom20b))
+            else:
+                missing.append("the 30b and 20b, which are tested together")
         if "10bii" in models:
-            rom10 = arguments.rom10b and arguments.rom10b.resolve()
-            ready = True
-            if not rom10:
-                rom10 = Path(work) / "10b.bin"
-                ready = fetched("the 10bII+ firmware", "hp30b/tools/fetch_rom.py", "10b", rom10)
-            if ready:
+            rom10 = arguments.rom10b.resolve() if arguments.rom10b else fetched("10bii", work)
+            if rom10:
                 check_10bii(rom10, bool(arguments.rom10b))
         if "35s" in models:
             check_35s(arguments.rom35s and arguments.rom35s.resolve(), work)
         if "33s" in models:
             check_33s(arguments.rom33s and arguments.rom33s.resolve(), work)
         if "39gii" in models:
-            ready = True
-            if not firmware:
-                firmware = Path(work) / "firmware.sb"
-                ready = fetched("HP's 39gII firmware", "hp39gii/tools/fetch_firmware.py", firmware)
-            if ready:
+            firmware = arguments.firmware.resolve() if arguments.firmware else fetched("39gii", work)
+            if firmware:
                 check_39gii(firmware, arguments.firmware)
-        pages = [model for model in models if model != "site" and (model != "33s" or arguments.rom33s)]
-        if "30b" in models:
-            pages.append("20b")
+        # The models whose page is there: not those that a missing firmware left out.
+        given = {"39gii": arguments.firmware, "10bii": arguments.rom10b, "35s": arguments.rom35s, "33s": arguments.rom33s}
+        pages = [model for model in models if model in ("prime", "39gii", "10bii", "35s", "33s") and (given.get(model) or files.get(model))]
+        if "30b" in models and rom and rom20:
+            pages += ["30b", "20b"]
         if pages:
             page_test("screen, sizes and copying", sys.executable, "lite/tests/display_test.py", "--models", ",".join(pages))
+        if any(model != "site" for model in models):
             test("the ZIP with every page", sys.executable, "lite/tests/pack_test.py")
         run_tests(jobs)
-        if "site" in models:   # its build writes the models' pages again, so only after their tests have read them
-            check_site(arguments.rom33s and arguments.rom33s.resolve())
-            run_tests(jobs)
         if arguments.release:
-            fresh_clone(models, firmware)
+            lost = [model for model, path in files.items() if not path]
+            if "site" in models and lost:
+                missing.append("the web page from a fresh clone")
+            fresh_clone([model for model in models if model not in lost and not (model == "site" and lost) and not (model == "30b" and "20b" in lost)],
+                        firmware)
 
     print("\nStep times (s):")
     for name, seconds in times:

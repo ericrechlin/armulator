@@ -72,7 +72,8 @@ To try it on your own computer:
 builds, runs the cores' tests and the pages' tests in Chromium and Firefox
 (Playwright), looks for names and paths of the person building, and prints how
 long each step took. The pages' tests run side by side, `--jobs` at a time
-(half the processors unless you say). `--release` also builds each model again from a
+(8 unless you say, and never more than there are processors); those that measure time
+run last, one by one. `--release` also builds each model again from a
 fresh clone; run it before a release. Without a model it checks all seven and the web
 page. It ends with "All checks passed." only if everything asked for was tested; if a
 firmware or anything else was missing, it says "NOT COMPLETE", names it, and the
