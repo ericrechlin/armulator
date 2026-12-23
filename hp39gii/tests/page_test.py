@@ -497,7 +497,65 @@ END;
 RETURN acc;"""
 
 
-async def paste_and_speed(browser, page_path, firmware, shots, engine):
+async def speed(browser, page_path, firmware):
+    """The speed setting, by the calculator's ticks and by the clock: check.py runs this part with nothing beside it."""
+    async with await browser.new_context(viewport={"width": 900, "height": 1100}) as context:
+        calc = await Page(context, page_path).open()
+        await calc.start(firmware)
+        await calc.settle()
+        await calc.press(ENTER, wait=1.5)
+        await calc.press(ON, wait=1)
+
+        # A long loop keeps the processor busy: what it gets in a tick is the setting.
+        async def choose(value):
+            await calc.js("v => { const s = document.querySelector('#speed'); s.value = v; s.onchange(); }", value)
+            await calc.wait(1)
+
+        now = "() => [lite.executed(), lite.ticks(), performance.now()]"
+
+        async def measure():
+            first = await calc.js(now)
+            await calc.wait(3)
+            last = await calc.js(now)
+            done, ticks, ms = (b - a for a, b in zip(first, last))
+            return done / ticks / 10000, done / ms / 1000
+
+        await calc.js("text => lite.paste(text)", "FOR K FROM 1 TO 100000000 DO END;\n")
+        await calc.wait(2)
+        rates = {}
+        for value in ("25", "50", "200"):
+            await choose(value)
+            per_tick, per_second = await measure()
+            rates[value] = per_second
+            check(f"at {value} MIPS a tick has that many instructions", abs(per_tick / int(value) - 1) < .1, f"{per_tick:.1f}")
+        # By the clock: never faster than set. A busy or slow computer can fall short of a
+        # setting, so reaching it is only asked of one that has speed to spare.
+        check("at 25 MIPS no more than 25 million instructions a second", rates["25"] < 25 * 1.15, str(rates))
+        if rates["200"] > 35:
+            check("and close to that many", rates["25"] > 25 * .8, str(rates))
+        else:
+            untested.append(f"the speed by the clock, on a computer this busy {rates}")
+        await choose("auto")
+        mips = await calc.js("() => lite.mips()")
+        check("Automatic is no faster than the calculator's 80 MHz", 10 <= mips <= 80, str(mips))
+        await choose("80")
+        busy = "() => lite.calc().core.core39_busy()"
+        at_work = await calc.js(busy)
+        x, y = await calc.spot(ON)
+        await calc.page.mouse.move(x, y)
+        await calc.page.mouse.down()
+        await calc.wait(.1)
+        await calc.page.mouse.up()
+        await calc.wait(3)
+        check("ON stops a running program", at_work == 1 and await calc.js(busy) == 0)
+        await calc.page.reload()
+        await calc.page.wait_for_function("() => window.lite")
+        await calc.running()
+        check("the speed setting is kept", await calc.js("() => [document.querySelector('#speed').value, lite.mips()]") == ["80", 80])
+        check("no page error in the speed test", not calc.errors, str(calc.errors))
+
+
+async def pasting(browser, page_path, firmware, shots, engine):
     async with await browser.new_context(viewport={"width": 900, "height": 1100}) as context:
         calc = await Page(context, page_path).open()
         await calc.start(firmware)
@@ -688,51 +746,9 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         check("Reset of a calculator that is off ends, and keeps what was stored", off and await d_is_19(),
               f"off {off}, {await calc.page.inner_text('#status')!r}")
 
-        # A long loop keeps the processor busy: what it gets in a tick is the setting.
-        async def choose(value):
-            await calc.js("v => { const s = document.querySelector('#speed'); s.value = v; s.onchange(); }", value)
-            await calc.wait(1)
-
-        now = "() => [lite.executed(), lite.ticks(), performance.now()]"
-
-        async def measure():
-            first = await calc.js(now)
-            await calc.wait(3)
-            last = await calc.js(now)
-            done, ticks, ms = (b - a for a, b in zip(first, last))
-            return done / ticks / 10000, done / ms / 1000
-
-        await paste("FOR K FROM 1 TO 100000000 DO END;\n", 2)
-        rates = {}
-        for value in ("25", "50", "200"):
-            await choose(value)
-            per_tick, per_second = await measure()
-            rates[value] = per_second
-            check(f"at {value} MIPS a tick has that many instructions", abs(per_tick / int(value) - 1) < .1, f"{per_tick:.1f}")
-        # By the clock: never faster than set. A busy or slow computer can fall short of a
-        # setting, so reaching it is only asked of one that has speed to spare.
-        check("at 25 MIPS no more than 25 million instructions a second", rates["25"] < 25 * 1.15, str(rates))
-        if rates["200"] > 35:
-            check("and close to that many", rates["25"] > 25 * .8, str(rates))
-        else:
-            untested.append(f"the speed by the clock, on a computer this busy {rates}")
-        await choose("auto")
-        mips = await calc.js("() => lite.mips()")
-        check("Automatic is no faster than the calculator's 80 MHz", 10 <= mips <= 80, str(mips))
-        await choose("80")
-        busy = "() => lite.calc().core.core39_busy()"
-        at_work = await calc.js(busy)
-        x, y = await calc.spot(ON)
-        await calc.page.mouse.move(x, y)
-        await calc.page.mouse.down()
-        await calc.wait(.1)
-        await calc.page.mouse.up()
-        await calc.wait(3)
-        check("ON stops a running program", at_work == 1 and await calc.js(busy) == 0)
         await calc.page.reload()
         await calc.page.wait_for_function("() => window.lite")
         await calc.running()
-        check("the speed setting is kept", await calc.js("() => [document.querySelector('#speed').value, lite.mips()]") == ["80", 80])
 
         # A paste alone, with no key pressed on this page since it was loaded, is saved as typing is.
         before = await calc.js(RESULT)
@@ -1086,6 +1102,7 @@ async def main():
     parser.add_argument("--page", type=Path, default=ROOT / "build/39gii-nofw.html")
     parser.add_argument("--included", type=Path)
     parser.add_argument("--shots", type=Path)
+    parser.add_argument("--speed", choices=("only", "without"), help="only the test of the speed setting, or all but that")
     arguments = parser.parse_args()
     if arguments.shots:
         arguments.shots.mkdir(parents=True, exist_ok=True)
@@ -1094,11 +1111,16 @@ async def main():
             print(f"== {name}", flush=True)
             browser = await getattr(playwright, name).launch()
             with tempfile.TemporaryDirectory() as work:
+                if arguments.firmware and arguments.speed != "without":
+                    await speed(browser, arguments.page, arguments.firmware)
+                if arguments.speed == "only":
+                    await browser.close()
+                    continue
                 await without_firmware(browser, arguments.page, Path(work), arguments.shots)
                 if arguments.firmware:
                     await pad(browser, arguments.page, arguments.firmware)
                     await with_firmware(browser, arguments.page, arguments.firmware, Path(work), arguments.shots, name)
-                    await paste_and_speed(browser, arguments.page, arguments.firmware, arguments.shots, name)
+                    await pasting(browser, arguments.page, arguments.firmware, arguments.shots, name)
                     await places(browser, arguments.page, arguments.firmware, name, arguments.shots)
                     await held_arrow(browser, arguments.page, arguments.firmware, name)
                     await held_keys(browser, arguments.page, arguments.firmware, name)
@@ -1108,7 +1130,7 @@ async def main():
             await browser.close()
     if not arguments.firmware:
         untested.append("everything that needs a firmware (--firmware)")
-    if not arguments.included:
+    if not arguments.included and arguments.speed != "only":
         untested.append("the page with the firmware in it (--included)")
     if untested:
         print(f"NOT TESTED: {'; '.join(untested)}")
