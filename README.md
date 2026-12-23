@@ -92,3 +92,4 @@ GNU General Public License, version 2 or (at your option) any later version; see
 model's folder and the page's About.
 
 Not affiliated with or endorsed by HP Inc.
+HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.

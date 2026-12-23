@@ -26,6 +26,7 @@ option) any later version; the text is below.<br>Copyright (C) 2026 The armulato
 <p><strong>Not covered by that license:</strong> the firmware, the files on the calculator&rsquo;s
 disks and the HP name and logo are HP&rsquo;s and remain HP&rsquo;s. HP does not make or endorse
 this page.</p>
+<p>HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.</p>
 <p>The emulator started from <a href="https://github.com/BeatSkip/WasmPrime">WasmPrime</a> by
 <a href="https://github.com/BeatSkip">BeatSkip</a> and contributors, who declare it MIT OR
 Apache-2.0; what was taken from it is used under the MIT terms (copyright The WasmPrime authors, BeatSkip and

@@ -10,5 +10,6 @@ shapes) are from Eric Rechlin's HP-15C keycap font: "By Eric Rechlin. The two fo
 documenting HP calculators." The slanted i and parentheses beside two of the keys, and the italic pi and sigma
 (hp35s/tools/italic_greek.py), are this project's own drawing.
 
-HP and 33s are trademarks of HP Inc.; this project is not affiliated with or endorsed by HP. The firmware is HP's, and
+HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.
+This project is not affiliated with or endorsed by HP. The firmware is HP's, and
 is not part of the repository.

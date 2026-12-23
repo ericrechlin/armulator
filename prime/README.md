@@ -6,6 +6,7 @@ firmware and works from your disk with no network.
 The emulator is [WasmPrime](https://github.com/BeatSkip/WasmPrime) by
 [BeatSkip](https://github.com/BeatSkip): an ARMv7-A/Thumb-2 interpreter for the
 HP Prime firmware in WebAssembly. Not affiliated with HP.
+HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.
 
 ```
 crates/prime-core   bus, CPU, SoC, HLE service layer, loader

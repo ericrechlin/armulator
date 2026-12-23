@@ -330,6 +330,8 @@ async def chrome_test(browser, address, root, models, shots, engine):
     check("the header stays collapsed", await calc.js("document.getElementById('toolbar').hidden"))
     await page.click("#expand-header")
     await page.click("#about-link")
+    check("About names the owners of the trademarks", "HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company."
+          in await calc.js("document.getElementById('about').innerText.replace(/\\s+/g, ' ')"))
     await page.click("#about details[data-notice] >> nth=0")
     check("About has the license texts", await calc.until("!!document.querySelector('#about pre')?.textContent.includes('GNU GENERAL PUBLIC LICENSE')", 10))
     check("no errors around the calculators", not calc.errors, str(calc.errors[:3]))

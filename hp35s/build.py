@@ -44,7 +44,8 @@ CREDITS = """<h3>Credits</h3>
 </ul>
 <p>Copyright (C) 2026 The armulator authors. Licensed under the GNU General Public License,
 version 2 or (at your option) any later version; it comes with no warranty.</p>
-<p>Not affiliated with or endorsed by HP Inc. HP and 35s are trademarks of HP Inc.</p>"""
+<p>Not affiliated with or endorsed by HP Inc.
+HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.</p>"""
 
 
 def main():

@@ -10,5 +10,6 @@ copyright 2010 Google Corporation), a few letters only.
 The Cortex-M processor core (cortexm/) is written from the ARMv7-M architecture's published instruction encodings,
 and the peripherals from the Atmel SAM4L datasheet's register layout and from watching the firmware run.
 
-HP and 10bII+ are trademarks of HP Inc.; this project is not affiliated with or endorsed by HP. The firmware is
+HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.
+This project is not affiliated with or endorsed by HP. The firmware is
 HP's with RPN added by a third party, and is not part of the repository.

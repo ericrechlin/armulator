@@ -6,7 +6,8 @@ Faceplate renderer (lite/face): GNU GPL, version 2 or later; its drawing data an
 tools/face/): the same. lite/third_party/stb/: Sean Barrett's stb_truetype, public domain or MIT, as its file says.
 Fonts (hp39gii/faces/*.ttf): derived from Jost, SIL Open Font License 1.1 (hp39gii/faces/OFL.txt, FONTS.md).
 
-HP and 39gII are trademarks of HP Inc.; this project is not affiliated with or endorsed by HP. The firmware
+HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.
+This project is not affiliated with or endorsed by HP. The firmware
 is HP's and is not included.
 
 References used (read, not copied unless stated here):
