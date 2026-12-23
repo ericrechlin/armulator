@@ -9,12 +9,11 @@
 
   // ------------------------------------------------------------ preferences
 
-  const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
-  const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* optional */ } };
+  const { read, write } = kept;   // lite/kept.js
 
   // One address for one saved calculator: the folder, never index.html.
   if (location.pathname.endsWith("/index.html"))
-    history.replaceState(null, "", location.pathname.slice(0, -10) + location.search + location.hash);
+    history.replaceState(history.state, "", location.pathname.slice(0, -10) + location.search + location.hash);
 
   // The model is in the address after the #, in small letters and digits: #35s, #10biiplus. An address that names
   // none has the model used last; one that names an unknown one, the 35s.
@@ -28,7 +27,7 @@
   const listed = id => SITE_MODELS.find(model => model.id === id);
   const entry = asked() ?? (location.hash ? null : listed(read("armulator:model"))) ?? listed("35s") ?? SITE_MODELS[0];
   const id = entry.id;
-  const nameHere = () => { if (location.hash !== hashOf(entry)) history.replaceState(null, "", hashOf(entry)); };
+  const nameHere = () => { if (location.hash !== hashOf(entry)) history.replaceState(history.state, "", hashOf(entry)); };
   write("armulator:model", id);
   nameHere();
 

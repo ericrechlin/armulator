@@ -211,14 +211,11 @@
 @LOADING@
 </main>
 <script>
-  // Apply the saved appearance before the calculator is unpacked.
+@KEPT@  // Apply the saved appearance before the calculator is unpacked.
   (() => {
-    try {
-      const get = key => localStorage.getItem(`@NAMESPACE@:${location.pathname}:${key}`);
-      const theme = get("theme");
-      if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
-      document.getElementById("toolbar").hidden = get("hide-header") === "1";
-    } catch { /* Storage can be unavailable for a standalone file. */ }
+    const get = key => kept.read(`@NAMESPACE@:${location.pathname}:${key}`), theme = get("theme");
+    if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+    document.getElementById("toolbar").hidden = get("hide-header") === "1";
   })();
 </script>
 <div id="status" aria-hidden="true"></div>

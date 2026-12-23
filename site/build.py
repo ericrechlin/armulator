@@ -91,7 +91,7 @@ def main():
     index = lite.read(SITE / "index.html")
     fields = {"STYLE": styles(), "SITESTYLE": lite.read(SITE / "site.css"), "MODELS": json.dumps(listed),
               "OPTIONS": options(listed), "LOADING": lite.read(ROOT / "lite/loading.html").rstrip("\n"),
-              "NOTICEVIEWER": lite.read(ROOT / "lite/notices.js")}
+              "NOTICEVIEWER": lite.read(ROOT / "lite/notices.js"), "KEPT": lite.read(ROOT / "lite/kept.js")}
     index = re.sub(r"@ICON:([a-z-]+)@", lambda match: drawings[match[1]], index)
     index = re.sub(r"@([A-Z]+)@", lambda match: fields[match[1]], index)
     script = lite.read(SITE / "site.js")

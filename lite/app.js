@@ -23,13 +23,9 @@
 
   // ------------------------------------------------------------ preferences
 
-  function preference(key, fallback) {
-    try { return localStorage.getItem(`${namespace}:${key}`) ?? fallback; }
-    catch { return fallback; }
-  }
-  function remember(key, value) {
-    try { localStorage.setItem(`${namespace}:${key}`, value); } catch { /* optional preferences */ }
-  }
+  // Where they are kept, and which counts when two tabs or two places disagree: kept.js.
+  const preference = (key, fallback) => kept.read(`${namespace}:${key}`) ?? fallback;
+  const remember = (key, value) => kept.write(`${namespace}:${key}`, value);
 
   let noticeTimer = 0;
   function notice(message, keep = false) {

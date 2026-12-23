@@ -186,6 +186,7 @@ def assemble(*, name, title, namespace, parts, scripts, faces, files, credits, n
         "CREDITS": credits,
         "NOTICES": "<h3>Licenses</h3>\n" + "\n".join(sections),
         "NOTICEVIEWER": read(LITE / "notices.js"),
+        "KEPT": read(LITE / "kept.js"),
         "LOADING": read(LITE / "loading.html").rstrip("\n"),
         "PAYLOAD": "\n".join(f'<script type="application/json" data-part>{part}</script>' for part in parted),
         "PARTS": str(len(parted)), "SIZE": str(len(payload)),
