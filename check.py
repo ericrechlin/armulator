@@ -14,6 +14,20 @@ or --firmware. "site" builds the web page with every model and drives it in
 Chromium and Firefox. --release also builds each model again from a fresh clone (git
 keeps no empty folder and nothing ignored: what is committed must be what that
 build needs): run it before a release, not after every change.
+
+Without a model it checks all seven and the web page. A test that could not test
+something ends with exit code 77 and says what in a line "NOT TESTED: ...". Then,
+or when a firmware is missing (HP's files could not be fetched, or no --rom33s),
+the last line is "NOT COMPLETE: ..." and the exit code is 77; after a failure it
+is 1. Only "All checks passed." and exit code 0 mean that everything asked for
+was tested. A test that is in neither this file's checks nor the list here is a
+failure too.
+
+Run by hand:
+    prime/page/test_paste_stray.py   pastes a long program again and again
+    prime/web/bench.mjs              speed, with prime-core's example "bench"
+    hp39gii/tests/compare.sh         the core against Unicorn, which it needs
+    hp39gii/tests/filter_trace.py    (part of compare.sh)
 """
 import argparse
 import concurrent.futures
@@ -34,11 +48,17 @@ sys.path.insert(0, str(ROOT / "hp39gii/tools"))
 import fetch_firmware  # noqa: E402
 
 # The longest first: side by side, the whole run is then no longer than it has to be.
-PRIME_TESTS = ("test_paste", "test_brackets", "test_held", "test", "test_touch", "test_files", "test_dpad", "test_drop", "test_compact",
+PRIME_TESTS = ("test_paste", "test_lastcalc", "test_brackets", "test_held", "test", "test_touch", "test_files", "test_dpad", "test_drop", "test_compact",
                "test_wheel", "test_labels", "test_places")
+# In Node, with the files of prime/tools/build-web.sh.
+PRIME_NODE_TESTS = ("web/link-proof.mjs", "web/scan-proof.mjs", "web/calculator-check.mjs", "web/usb-check.mjs", "web/jit-check.mjs",
+                    "web/files-check.mjs", "web/link-check.mjs", "page/test_paste_plan.mjs")
+MODELS = ("prime", "39gii", "30b", "10bii", "35s", "33s", "site")
+NOT_TESTED = 77   # the exit code of a test that left something out
 BROWSERS = ("chromium", "firefox")
 HP_FILES = ("prime/firmware/armfir.elf", "prime/workspace/A")
 failed = []
+missing = []   # what was asked for and not tested
 times = []   # (step, seconds)
 tests = []   # (step, command, folder, environment): they wait for run_tests()
 
@@ -49,9 +69,19 @@ def step(name, *command, cwd=ROOT, env=None):
     result = subprocess.run([str(part) for part in command], cwd=cwd, env=env)
     times.append((name, time.monotonic() - start))
     print(f"--- {name}: {times[-1][1]:.1f} s", flush=True)
-    if result.returncode:
+    if result.returncode == NOT_TESTED:
+        missing.append(name)
+    elif result.returncode:
         failed.append(name)
     return not result.returncode
+
+
+def fetched(what, *command):
+    """HP's file for the tests. Without it `what` stays untested, and that is said at the end."""
+    if step(f"get {what}", sys.executable, *command):
+        return True
+    missing.append(f"{what} could not be fetched")
+    return False
 
 
 def test(name, *command, cwd=ROOT, env=None):
@@ -88,7 +118,10 @@ def run_tests(jobs):
             sys.stdout.buffer.flush()
             print(f"--- {name}: {seconds:.1f} s", flush=True)
             times.append((name, seconds))
-            if returncode:
+            left_out = [line.split(b"NOT TESTED: ", 1)[1].decode(errors="replace").strip() for line in lines if b"  NOT TESTED: " in line]
+            if left_out or returncode == NOT_TESTED:
+                missing.append(f"{name}: {'; '.join(dict.fromkeys(left_out)) or 'it does not say what'}")
+            if returncode not in (0, NOT_TESTED):
                 failed.append(name)
 
     print(f"\n{len(tests)} tests, {jobs} at a time", flush=True)
@@ -115,6 +148,43 @@ def private():
         print("\n".join(found))
         failed.append("names and paths")
     times.append(("names and paths", time.monotonic() - start))
+
+
+def node():
+    """Node on the PATH, or the one that Playwright, which the pages' tests need anyway, brings along."""
+    found = shutil.which("node")
+    if not found:
+        import playwright
+        found = Path(playwright.__file__).parent / "driver" / ("node.exe" if os.name == "nt" else "node")
+    return found
+
+
+def every_test_is_known():
+    """A test that no check starts and no list names is as good as none."""
+    print("\n=== every test is started here or listed as run by hand", flush=True)
+    tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.split("\n")
+    ours = (ROOT / "check.py").read_text(encoding="utf-8")
+    # The Rust tests are cargo's to find, except those that need a feature: they are named in check_33s.
+    named = [name for name in tracked
+             if re.search(r"(/tests/[^/]+|/page/test[^/]*|[-_/](test|check|proof|bench))\.(py|mjs|sh)$|^hp33s/tests/(?!common)\w+\.rs$", name)]
+    def known(name):
+        stem = Path(name).stem
+        return (name in ours or name.removeprefix("prime/") in PRIME_NODE_TESTS or name.startswith("prime/page/") and stem in PRIME_TESTS
+                or name.endswith(".rs") and f'"{stem}33s"' in ours)
+    # hp35s/tests/face_words.py is no test: the two legend tests share it.
+    forgotten = [name for name in named if not known(name)]
+    if forgotten:
+        print("\n".join(forgotten))
+        failed.append("every test is started or listed")
+
+
+def left_out_on_purpose(models):
+    """The core tests marked #[ignore], with their reasons."""
+    folders = {"prime": "prime", "10bii": "hp10bii", "39gii": "hp39gii", "30b": "hp30b", "35s": "hp35s", "33s": "hp33s"}
+    for model in models:
+        for path in sorted((ROOT / folders[model]).glob("**/tests/*.rs")) if model in folders else []:
+            for reason, name in re.findall(r'#\[ignore(?: = "([^"]*)")?\]\s*fn (\w+)', path.read_text(encoding="utf-8")):
+                print(f"Left out on purpose: {path.relative_to(ROOT).as_posix()}, {name}: {reason or 'no reason given'}")
 
 
 def fresh_clone(models, firmware):
@@ -197,7 +267,7 @@ def check_35s(rom, work):
     if rom:
         if not step("read the 35s firmware", sys.executable, "hp35s/tools/firmware.py", rom, image):
             return
-    elif not step("get HP's 35s firmware", sys.executable, "hp35s/tools/fetch_firmware.py", image):
+    elif not fetched("HP's 35s firmware", "hp35s/tools/fetch_firmware.py", image):
         return
     step("35s core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "hp35s/core", env=dict(os.environ, CORE35S_ROM=str(image)))
     built = step("build 35s without the firmware", sys.executable, "build.py", "35s", "--no-firmware")
@@ -214,12 +284,13 @@ def check_33s(rom, work):
     test("the 33s face is within its size limit", sys.executable, "hp33s/tests/face_size_test.py")
     built = step("build 33s without the firmware", sys.executable, "build.py", "33s", "--no-firmware")
     if not rom:
-        step("the 33s's firmware is given (--rom33s FILE)", sys.executable, "-c", "raise SystemExit(1)")
+        missing.append("the 33s with its firmware, which has to be given (--rom33s FILE)")
         return
     image = Path(work) / "33s.rom"
     if not step("read the 33s firmware", sys.executable, "hp35s/tools/firmware.py", rom, image, "33s"):
         return
     step("33s core tests", "cargo", "test", "--offline", "--release", "--features", "hp33s", "--test", "calc33s", "--test", "memory33s",
+         "--test", "timing33s", "--test", "benchmark33s",
          cwd=ROOT / "hp35s/core", env=dict(os.environ, CORE33S_ROM=str(image)))
     built &= step("build 33s", sys.executable, "build.py", "33s", "--rom33s", image)
     if built:
@@ -230,7 +301,9 @@ def check_33s(rom, work):
 
 def check_site(rom33):
     """The web page with every model: each starts, calculates and keeps that over a reload and a model switch."""
-    ready = step("get HP's Prime files", sys.executable, "prime/tools/fetch-hp-files.py")
+    ready = fetched("HP's Prime files", "prime/tools/fetch-hp-files.py")
+    if not rom33:
+        missing.append("the 33s on the web page, whose firmware has to be given (--rom33s FILE)")
     if ready and step("build site", sys.executable, "build.py", "site", *(["--rom33s", rom33] if rom33 else [])):
         # Named, so that one whose firmware did not get into the build is a failure. Without the 33s's firmware
         # its page only asks for the file: it is not tried.
@@ -240,7 +313,7 @@ def check_site(rom33):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("model", nargs="?", choices=("prime", "39gii", "30b", "10bii", "35s", "33s", "site"))
+    parser.add_argument("model", nargs="?", choices=MODELS)
     parser.add_argument("--firmware", type=Path)
     parser.add_argument("--rom30b", type=Path, help="the 30b ROM image, for the calculation tests")
     parser.add_argument("--rom20b", type=Path, help="the 20b ROM image, for the calculation tests")
@@ -250,7 +323,7 @@ def main():
     parser.add_argument("--release", action="store_true", help="also build each model from a fresh clone")
     parser.add_argument("--jobs", type=int, help="page tests at a time (default: half the processors)")
     arguments = parser.parse_args()
-    models = [arguments.model] if arguments.model else ["prime", "39gii", "30b"]
+    models = [arguments.model] if arguments.model else list(MODELS)
     firmware = arguments.firmware and arguments.firmware.resolve()
 
     # HPSLOT_J: this run's share of the processors, where a job slot gives it fewer than the computer has.
@@ -259,39 +332,49 @@ def main():
     started = time.monotonic()
 
     private()
-    if "prime" in models and step("build prime", sys.executable, "build.py", "prime"):
+    every_test_is_known()
+    if "prime" in models and fetched("HP's Prime files", "prime/tools/fetch-hp-files.py") and step("build prime", sys.executable, "build.py", "prime"):
         step("prime core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "prime")
         step("prime test_fresh", sys.executable, "prime/page/test_fresh.py")   # it builds, so not beside the others
         for name in PRIME_TESTS:
             page_test(f"prime {name}", sys.executable, f"prime/page/{name}.py",
                       browsers=("chromium",) if name == "test_files" else BROWSERS)
+        if step("build what the Prime's Node checks load", "bash", "prime/tools/build-web.sh"):
+            for name in PRIME_NODE_TESTS:
+                test(f"prime {name}", node(), name, cwd=ROOT / "prime")
     with tempfile.TemporaryDirectory() as work:
         if "30b" in models:
             rom = arguments.rom30b and arguments.rom30b.resolve()
+            ready = True
             if not rom:
                 rom = Path(work) / "HP30B.bin"
-                step("get HP's 30b ROM", sys.executable, "hp30b/tools/fetch_rom.py", "30b", rom)
+                ready &= fetched("HP's 30b ROM", "hp30b/tools/fetch_rom.py", "30b", rom)
             rom20 = arguments.rom20b and arguments.rom20b.resolve()
             if not rom20:
                 rom20 = Path(work) / "HP20B.bin"
-                step("get HP's 20b ROM", sys.executable, "hp30b/tools/fetch_rom.py", "20b", rom20)
-            check_30b(rom, rom20, bool(arguments.rom30b), bool(arguments.rom20b))
+                ready &= fetched("HP's 20b ROM", "hp30b/tools/fetch_rom.py", "20b", rom20)
+            if ready:
+                check_30b(rom, rom20, bool(arguments.rom30b), bool(arguments.rom20b))
         if "10bii" in models:
             rom10 = arguments.rom10b and arguments.rom10b.resolve()
+            ready = True
             if not rom10:
                 rom10 = Path(work) / "10b.bin"
-                step("get the 10bII+ firmware", sys.executable, "hp30b/tools/fetch_rom.py", "10b", rom10)
-            check_10bii(rom10, bool(arguments.rom10b))
+                ready = fetched("the 10bII+ firmware", "hp30b/tools/fetch_rom.py", "10b", rom10)
+            if ready:
+                check_10bii(rom10, bool(arguments.rom10b))
         if "35s" in models:
             check_35s(arguments.rom35s and arguments.rom35s.resolve(), work)
         if "33s" in models:
             check_33s(arguments.rom33s and arguments.rom33s.resolve(), work)
         if "39gii" in models:
+            ready = True
             if not firmware:
                 firmware = Path(work) / "firmware.sb"
-                step("get HP's 39gII firmware", sys.executable, "hp39gii/tools/fetch_firmware.py", firmware)
-            check_39gii(firmware, arguments.firmware)
-        pages = [model for model in ("prime", "39gii", "30b", "10bii", "35s", "33s") if model in models and (model != "33s" or arguments.rom33s)]
+                ready = fetched("HP's 39gII firmware", "hp39gii/tools/fetch_firmware.py", firmware)
+            if ready:
+                check_39gii(firmware, arguments.firmware)
+        pages = [model for model in models if model != "site" and (model != "33s" or arguments.rom33s)]
         if "30b" in models:
             pages.append("20b")
         if pages:
@@ -316,8 +399,15 @@ def main():
     except ImportError:   # Windows
         busy = ""
     print(f"{whole:8.1f}  from start to end, page tests {jobs} at a time{busy}")
-    print(f"\nFAILED: {', '.join(failed)}" if failed else "\nAll checks passed.")
-    sys.exit(1 if failed else 0)
+    print()
+    left_out_on_purpose(models)
+    if failed:
+        print(f"FAILED: {', '.join(failed)}")
+    if missing:
+        print(f"NOT COMPLETE: {'; '.join(dict.fromkeys(missing))}")
+    if not failed and not missing:
+        print("All checks passed.")
+    sys.exit(1 if failed else NOT_TESTED if missing else 0)
 
 
 if __name__ == "__main__":

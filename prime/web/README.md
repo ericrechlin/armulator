@@ -12,6 +12,7 @@ The checks run in Node after `tools/build-web.sh`:
     node web/link-check.mjs
     node web/files-check.mjs
     node web/link-proof.mjs
+    node web/scan-proof.mjs
 
 `link.js` is the other end of the USB cable: the page can send programs,
 notes, apps, lists and matrices into the running calculator, take them back,

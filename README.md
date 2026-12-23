@@ -66,13 +66,17 @@ To try it on your own computer:
 ## Check
 
     python3 check.py [prime|39gii|30b|10bii|35s|33s|site] [--firmware firmware.sb]
-                     [--rom30b HP30B.bin] [--rom20b HP20B.bin] [--release] [--jobs N]
+                     [--rom30b HP30B.bin] [--rom20b HP20B.bin] [--rom33s FILE]
+                     [--release] [--jobs N]
 
 builds, runs the cores' tests and the pages' tests in Chromium and Firefox
 (Playwright), looks for names and paths of the person building, and prints how
 long each step took. The pages' tests run side by side, `--jobs` at a time
 (half the processors unless you say). `--release` also builds each model again from a
-fresh clone; run it before a release.
+fresh clone; run it before a release. Without a model it checks all seven and the web
+page. It ends with "All checks passed." only if everything asked for was tested; if a
+firmware or anything else was missing, it says "NOT COMPLETE", names it, and the
+exit code is not 0. The 33s's firmware has to be given with `--rom33s`.
 
 ## License
 
