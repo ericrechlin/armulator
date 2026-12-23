@@ -144,11 +144,9 @@
       throw new Error(`The faceplate did not load: ${faces.UTF8ToString(faces._pf_error())}`);
     trueScreen = screenInDisplay(name);
     hasCompact = !!faces._pf_has_compact();
-    $("compact-row").hidden = !hasCompact;
     $("compact-button").hidden = !hasCompact;
     const compact = hasCompact && preference("compact", "0") === "1";
     faces._pf_set_compact(compact ? 1 : 0);
-    $("compact").checked = compact;
     $("compact-button").setAttribute("aria-pressed", String(compact));
     design = [faces._pf_design_width(), faces._pf_design_height()];
     loaded = orientation;
@@ -399,7 +397,6 @@
     loadFace();
     layout();
   }
-  $("compact").onchange = () => setCompact($("compact").checked);
   $("compact-button").onclick = () => setCompact($("compact-button").getAttribute("aria-pressed") !== "true");
 
   // ------------------------------------------------------------ calculator

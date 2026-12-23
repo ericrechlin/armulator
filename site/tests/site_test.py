@@ -6,7 +6,7 @@
 
 Every model starts, calculates, and keeps its result over a reload and over a
 switch to another model and back. Then the page around the calculators: panels,
-keyboard map, reset, theme, zoom and the site's name.
+keyboard map, reset, theme, zoom, Compact and the site's name.
 """
 import argparse
 import asyncio
@@ -244,6 +244,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
     page = calc.page
     check("the name at the top left is the site's, whatever the folder's is, and leads up",
           await calc.js("[home.hidden, home.textContent, home.getAttribute('href')]") == [False, "Modern Emulators", "../"])
+    check("there is no Appearance dialog", await page.locator("#appearance-button, #appearance").count() == 0)
     check("the title names the model, then the site", await page.title() == "HP 30b — Modern Emulators", await page.title())
     check("the repository's name is nowhere to be read", "armulator" not in (await calc.js("document.body.textContent")).lower().replace("the armulator authors", ""))   # the copyright notice
     check("the list has the full names in groups",
@@ -318,10 +319,6 @@ async def chrome_test(browser, address, root, models, shots, engine):
     await calc.until("location.search !== '?model=30b'", 30)
     await calc.ready()
     check("the theme is the same on every model", await calc.js("document.documentElement.dataset.theme") == "dark")
-    await page.click("#appearance-button")
-    await page.select_option("#theme-choice", "light")
-    check("Appearance sets it too", await calc.js("document.documentElement.dataset.theme") == "light")
-    await page.click("#appearance button >> text=Close")
     await page.click("#collapse-header")
     await page.reload()
     await calc.ready()
@@ -354,6 +351,13 @@ async def chrome_test(browser, address, root, models, shots, engine):
         check(f"{model}: Rotate shows the wide face",
               await calc.js("stage.getBoundingClientRect().width / stage.getBoundingClientRect().height") > portrait)
         await page.click("#rotate")
+        await asyncio.sleep(1)
+        plain = await calc.js("stage.getBoundingClientRect().width / stage.getBoundingClientRect().height")
+        await page.click("#compact-button")
+        await asyncio.sleep(1)
+        check(f"{model}: Compact is a button in the toolbar", await calc.js("document.getElementById('compact-button').getAttribute('aria-pressed')") == "true"
+              and abs(await calc.js("stage.getBoundingClientRect().width / stage.getBoundingClientRect().height") - plain) > .001)
+        await page.click("#compact-button")
         await page.click("#settings-link")
         check(f"{model}: the speed is in MIPS", await calc.until("mips.textContent.includes('MIPS')", 10))
         await page.click("#settings-link")
@@ -433,14 +437,6 @@ async def theme_without_storage(engine, address):
                 await calc.page.click("#theme")
                 seen.append(await calc.js("document.documentElement.dataset.theme ?? 'auto'"))
             check(f"storage {label}: the theme button goes round all three", seen == ["light", "dark", "auto"], str(seen))
-            await calc.page.click("#appearance-button")
-            try:
-                for choice in ("dark", "light", "auto"):
-                    await asyncio.wait_for(calc.page.select_option("#theme-choice", choice), 8)
-                    got = await asyncio.wait_for(calc.js("document.documentElement.dataset.theme ?? 'auto'"), 5)
-                    check(f"storage {label}: Appearance sets {choice}", got == choice, got)
-            except asyncio.TimeoutError:
-                check(f"storage {label}: Appearance does not hang the page", False)
         finally:
             try:
                 await asyncio.wait_for(browser.close(), 20)
@@ -584,15 +580,15 @@ async def model_file_cannot_be_loaded(engine, address):
     check("no model file: says what failed, to screen readers too", "30b" in said and "could not be loaded" in said, repr(said))
     check("no model file: offers Try again", await page.locator("#retry").is_visible() if await page.locator("#retry").count() else False)
     check("no model file: the buttons with nothing to work on are off",
-          await calc.js("['reset-button', 'settings-link', 'keys-button', 'theme'].every(id => document.getElementById(id).disabled)"))
+          await calc.js("['reset-button', 'settings-link', 'keys-button', 'zoom'].every(id => document.getElementById(id).disabled)"))
     await page.click("#about-link")
     check("no model file: About opens", await calc.js("document.getElementById('about').open"))
     await page.click("#about button >> text=Close")
     check("no model file: the model list is usable", await page.locator("#model").is_enabled())
-    await page.click("#appearance-button")
-    await page.select_option("#theme-choice", "dark")
-    check("no model file: Appearance sets the theme", await calc.js("document.documentElement.dataset.theme") == "dark")
-    await page.click("#appearance button >> text=Close")
+    await page.click("#theme")
+    await page.click("#theme")
+    check("no model file: the theme button works", await calc.js("document.documentElement.dataset.theme") == "dark"
+          and await calc.js("document.getElementById('theme').title") == "Theme: Dark")
     await context.unroute("**/models/30b.json")
     if await page.locator("#retry").count():
         await page.click("#retry")

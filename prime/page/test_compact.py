@@ -23,10 +23,10 @@ SIZES = ((900, 950), (390, 800), (1280, 620), (700, 500))
 
 
 async def state(calc):
-    """What the page shows: the button, the box in Settings, the face's size and aspect."""
+    """What the page shows: the button, the face's size and aspect."""
     return await calc.js("""(() => {
-      const button = document.getElementById('compact-button'), box = document.getElementById('compact');
-      return { shown: !button.hidden, pressed: button.getAttribute('aria-pressed'), checked: box.checked,
+      const button = document.getElementById('compact-button');
+      return { shown: !button.hidden, pressed: button.getAttribute('aria-pressed'),
                orientation: stage.dataset.orientation, ratio: face.width / face.height,
                width: face.width, height: face.height, stored: localStorage.getItem(
                  Object.keys(localStorage).find(k => k.endsWith(':compact')) || '') };
@@ -124,7 +124,7 @@ async def session(playwright, name, shots):
     check("the page offers Compact next to Rotate", await calc.js(
         "document.getElementById('rotate').nextElementSibling === document.getElementById('compact-button')")
           and plain["shown"])
-    check("it starts in the whole face", plain["pressed"] == "false" and not plain["checked"]
+    check("it starts in the whole face", plain["pressed"] == "false"
           and abs(plain["ratio"] - 1156 / 2461) < .005, str(plain))
     smaller = await key_size(calc)
     await every_key(calc, "whole face, upright")
@@ -133,7 +133,7 @@ async def session(playwright, name, shots):
     await page.locator("#compact-button").click()
     await settle(calc)
     now = await state(calc)
-    check("the button turns Compact on", now["pressed"] == "true" and now["checked"] and now["stored"] == "1", str(now))
+    check("the button turns Compact on", now["pressed"] == "true" and now["stored"] == "1", str(now))
     check("Compact is a different, narrower-bordered face: the aspect is the compact crop's",
           abs(now["ratio"] - 1027 / 2102) < .005, f"{now['ratio']:.4f}")
     larger = await key_size(calc)
@@ -150,14 +150,14 @@ async def session(playwright, name, shots):
     await page.set_viewport_size({"width": 900, "height": 950})
     await settle(calc)
 
-    # The same through Settings, which stays in step with the button.
+    # The button is the only switch: Settings has none beside it.
     await page.locator("#settings-link").click()
-    check("Settings shows Compact ticked", await page.get_by_role("checkbox", name="Compact", exact=True).is_checked())
-    await page.get_by_role("checkbox", name="Compact", exact=True).uncheck()
+    check("Settings has no second switch for Compact", await page.get_by_role("checkbox", name="Compact").count() == 0)
     await page.locator("#settings form button").click()
+    await page.locator("#compact-button").click()
     await settle(calc)
     off = await state(calc)
-    check("unticking it in Settings turns the button off", off["pressed"] == "false" and off["stored"] == "0"
+    check("the button turns it off again", off["pressed"] == "false" and off["stored"] == "0"
           and abs(off["ratio"] - 1156 / 2461) < .005, str(off))
     await page.locator("#compact-button").click()
     await settle(calc)

@@ -20,10 +20,8 @@
 @OPTIONS@
     </select>
   </span>
-  <button type="button" class="toolbar-button" id="appearance-button" aria-label="Appearance" title="Appearance" aria-haspopup="dialog">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2.5c2 0 3.5-1.5 3.5-4 0-5.5-4-10-9-10Z"/><path d="M7.500 11v.1M10 7.500v.1M14.500 7.500v.1M17 11v.1"/></svg>
-  </button>
   <button type="button" class="toolbar-button" id="rotate" aria-pressed="false" aria-label="Rotate" title="Rotate" hidden>@ICON:rotate@</button>
+  <button type="button" class="toolbar-button" id="compact-button" aria-pressed="false" aria-label="Compact" title="Compact" hidden>@ICON:compact-button@</button>
   <div class="toolbar">
     <select id="zoom" aria-label="Zoom" title="Size of the calculator">
       <option value="fit">Fit</option><option value="0.5">50%</option><option value="0.75">75%</option>
@@ -78,14 +76,6 @@
   </div>
   <div id="program-panel"><div id="program-body"></div></div>
 </div>
-<dialog id="appearance" aria-labelledby="appearance-title">
-  <div class="title"><h2 id="appearance-title">Appearance</h2><form method="dialog"><button>Close</button></form></div>
-  <div class="fields" id="appearance-fields">
-    <label>Theme <select id="theme-choice"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    <label id="compact-row" hidden>Compact <input type="checkbox" id="compact"></label>
-  </div>
-  <button type="button" id="compact-button" hidden></button>
-</dialog>
 <dialog id="resetdlg" aria-labelledby="reset-title">
   <div class="title"><h2 id="reset-title">Reset</h2><form method="dialog"><button>Close</button></form></div>
   <p id="reset-note"></p>

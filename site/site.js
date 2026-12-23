@@ -407,30 +407,15 @@
     const own = `${namespace}:${location.pathname}`;
     write(`${own}:theme`, theme());
     write(`${own}:hide-header`, read("armulator:hide-header") ?? "0");
-    const chosen = () => {
-      const now = document.documentElement.dataset.theme ?? "auto";
-      write("armulator:theme", now);
-      $("theme-choice").value = now;
-    };
-    $("theme-choice").value = theme();
     // On the document: after the script's own handler on the button, and at once, so that
     // a reload straight after the click loses nothing.
     document.addEventListener("click", event => {
       const button = event.target.closest("#theme, #collapse-header, #expand-header");
       if (!button) return;
-      if (button.id === "theme") chosen();
+      if (button.id === "theme") write("armulator:theme", document.documentElement.dataset.theme ?? "auto");
       else write("armulator:hide-header", $("toolbar").hidden ? "1" : "0");
     });
-    $("theme-choice").onchange = () => {
-      const next = $("theme-choice").value, order = ["auto", "light", "dark"];
-      // The script's own button does it, so both agree. What it did is read from the page, not from
-      // storage, which the browser may refuse.
-      for (let i = 1; i < order.length && (document.documentElement.dataset.theme ?? "auto") !== next; i++)
-        $("theme").click();
-    };
   }
-  $("appearance-button").onclick = () => $("appearance").showModal();
-  $("appearance").addEventListener("close", () => $("face").focus({ preventScroll: true }));
 
   // ------------------------------------------------------------ reset, messages
 
@@ -486,7 +471,7 @@
 
   // ------------------------------------------------------------ start
 
-  /** What failed, a button to try again, and the model list: the rest of the toolbar has nothing to work on. */
+  /** What failed, a button to try again, the model list and the theme: the rest of the toolbar has nothing to work on. */
   function failed(message) {
     $("status").textContent = "";
     $("failed-text").textContent = message;
@@ -496,15 +481,17 @@
     $("toolbar").hidden = false;   // the model list is in it
     $("expand-header").hidden = true;
     for (const control of $("toolbar").querySelectorAll("button, select"))
-      if (!["model", "appearance-button", "about-link"].includes(control.id)) control.disabled = true;
+      if (!["model", "theme", "about-link"].includes(control.id)) control.disabled = true;
     $("about-link").onclick = () => $("about").showModal();
-    // The calculator's theme button is not there to do it, so Appearance sets the theme itself.
-    const choice = $("theme-choice");
-    choice.value = theme();
-    choice.onchange = () => {
-      if (choice.value === "auto") delete document.documentElement.dataset.theme;
-      else document.documentElement.dataset.theme = choice.value;
-      write("armulator:theme", choice.value);
+    // The calculator's script may not be there to do it, so this button works here too.
+    const order = ["auto", "light", "dark"], button = $("theme");
+    button.onclick = () => {
+      const next = order[(order.indexOf(document.documentElement.dataset.theme ?? "auto") + 1) % order.length];
+      if (next === "auto") delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = next;
+      button.title = `Theme: ${next[0].toUpperCase()}${next.slice(1)}`;
+      button.setAttribute("aria-label", button.title);
+      write("armulator:theme", next);
     };
   }
 
