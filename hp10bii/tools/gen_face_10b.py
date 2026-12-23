@@ -70,7 +70,7 @@ KEYS = (
 RPN_KEYS = {10: ('LAST {ix}', '~x{<>}y', 'UNITS'), 18: ('R{dn}', '~{=1}{=0}{^x}', '[HYP]'), 19: ('M+', 'LOG', '[INV]')}
 # Where the legend above each key sits (the photograph's rows are not all level), by row and column.
 LABEL_Y = ((291,) * 5, (379,) * 5, (462,) * 5, (543, 543, 543, 541, 541),
-           (614, 614, 614, 614, 615), (704, 704, 705, 704, 704), (793, 795, 795, 795, 791), (878, 885, 885, 882, 879))
+           (614, 614, 614, 614, 615), (704, 704, 705, 704, 704), (793, 795, 795, 795, 791), (877, 885, 885, 882, 877.5))
 
 # The two layouts: the size, where the case's outline goes (its middle stretched; None: as it is drawn), and how far each
 # row of keys moves. The landscape has the silver top, the display and the three upper rows on the left as they are, and
@@ -570,14 +570,14 @@ def decoration(f, layout):
             run = Run(f, size, LABEL, PANEL, bold=True)
             if '{=' in above:         # nPr, nCr: their P and C are the size of the RAND beside them, a little higher
                 run.upright = 14 * big
-                cy -= 3
+                cy -= 5.2
             run.draw(cx, cy + SERIF_CAP * (size - 19) / 2, above, 96)
         else:
             size = 14 * big
             Run(f, size, LABEL, PANEL).draw(cx, cy + .7 * (size - 14) / 2, above, 96)
     # the brackets over the middle keys, with their names
     line = '#7f98a6'
-    for row, x0, x1, y, text, tx in ((2, 58, 508, 447, 'BREAKEVEN', 284), (3, 58, 320, 527, 'DEPRECIATION', 190)):
+    for row, x0, x1, y, text, tx in ((2, 58, 508, 447, 'BREAKEVEN', 284), (3, 58, 320, 529, 'DEPRECIATION', 190)):
         at(row)
         run = Run(f, 13, LABEL, PANEL)
         half = run.width(text) / 2 + 5

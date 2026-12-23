@@ -115,6 +115,8 @@ def one_face(name, text):
     check(f"{name}: the glass is the shape the page draws", abs(ratio / (width / height) - 1) < .05, f"{ratio:.2f} against {width / height:.2f}")
     check(f"{name}: the face names no font but ours", set(re.findall(r'font \w+ "([^"]+)"', text)) <= {f"PrimeJost-{w}.ttf" for w in ("Regular", "Medium", "Bold")})
     check("each key has its legend drawn (rest and pressed)", all(text.count(f"when key {n} ") > 2 for n in range(40)))
+    near = [item for item in labels_beside(text) if item[0] < 3.5]     # 1.75 of the photograph's pixels
+    check(f"{name}: every label is free of the keys", not near, str(near[:4]))
     sign_centred(text)
 
 
@@ -132,6 +134,58 @@ def rpn_face(layout):
     check(f"{layout}: the RPN face differs from the other only in the printing of keys " + str(sorted(gen_face_10b.RPN_KEYS)),
           own(rpn, gen_face_10b.RPN_KEYS)[3:] == own(text, gen_face_10b.RPN_KEYS)[3:] and
           all(any(l.startswith(f"when key {k} ") and l not in text.splitlines() for l in rpn.splitlines()) for k in gen_face_10b.RPN_KEYS))
+
+
+def labels_beside(text):
+    """How far each label on the panel is from the key nearest to it, in the face's units (0: the key covers a part of
+    it): [(distance, key, how the label is drawn, its box)]. A label's box is its ink's: of a text the letters' outlines."""
+    from fontTools.pens.boundsPen import BoundsPen
+    from fontTools.ttLib import TTFont
+    fonts = {}
+
+    def ink(size, x, y, align, weight, value):
+        if weight not in fonts:
+            font = TTFont(ROOT / f"hp30b/faces/PrimeJost-{weight.capitalize()}.ttf")
+            fonts[weight] = font, font.getGlyphSet(), font.getBestCmap()
+        font, glyphs, cmap = fonts[weight]
+
+        def bounds(letter):
+            pen = BoundsPen(glyphs)
+            glyphs[cmap[ord(letter)]].draw(pen)
+            return pen.bounds
+        scale = size / font["head"].unitsPerEm
+        width = sum(font["hmtx"][cmap[ord(letter)]][0] for letter in value) * scale
+        inks = [bounds(letter) for letter in value if letter != " "]
+        baseline, left = y + bounds("H")[3] * scale / 2, x - width / 2 if align == "center" else x
+        return left, baseline - max(b[3] for b in inks) * scale, left + width, baseline - min(b[1] for b in inks) * scale
+
+    keys, labels = {}, []
+    for line in re.sub(r"\npath\+", "", text).splitlines():
+        words = line.split()
+        if line.startswith("key "):
+            x, y, w, h = map(float, words[2:6])     # the drawn edge is a little inside it, and lower at the bottom
+            keys[int(words[1])] = x + 1.6, y + 1.6, x + w - 1.6, y + h + .8
+        elif words and words[0] != "when" and (gen_face_10b.LABEL in words or gen_face_10b.BOX_BLUE in words):
+            if words[0] == "text":
+                value = line.split('"')[1]
+                weight = words[6] if words[6] in ("medium", "bold") else "regular"
+                box = ink(float(words[3]), float(words[1]), float(words[2]), words[5], weight, value)
+            elif words[0] == "path":
+                points = [float(word) for word in words[2:] if not word.isalpha()]
+                value, box = "a path", (min(points[::2]), min(points[1::2]), max(points[::2]), max(points[1::2]))
+            else:
+                a, b, c, d = map(float, words[1:5])
+                half = float(words[5]) / 2 if words[0] == "line" else 0
+                value = f"a {words[0]}"
+                box = (a, b, a + c, b + d) if words[0] == "rect" else (a - c, b - d, a + c, b + d) if words[0] == "ellipse" else \
+                    (min(a, c) - half, min(b, d) - half, max(a, c) + half, max(b, d) + half)
+            labels.append((value, box))
+    out = []
+    for value, (x0, y0, x1, y1) in labels:
+        apart = {code: max(kx0 - x1, x0 - kx1, ky0 - y1, y0 - ky1, 0) for code, (kx0, ky0, kx1, ky1) in keys.items()}
+        key = min(apart, key=apart.get)
+        out.append((apart[key], key, value, tuple(round(v, 1) for v in (x0, y0, x1, y1))))
+    return sorted(out)
 
 
 def sign_centred(text):
