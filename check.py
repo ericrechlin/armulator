@@ -444,6 +444,8 @@ def main():
             page_test("loading the pages", sys.executable, "lite/tests/loading_test.py", "--models", ",".join(pages))
             page_test("settings of the pages", sys.executable, "lite/tests/settings_test.py", "--models", ",".join(pages))
             page_test("no line on the case", sys.executable, "lite/tests/lines_test.py", "--models", ",".join(pages))
+            if "30b" in pages:
+                page_test("a saved calculator outlasts loading again", sys.executable, "lite/tests/reload_test.py")
         if any(model != "site" for model in models):
             test("the ZIP with every page", sys.executable, "lite/tests/pack_test.py")
             test("no sign on a face shows the pieces it is made of", sys.executable, "lite/tests/seams_test.py")
