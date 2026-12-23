@@ -95,6 +95,20 @@
   [hidden], #status:empty { display: none !important }
   /* Read out by screen readers only; shown, it would sit under the visible message. */
   #status-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  /* The ring while the calculator is loading, if that takes a moment. Styles alone show it and take it away, so it
+     is there before any script. The whole drawing turns, which goes on while the page is busy. */
+  #face-loading { position: absolute; inset: 0; pointer-events: none; visibility: hidden; animation: loading-shown 0s .3s forwards }
+  #stage[data-ready] ~ #face-loading { display: none }
+  #face-loading svg { position: absolute; top: calc(50% - 28px); left: calc(50% - 28px); will-change: transform; animation: loading-turns .8s linear infinite }
+  #face-loading div { position: absolute; top: calc(50% + 36px); left: 0; right: 0; display: grid; justify-items: center }
+  #loading-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  #loading-progress { font-variant-numeric: tabular-nums }
+  @keyframes loading-shown { to { visibility: visible } }
+  @keyframes loading-turns { to { transform: rotate(1turn) } }
+  @media (prefers-reduced-motion: reduce) {
+    #face-loading svg { animation: none }
+    #loading-text { position: static; width: auto; height: auto; clip-path: none }
+  }
   .key-labels { position: absolute; inset: 0; pointer-events: none }
   .mapped-key { position: absolute; container-type: size; display: flex; align-items: center;
     justify-content: center; overflow: clip; border-radius: 12%; }
@@ -194,6 +208,7 @@
     <div class="key-labels" id="labels" aria-hidden="true" hidden></div>
 @STAGE@
   </div>
+@LOADING@
 </main>
 <script>
   // Apply the saved appearance before the calculator is unpacked.
@@ -206,7 +221,7 @@
     } catch { /* Storage can be unavailable for a standalone file. */ }
   })();
 </script>
-<div id="status" aria-hidden="true">Loading…</div>
+<div id="status" aria-hidden="true"></div>
 <div id="status-live" role="status" aria-atomic="true"></div>
 <dialog id="settings" aria-labelledby="settings-title">
   <div class="title"><h2 id="settings-title">Settings</h2><form method="dialog"><button>Close</button></form></div>
@@ -232,7 +247,34 @@
   @NOTICES@
 </dialog>
 <script>@NOTICEVIEWER@</script>
-<script id="payload" type="application/json">@PAYLOAD@</script>
-<script>@BOOT@</script>
+<script>
+  // The rest of this file is the calculator, in parts, which can take a while to come.
+  (() => {
+    const PARTS = @PARTS@, SIZE = @SIZE@, STOPPED = 20000;
+    const ring = document.getElementById("face-loading");
+    const say = text => {
+      ring.hidden = !!text;
+      for (const id of ["status", "status-live"]) document.getElementById(id).textContent = text;
+    };
+    let here = 0, since = performance.now();
+    const look = setInterval(() => {
+      const now = document.querySelectorAll("[data-part]").length;
+      if (now > here) {
+        if (ring.hidden) say("");
+        here = now;
+        since = performance.now();
+        loadingProgress(SIZE * here / PARTS, SIZE);
+      } else if (!ring.hidden && performance.now() - since > STOPPED)   // not every browser tells that the rest will not come
+        say("The download of this page has stopped. Reload it to try again.");
+    }, 250);
+    addEventListener("DOMContentLoaded", () => {
+      clearInterval(look);
+      if (!document.getElementById("boot")) say("This page did not load completely. Reload it to try again.");
+      else if (ring.hidden) say("");
+    });
+  })();
+</script>
+@PAYLOAD@
+<script id="boot">@BOOT@</script>
 </body>
 </html>

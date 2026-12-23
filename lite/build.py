@@ -122,6 +122,15 @@ def private_text():
     return re.compile("|".join(paths + [re.escape(word) for word in sorted(words)]).encode(), re.I)
 
 
+# The page has its calculator in parts of this many letters, so that it can tell how much of it has come.
+PART = 32768
+
+
+def payload_of(page):
+    """The calculator in a page's text, as assemble() put it there."""
+    return json.loads("".join(re.findall(r'<script type="application/json" data-part>(.*?)</script>', page, re.S)))
+
+
 def pack(data):
     """Data as a page carries it: compressed, and that as text."""
     compressed = gzip.compress(data, compresslevel=9, mtime=0)
@@ -169,14 +178,17 @@ def assemble(*, name, title, namespace, parts, scripts, faces, files, credits, n
         add(f"notices/{index}.txt", text.encode())
         sections.append(f'<details data-notice data-stored="{index}.txt"><summary>{html.escape(heading)}</summary></details>')
 
+    payload = json.dumps({"build": build, "files": packed, **({"extra": extra} if extra else {})}, separators=(",", ":"))
+    parted = [payload[at:at + PART] for at in range(0, len(payload), PART)]
     fields = {
         "TITLE": title, "NAMESPACE": namespace,
         "BUTTONS": "", "FIELDS": "", "DIALOGS": "", "STAGE": "", "STYLE": "", **parts,
         "CREDITS": credits,
         "NOTICES": "<h3>Licenses</h3>\n" + "\n".join(sections),
         "NOTICEVIEWER": read(LITE / "notices.js"),
-        "PAYLOAD": json.dumps({"build": build, "files": packed, **({"extra": extra} if extra else {})},
-                              separators=(",", ":")),
+        "LOADING": read(LITE / "loading.html").rstrip("\n"),
+        "PAYLOAD": "\n".join(f'<script type="application/json" data-part>{part}</script>' for part in parted),
+        "PARTS": str(len(parted)), "SIZE": str(len(payload)),
         "BOOT": read(LITE / "boot.js"),
     }
     page = re.sub(r"@([A-Z]+)@", lambda match: fields[match[1]], read(LITE / "page.html")).encode()

@@ -1430,6 +1430,7 @@
   }
 })().catch(error => {
   console.error(error);
+  document.getElementById("face-loading").remove();
   const status = document.getElementById("status");
   status.textContent = `The calculator could not start: ${error.message}`;
   document.getElementById("status-live").textContent = status.textContent;

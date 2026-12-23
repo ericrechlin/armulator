@@ -1,0 +1,14 @@
+    <div id="face-loading" role="status">
+      <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true">
+        <circle cx="28" cy="28" r="25.5" opacity=".2"/><path d="M28 2.5A25.5 25.5 0 0 1 53.5 28"/>
+      </svg>
+      <div><span id="loading-text">Loading...</span><span id="loading-progress" aria-hidden="true"></span></div>
+    </div>
+    <script>
+      /** How much of a download is here, in bytes, under the ring: only where it is long enough to be watched. */
+      function loadingProgress(done, total) {
+        if (total < 4e6) return;
+        const of = total < 1e7 ? (total / 1e6).toFixed(1) : Math.round(total / 1e6);
+        document.getElementById("loading-progress").textContent = `${(Math.min(done, total) / 1e6).toFixed(1)} of ${of} MB`;
+      }
+    </script>

@@ -4,6 +4,7 @@
 // gives them the elements they expect, and puts their dialogs into side panels.
 (async () => {
   "use strict";
+  siteStarted();
   const $ = id => document.getElementById(id);
 
   // ------------------------------------------------------------ preferences
@@ -625,10 +626,7 @@
   /** What failed, a button to try again, the model list and the theme: the rest of the toolbar has nothing to work on. */
   function failed(message) {
     $("status").textContent = "";
-    $("failed-text").textContent = message;
-    $("failed").hidden = false;
-    $("status-live").textContent = message;
-    $("retry").onclick = () => location.reload();
+    loadingFailed(message);
     $("toolbar").hidden = false;   // the model list is in it
     $("expand-header").hidden = true;
     for (const control of $("toolbar").querySelectorAll("button, select"))
@@ -648,12 +646,30 @@
 
   try {
     let bundle;
+    // A connection can stop without an end: after 20 seconds with nothing new it is given up.
+    const given = new AbortController();
+    let timer;
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => given.abort(new Error("the download has stopped")), 20000);
+    };
     try {
-      const response = await fetch(`models/${id}.json`);
+      wait();
+      const response = await fetch(`models/${id}.json`, { signal: given.signal });
       if (!response.ok) throw new Error(`the server answered ${response.status}`);
-      bundle = await response.json();
+      const parts = [], reader = response.body.getReader();
+      for (let here = 0; ;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        wait();
+        parts.push(value);
+        loadingProgress(here += value.length, entry.size);
+      }
+      bundle = JSON.parse(await new Blob(parts).text());
     } catch (error) {
       throw new Error(`its file, models/${id}.json, could not be loaded (${error.message})`);
+    } finally {
+      clearTimeout(timer);
     }
     insert(bundle);
     sharePreferences(bundle.namespace);

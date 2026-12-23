@@ -49,12 +49,44 @@
         <div class="key-labels" id="labels" aria-hidden="true" hidden></div>
         <div id="face-resize" role="slider" tabindex="0" aria-label="Calculator scale" aria-valuemin="0.1" aria-valuemax="6" aria-valuenow="1" title="Drag to resize the calculator, with Ctrl to any shape; double-click to fit it to the window"></div>
       </div>
+@LOADING@
     </div>
     <div id="failed" hidden><p id="failed-text"></p><button type="button" id="retry">Try again</button></div>
+    <script>
+      /** What did not load, in the ring's place, with a button to try again. Without a text, the ring again. */
+      function loadingFailed(text = "") {
+        const ring = document.getElementById("face-loading"), said = document.getElementById("status-live");
+        if (ring) ring.hidden = !!text;
+        document.getElementById("failed-text").textContent = text;
+        document.getElementById("failed").hidden = !text;
+        document.getElementById("retry").onclick = () => location.reload();
+        if (said) said.textContent = text;
+      }
+      // The page and its script, site.js, may come only in part. Not every browser tells that the rest will not come.
+      (() => {
+        const missing = "This page did not load completely.";
+        let here = 0, since = performance.now(), stopped = false;
+        const look = setInterval(() => {
+          const now = document.getElementsByTagName("*").length;
+          // The script is one element, however long it takes: on a slow line that is no fault yet.
+          const patience = document.querySelector("script[src]") ? 60000 : 20000;
+          if (now > here) {
+            [here, since] = [now, performance.now()];
+            if (stopped) loadingFailed();      // it goes on after all
+            stopped = false;
+          } else if (!stopped && performance.now() - since > patience) loadingFailed(missing), stopped = true;
+        }, 250);
+        globalThis.siteStarted = () => { clearInterval(look); globalThis.siteStarted = null; loadingFailed(); };
+        addEventListener("DOMContentLoaded", () => {
+          clearInterval(look);
+          if (globalThis.siteStarted && (stopped || document.getElementById("failed").hidden)) loadingFailed(missing);
+        });
+      })();
+    </script>
   </main>
   <div id="panels"></div>
 </div>
-<div id="status" aria-hidden="true">Loading…</div>
+<div id="status" aria-hidden="true"></div>
 <div id="status-live" role="status" aria-atomic="true"></div>
 <div id="parked" hidden>
   <div id="settings">
@@ -92,6 +124,6 @@
 </dialog>
 <script>@NOTICEVIEWER@</script>
 <script>const SITE_MODELS = @MODELS@;</script>
-<script src="site.js"></script>
+<script src="site.js" onerror="loadingFailed('This page\'s file site.js could not be loaded.')"></script>
 </body>
 </html>

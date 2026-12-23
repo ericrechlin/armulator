@@ -363,6 +363,7 @@ def check_site(rom33, work):
         for model in there:
             if model != "prime":
                 page_test(f"{model} layouts on the site", sys.executable, "hp30b/tests/layout_test.py", "--model", model, "--site")
+        page_test("loading the site", sys.executable, "lite/tests/loading_test.py", "--site", "--models", ",".join(there))
         dotted = [model for model in there if model in ("35s", "33s", "30b", "20b")]
         if dotted:
             page_test("sizes in landscape", sys.executable, "lite/tests/display_test.py", "--site", "--models", ",".join(dotted))
@@ -434,6 +435,7 @@ def main():
             pages += ["30b", "20b"]
         if pages:
             page_test("screen, sizes and copying", sys.executable, "lite/tests/display_test.py", "--models", ",".join(pages))
+            page_test("loading the pages", sys.executable, "lite/tests/loading_test.py", "--models", ",".join(pages))
         if any(model != "site" for model in models):
             test("the ZIP with every page", sys.executable, "lite/tests/pack_test.py")
         run_tests(jobs)

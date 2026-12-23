@@ -84,12 +84,13 @@ def main():
         if name == "33s" and not arguments.no_firmware:
             given = extra + (["--firmware", str(arguments.rom33s.resolve())] if arguments.rom33s else without)
         lite.run(sys.executable, SITE / "capture.py", out / "models" / f"{name}.json", ROOT / folder / "build.py", *given)
-        listed.append({"id": name, "group": group, "short": short, "full": full})
+        listed.append({"id": name, "group": group, "short": short, "full": full,
+                       "size": (out / "models" / f"{name}.json").stat().st_size})
 
     drawings = icons()
     index = lite.read(SITE / "index.html")
     fields = {"STYLE": styles(), "SITESTYLE": lite.read(SITE / "site.css"), "MODELS": json.dumps(listed),
-              "OPTIONS": options(listed),
+              "OPTIONS": options(listed), "LOADING": lite.read(ROOT / "lite/loading.html").rstrip("\n"),
               "NOTICEVIEWER": lite.read(ROOT / "lite/notices.js")}
     index = re.sub(r"@ICON:([a-z-]+)@", lambda match: drawings[match[1]], index)
     index = re.sub(r"@([A-Z]+)@", lambda match: fields[match[1]], index)

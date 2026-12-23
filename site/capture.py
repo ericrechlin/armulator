@@ -8,7 +8,6 @@ which the Lite page does not have, from the model's own.
 """
 import html
 import json
-import re
 import runpy
 import sys
 from pathlib import Path
@@ -27,8 +26,7 @@ def main():
     def keeping(**given):
         assemble(**given)
         page = lite.read(lite.OUT / f"{given.get('output') or given['name']}.html")
-        payload = re.search(r'<script id="payload" type="application/json">(.*?)</script>', page, re.S)[1]
-        payload, private = json.loads(payload), lite.private_text()
+        payload, private = lite.payload_of(page), lite.private_text()
         for path in lite.landscape(given["faces"]):
             if private.search(path.read_bytes()):
                 sys.exit(f"Private text in {path.name}")
