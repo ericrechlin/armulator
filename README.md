@@ -47,6 +47,9 @@ SHA256SUMS:
 
     python3 lite/pack.py --rom33s A06.sml      # builds them first; --built packs what is in build/
 
+`--site` packs the web site below into `build/modern-emulators-site.zip` instead. Each file in
+them has the date and time of its last change: the newest commit among the files it is made of.
+
 ## Web site
 
     python3 build.py site --rom33s A06.sml
