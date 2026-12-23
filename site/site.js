@@ -516,8 +516,17 @@
   {
     const corner = $("face-resize");
     let held = null;
+    /** However a drag ends, the calculator keeps the size it has been shown at. */
+    function release() {
+      if (!held) return;
+      const { id, moved } = held;
+      held = null;
+      if (moved) keepSize();
+      if (corner.hasPointerCapture(id)) corner.releasePointerCapture(id);
+    }
     corner.addEventListener("pointerdown", event => {
-      if (event.button !== 0 || held) return;
+      if (event.button !== 0 || held && !event.isPrimary) return;   // a second finger changes nothing
+      release();
       const { width, height } = $("stage").getBoundingClientRect();
       held = { id: event.pointerId, x: event.clientX, y: event.clientY, width, height, moved: false };
       corner.setPointerCapture(event.pointerId);
@@ -533,12 +542,23 @@
       const [width, height] = design(), byWidth = x / width, byHeight = y / height;
       resize(held.width / width + (Math.abs(byWidth) >= Math.abs(byHeight) ? byWidth : byHeight));
     });
-    for (const type of ["pointerup", "pointercancel"]) corner.addEventListener(type, event => {
-      if (event.pointerId !== held?.id) return;
-      if (held.moved) keepSize();
-      held = null;
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) corner.addEventListener(type, event => {
+      if (event.pointerId === held?.id) release();
     });
+    // The browser does not always tell that the button was let go, as outside the window: a move without it, wherever
+    // the pointer is now, comes too late to resize. A finger or a pen counts as a button.
+    addEventListener("pointermove", event => {
+      if (event.pointerId === held?.id && !(event.buttons & 1)) release();
+    }, true);
+    addEventListener("blur", release);          // another window is in front
+    addEventListener("keydown", event => {      // before the calculator, for which Esc is a key
+      if (event.key !== "Escape" || !held) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      release();
+    }, true);
     const fit = () => {
+      release();
       $("zoom").value = model?.zoom ?? "fit";
       $("zoom").dispatchEvent(new Event("change"));
     };
@@ -549,6 +569,7 @@
       event.preventDefault();
       event.stopPropagation();   // no key of the calculator
       if (event.key === "Home") { fit(); return; }
+      release();
       resize((Number($("zoom").value) || scaleShown()) + step);
       keepSize();
     });

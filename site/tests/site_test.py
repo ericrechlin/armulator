@@ -759,6 +759,105 @@ async def dragging_an_enlarged_calculator(engine, address):
         check("drag: a finger on the Prime's screen is the Prime's", out == [0, 0], str(out))
     await browser.close()
 
+async def a_drag_of_the_corner_ends(engine, address):
+    """However it ends, the calculator stays at the size last shown, moves without a button do nothing, and the next drag
+    begins where the corner is."""
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 1000, "height": 900})
+    calc = await Calculator(context, address).open("30b")
+    page, corner = calc.page, calc.page.locator("#face-resize")
+    # A browser that does not tell of the end, for the ways that need one.
+    await calc.js("""(() => { window.deaf = false;
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+          addEventListener(type, event => { if (deaf) event.stopImmediatePropagation(); }, true); })()""")
+
+    async def width():
+        await asyncio.sleep(.3)
+        return await calc.js("stage.getBoundingClientRect().width")
+
+    async def drag(x, y, up=True):
+        await corner.scroll_into_view_if_needed()
+        box = await corner.bounding_box()
+        at = box["x"] + 9, box["y"] + 9
+        await page.mouse.move(*at)
+        await page.mouse.down()
+        for step in range(1, 6):
+            await page.mouse.move(at[0] + x * step / 5, at[1] + y * step / 5)
+        if up:
+            await page.mouse.up()
+        return await width()
+
+    async def home():
+        await corner.focus()
+        await page.keyboard.press("Home")
+        return await width()
+
+    async def ends(name, end, deaf=False):
+        """drag, end it in this way, move about, and drag again"""
+        start = await home()
+        await calc.js(f"void (deaf = {str(deaf).lower()})")
+        shown = await drag(-60, -160, up=False)
+        check(f"corner, {name}: the drag resizes", shown < start - 40, f"{start} {shown}")
+        await end()
+        await page.mouse.move(300, 300)
+        await page.mouse.move(120, 200)
+        after = await width()
+        check(f"corner, {name}: the size stays", abs(after - shown) <= 1, f"{shown} {after}")
+        kept = await calc.js("Number(localStorage.getItem(Object.keys(localStorage).find(key => key.endsWith(':zoom')))) === Number(zoom.value)")
+        check(f"corner, {name}: and is stored", kept)
+        await calc.js("void (deaf = false)")
+        await page.mouse.up()
+        again = await drag(30, 80)
+        check(f"corner, {name}: the next drag begins there", 20 < again - after < 60, f"{after} {again}")
+
+    # Two drags with Home between, and one let go beside the window: Firefox does not always tell of the end here.
+    start = await width()
+    await drag(-150, -200)
+    check("corner: Home after a drag fits it", abs(await home() - start) <= 1)
+    second = await drag(60, 60)
+    check("corner: a second drag begins where the corner is", 20 < second - start < 90, f"{start} {second}")
+    await home()
+    beside = await drag(400, 0)
+    await page.mouse.move(300, 300)
+    await page.mouse.move(120, 200)
+    after = await width()
+    check("corner: let go beside the window, it is not resized any more", after >= start - 1 and abs(after - beside) <= 1, f"{start} {beside} {after}")
+
+    await ends("let go", page.mouse.up)
+    await ends("let go unnoticed", page.mouse.up, deaf=True)
+    await calc.js("""void document.getElementById("face-resize").addEventListener("pointerdown", event => window.pointer = event.pointerId)""")
+    await ends("the pointer lost", lambda: calc.js("void document.getElementById('face-resize').releasePointerCapture(pointer)"))
+    await ends("another window in front", lambda: calc.js("void dispatchEvent(new Event('blur'))"))
+    before = await calc.js("lite.display()")
+    await ends("Esc", lambda: page.keyboard.press("Escape"))
+    check("corner, Esc: is no key of the calculator then", await calc.js("lite.display()") == before, str(await calc.js("lite.display()")))
+    size = await width()
+    await page.reload()
+    await calc.ready()
+    check("corner: the last size is there after a reload", abs(await width() - size) <= 1, f"{size} {await width()}")
+    check("corner: the drags ended without errors", not calc.errors, str(calc.errors))
+    await context.close()
+
+    if engine.name == "chromium":   # only Chromium takes real touches from a test
+        context = await browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        calc = await Calculator(context, address).open("35s")
+        page, corner = calc.page, calc.page.locator("#face-resize")
+        devtools = await context.new_cdp_session(page)
+        for kind in ("touchCancel", "touchEnd"):
+            box, start = await corner.bounding_box(), await width()
+            x, y = box["x"] + 9, box["y"] + 9
+            for step in range(8):
+                await devtools.send("Input.dispatchTouchEvent", {"type": "touchMove" if step else "touchStart",
+                                    "touchPoints": [{"x": x - 3 * step, "y": y - 10 * step, "id": 0}]})
+                await asyncio.sleep(.02)
+            shown = await width()
+            await devtools.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": []})
+            after = await width()
+            check(f"corner, {kind}: the size stays", shown < start - 15 and abs(after - shown) <= 1, f"{start} {shown} {after}")
+        await context.close()
+    await browser.close()
+
+
 async def the_corner_resizes_the_calculator(engine, address):
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
@@ -960,6 +1059,7 @@ FAULTS = {theme_without_storage: ("30b",), leaving_the_keypad: ("30b", "35s"), l
           model_list_by_keyboard: ("20b", "30b", "35s"), address_names_the_model: ("10bii", "20b", "30b", "35s"), panel_on_a_small_phone_on_its_side: ("30b",),
           toolbar_on_a_phone: ("30b", "39gii", "prime"), speed_text_fits_the_panel: ("35s",), model_file_cannot_be_loaded: ("30b",),
           dragging_an_enlarged_calculator: ("35s", "prime"), the_corner_resizes_the_calculator: ("30b", "35s"),
+          a_drag_of_the_corner_ends: ("30b", "35s"),
           message_names_a_button_that_is_there: ("30b", "prime")}
 
 
