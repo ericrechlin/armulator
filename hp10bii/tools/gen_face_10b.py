@@ -401,13 +401,14 @@ class Run:
 def case(f, layout):
     L = LAYOUTS[layout]
     # the shell: a rounded block for the top corners, the outline from there down, and a lighter skin inside it
-    # (the block is as wide as the outline is at its start, so the two meet without a step)
+    # (the block is as wide as the outline is at its start, and the outline starts where the block's upper corners end,
+    # before its lower ones begin: so the two meet without a step)
     f.place = G.sliced(*L['case']) if L['case'] else None
     f.fill(1, 1, 565, 30, '#303032', 15)
-    f.path('#303032', outline_path(OUTLINE, (400, 20), (0, 0)))
+    f.path('#303032', outline_path(OUTLINE, (400, 15.5), (0, 0)))
     f.fill(2.6, 2.6, 561.8, 30, CASE, 13.5)
     inner = [(x - 1.6, y if y < 1000 else y - 1.6) for x, y in OUTLINE]
-    f.path(CASE, outline_path(inner, (400, 20), (0, 0)))
+    f.path(CASE, outline_path(inner, (400, 17), (0, 0)))
     plastic(f)
     stretched, f.place = f.place, None
     # the silver top, brushed
@@ -492,9 +493,11 @@ def plastic(f):
         right = max(edge_x(y), edge_x(y + step)) - inset
         left = 567 - right
         edge = mix(rim, base, min(1, max(0, (y - fade[0]) / (fade[1] - fade[0]))))
-        f.across(left, y, ramp, step, edge, base, 0, ' texture grain 9 5 21 7')
-        f.across(right - ramp, y, ramp, step, base, edge, 0, ' texture grain 9 5 22 7')
-        f.shade(left + ramp, y, right - left - 2 * ramp, step, base, base, 0, ' texture grain 9 5 23 7')
+        top = max(y, 8)             # the first one stays inside the case's round corners
+        high = y + step - top
+        f.across(left, top, ramp, high, edge, base, 0, ' texture grain 9 5 21 7')
+        f.across(right - ramp, top, ramp, high, base, edge, 0, ' texture grain 9 5 22 7')
+        f.shade(left + ramp, top, right - left - 2 * ramp, high, base, base, 0, ' texture grain 9 5 23 7')
     # the foot: columns down to the lower edge
     x = 33
     while x < 534:

@@ -14,6 +14,7 @@ import asyncio
 import hashlib
 import io
 import json
+import math
 import re
 import sys
 import tempfile
@@ -96,6 +97,7 @@ def face_file():
         text = (ROOT / f"hp10bii/faces/{name}.face").read_text(encoding="utf-8")
         check(f"hp10bii/faces/{name}.face is what tools/gen_face_10b.py writes", text == gen_face_10b.face(rpn, layout))
         one_face(name, text)
+        case_corners(name, text)
     for layout in ("tall", "wide"):
         rpn_face(layout)
 
@@ -118,6 +120,33 @@ def one_face(name, text):
     near = [item for item in labels_beside(text) if item[0] < 3.5]     # 1.75 of the photograph's pixels
     check(f"{name}: every label is free of the keys", not near, str(near[:4]))
     sign_centred(text)
+
+
+def case_corners(name, text):
+    """The case is a rounded block at the top and the outline from there down: no step where they meet, and nothing
+    that lies on the case sticks out at its round corners."""
+    lines = text.splitlines()
+    shell = None
+    for colour in ("#303032", "#414144"):
+        at = next(i for i, line in enumerate(lines) if line.startswith("rect ") and line.endswith("fill " + colour))
+        x, y, w, h = map(float, lines[at].split()[1:5])
+        r = float(lines[at].split()[6])
+        shell = shell or (x, y, w, r)
+        path = next(line.split() for line in lines[at:] if line.startswith("path " + colour))
+        start = float(path[4])
+        # what the block's own corners leave open there: above the outline's start (lower corners), below it (upper ones)
+        deep = [r - math.sqrt(r * r - min(r, max(0, d)) ** 2) for d in (start - (y + h - r), y + r - start)]
+        check(f"{name}: the case's outline has no step at the top corners ({colour})", max(deep) < .1, str(deep))
+    x, y, w, r = shell
+    out = []
+    for line in lines:
+        if line.startswith("rect ") and "texture grain" in line:
+            gx, gy, gw = map(float, line.split()[1:4])
+            if gy < y + r:
+                edge = x + r - math.sqrt(r * r - (y + r - gy) ** 2)
+                if gx < edge - .01 or gx + gw > 2 * x + w - edge + .01:
+                    out.append((gx, gy, round(edge, 2)))
+    check(f"{name}: the case's grain stays inside its corners", not out, str(out[:2]))
 
 
 def rpn_face(layout):
