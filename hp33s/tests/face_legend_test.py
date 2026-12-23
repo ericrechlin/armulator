@@ -162,6 +162,7 @@ def centred():
 
 
 def main():
+    wide = g.face('wide')
     other = []                                      # letters drawn from another font's outlines
     draw = g.T.draw_glyph
     g.T.draw_glyph = lambda f, char, *rest: (other.append(char), draw(f, char, *rest))[1]
@@ -171,6 +172,9 @@ def main():
     with open(os.path.join(HERE, '..', 'faces', '33s.face'), encoding='utf-8') as file:
         if file.read() != text:
             bad.append('faces/33s.face is not the generator\'s output')
+    with open(os.path.join(HERE, '..', 'faces', '33s-wide.face'), encoding='utf-8') as file:
+        if file.read() != wide:
+            bad.append('faces/33s-wide.face is not the generator\'s output')
     keys = {}
     for code in range(44):
         corners = g.key_corners(*divmod(code - g.DOWN, 5)) if code >= g.DOWN else g.bar_corners(code)[0]
@@ -191,7 +195,8 @@ def main():
             bad.append('%s leaves its key %d' % (name, key))
     drawn_keys['pad'] = outline(g.BLOCK, 0)
     bad += base_lines() + nearer_their_keys(drawn_keys) + centred()
-    bad += split_words(os.path.join(HERE, '..', 'faces', '33s.face'))
+    for name in ('33s.face', '33s-wide.face'):
+        bad += split_words(os.path.join(HERE, '..', 'faces', name))
     print('\n'.join(bad) if bad else 'PASS: %d legends, %d of them shift legends, %d on keys' % (
         len(legends), len(g.SHIFT), len(g.PRIMARY)))
     return 1 if bad else 0

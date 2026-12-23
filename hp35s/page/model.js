@@ -429,7 +429,7 @@ function createModel(host) {
       const lcd = $("lcd");
       lcd.style.borderRadius = `${(CORNER * lcd.getBoundingClientRect().width / 388).toFixed(2)}px`;
     },
-    faces: { portrait: MODEL.name },
+    faces: { portrait: MODEL.name, landscape: `${MODEL.name}-wide` },
     stateName: `hp-${MODEL.name}`,
     stateExtension: `${MODEL.name}state`,
     crashMessage: "The calculator stopped with an error. Reload the page to start it again.",

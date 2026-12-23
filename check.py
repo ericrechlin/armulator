@@ -205,6 +205,7 @@ def check_35s(rom, work):
     if built:
         step("35s core's size in the page", sys.executable, "hp35s/tests/core_size_test.py")
         page_test("35s page", sys.executable, "hp35s/tests/page_test.py", "--firmware", image)
+        page_test("35s layouts", sys.executable, "hp30b/tests/layout_test.py", "--model", "35s", "--rom", image)
 
 
 def check_33s(rom, work):
@@ -224,6 +225,7 @@ def check_33s(rom, work):
     if built:
         step("33s core's size in the page", sys.executable, "hp35s/tests/core_size_test.py", "33s")
         page_test("33s page", sys.executable, "hp33s/tests/page_test.py", "--firmware", image)
+        page_test("33s layouts", sys.executable, "hp30b/tests/layout_test.py", "--model", "33s", "--rom", image)
 
 
 def check_site(rom33):

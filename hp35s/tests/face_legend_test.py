@@ -29,6 +29,7 @@ def distance(points, box):
 
 
 def main():
+    wide = g.face('wide')
     other = []                                      # letters drawn from another font's outlines
     draw = g.T.draw_glyph
     g.T.draw_glyph = lambda f, char, *rest: (other.append(char), draw(f, char, *rest))[1]
@@ -37,6 +38,8 @@ def main():
     bad = ["the outline of '%s' is another font's" % char for char in sorted(set(other))]
     if (ROOT / "hp35s/faces/35s.face").read_text(encoding="utf-8") != text:
         bad.append("faces/35s.face is not the generator's output")
+    if (ROOT / "hp35s/faces/35s-wide.face").read_text(encoding="utf-8") != wide:
+        bad.append("faces/35s-wide.face is not the generator's output")
     keys = {k["code"]: k for k in g.keys()}
     outlines = wells()
     rows = {}

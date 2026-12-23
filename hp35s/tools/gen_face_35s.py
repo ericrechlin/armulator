@@ -99,7 +99,14 @@ def ramp(f, x, w, stops, steps=3):
                     T.mix(ca, cb, e0), T.mix(ca, cb, e1))
 
 
-def case(f):
+PLATE_TONES = [(12, '#413d38'), (120, '#3b3733'), (262, '#37332f'), (283, '#35312d'), (287, '#2f2b28'),
+               (300, '#252220'), (312, '#1c1a18'), (316, '#1a1816'), (322, '#211f1d'), (336, '#272422'),
+               (356, '#2a2724'), (700, '#2a2724'), (1006, '#232120')]
+# the landscape's plate is the keyboard's all over; its upper part, with the screen, is a panel on it: plateau()
+FLAT_TONES = [(12, '#35312e'), (30, '#2a2724'), (700, '#2a2724'), (1006, '#232120')]
+
+
+def case(f, stepped=True):
     """The case is the plate's own near-black charcoal all round, lit from the upper left: a gentle fall of tone down
     each part, a soft metallic sheen across it, the sides turning away, and a gradual rise where the upper part meets
     the keyboard. Only the two side strips are bright."""
@@ -113,11 +120,10 @@ def case(f):
     # keyboard, lit from above: its top is the lightest, a bright line runs along the edge where it turns down, the
     # slope down to the keyboard faces away from the light and falls into shade, and the keyboard lies lower and
     # darker, with a soft shadow the step casts on it.
-    ramp(f, px, pw, [(12, '#413d38'), (120, '#3b3733'), (262, '#37332f'), (283, '#35312d'), (287, '#2f2b28'),
-                     (300, '#252220'), (312, '#1c1a18'), (316, '#1a1816'), (322, '#211f1d'), (336, '#272422'),
-                     (356, '#2a2724'), (700, '#2a2724'), (1006, '#232120')], steps=2)
-    f.shade(*D(px, 281.5, pw, 2.5), '#6b655e00', '#7d766d')           # the bright line where the plateau's top turns down
-    f.shade(*D(px, 284, pw, 2.5), '#7d766d', '#6b655e00')
+    ramp(f, px, pw, PLATE_TONES if stepped else FLAT_TONES, steps=2)
+    if stepped:
+        f.shade(*D(px, 281.5, pw, 2.5), '#6b655e00', '#7d766d')       # the bright line where the plateau's top turns down
+        f.shade(*D(px, 284, pw, 2.5), '#7d766d', '#6b655e00')
     # the plate curves away at the sides: darker towards the edges
     f.across(*D(px, 12, 70, 994), '#00000070', '#00000000')
     f.across(*D(px + pw - 70, 12, 70, 994), '#00000000', '#00000070')
@@ -128,7 +134,18 @@ def case(f):
             f.across(*D(cx, y0, half, y1 - y0), '#fff0dc%02x' % a, '#fff0dc00')
     # the bright rim along the top of the upper part
     f.shade(*D(30 + CUT, 12.5, 470 - 2 * CUT, 1.6), '#6a655f', '#4a4540', D(1))
-    trim(f)
+
+
+def plateau(f, right, bottom):
+    """The landscape's raised part, with the screen on it: from the plate's upper left corner to `right` and `bottom`
+    (drawing units), in the upright plateau's tones, with the bright line along the edges where it turns down."""
+    x, y = 24 + CUT, 12
+    soft(f, *D(x, y + 20, right - x, bottom - y - 20), D(10), 16, .6)
+    f.shade(*D(x, y, right - x, bottom - y), '#7d766d', '#7d766d', D(10))
+    f.shade(*D(x, y, right - x - 1.6, bottom - y - 1.6), '#413d38', '#35312d', D(9))
+    f.across(*D(x, y + 1, 70, bottom - y - 12), '#00000060', '#00000000')
+    f.across(*D(120, y + 2, 130, bottom - y - 5), '#fff0dc00', '#fff0dc0c')
+    f.across(*D(250, y + 2, 130, bottom - y - 5), '#fff0dc0c', '#fff0dc00')
 
 
 def trim(f):
@@ -160,10 +177,10 @@ def recess(f):
     f.fill(gx, gy, gw, gh, PAPER, D(GLASS_RADIUS))
 
 
-def titles(f):
+def titles(f, badge=(0, 0)):
     f.text(D(70.5), D(56), 30.4, '#f4f1ea', 'HP 35s', 'medium', 'left')
     f.text(D(70.5), D(81), 32.2, '#f4f1ea', 'Scientific Calculator', 'medium', 'left')
-    ex, ey, ew, eh = D(382, 42, 77, 77 * 98 / 155)
+    ex, ey, ew, eh = D(382 + badge[0], 42 + badge[1], 77, 77 * 98 / 155)
     T.G.emblem(f, ex, ey, ew, eh, {
         '#121215': '#202022', '#535355': '#5c5c60', '#252527': '#101012', '#f3f0ed': '#f1f1f3',
         '#a6a5a7': '#b4b5bb', '#f5f3f1': '#f3f3f5', '#77777a': '#828288', '#262628': '#101012'})
@@ -780,28 +797,79 @@ class Narrowed(G.Face):
         super().text(x - CUT * G_, y, size, color, value, weight, align)
 
 
-def face():
+# The two layouts, in drawing units: the size, the place of the case (its middle stretched; None: as it is drawn), how far
+# the title, the badge (from the title), the screen and each row of keys move. The landscape has the three upper rows and
+# the arrow keys under the screen, and the rows from ENTER down beside it. `compact`: the plate alone, without the case and
+# the title: its size, its case, and how far the screen and each row then move. `panel`: plateau()'s edges.
+# Compact's own plate waits off the face, `park` from its place.
+LAYOUTS = {
+    'tall': dict(
+        size=None, case=None, title=(0, 0), badge=(0, 0), screen=(0, 0), rows=((0, 0),) * 8,
+        compact=dict(size=(473, 857), park=(560, 0), case=(((0, -30), (60, 41), (450, 431), (513, 503)),
+                                            ((12, -10), (262, 165), (287, 176), (356, 222), (1006, 880))),
+                     screen=(-19, -95), rows=(-19, -134))),
+    'wide': dict(
+        size=(985, 545), case=(((60, 60), (450, 922)), ((40, 40), (960, 485))), panel=(501, 256),
+        title=(0, -12), badge=(489, 3), screen=(0, -12),
+        rows=((0, -56),) * 3 + ((473, -455), (473, -455), (473, -456), (473, -458), (473, -460)),
+        compact=dict(size=(945, 437), park=(0, 600), case=(((0, -30), (60, 36), (450, 909), (513, 978)),
+                                            ((12, -10), (40, 18), (960, 420), (1006, 466))),
+                     panel=(477, 180), screen=(-24, -83), rows=(-24, -94))),
+}
+
+
+def face(layout='tall'):
     f = Narrowed(SCALE)
+    L = LAYOUTS[layout]
+    size = tuple(round(v * G_) for v in L['size']) if L['size'] else SIZE
+    small = L['compact']
+    move = lambda off: G.moved(*D(*off)) if layout != 'tall' else None
+    slices = lambda case: G.sliced(*[[D(*knot) for knot in axis] for axis in case]) if case else None
+    crop, actions = G.compact_view(D(*small['size']), SCALE, {
+        'plate': D(-small['park'][0], -small['park'][1]), 'screen': D(*small['screen']), 'keys': D(*small['rows'])}, ('case', 'title'))
     del LEGENDS[:], SHIFT[:], PRIMARY[:]
     x, y, w, h = (v * SCALE for v in D(*DISPLAY))
+    x, y = x + D(L['screen'][0]) * SCALE, y + D(L['screen'][1]) * SCALE
     w, h = 2 * round(w / 2), 2 * round(h / 2)
     head = ['face 1', '# HP 35s: our own drawing of the calculator.', '# Generated by tools/gen_face_35s.py: edit that, not this file.',
-            'size %d %d' % (SIZE[0] * SCALE, SIZE[1] * SCALE), 'aspect free', 'background #00000000']
+            'size %d %d' % (size[0] * SCALE, size[1] * SCALE), 'aspect free', crop, 'background #00000000']
     head += ['font %s "PrimeJost-%s.ttf"' % (name, style) for name, style in (('regular', 'Regular'), ('medium', 'Medium'), ('bold', 'Bold'))]
+    f.group('screen', head)
     head += ['display %d %d %d %d %s %s' % (round(x - CUT * G_ * SCALE), round(y), w, h, PAPER, LCD_INK), 'matrix %d %d' % (w // 2, h // 2)]
-    case(f)
+    f.group('case')
+    f.place = slices(L['case'])
+    case(f, 'panel' not in L)
+    if 'panel' in L:
+        f.place = None
+        plateau(f, *L['panel'])
+    f.place = slices(L['case'])
+    trim(f)
+    f.group('plate')
+    f.place = G.parked(slices(small['case']), D(*small['park']))
+    case(f, 'panel' not in L)
+    if 'panel' in small:
+        f.place = G.moved(*D(small['park'][0] - 24, small['park'][1] - 8))
+        plateau(f, small['panel'][0] + 24, small['panel'][1])
+    f.group('title')
+    f.place = move(L['title'])
+    titles(f, L['badge'])
+    f.group('screen')
+    f.place = move(L['screen'])
     recess(f)
-    titles(f)
-    hot = []
+    f.group('keys')
+    hot = ['compact-group keys']
     table = keys()
     for key in table:
+        f.place = move(L['rows'][key['row']])
         top_label(f, key)
         hot.append(draw_key(f, key))
+    f.place = move(L['rows'][0])
     hot += arrow_keys(f)
     cluster_labels(f)
+    f.place = move(L['rows'][7])
     # ab/c, under the point key
     ab_c(f, 326, 1282, '#e2503f')
-    return tenths(cool('\n'.join(head + hot + f.lines) + '\n'))
+    return tenths(cool('\n'.join(head + hot + f.lines + actions) + '\n'))
 
 
 # The two-story "a" of Jost itself (the font's default "a"; the calculator's fonts carry the single-story one),
@@ -880,5 +948,6 @@ def cluster_labels(f):
 
 
 if __name__ == '__main__':
-    with open(os.path.join(sys.argv[1], '35s.face'), 'w', encoding='utf-8', newline='\n') as file:
-        file.write(face())
+    for name, layout in (('35s', 'tall'), ('35s-wide', 'wide')):
+        with open(os.path.join(sys.argv[1], name + '.face'), 'w', encoding='utf-8', newline='\n') as file:
+            file.write(face(layout))
