@@ -61,7 +61,7 @@ SECONDS = {"prime test_paste": 640, "prime test_places": 530, "prime test_bracke
            "site page": 250, "prime test_touch": 230, "prime test_held": 225, "screen, sizes and copying": 215, "30b page": 215,
            "prime test_files": 205, "20b page": 195, "prime test_drop": 120, "35s page": 105, "10bII+ page": 100, "prime test_dpad": 70,
            "prime test_compact": 75, "33s page": 68, "prime test_wheel": 62, "prime test_labels": 57}
-ALONE = ("test_lastcalc", "web/calculator-check.mjs")   # the Prime's tests that measure time
+ALONE = ("test_files", "test_lastcalc", "web/calculator-check.mjs")   # the Prime's tests that measure time
 JOBS = 8
 # What each model needs from the web: its name, the file, and the script that gets it. (The Prime's go to their own place.)
 FETCH = {"prime": ("HP's Prime files", "", "prime/tools/fetch-hp-files.py"),
@@ -406,6 +406,10 @@ def main():
             step("prime core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "prime")
             step("prime test_fresh", sys.executable, "prime/page/test_fresh.py")   # it builds, so not beside the others
             for name in PRIME_TESTS:
+                if name == "test_paste":   # its time limits get a turn of their own: beside other tests they fail for no fault of the page
+                    page_test("prime test_paste", sys.executable, "prime/page/test_paste.py", "--untimed")
+                    page_test("prime test_paste, time limits", sys.executable, "prime/page/test_paste.py", "--timed", alone=True)
+                    continue
                 page_test(f"prime {name}", sys.executable, f"prime/page/{name}.py",
                           browsers=("chromium",) if name == "test_files" else BROWSERS, alone=name in ALONE)
             if step("build what the Prime's Node checks load", "bash", "prime/tools/build-web.sh"):

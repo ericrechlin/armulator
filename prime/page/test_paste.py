@@ -217,14 +217,39 @@ TAKE = """(() => { const w = window.__w;
   const out = [Math.max(0, ...w.gaps) - 50, [...w.texts].filter(t => t.startsWith('Typing')).length];
   w.gaps = []; w.texts = new Set(); w.last = performance.now(); return out; })()"""
 BLOCK_LIMIT = 250  # ms the page may be blocked in one piece while it types
+JUDGE = True       # with --untimed the longest block is printed only: beside other tests it says nothing about the page
 
 
 async def stays_alive(calc, label, expect_progress=True):
     """No block over BLOCK_LIMIT (a 50 ms timer) and the progress text moved, since the last call."""
     block, texts = await calc.js(TAKE)
-    check(f"{label}: the page is never blocked over {BLOCK_LIMIT} ms", block <= BLOCK_LIMIT, f"blocked {block:.0f} ms")
+    if JUDGE:
+        check(f"{label}: the page is never blocked over {BLOCK_LIMIT} ms", block <= BLOCK_LIMIT, f"blocked {block:.0f} ms")
+    else:
+        print(f"      {label}: blocked {block:.0f} ms at most", flush=True)
     if expect_progress:
         check(f"{label}: the progress text changes", texts >= 3, f"{texts} different texts")
+
+
+async def long_lines(calc):
+    """A long line in Home and in CAS: the page stays alive."""
+    for view, keys in (("Home", [HOME]), ("CAS", [CAS])):
+        await calc.keys(HOME, ESC, *keys, ESC, wait=2)
+        await calc.js(TAKE)
+        message = await calc.paste("1+" * 2000)
+        check(f"{view}: 2,000 terms are typed", message.startswith("Typed"), message)
+        await stays_alive(calc, view)
+
+
+async def timed(calc, program):
+    """Only what has a time limit: the program, and the long lines."""
+    await calc.new_document(ONE)
+    await calc.js(TAKE)
+    message = await calc.paste(program)
+    check("the program is typed", message.startswith("Typed"), message)
+    await stays_alive(calc, "program editor")
+    await calc.leave_and_save()
+    await long_lines(calc)
 
 
 async def stop_by(calc, label, how):
@@ -268,7 +293,7 @@ async def repeat_program(calc, program, runs):
               message if exact else f"first difference at character {first}: wanted {wanted[first - 20:first + 30]!r}, stored {stored[at + first - 20:at + first + 30]!r}")
 
 
-async def session(playwright, name, program, shots, runs=0, busy=0, speed=None):
+async def session(playwright, name, program, shots, runs=0, busy=0, speed=None, only_timed=False):
     print(f"== {name}", flush=True)
     with tempfile.TemporaryDirectory() as work:
         file = Path(work) / "prime.html"
@@ -283,6 +308,11 @@ async def session(playwright, name, program, shots, runs=0, busy=0, speed=None):
         await calc.js(WATCH)
         if speed:
             await set_speed(calc, speed)
+        if only_timed:
+            await timed(calc, program)
+            check("no page errors", not calc.errors, "; ".join(calc.errors[:3]))
+            await calc.context.close()
+            return
         if runs:
             burners = [subprocess.Popen([sys.executable, "-c", "while True: pass"]) for _ in range(busy)]
             try:
@@ -509,14 +539,7 @@ async def session(playwright, name, program, shots, runs=0, busy=0, speed=None):
                 answers.append(await calc.screen())
             check(f"{view}: {call} runs the program", same(answers[0], answers[1], (230, 186, 320, 212)))
 
-        # A long line in Home and in CAS: the page stays alive.
-        for view, keys in (("Home", [HOME]), ("CAS", [CAS])):
-            await calc.keys(HOME, ESC, *keys, ESC, wait=2)
-            await calc.js(TAKE)
-            long_line = "1+" * 2000
-            message = await calc.paste(long_line)
-            check(f"{view}: 2,000 terms are typed", message.startswith("Typed"), message)
-            await stays_alive(calc, view)
+        await long_lines(calc)
         # Stopping: by Esc, and by a second click on the button.
         await stop_by(calc, "Esc", lambda: calc.page.keyboard.press("Escape"))
         await stop_by(calc, "second click", lambda: calc.page.locator("#paste").click())
@@ -547,7 +570,12 @@ async def main():
     parser.add_argument("--brackets", type=int, default=0, help="only the empty brackets, this many times")
     parser.add_argument("--record", type=Path, help="where --brackets writes what differed")
     parser.add_argument("--speed", type=int, help="with the calculator fixed at this many MIPS (--runs, --brackets)")
+    limits = parser.add_mutually_exclusive_group()
+    limits.add_argument("--timed", action="store_true", help="only what has a time limit; nothing else should run then")
+    limits.add_argument("--untimed", action="store_true", help="everything, but no time limit fails: for a run beside other tests")
     arguments = parser.parse_args()
+    global JUDGE
+    JUDGE = not arguments.untimed
     program = arguments.program.read_text(encoding="utf-8")
     async with async_playwright() as playwright:
         for name in arguments.browsers:
@@ -555,7 +583,7 @@ async def main():
                 record = arguments.record or Path(tempfile.mkdtemp(prefix="paste-record-"))
                 await brackets_many(playwright, name, arguments.brackets, arguments.busy, record, arguments.speed)
                 continue
-            await session(playwright, name, program, arguments.shots, arguments.runs, arguments.busy, arguments.speed)
+            await session(playwright, name, program, arguments.shots, arguments.runs, arguments.busy, arguments.speed, arguments.timed)
     if FAILURES:
         print(f"{len(FAILURES)} failed")
         sys.exit(1)
