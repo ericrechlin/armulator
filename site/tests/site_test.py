@@ -27,6 +27,7 @@ from playwright.async_api import async_playwright
 
 SITE = Path(__file__).resolve().parents[2] / "build" / "site"
 FAILURES = []
+UNTESTED = []   # what this run left out
 
 
 def check(name, good, detail=""):
@@ -774,9 +775,13 @@ async def message_names_a_button_that_is_there(engine, address):
     await browser.close()
 
 
-async def fault_tests(engine, address, only):
-    for test in FAULTS:
+async def fault_tests(engine, address, only, there):
+    for test, needed in FAULTS.items():
         if only and test.__name__ not in only:
+            continue
+        lacking = [model for model in needed if model not in there]
+        if lacking:
+            UNTESTED.append(f"{test.__name__} (needs the {' and the '.join(lacking)})")
             continue
         try:
             await test(engine, address)
@@ -784,7 +789,11 @@ async def fault_tests(engine, address, only):
             check(f"{test.__name__}: ran", False, repr(error)[:400])
 
 
-FAULTS = [theme_without_storage, leaving_the_keypad, lists_clicked_with_the_mouse, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, toolbar_on_a_phone, speed_text_fits_the_panel, model_file_cannot_be_loaded, dragging_an_enlarged_calculator, message_names_a_button_that_is_there]
+# Each with the models it works on.
+FAULTS = {theme_without_storage: ("30b",), leaving_the_keypad: ("30b", "35s"), lists_clicked_with_the_mouse: ("30b",),
+          model_list_by_keyboard: ("20b", "30b", "35s"), panel_on_a_small_phone_on_its_side: ("30b",),
+          toolbar_on_a_phone: ("30b", "39gii", "prime"), speed_text_fits_the_panel: ("35s",), model_file_cannot_be_loaded: ("30b",),
+          dragging_an_enlarged_calculator: ("35s", "prime"), message_names_a_button_that_is_there: ("30b", "prime")}
 
 
 async def main():
@@ -804,9 +813,9 @@ async def main():
         raise SystemExit(f"build/site has no firmware for {', '.join(sorted(set(models) & set(skipped)))}")
     models = [model for model in models if model not in skipped]
     # Those named with --models are all there; without it, every model of the site was meant.
-    skipping = f"NOT TESTED: {', '.join(sorted(skipped))}, built without firmware" if skipped and not arguments.models else ""
-    if skipping:
-        print(skipping, flush=True)
+    if skipped and not arguments.models:
+        UNTESTED.append(f"{', '.join(sorted(skipped))}, built without firmware")
+    there = set(listed) - set(skipped)
     if not models:
         raise SystemExit("no model to test")
     if arguments.shots:
@@ -818,7 +827,7 @@ async def main():
         async with async_playwright() as playwright:
             for engine in arguments.engines:
                 print(f"== {engine}", flush=True)
-                await fault_tests(getattr(playwright, engine), address, arguments.faults)
+                await fault_tests(getattr(playwright, engine), address, arguments.faults, there)
                 if arguments.faults is not None:
                     continue
                 browser = await getattr(playwright, engine).launch()
@@ -833,13 +842,15 @@ async def main():
                         await chrome_test(browser, address, f"http://127.0.0.1:{root.server_port}/", models, arguments.shots, engine)
                     except Exception as error:
                         check("the page around the calculators ran", False, repr(error)[:400])
+                elif "30b" not in there:
+                    UNTESTED.append("the page around the calculators (needs the 30b)")
                 await browser.close()
         under.shutdown()
         root.shutdown()
     print(f"\n{len(FAILURES)} failed" if FAILURES else "\nall passed")
-    if skipping:
-        print(skipping)
-    raise SystemExit(1 if FAILURES else 77 if skipping else 0)
+    if UNTESTED:
+        print(f"NOT TESTED: {'; '.join(dict.fromkeys(UNTESTED))}")
+    raise SystemExit(1 if FAILURES else 77 if UNTESTED else 0)
 
 
 if __name__ == "__main__":
