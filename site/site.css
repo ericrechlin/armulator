@@ -4,7 +4,7 @@
   #model-buttons { display: contents }
   #home { color: var(--text); font-weight: 600; text-decoration: none; padding: 0 .2rem; max-width: 12em;
     overflow: hidden; text-overflow: ellipsis }
-  #home[href]:hover { text-decoration: underline }
+  #home:hover { text-decoration: underline }
   .model-box { position: relative; display: inline-flex; align-items: center; min-height: 2rem; padding: 0 1.5rem 0 .6rem;
     background: var(--control); border: 1px solid var(--border); border-radius: 5px; font-weight: 600 }
   .model-box::after { content: "▾"; position: absolute; right: .5rem; color: var(--muted); pointer-events: none }

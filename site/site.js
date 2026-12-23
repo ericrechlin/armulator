@@ -24,10 +24,12 @@
 
   $("model").value = id;
   $("model-short").textContent = entry.short;
-  if (location.pathname === "/") {   // nothing above it to go to
-    $("home").removeAttribute("href");
-    $("home").removeAttribute("title");
-  }
+  // The name at the top left is that of the folder the page is in; at the top of a server there is none.
+  const folder = location.pathname.replace(/[^/]*$/, "").split("/").filter(Boolean).pop() || "";
+  let named = folder;
+  try { named = decodeURIComponent(folder); } catch { /* shown as written */ }
+  $("home").textContent = named;
+  $("home").hidden = !named;
 
   const theme = () => read("armulator:theme") ?? "auto";
   if (theme() !== "auto") document.documentElement.dataset.theme = theme();

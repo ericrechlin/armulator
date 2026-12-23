@@ -54,7 +54,8 @@ SHA256SUMS:
 
 writes `build/site/`: one page with every calculator, to be put on a web server
 (it does not work from a file). Choose the model at the top left; its core and
-firmware are loaded only then, from `models/`. Each model's state is kept in the
+firmware are loaded only then, from `models/`. The name at the top left is that of the folder
+the page is in. Each model's state is kept in the
 browser separately. Each calculator there is the one of its single-file page,
 with the same core, face and keys. The build needs what the six pages need, the
 Prime's files included.
