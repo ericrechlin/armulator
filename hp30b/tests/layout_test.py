@@ -135,6 +135,11 @@ async def session(playwright, engine, arguments):
     first = await page.evaluate(SHOWN)
     check("a new page shows the calculator upright and whole", not first["turned"] and not first["compact"] and not first["wide"])
     check("Rotate and Compact are offered", await page.is_visible("#rotate") and await page.is_visible("#compact-button"))
+    # At the largest size there is; the sizes of Fit (Smart) are lite/tests/display_test.py's.
+    await page.click("#settings-link")
+    await page.select_option("#zoom", "fit")
+    await page.click("#settings button >> text=Close")
+    await ready(page)
     for turned, compact in LAYOUTS:
         name = called(turned, compact)
         check(f"{name}: the buttons show it", await turn(page, turned, compact))

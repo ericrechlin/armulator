@@ -61,6 +61,11 @@ def joined(line, step, count):
     return max(inside) - min(inside) <= 3, str(inside[:24])
 
 
+# Browsers place things to 1/64 of a CSS pixel; two such roundings are .094 of a pixel where three make one CSS pixel.
+NEAR = .1
+whole = lambda number: abs(number - round(number)) < NEAR
+
+
 async def geometry(page):
     return await page.evaluate("""() => { const r = lcd.getBoundingClientRect(), s = stage.getBoundingClientRect(), a = document.getElementById("stage-area").getBoundingClientRect();
         return { canvas: [lcd.width, lcd.height], css: [r.width * devicePixelRatio, r.height * devicePixelRatio],
@@ -94,8 +99,43 @@ async def zoom(page, value):
     await asyncio.sleep(.6)
 
 
+async def dots(page, model, label, smart):
+    """With Fit (Smart): every dot of the glass is whole pixels of the window."""
+    check(f"{label}: the glass is drawn in the window's own pixels",
+          all(abs(a - b) < NEAR for a, b in zip(smart["canvas"], smart["css"])) and whole(smart["at"][0]) and whole(smart["at"][1]), str(smart))
+    await page.evaluate(f"void {ALL_DOTS[model]}")
+    block = DOTS[model]
+    if model in ("35s", "33s"):
+        radius = await page.evaluate("parseFloat(lcd.style.borderRadius) / lcd.getBoundingClientRect().width")
+        check(f"{label}: the glass's corners are as round as on the drawing", abs(radius - 6 / 388) < .001, str(radius))
+    seen = await page.evaluate(READ, block)
+    check(f"{label}: a dot is a whole number of pixels, across or down", min(abs(seen[s] - round(seen[s])) for s in ("stepX", "stepY")) < .03, f"{seen['stepX']} {seen['stepY']}")
+    for line, step, count in (("across", "stepX", block["across"]), ("down", "stepY", block["down"])):
+        good, detail = even(seen[line], seen[step], count)
+        check(f"{label}: the dots {line} are all alike, with lines between", good, detail)
+
+
+async def layouts(browser, model, address):
+    """Fit (Smart) in the four layouts, upright and landscape, each whole and Compact: a face each, with its own glass."""
+    for width, height, ratio in ((1280, 800, 1), (1500, 1000, 1.5), (844, 390, 3)):
+        context = await browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=ratio)
+        page = await open_page(context, address)
+        for button, name in ((None, "upright"), ("#compact-button", "upright, Compact"), ("#rotate", "landscape, Compact"), ("#compact-button", "landscape")):
+            if button:
+                await page.click(button)
+                await asyncio.sleep(.6)
+            label = f"{model} {width}x{height} at {ratio}, {name}"
+            await zoom(page, "fit")
+            fit = await geometry(page)
+            await zoom(page, "smart")
+            smart = await geometry(page)
+            check(f"{label}: Fit (Smart) is no larger than Fit, and all of it is in sight", smart["stage"][0] <= fit["stage"][0] + 1 and smart["inside"], f"{fit} {smart}")
+            await dots(page, model, label, smart)
+        check(f"{model} {width}x{height} at {ratio}: no page error", not page.errors, str(page.errors))
+        await context.close()
+
+
 async def sizes(browser, model, address, shots, engine):
-    whole = lambda number: abs(number - round(number)) < .07   # browsers place things to 1/64 of a CSS pixel
     for width, height, ratio in ((1100, 850, 1), (1400, 1230, 1), (900, 700, 1.25), (390, 780, 3)):
         label = f"{model} {width}x{height} at {ratio}"
         context = await browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=ratio)
@@ -116,18 +156,7 @@ async def sizes(browser, model, address, shots, engine):
             else:
                 check(f"{label}: no whole pixels in so small a window: Fit (Smart) is Fit", abs(smart["stage"][0] - fit["stage"][0]) < .1)
         else:
-            check(f"{label}: the glass is drawn in the window's own pixels",
-                  all(abs(a - b) < .07 for a, b in zip(smart["canvas"], smart["css"])) and whole(smart["at"][0]) and whole(smart["at"][1]), str(smart))
-            await page.evaluate(f"void {ALL_DOTS[model]}")
-            block = DOTS[model]
-            if model in ("35s", "33s"):
-                radius = await page.evaluate("parseFloat(lcd.style.borderRadius) / lcd.getBoundingClientRect().width")
-                check(f"{label}: the glass's corners are as round as on the drawing", abs(radius - 6 / 388) < .001, str(radius))
-            seen = await page.evaluate(READ, block)
-            check(f"{label}: a dot is a whole number of pixels, across or down", min(abs(seen[s] - round(seen[s])) for s in ("stepX", "stepY")) < .03, f"{seen['stepX']} {seen['stepY']}")
-            for line, step, count in (("across", "stepX", block["across"]), ("down", "stepY", block["down"])):
-                good, detail = even(seen[line], seen[step], count)
-                check(f"{label}: the dots {line} are all alike, with lines between", good, detail)
+            await dots(page, model, label, smart)
             if shots:
                 await page.locator("#lcd").screenshot(path=str(shots / f"{engine}-{model}-{width}-dots.png"))
         check(f"{label}: no page error", not page.errors, str(page.errors))
@@ -229,6 +258,7 @@ async def main():
                 try:
                     await sizes(browser, model, address, arguments.shots, engine)
                     if model in DOTS:
+                        await layouts(browser, model, address)
                         await grid(browser, model, address, arguments.shots, engine)
                     await copying(browser, model, address)
                 except Exception as error:
