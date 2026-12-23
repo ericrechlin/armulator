@@ -19,6 +19,9 @@ from fontTools.pens.recordingPen import RecordingPen
 import jost
 import symbols as S
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'lite', 'tools'))
+from joined import joined  # noqa: E402
+
 K = 1.5                       # design units per photo pixel
 X0, Y0 = 345, 114             # the face's top left corner
 X1, Y1 = 1157, 1852
@@ -976,7 +979,7 @@ def face(wide=False):
             head.append('# sign %d %s %s %s %s %s' % (code, dx(a + ox), dx(b + ox), dy(top + oy), dy(base + oy), value))
             continue
         head.append('# legend %d %s %d %s %s %s %s %s' % (code, line, color, dx(a + ox), dx(b + ox), dy(top + oy), dy(base + oy), value))
-    return '\n'.join(head + keys + f.lines) + '\n'
+    return joined('\n'.join(head + keys + f.lines) + '\n')
 
 
 def write_fonts(out):

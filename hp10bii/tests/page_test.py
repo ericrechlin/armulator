@@ -32,6 +32,7 @@ sys.path.insert(0, str(ROOT / "lite"))
 import fetch  # noqa: E402
 import fetch_rom  # noqa: E402
 import gen_face_10b  # noqa: E402
+from joined import Shape  # noqa: E402
 
 failures = []
 
@@ -219,13 +220,15 @@ def labels_beside(text):
 
 def sign_centred(text):
     """The + of the Σ+ key and the − of its orange Σ− sit on the middle of the Σ's height: found in the face's own
-    lines (the Σ's strokes, and the sign's bars), in white and in orange."""
-    lines = [l.split() for l in text.splitlines() if l.startswith("when key 13 0 ")]
+    lines (the Σ's outline, and the sign's bars), in white and in orange."""
+    lines = [l.split() for l in text.replace("\npath+", "").splitlines() if l.startswith("when key 13 0 ")]
     for name, colour in (("white + on the Σ", gen_face_10b.WHITE), ("orange − on the Σ", gen_face_10b.ORANGE)):
-        strokes = [tuple(map(float, l[5:10])) for l in lines if l[4] == "line" and l[10] == colour]
+        sigma = next((l for l in lines if l[4] == "path" and l[5] == colour), None)
+        check(f"the Σ of the {name} is one outline", sigma)
+        if not sigma:
+            continue
         bars = [tuple(map(float, l[5:9])) for l in lines if l[4] == "rect" and l[-1] == colour]
-        top = min(min(y1, y2) - (w / 2 if y1 == y2 else 0) for _, y1, _, y2, w in strokes)
-        bottom = max(max(y1, y2) + (w / 2 if y1 == y2 else 0) for _, y1, _, y2, w in strokes)
+        _, top, _, bottom = Shape("", sigma[4:]).bounds()
         sign = [b for b in bars if b[1] > top - 5 and b[1] + b[3] < bottom + 5]
         if sign:
             sign_top, sign_bottom = min(b[1] for b in sign), max(b[1] + b[3] for b in sign)

@@ -16,7 +16,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'hp39gii', 'tools', 'face'))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'prime', 'faces', 'tools'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'lite', 'tools'))
 import symbols as S  # noqa: E402  (the HP Prime face's drawn signs)
+from joined import joined  # noqa: E402
 
 # The glass as the page paints it, in the LCD maker's units (page/model.js), and where a unit
 # of it falls in the 20b photograph: the digits and annunciators there give both numbers.
@@ -243,6 +245,14 @@ def triangle(f, cx, cy, w, h, color, way):
     f.polygon(color, *[(cx + px, cy + py) for px, py in pts])
 
 
+def block_arrow(f, color, tail, tip, cy, head, shaft, spread):
+    """a thick shaft and a solid triangular head, `head` long and `spread` high, in one outline: from two pieces, the
+    pixels along their common edge would let the key show through"""
+    base = tip + (head if tail > tip else -head)
+    f.polygon(color, (tail, cy - shaft / 2), (base, cy - shaft / 2), (base, cy - spread / 2), (tip, cy),
+              (base, cy + spread / 2), (base, cy + shaft / 2), (tail, cy + shaft / 2))
+
+
 def legend(f, x, y, size, color, value, bg='#202020', head=.75):
     """A key legend centred on (x, y); `size` is the type size, a capital is about .7 of it."""
     cap = size * .7
@@ -250,8 +260,7 @@ def legend(f, x, y, size, color, value, bg='#202020', head=.75):
     if value in ('up', 'down'):
         triangle(f, x, y, cap * 1.15, cap * .62, color, value)
     elif value == '<-':
-        f.rect(x - cap * .2, y - cap * .12, cap * .85, cap * .24, 0, 'fill ' + color)    # the bar starts at the head's base
-        triangle(f, x - cap * .45, y, cap * .5, cap * head, color, 'left')       # head: how tall its barbs make it
+        block_arrow(f, color, x + cap * .65, x - cap * .7, y, cap * .5, cap * .24, cap * head)     # head: how tall its barbs make it
     elif value == '/':
         f.fill(x - cap * .5, y - cap * .09, cap * 1.0, cap * .18, color, cap * .03)
         for dy in (-.36, .36):
@@ -715,7 +724,7 @@ def face(model, overlay=False, layout='tall'):
                 f.place = move(key)
                 x, y, w, h = key_box(m, key)
                 overlay_sign(f, x + w / 2, y - (12 if row == 0 else 14), 19.5, '#1d1a1b', value)
-    return '\n'.join(head + hot + f.lines + actions) + '\n'
+    return joined('\n'.join(head + hot + f.lines + actions) + '\n')
 
 
 if __name__ == '__main__':

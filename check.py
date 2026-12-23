@@ -438,6 +438,7 @@ def main():
             page_test("loading the pages", sys.executable, "lite/tests/loading_test.py", "--models", ",".join(pages))
         if any(model != "site" for model in models):
             test("the ZIP with every page", sys.executable, "lite/tests/pack_test.py")
+            test("no sign on a face shows the pieces it is made of", sys.executable, "lite/tests/seams_test.py")
         run_tests(jobs)
         if arguments.release:
             lost = [model for model, path in files.items() if not path]

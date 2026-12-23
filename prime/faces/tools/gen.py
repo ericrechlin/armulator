@@ -19,6 +19,9 @@ import jost
 import legends
 import symbols as S
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'lite', 'tools'))
+from joined import joined  # noqa: E402
+
 K = 960 / 929          # design units per picture pixel: the screen window is 960 wide
 W, H = 1156, 2461
 FONTS = {'regular': (410, 'Regular'), 'medium': (500, 'Medium'), 'bold': (660, 'Bold')}
@@ -1050,7 +1053,7 @@ def write_face(path, f, note, width, height):
         head.append('font %s "PrimeJost-%s.ttf"' % (name, style))
     head += f.head
     with open(path, 'w', encoding='utf-8', newline='\n') as out:
-        out.write('\n'.join(head + f.lines) + '\n')
+        out.write(joined('\n'.join(head + f.lines) + '\n'))
 
 
 def write_fonts(out, chars):

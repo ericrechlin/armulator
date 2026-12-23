@@ -6,7 +6,7 @@ import gzip
 import sys
 from pathlib import Path
 
-LIMIT = 49_000
+LIMIT = 54_000
 good = True
 for name in ("35s.face", "35s-wide.face"):
     face = Path(__file__).resolve().parent.parent / "faces" / name

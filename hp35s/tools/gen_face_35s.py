@@ -262,8 +262,9 @@ class Run(T.Run):
             s = self.size * .7 / .84
             shaft, head, spread = .2 * s, .36 * s, .43 * s
             mid, top, tip = x + w / 2, cy - self.size * .35, cy + self.size * .35
-            self.f.rect(mid - shaft / 2, top, shaft, tip - head - top + .5, 0, 'fill ' + self.color)
-            self.f.polygon(self.color, (mid, tip), (mid - spread / 2, tip - head), (mid + spread / 2, tip - head))
+            base = tip - head
+            self.f.polygon(self.color, (mid - shaft / 2, top), (mid - shaft / 2, base), (mid - spread / 2, base), (mid, tip),
+                           (mid + spread / 2, base), (mid + shaft / 2, base), (mid + shaft / 2, top))
             return
         if not (braced and p in self.EXTRA):
             return super().one(piece, x, w, cy)
@@ -276,9 +277,7 @@ class Run(T.Run):
             x0 = x + .06 * s if way > 0 else x + .98 * s - .06 * s - length
             x1 = x0 + length
             tail, tip = (x0, x1) if way > 0 else (x1, x0)
-            base = tip - way * head
-            f.rect(min(tail, base) - (.5 if way > 0 else 0), cy - shaft / 2, abs(base - tail) + .5, shaft, 0, 'fill ' + color)
-            f.polygon(color, (tip, cy), (base, cy - spread / 2), (base, cy + spread / 2))
+            G.block_arrow(f, color, tail, tip, cy, head, shaft, spread)
         elif p == 'iy':
             T.draw_glyph(f, 'y', x, cy + .35 * s, s, color, True)
         elif p == 'ie':
@@ -869,7 +868,7 @@ def face(layout='tall'):
     f.place = move(L['rows'][7])
     # ab/c, under the point key
     ab_c(f, 326, 1282, '#e2503f')
-    return tenths(cool('\n'.join(head + hot + f.lines + actions) + '\n'))
+    return tenths(cool(G.joined('\n'.join(head + hot + f.lines + actions) + '\n')))
 
 
 # The two-story "a" of Jost itself (the font's default "a"; the calculator's fonts carry the single-story one),

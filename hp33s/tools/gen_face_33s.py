@@ -946,7 +946,7 @@ def face(layout='tall'):
     f.place = move(L['bars'])
     hot_keys += arrows(f)
     labels(f, plate_labels(), lambda row: move(L['rows'][row] if row >= 0 else L['bars']))
-    return '\n'.join(head + hot_keys + f.lines + actions) + '\n'
+    return G.joined('\n'.join(head + hot_keys + f.lines + actions) + '\n')
 
 
 if __name__ == '__main__':

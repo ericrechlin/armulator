@@ -794,7 +794,7 @@ def face(rpn=False, layout='tall'):
         f.group(side(row), hot)
         f.place = G.moved(*L['rows'][row]) if any(L['rows'][row]) else None
         hot.append(draw_key(f, code, rpn))
-    return '\n'.join(head + hot + f.lines + actions) + '\n'
+    return G.joined('\n'.join(head + hot + f.lines + actions) + '\n')
 
 
 if __name__ == '__main__':
