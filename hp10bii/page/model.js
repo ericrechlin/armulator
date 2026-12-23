@@ -169,13 +169,12 @@ function createModel(host) {
     dispose() {}
   }
 
-  const FACE = { portrait: "10b" };
   let legends = false;
+  const faceNow = () => legends ? "10b-rpn" : "10b";
   /** Take the face with the RPN legends or the one without. The two have the same geometry: nothing moves. */
   function showLegends(rpn) {
     if (rpn === legends) return;
     legends = rpn;
-    FACE.portrait = rpn ? "10b-rpn" : "10b";
     page?.reloadFace();
   }
 
@@ -319,7 +318,7 @@ function createModel(host) {
   return {
     namespace: "10b-lite",
     screen: [WIDTH, HEIGHT],
-    faces: FACE,
+    get face() { return faceNow(); },
     // The firmware clears its memory whenever the processor starts, so Reset is the calculator's own OFF and ON.
     resetQuestion: "Reset the calculator? This switches it off and on again with its own keys. " +
       "What it has stored is kept.",
@@ -426,7 +425,7 @@ function createModel(host) {
         return shown && { cells: shown.cells, lit: [...shown.lit] };
       },
       /** The face on the page: the one with the RPN legends while the firmware is in RPN mode. */
-      face: () => FACE.portrait,
+      face: faceNow,
       /** Show these cells and indicators ("COM,bit") on the glass; null gives it back to the core. */
       glass: (cells, lit) => {
         forced = cells ? { cells, lit: new Set(lit) } : null;

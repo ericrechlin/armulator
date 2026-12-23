@@ -59,7 +59,7 @@ def main():
         except Exception as error:  # whatever it was, there is no page without the ROM
             sys.exit(f"HP's ROM could not be had from hpcalc.org: {error}\n"
                      f"To build offline, give your own copy: python3 build.py {model} --rom FILE")
-    # the page takes every face in the directory it is given: this model's only
+    # the page takes the faces in the directory it is given: this model's only
     faces = work / "faces"
     faces.mkdir(parents=True, exist_ok=True)
     own = sorted(FACES.glob(f"{model}*.face"))      # upright and landscape; the 30b's with its overlay too

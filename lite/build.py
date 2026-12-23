@@ -122,20 +122,35 @@ def private_text():
     return re.compile("|".join(paths + [re.escape(word) for word in sorted(words)]).encode(), re.I)
 
 
+def pack(data):
+    """Data as a page carries it: compressed, and that as text."""
+    compressed = gzip.compress(data, compresslevel=9, mtime=0)
+    return compressed, base64.b64encode(compressed).decode("ascii")
+
+
+def landscape(faces):
+    """The landscape faces in a directory: only the web site has them."""
+    return sorted(faces.glob("*-wide.face"))
+
+
+def upright(faces):
+    return [path for path in sorted(faces.glob("*.face")) if path not in landscape(faces)]
+
+
 def assemble(*, name, title, namespace, parts, scripts, faces, files, credits, notices, build,
              unchecked=(), extra="", output=None):
     """Write build/<name>.html.
 
     parts: the model's page.html fragments, by name (buttons, fields, dialogs, stage, style).
     scripts: the model's own scripts, as texts, run before the shared app.js.
-    faces: the directory with its .face and .ttf files; OUT / name holds face.js and face.wasm.
+    faces: the directory with its .face and .ttf files, of which the page takes the upright faces; OUT / name holds
+    face.js and face.wasm.
     files: the model's own files for the payload, by name.
     unchecked: files that are someone else's, shipped as they are."""
     packed, sizes, contents = {}, {}, {}
 
     def add(path, data):
-        compressed = gzip.compress(data, compresslevel=9, mtime=0)
-        packed[path] = base64.b64encode(compressed).decode("ascii")
+        compressed, packed[path] = pack(data)
         sizes[path] = (len(data), len(compressed), len(packed[path]))
         contents[path] = data
 
@@ -143,7 +158,7 @@ def assemble(*, name, title, namespace, parts, scripts, faces, files, credits, n
     for path, data in files.items():
         add(path, data)
     add("face.wasm", (work / "face.wasm").read_bytes())
-    for path in sorted(faces.glob("*.face")) + sorted(faces.glob("*.ttf")):
+    for path in [*upright(faces), *sorted(faces.glob("*.ttf"))]:
         add(f"faces/{path.name}", path.read_bytes())
     # Emscripten's in-memory home folder reads like a path on someone's machine.
     add("scripts/engine.js", (work / "face.js").read_bytes().replace(b"/home/web_user", b"/web_user"))

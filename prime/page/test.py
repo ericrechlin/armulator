@@ -53,7 +53,7 @@ class Calculator:
     def __init__(self, browser, shots):
         self.browser, self.shots, self.errors, self.count = browser, shots, [], 0
 
-    async def open(self, context):
+    async def open(self, context, address=None):
         self.page = await context.new_page()
         self.page.on("console", lambda m: m.type == "error" and self.errors.append(m.text))
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
@@ -65,7 +65,7 @@ class Calculator:
             await (dialog.dismiss() if refuse else dialog.accept())
         self.page.on("dialog", lambda d: asyncio.ensure_future(answered(d)))
         started = time.time()
-        await self.page.goto(PAGE.as_uri())
+        await self.page.goto(address or PAGE.as_uri())
         await self.ready()
         return time.time() - started
 
@@ -450,51 +450,44 @@ async def session(playwright, name, shots):
             await calc.click(HOME, 2)
     check("a key typed while the character table opens does not hang it", not stuck, f"stuck after {stuck} s" if stuck else "")
     await calc.press("Escape")
-    # Touch lands on the right pixel at several sizes, both ways round.
-    for orientation in ("portrait", "landscape"):
-        if orientation == "landscape":
-            await calc.page.locator("#rotate").click()
-            await asyncio.sleep(1)
-        wrong, late = [], []
-        for width, height in ((900, 950), (1280, 620), (390, 800), (700, 500)):
-            await calc.page.set_viewport_size({"width": width, "height": height})
-            await asyncio.sleep(.6)
-            # Firefox reports the mouse in whole CSS pixels, so there a press may be off
-            # by what one CSS pixel covers: aim that far inside the edges and allow it.
-            screen = await calc.page.locator("#lcd").bounding_box()
-            inset = slack = math.ceil(320 / screen["width"]) if name == "firefox" else 0
-            for target in ((inset, inset), (319 - inset, inset), (inset, 239 - inset),
-                           (319 - inset, 239 - inset), (100, 57)):
-                await calc.js("document.getElementById('lcd').dataset.touch = ''")
-                await calc.page.mouse.move(*await calc.point(*target))
-                await calc.page.mouse.down()
-                # the page takes the touch a moment after the mouse goes down
-                began = time.monotonic()
+    # Touch lands on the right pixel at several sizes. (In landscape, which only the web site has: test_compact.py --site.)
+    wrong, late = [], []
+    for width, height in ((900, 950), (1280, 620), (390, 800), (700, 500)):
+        await calc.page.set_viewport_size({"width": width, "height": height})
+        await asyncio.sleep(.6)
+        # Firefox reports the mouse in whole CSS pixels, so there a press may be off
+        # by what one CSS pixel covers: aim that far inside the edges and allow it.
+        screen = await calc.page.locator("#lcd").bounding_box()
+        inset = slack = math.ceil(320 / screen["width"]) if name == "firefox" else 0
+        for target in ((inset, inset), (319 - inset, inset), (inset, 239 - inset),
+                       (319 - inset, 239 - inset), (100, 57)):
+            await calc.js("document.getElementById('lcd').dataset.touch = ''")
+            await calc.page.mouse.move(*await calc.point(*target))
+            await calc.page.mouse.down()
+            # the page takes the touch a moment after the mouse goes down
+            began = time.monotonic()
+            got = await calc.js("document.getElementById('lcd').dataset.touch")
+            while not got and time.monotonic() - began < 5:
+                await asyncio.sleep(.02)
                 got = await calc.js("document.getElementById('lcd').dataset.touch")
-                while not got and time.monotonic() - began < 5:
-                    await asyncio.sleep(.02)
-                    got = await calc.js("document.getElementById('lcd').dataset.touch")
-                late.append(time.monotonic() - began)
-                await calc.page.mouse.up()
-                if not got or max(abs(int(a) - b) for a, b in zip(got.split(","), target)) > slack:
-                    wrong.append((width, height, target, got))
-            fits = await calc.js("""(() => { const s = stage.getBoundingClientRect(),
-                a = document.getElementById('stage-area').getBoundingClientRect();
-                return s.left >= a.left - 1 && s.right <= a.right + 1 && s.top >= a.top - 1 && s.bottom <= a.bottom + 1; })()""")
-            if not fits:
-                wrong.append((width, height, "face outside the window"))
-            await calc.shot(f"{orientation}-{width}x{height}")
-        check(f"touch reaches the right pixel, {orientation}", not wrong, str(wrong[:4]) if wrong else f"slowest {max(late) * 1000:.0f} ms to arrive")
-        await calc.page.set_viewport_size({"width": 900, "height": 950})
-        await asyncio.sleep(1)
-    check("Rotate shows the landscape face",
-          await calc.js("face.width > face.height && stage.dataset.orientation === 'landscape'"))
+            late.append(time.monotonic() - began)
+            await calc.page.mouse.up()
+            if not got or max(abs(int(a) - b) for a, b in zip(got.split(","), target)) > slack:
+                wrong.append((width, height, target, got))
+        fits = await calc.js("""(() => { const s = stage.getBoundingClientRect(),
+            a = document.getElementById('stage-area').getBoundingClientRect();
+            return s.left >= a.left - 1 && s.right <= a.right + 1 && s.top >= a.top - 1 && s.bottom <= a.bottom + 1; })()""")
+        if not fits:
+            wrong.append((width, height, "face outside the window"))
+        await calc.shot(f"portrait-{width}x{height}")
+    check("touch reaches the right pixel", not wrong, str(wrong[:4]) if wrong else f"slowest {max(late) * 1000:.0f} ms to arrive")
+    await calc.page.set_viewport_size({"width": 900, "height": 950})
+    await asyncio.sleep(1)
     # The corner touches press soft keys and menus: back to an empty entry line.
     await calc.press("Escape")
     await calc.click(HOME, 2)
     await calc.press("Escape")
-    await calc.shot("home-landscape")
-    await answer(calc, "6*7", "42", "6*7 is 42 in landscape")
+    await answer(calc, "6*7", "42", "6*7 is 42")
     await calc.click(HOME)
     await calc.type("9*9")
     check("state is stored", await calc.saved())
@@ -509,7 +502,6 @@ async def session(playwright, name, shots):
     await calc.shot("after-reload")
     check("a reload resumes where it was, entry line included", resumed_as_left,
           f"{time.time() - started:.1f} s")
-    check("the rotation is remembered", await calc.js("stage.dataset.orientation === 'landscape'"))
     await calc.press("Enter", 1.5)
     resumed = await calc.screen()
     await calc.shot("resumed")

@@ -358,6 +358,18 @@ def check_site(rom33, work):
     if there and step("build site", sys.executable, "build.py", "site", *only, *(["--rom33s", rom33] if rom33 else [])):
         # Named, so that one whose firmware did not get into the build is a failure.
         page_test("site page", sys.executable, "site/tests/site_test.py", "--models", ",".join(there))
+        # The landscape faces are only here. (site/tests/served.py is no test: these share it.)
+        for model in there:
+            if model not in ("prime", "10bii"):
+                page_test(f"{model} layouts on the site", sys.executable, "hp30b/tests/layout_test.py", "--model", model, "--site")
+        dotted = [model for model in there if model in ("35s", "33s", "30b", "20b")]
+        if dotted:
+            page_test("sizes in landscape", sys.executable, "lite/tests/display_test.py", "--site", "--models", ",".join(dotted))
+        if "39gii" in there:
+            page_test("39gii in landscape", sys.executable, "hp39gii/tests/page_test.py", "--site")
+        if "prime" in there:
+            page_test("prime in landscape", sys.executable, "prime/page/test_compact.py", "--site")
+            page_test("prime labels in landscape", sys.executable, "prime/page/test_labels.py", "--site")
 
 
 def main():

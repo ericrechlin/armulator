@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Check the Compact view of build/prime.html: the toggle, the size, that the choice is kept, that
-rotation keeps it, and that every key and the screen still answer at the right place.
+"""Check the Compact view of build/prime.html: the toggle, the size, that the choice is kept,
+and that every key and the screen still answer at the right place.
 
     python3 page/test_compact.py [chromium] [firefox] [--shots DIR]
+    python3 page/test_compact.py --site [chromium] [firefox]
 
 Real mouse input from file://, offline. With --shots, the normal and the Compact face at phone size
-(390 x 844 and 844 x 390, pixel ratio 3), upright and rotated.
+(390 x 844, pixel ratio 3). --site checks the landscape face, whole and Compact, on the web site in
+build/site/: the page does not have it.
 """
 import argparse
 import asyncio
@@ -16,9 +18,11 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "site/tests"))
+from served import mark, site  # noqa: E402
 from test import FAILURES, Calculator, check  # noqa: E402
 
-PORTRAIT, LANDSCAPE = {"width": 390, "height": 844}, {"width": 844, "height": 390}
+PORTRAIT = {"width": 390, "height": 844}
 SIZES = ((900, 950), (390, 800), (1280, 620), (700, 500))
 
 
@@ -41,7 +45,7 @@ async def key_size(calc):
 
 async def stored(calc, **wanted):
     """Wait until the page has the preferences written, as a reload would read them."""
-    script = "(() => { const get = k => localStorage.getItem(Object.keys(localStorage).find(n => n.endsWith(':' + k)) ?? ''); return %s; })()"
+    script = "(() => { const get = k => localStorage.getItem(Object.keys(localStorage).find(n => n.endsWith(':' + k) || n.includes(':' + k + ':')) ?? ''); return %s; })()"
     check_ = " && ".join(f"get({key!r}) === {value!r}" for key, value in wanted.items())
     return await calc.until(script % check_, 10)
 
@@ -121,9 +125,7 @@ async def session(playwright, name, shots):
     await calc.open(context)
     page = calc.page
     plain = await state(calc)
-    check("the page offers Compact next to Rotate", await calc.js(
-        "document.getElementById('rotate').nextElementSibling === document.getElementById('compact-button')")
-          and plain["shown"])
+    check("the page offers Compact, and no Rotate", plain["shown"] and await page.locator("#rotate").count() == 0)
     check("it starts in the whole face", plain["pressed"] == "false"
           and abs(plain["ratio"] - 1156 / 2461) < .005, str(plain))
     smaller = await key_size(calc)
@@ -162,7 +164,57 @@ async def session(playwright, name, shots):
     await page.locator("#compact-button").click()
     await settle(calc)
 
-    # Rotation keeps Compact, and the landscape crop is its own.
+    # The choice is kept over a reload.
+    check("the choice is written before the reload", await stored(calc, compact="1"))
+    await page.reload()
+    await calc.ready()
+    await settle(calc)
+    again = await state(calc)
+    check("after a reload it is still Compact", again["pressed"] == "true"
+          and abs(again["ratio"] - 1027 / 2102) < .005, str(again))
+    await page.locator("#compact-button").click()
+    await settle(calc)
+    whole_again = await state(calc)
+    check("turning it off again gives the whole face back", whole_again["pressed"] == "false"
+          and abs(whole_again["ratio"] - 1156 / 2461) < .005, str(whole_again))
+    await every_key(calc, "whole face again")
+    check("the choice is written before the second reload", await stored(calc, compact="0"))
+    await page.reload()
+    await calc.ready()
+    await settle(calc)
+    kept = await state(calc)
+    check("and a reload keeps it off", kept["pressed"] == "false" and kept["stored"] == "0", str(kept))
+    check("no page errors", not calc.errors, str(calc.errors[:3]))
+    await browser.close()
+
+
+async def rotated(playwright, name, address):
+    """The landscape face, which only the web site has."""
+    print(f"== {name}, the web site", flush=True)
+    calc = Calculator(name, None)
+    browser = await getattr(playwright, name).launch()
+    context = await browser.new_context(viewport={"width": 900, "height": 950})
+    await calc.open(context, address)
+    page = calc.page
+    check("Compact is next to Rotate", await calc.js(
+        "document.getElementById('rotate').nextElementSibling === document.getElementById('compact-button')"))
+
+    # The whole face first, then Compact, which rotation keeps.
+    await page.locator("#rotate").click()
+    await settle(calc)
+    whole = await state(calc)
+    check("Rotate shows the landscape face, whole", whole["pressed"] == "false" and whole["orientation"] == "landscape"
+          and abs(whole["ratio"] - 2311 / 1334) < .005, str(whole))
+    await every_key(calc, "whole face, rotated")
+    for width, height in SIZES:
+        await page.set_viewport_size({"width": width, "height": height})
+        await settle(calc)
+        check(f"the rotated face fits a {width} x {height} window", await fits(calc))
+        await touch_lands(calc, name, f"whole face, rotated, {width} x {height}")
+    await page.set_viewport_size({"width": 900, "height": 950})
+    await page.locator("#rotate").click()
+    await page.locator("#compact-button").click()
+    await settle(calc)
     await page.locator("#rotate").click()
     await settle(calc)
     land = await state(calc)
@@ -178,10 +230,11 @@ async def session(playwright, name, shots):
         await page.set_viewport_size({"width": width, "height": height})
         await settle(calc)
         check(f"Compact rotated fits a {width} x {height} window", await fits(calc))
+        await touch_lands(calc, name, f"Compact, rotated, {width} x {height}")
     await page.set_viewport_size({"width": 900, "height": 950})
     await settle(calc)
 
-    # The choice is kept over a reload, in both ways round.
+    # The choice is kept over a reload.
     check("the choice is written before the reload", await stored(calc, orientation="landscape", compact="1"))
     await page.reload()
     await calc.ready()
@@ -189,39 +242,22 @@ async def session(playwright, name, shots):
     again = await state(calc)
     check("after a reload it is still Compact and rotated", again["pressed"] == "true"
           and again["orientation"] == "landscape" and abs(again["ratio"] - 2181 / 1240) < .005, str(again))
-    await page.locator("#rotate").click()
-    await settle(calc)
-    await page.locator("#compact-button").click()
-    await settle(calc)
-    whole_again = await state(calc)
-    check("turning it off again gives the whole face back", whole_again["pressed"] == "false"
-          and abs(whole_again["ratio"] - 1156 / 2461) < .005, str(whole_again))
-    await every_key(calc, "whole face again")
-    check("the choice is written before the second reload", await stored(calc, orientation="portrait", compact="0"))
-    await page.reload()
-    await calc.ready()
-    await settle(calc)
-    kept = await state(calc)
-    check("and a reload keeps it off", kept["pressed"] == "false" and kept["stored"] == "0", str(kept))
     check("no page errors", not calc.errors, str(calc.errors[:3]))
     await browser.close()
 
 
 async def pictures(playwright, shots):
-    """The whole face and Compact, upright and rotated, at phone size."""
+    """The whole face and Compact, at phone size."""
     browser = await playwright.chromium.launch()
     for compact in (False, True):
-        for orientation, size in (("portrait", PORTRAIT), ("landscape", LANDSCAPE)):
-            context = await browser.new_context(viewport=size, device_scale_factor=3, offline=True)
-            calc = Calculator("chromium", None)
-            await calc.open(context)
-            if compact:
-                await calc.page.locator("#compact-button").click()
-            if orientation == "landscape":
-                await calc.page.locator("#rotate").click()
-            await settle(calc)
-            await calc.page.screenshot(path=str(shots / f"{'compact' if compact else 'normal'}-{orientation}.png"))
-            await context.close()
+        context = await browser.new_context(viewport=PORTRAIT, device_scale_factor=3, offline=True)
+        calc = Calculator("chromium", None)
+        await calc.open(context)
+        if compact:
+            await calc.page.locator("#compact-button").click()
+        await settle(calc)
+        await calc.page.screenshot(path=str(shots / f"{'compact' if compact else 'normal'}-portrait.png"))
+        await context.close()
     await browser.close()
 
 
@@ -230,7 +266,15 @@ async def main():
     parser.add_argument("browsers", nargs="*", default=["chromium", "firefox"])
     parser.add_argument("--shots", type=Path)
     parser.add_argument("--only-shots", action="store_true", help="make the pictures and run no check")
+    parser.add_argument("--site", action="store_true", help="the landscape face, on the web site in build/site")
     arguments = parser.parse_args()
+    if arguments.site:
+        with site("prime") as address:
+            async with async_playwright() as playwright:
+                for name in arguments.browsers or ["chromium", "firefox"]:
+                    await rotated(playwright, name, address + mark("prime"))
+        print(f"FAILED: {FAILURES}" if FAILURES else "all passed")
+        raise SystemExit(1 if FAILURES else 0)
     async with async_playwright() as playwright:
         for name in [] if arguments.only_shots else arguments.browsers or ["chromium", "firefox"]:
             try:

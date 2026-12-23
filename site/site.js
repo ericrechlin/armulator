@@ -383,6 +383,31 @@
   for (const type of ["touchend", "touchcancel"])
     $("scroller").addEventListener(type, () => { drag = null; }, { passive: true });
 
+  // ------------------------------------------------------------ landscape
+
+  /** Rotate: each face of a model has one in landscape beside it, which the Lite pages do not have. */
+  function landscape(model) {
+    const own = Object.getOwnPropertyDescriptor(model, "face"), setup = model.setup;
+    const upright = () => own.get ? own.get.call(model) : own.value, key = `armulator:orientation:${id}`;
+    let turned = read(key) === "landscape";
+    const show = () => {
+      $("stage").dataset.orientation = turned ? "landscape" : "portrait";
+      $("rotate").setAttribute("aria-pressed", String(turned));
+    };
+    Object.defineProperty(model, "face", { get: () => turned ? `${upright()}-wide` : upright() });
+    model.setup = tools => {
+      $("rotate").onclick = () => {
+        turned = !turned;
+        write(key, turned ? "landscape" : "portrait");
+        show();
+        tools.reloadFace();
+      };
+      $("rotate").hidden = false;
+      return setup?.call(model, tools);
+    };
+    show();
+  }
+
   // ------------------------------------------------------------ zoom, theme, header
 
   function zoom() {
@@ -514,6 +539,7 @@
     globalThis.createModel = given => {
       host = given;
       model = create(given);
+      if (id !== "10bii") landscape(model);   // its face has none yet
       return model;
     };
     run(await unpack(bundle.payload.files["scripts/app.js"]));

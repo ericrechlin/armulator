@@ -11,21 +11,20 @@ keyboard map, reset, theme, zoom, Compact and the site's name.
 import argparse
 import asyncio
 import base64
-import functools
-import http.server
 import io
 import json
 import re
 import shutil
+import sys
 import tempfile
-import threading
 import time
 from pathlib import Path
 
 from PIL import Image
 from playwright.async_api import async_playwright
 
-SITE = Path(__file__).resolve().parents[2] / "build" / "site"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from served import SITE, mark, serve  # noqa: E402
 FAILURES = []
 UNTESTED = []   # what this run left out
 
@@ -34,17 +33,6 @@ def check(name, good, detail=""):
     print(f"{'ok  ' if good else 'FAIL'}  {name}{f' — {detail}' if detail and not good else ''}", flush=True)
     if not good:
         FAILURES.append(name)
-
-
-class Quiet(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *arguments):
-        pass
-
-
-def serve(folder):
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    return server
 
 
 class Calculator:
@@ -59,7 +47,7 @@ class Calculator:
         self.page.on("console", lambda message: message.type == "error" and self.errors.append(message.text))
         self.page.on("request", lambda request: "/models/" in request.url and self.fetched.append(request.url.rsplit("/", 1)[1]))
         self.page.on("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
-        await self.page.goto(self.address + (f"?model={model}" if model else ""))
+        await self.page.goto(self.address + (mark(model) if model else ""))
         await self.ready()
         return self
 
@@ -461,7 +449,7 @@ async def theme_without_storage(engine, address):
 async def leaving_the_keypad(engine, address):
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
-    for model in ("30b", "35s"):   # one face each: no Rotate
+    for model in ("30b", "35s"):
         calc = await Calculator(context, address).open(model)
         page = calc.page
         await page.locator("#face").focus()

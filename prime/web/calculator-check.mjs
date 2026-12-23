@@ -20,7 +20,7 @@ function check(name, ok, detail = '') {
 }
 
 const native = await readFile(new URL('../crates/prime-core/tests/calculator.rs', import.meta.url), 'utf8');
-for (const name of ['prime', 'prime-landscape']) {
+for (const name of ['prime', 'prime-wide']) {
   const face = await readFile(new URL(`../faces/${name}.face`, import.meta.url), 'utf8');
   const codes = [...face.matchAll(/^key (\d+) /gm)].map((m) => Number(m[1]));
   check(`every key of ${name}.face has a firmware keycode`,

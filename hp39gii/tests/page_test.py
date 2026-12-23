@@ -20,6 +20,8 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "site/tests"))
+from served import mark, site  # noqa: E402
 sys.path.insert(0, str(ROOT / "lite/tools"))
 from drop import drop  # noqa: E402
 ON, SHIFT, ALPHA, ENTER, UP, RIGHT, LEFT, DOWN = 46, 41, 36, 50, 9, 10, 14, 15
@@ -93,6 +95,33 @@ async def baselines(calc, face):
     return "; ".join(bad)
 
 
+async def painted(shown, face, width):
+    """The screen's place on the face and the rows of legends; `width` is the face's, in its own units."""
+    # The LCD has the size of the screen as the face measured it (not of the engine's
+    # smaller box of whole dots), and one canvas pixel for each of the window's.
+    lcd = await shown.js("""() => { const l = document.querySelector('#lcd'), r = l.getBoundingClientRect();
+        const f = document.querySelector('#face').getBoundingClientRect();
+        return [r.width / f.width, l.width, r.width * devicePixelRatio, l.height, r.height * devicePixelRatio]; }""")
+    check(f"{face}: the LCD fills its place on the face", abs(lcd[0] / (902.2 / width) - 1) < .01, str(lcd))
+    check(f"{face}: the LCD is not resampled by the browser",
+          abs(lcd[1] - lcd[2]) < 1.5 and abs(lcd[3] - lcd[4]) < 1.5, str(lcd))
+    wrong = await baselines(shown, face)
+    check(f"{face}: each row of legends on one line", not wrong, wrong)
+
+
+async def landscape(browser, address):
+    """The landscape face, which only the web site has."""
+    async with await browser.new_context(viewport={"width": 1100, "height": 1300}, device_scale_factor=2) as context:
+        shown = await Page(context, address).open()
+        await shown.running()
+        await shown.page.click("#rotate")
+        await shown.wait(1)
+        size = await shown.js("() => [document.querySelector('#face').width, document.querySelector('#face').height]")
+        check("Rotate shows the landscape face", size[0] > size[1], str(size))
+        await painted(shown, "39gii-wide.face", 2343)
+        check("no page error in landscape", not shown.errors, str(shown.errors[:3]))
+
+
 class Page:
     def __init__(self, context, page_path):
         self.context, self.path, self.errors = context, page_path, []
@@ -103,7 +132,7 @@ class Page:
         self.page.on("console", lambda m: self.errors.append(m.text) if m.type == "error" else None)
         self.accept = lambda dialog: asyncio.ensure_future(dialog.accept())
         self.page.on("dialog", self.accept)
-        await self.page.goto(self.path.resolve().as_uri())
+        await self.page.goto(self.path if isinstance(self.path, str) else self.path.resolve().as_uri())
         await self.page.wait_for_function("() => window.lite")
         return self
 
@@ -204,23 +233,7 @@ async def without_firmware(browser, page_path, work, shots=None):
                 await shown.page.screenshot(path=shots / "39gii-compact.png")
             await shown.page.click("#compact-button")
             await shown.wait(.5)
-            for face in ("39gii.face", "39gii-wide.face"):
-                if face == "39gii-wide.face":
-                    await shown.page.click("#rotate")
-                    await shown.wait(.5)
-                    size = await shown.js("() => [document.querySelector('#face').width, document.querySelector('#face').height]")
-                    check("Rotate shows the landscape face", size[0] > size[1], str(size))
-                # The LCD has the size of the screen as the face measured it (not of the engine's
-                # smaller box of whole dots), and one canvas pixel for each of the window's.
-                lcd = await shown.js("""() => { const l = document.querySelector('#lcd'), r = l.getBoundingClientRect();
-                    const f = document.querySelector('#face').getBoundingClientRect();
-                    return [r.width / f.width, l.width, r.width * devicePixelRatio, l.height, r.height * devicePixelRatio]; }""")
-                measured = 902.2 / (2343 if face == "39gii-wide.face" else 1218)
-                check(f"{face}: the LCD fills its place on the face", abs(lcd[0] / measured - 1) < .01, str(lcd))
-                check(f"{face}: the LCD is not resampled by the browser",
-                      abs(lcd[1] - lcd[2]) < 1.5 and abs(lcd[3] - lcd[4]) < 1.5, str(lcd))
-                wrong = await baselines(shown, face)
-                check(f"{face}: each row of legends on one line", not wrong, wrong)
+            await painted(shown, "39gii.face", 1218)
         junk = work / "junk.sb"
         junk.write_bytes(b"not a firmware" * 100)
         await calc.page.set_input_files("#firmware-file", str(junk))
@@ -1103,7 +1116,18 @@ async def main():
     parser.add_argument("--included", type=Path)
     parser.add_argument("--shots", type=Path)
     parser.add_argument("--speed", choices=("only", "without"), help="only the test of the speed setting, or all but that")
+    parser.add_argument("--site", action="store_true", help="only the landscape face, on the web site in build/site")
     arguments = parser.parse_args()
+    if arguments.site:
+        with site("39gii") as address:
+            async with async_playwright() as playwright:
+                for name in arguments.browsers or ["chromium", "firefox"]:
+                    print(f"== {name}", flush=True)
+                    browser = await getattr(playwright, name).launch()
+                    await landscape(browser, address + mark("39gii"))
+                    await browser.close()
+        print(f"{len(failures)} failed" if failures else "all passed")
+        raise SystemExit(1 if failures else 0)
     if arguments.shots:
         arguments.shots.mkdir(parents=True, exist_ok=True)
     async with async_playwright() as playwright:

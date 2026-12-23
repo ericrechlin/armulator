@@ -151,9 +151,7 @@
   for (const path of Object.keys(payload.files))
     if (path.startsWith("faces/")) faces.FS.writeFile(`/${path}`, await asset(path));
 
-  $("rotate").hidden = !model.faces.landscape;
-  let orientation = preference("orientation", "portrait");
-  let loaded = null, design = null, keys = [], full = null, hasCompact = false;
+  let design = null, keys = [], full = null, hasCompact = false;
   let glass = { x: 0, y: 0, w: SCREEN_W, h: SCREEN_H };
   let renderTimer = 0;
   // A face whose screen is not a whole number of dots says where it really is, on a
@@ -174,7 +172,7 @@
   }
 
   function loadFace() {
-    const name = model.faces[orientation] ?? model.faces.portrait;
+    const name = model.face;
     if (!faces.ccall("pf_load", "number", ["string"], [`/faces/${name}.face`]))
       throw new Error(`The faceplate did not load: ${faces.UTF8ToString(faces._pf_error())}`);
     measureScreen(name);
@@ -184,10 +182,7 @@
     faces._pf_set_compact(compact ? 1 : 0);
     $("compact-button").setAttribute("aria-pressed", String(compact));
     design = [faces._pf_design_width(), faces._pf_design_height()];
-    loaded = orientation;
     full = null;
-    stage.dataset.orientation = orientation;
-    $("rotate").setAttribute("aria-pressed", String(orientation === "landscape"));
   }
 
   const box = (which, i) => {
@@ -457,13 +452,6 @@
   };
   // Which labels can be read depends on the size the calculator is shown at.
   new ResizeObserver(() => drawLabels()).observe(face);
-  $("rotate").onclick = () => {
-    releaseAll();
-    orientation = loaded === "landscape" ? "portrait" : "landscape";
-    remember("orientation", orientation);
-    loadFace();
-    layout();
-  };
   function setCompact(on) {
     releaseAll();
     remember("compact", on ? "1" : "0");
@@ -914,10 +902,9 @@
     if (event.ctrlKey && event.shiftKey && event.code === "ArrowLeft") {
       event.preventDefault();
       releaseAll();
-      // Rotate, or the first control the toolbar shows: a calculator with one face has no Rotate.
-      const rotate = $("rotate");
-      const first = () => [...$("toolbar").querySelectorAll("button, select, a[href]")].find(e => !e.disabled && e.offsetParent);
-      ($("toolbar").hidden ? $("expand-header") : rotate.hidden ? first() : rotate).focus();
+      // The first button of the toolbar that can be used; the arrow that hides the toolbar is not one of them.
+      const first = () => [...$("toolbar").querySelectorAll(".toolbar-button")].find(e => !e.disabled && e.offsetParent);
+      ($("toolbar").hidden ? $("expand-header") : first()).focus();
       return;
     }
     const altGraph = event.getModifierState("AltGraph");
@@ -1241,7 +1228,6 @@
 
   // ------------------------------------------------------------ start
 
-  orientation = orientation === "landscape" ? "landscape" : "portrait";
   loadFace();
   layout();
   clearScreen();
@@ -1255,7 +1241,7 @@
   $("state-file").accept = `.${model.stateExtension}`;
   model.setup?.({ notice, afterStart, preference, remember, send, tap, releaseAll, changed, paintScreen,
     drewScreen: () => { screenChanged = true; }, checkPower, isState, dropState, startOver,
-    // After the model has changed which face `faces` names.
+    // After the model has changed which face it names.
     reloadFace: () => { releaseAll(); loadFace(); layout(); } });
 
   globalThis[model.hooksName ?? "lite"] = {

@@ -3,9 +3,10 @@
 """What the models' pages share around the screen: the sizes of Fit (Smart), the lines between
 the LCD's dots, and the Copy buttons of the stack.
 
-    python3 lite/tests/display_test.py [chromium] [firefox] [--models 35s,30b] [--shots DIR]
+    python3 lite/tests/display_test.py [chromium] [firefox] [--models 35s,30b] [--shots DIR] [--site]
 
-It drives the pages in build/, which must have their firmware in them.
+It drives the pages in build/, which must have their firmware in them. With --site it is the web site
+in build/site/, for Fit (Smart) on the landscape faces, which the pages do not have.
 """
 import argparse
 import asyncio
@@ -14,7 +15,10 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-BUILD = Path(__file__).resolve().parents[2] / "build"
+ROOT = Path(__file__).resolve().parents[2]
+BUILD = ROOT / "build"
+sys.path.insert(0, str(ROOT / "site/tests"))
+from served import mark, site  # noqa: E402
 PAGES = {"prime": "prime", "39gii": "39gii", "35s": "35s", "33s": "33s", "30b": "30b", "20b": "20b", "10bii": "10biiplus"}
 SMART = {"35s", "33s", "30b", "20b", "10bii"}
 # A block of dots in the screen's own units: its first dot, the dots across and down, from dot to dot.
@@ -93,6 +97,10 @@ async def running(page):
 
 
 async def zoom(page, value):
+    if await page.is_visible("#zoom"):   # the web site has it in the toolbar
+        await page.select_option("#zoom", value)
+        await asyncio.sleep(.6)
+        return
     await page.click("#settings-link")
     await page.select_option("#zoom", value)
     await page.click("#settings button >> text=Close")
@@ -115,12 +123,16 @@ async def dots(page, model, label, smart):
         check(f"{label}: the dots {line} are all alike, with lines between", good, detail)
 
 
-async def layouts(browser, model, address):
-    """Fit (Smart) in the four layouts, upright and landscape, each whole and Compact: a face each, with its own glass."""
+PAGE_LAYOUTS = ((None, "upright"), ("#compact-button", "upright, Compact"))
+SITE_LAYOUTS = (("#rotate", "landscape"), ("#compact-button", "landscape, Compact"))
+
+
+async def layouts(browser, model, address, steps):
+    """Fit (Smart) in each layout: every one has its own glass."""
     for width, height, ratio in ((1280, 800, 1), (1500, 1000, 1.5), (844, 390, 3)):
         context = await browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=ratio)
         page = await open_page(context, address)
-        for button, name in ((None, "upright"), ("#compact-button", "upright, Compact"), ("#rotate", "landscape, Compact"), ("#compact-button", "landscape")):
+        for button, name in steps:
             if button:
                 await page.click(button)
                 await asyncio.sleep(.6)
@@ -246,7 +258,20 @@ async def main():
     parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
     parser.add_argument("--models", default=",".join(PAGES))
     parser.add_argument("--shots", type=Path)
+    parser.add_argument("--site", action="store_true", help="the landscape faces, on the web site")
     arguments = parser.parse_args()
+    if arguments.site:
+        models = [model for model in arguments.models.split(",") if model in DOTS]
+        with site(*models) as address:
+            async with async_playwright() as playwright:
+                for engine in arguments.engines:
+                    print(f"== {engine}", flush=True)
+                    browser = await getattr(playwright, engine).launch()
+                    for model in models:
+                        await layouts(browser, model, address + mark(model), SITE_LAYOUTS)
+                    await browser.close()
+        print(f"\n{len(failures)} failed" if failures else "\nall passed")
+        sys.exit(bool(failures))
     if arguments.shots:
         arguments.shots.mkdir(parents=True, exist_ok=True)
     async with async_playwright() as playwright:
@@ -258,7 +283,7 @@ async def main():
                 try:
                     await sizes(browser, model, address, arguments.shots, engine)
                     if model in DOTS:
-                        await layouts(browser, model, address)
+                        await layouts(browser, model, address, PAGE_LAYOUTS)
                         await grid(browser, model, address, arguments.shots, engine)
                     await copying(browser, model, address)
                 except Exception as error:

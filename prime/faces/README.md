@@ -5,7 +5,7 @@ Adaptive `.face` faceplates for the HP Prime, drawn entirely from shapes and typ
 | File | What it is |
 | --- | --- |
 | `prime.face` | portrait, 1156 by 2461 design units |
-| `prime-landscape.face` | landscape, 2311 by 1334: the black part left, the metal part right |
+| `prime-wide.face` | landscape, 2311 by 1334: the black part left, the metal part right |
 | Compact | each face also names a `compact` view: the display and the keys without the case, the top line with the logo, and most of the space under the keys and under the screen (see `PORT_COMPACT` and `LAND_COMPACT` in `tools/gen.py`) |
 | `PrimeJost-*.ttf` | subsets of Jost with the calculator's letter shapes (see `FONTS.md`), at weights 410, 500 and 660 |
 | `OFL.txt`, `FONTS.md` | Jost's license (SIL Open Font License 1.1) and where the fonts come from; ship them with the fonts |

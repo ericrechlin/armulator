@@ -52,7 +52,7 @@ async def attach(calc, file):
     calc.page.on("pageerror", lambda e: calc.errors.append(str(e)))
     calc.page.on("console", lambda m: m.type == "error" and calc.errors.append(m.text))
     calc.page.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
-    await calc.page.goto(file.as_uri())
+    await calc.page.goto(file if isinstance(file, str) else file.as_uri())
     await calc.ready()
 
 

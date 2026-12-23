@@ -486,7 +486,7 @@ function createModel(host) {
     // One-bit-style text on a small screen: scale it by area, not through the browser.
     areaScaled: true,
     dots: [1],
-    faces: { portrait: "39gii", landscape: "39gii-wide" },
+    face: "39gii",
     stateName: "hp-39gii",
     stateExtension: "39giistate",
     // The core cannot reboot and keep the calculator's memory.
@@ -500,7 +500,7 @@ function createModel(host) {
       const rect = name => face.match(new RegExp(`^# ${name} (.*)$`, "m"))[1].split(" ").map(Number);
       const [gx, gy, gw, gh] = rect("glass"), [x, y, w, h] = rect("screen");
       glass = [(gx - x) / w, (gy - y) / h, gw / w, gh / h];
-      // The pad is the same on both faces: its button against the box it is repainted in.
+      // The pad's button against the box it is repainted in.
       const [, , radius, travel] = rect("pad");
       const cover = Number(face.match(/^key 9 .* cover \S+ \S+ (\S+)/m)[1]);
       padShape = [radius / cover, travel / cover];

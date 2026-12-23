@@ -26,10 +26,11 @@ download on hpcalc.org; `python3 build.py 30b --rom HP30B.bin` takes your copy.
 Their faces are our own drawings of the calculators (`hp30b/tools/gen_face.py`); the 30b's page
 can also show the programming-key overlay (Settings, off at first).
 
-The 20b, 30b, 33s and 35s can be turned to landscape with Rotate, with the number keys beside the
-display, and shown without their case with Compact, upright or turned. The page keeps the choice. Each
-generator writes both faces of a calculator (`30b.face` and `30b-wide.face`); Compact is in both.
-`hp30b/tests/layout_test.py` presses every key in every layout.
+Every calculator but the 10bII+ can be shown without its case with Compact, and on the web site
+turned to landscape with Rotate, with keys beside the display. The page keeps the choice. The
+single-file pages have no landscape, to stay small. Each generator writes both faces of a calculator
+(`30b.face` and `30b-wide.face`); Compact is in both. `hp30b/tests/layout_test.py` presses every key
+in every layout.
 
 ## Build
 

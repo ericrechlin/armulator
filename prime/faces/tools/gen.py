@@ -1092,7 +1092,7 @@ def main():
     write_fonts(out, ''.join(sorted(chars)))
     write_face(os.path.join(out, 'prime.face'), portrait(m, plain),
                'HP Prime, portrait: drawn from measurements of a picture of the calculator.', W, H)
-    write_face(os.path.join(out, 'prime-landscape.face'), landscape(m, plain),
+    write_face(os.path.join(out, 'prime-wide.face'), landscape(m, plain),
                'HP Prime, landscape: the black part left, the metal part right.',
                math.ceil(LAND_W * K), math.ceil(LAND_H * K))
 

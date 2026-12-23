@@ -3,7 +3,8 @@
 
     python3 site/capture.py OUT.json MODEL/build.py [arguments of that build]
 
-The model's Lite page is built exactly as usual; the site takes its parts from it.
+The model's Lite page is built exactly as usual; the site takes its parts from it, and the landscape faces,
+which the Lite page does not have, from the model's own.
 """
 import html
 import json
@@ -27,12 +28,17 @@ def main():
         assemble(**given)
         page = lite.read(lite.OUT / f"{given.get('output') or given['name']}.html")
         payload = re.search(r'<script id="payload" type="application/json">(.*?)</script>', page, re.S)[1]
+        payload, private = json.loads(payload), lite.private_text()
+        for path in lite.landscape(given["faces"]):
+            if private.search(path.read_bytes()):
+                sys.exit(f"Private text in {path.name}")
+            payload["files"][f"faces/{path.name}"] = lite.pack(path.read_bytes())[1]
         taken.append({
             "title": given["title"], "namespace": given["namespace"],
             "parts": {name: given["parts"].get(name, "") for name in PARTS},
             "credits": given["credits"],
             "notices": [html.escape(heading) for heading, _ in given["notices"]],
-            "payload": json.loads(payload),
+            "payload": payload,
         })
 
     lite.assemble = keeping

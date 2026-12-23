@@ -661,7 +661,7 @@ function createModel(host) {
     hooksName: "primeLite",
     screen: [320, 240],
     dots: [1],
-    faces: { portrait: "prime", landscape: "prime-landscape" },
+    face: "prime",
     stateName: "hp-prime",
     stateExtension: "primestate",
 

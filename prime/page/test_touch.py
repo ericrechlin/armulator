@@ -404,29 +404,24 @@ async def session(playwright, name, shots, slow):
     await calc.click(HOME, 2)
     await calc.shot("before-rotating")
 
-    # Turn the phone: the face stays as chosen until Rotate.
+    # Turn the phone: the face stays upright.
     await calc.page.set_viewport_size(LANDSCAPE)
     await asyncio.sleep(1.5)
     await layout("landscape window, portrait face", LANDSCAPE)
-    box = await calc.page.locator("#rotate").bounding_box()
     if chromium:  # the only one with a phone mode, so the only coarse pointer
         buttons = await calc.js("""[...document.querySelectorAll('header button')]
             .map(b => [b.offsetWidth, b.offsetHeight])""")
         header = await calc.js("document.querySelector('header').offsetHeight")
         check("toolbar buttons are at least 40 px for a finger",
               all(min(size) >= 40 for size in buttons), f"{buttons}, header {header} px")
-    await calc.tap_at(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, 1.5)
-    check("tapping Rotate shows the landscape face",
-          await calc.js("stage.dataset.orientation === 'landscape'"))
-    await layout("landscape window, landscape face", LANDSCAPE)
     before = await calc.screen()
     for code in (TWO, PLUS, THREE, ENTER):
         await calc.click(code)
     await asyncio.sleep(1)
-    check("keys typed by tapping, landscape", not same(before, await calc.screen(), BODY))
+    check("keys typed by tapping, landscape window", not same(before, await calc.screen(), BODY))
     await calc.page.set_viewport_size(PORTRAIT)
     await asyncio.sleep(1.5)
-    await layout("portrait window, landscape face", PORTRAIT)
+    await layout("portrait window again", PORTRAIT)
 
     wasm = await calc.js("primeLite.machine().ex.memory.buffer.byteLength")
     print(f"      memory: calculator {wasm // 1048576} MB; browser and its processes "

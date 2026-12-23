@@ -2,15 +2,16 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check Keyboard labels: no label touches another or leaves its key.
 
-    python3 page/test_labels.py [chromium] [firefox] [--shots DIR]
+    python3 page/test_labels.py [chromium] [firefox] [--shots DIR] [--site]
 
 A label that would be under 7 px is left out, and the Keyboard labels button says
-so, with one note. Measured on the page at phone and large window sizes, in the portrait and the
-landscape layout (the Rotate button), light and dark. The four arrows of the cursor pad are one round
+so, with one note. Measured on the page at phone and large window sizes, light and dark; with --site
+on the web site in build/site/, in landscape, which the page does not have. The four arrows of the cursor pad are one round
 button: each label must be on its own side of it.
 """
 import argparse
 import asyncio
+import contextlib
 import sys
 import tempfile
 from pathlib import Path
@@ -18,6 +19,8 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "site/tests"))
+from served import mark, site  # noqa: E402
 from test import FAILURES, PAGE, check  # noqa: E402
 from test_lastcalc import Calc, attach, first_run  # noqa: E402
 
@@ -62,37 +65,35 @@ def problems(found):
     return out
 
 
-async def session(playwright, name, shots):
-    print(f"== {name}", flush=True)
+async def session(playwright, name, shots, address=None):
+    print(f"== {name}{', the web site' if address else ''}", flush=True)
+    turned = bool(address)
     with tempfile.TemporaryDirectory() as work:
         file = Path(work) / "prime.html"
         file.write_bytes(PAGE.read_bytes())
         calc = Calc(name, shots)
         calc.context = await getattr(playwright, name).launch_persistent_context(
-            str(Path(work) / "profile"), viewport={"width": 900, "height": 950}, offline=True)
-        await attach(calc, file)
+            str(Path(work) / "profile"), viewport={"width": 900, "height": 950}, offline=not address)
+        await attach(calc, address or file)
         await first_run(calc)
         await calc.page.set_viewport_size({"width": 1920, "height": 1080})
-        await calc.page.locator("#keyboard").click()
+        if turned:
+            await calc.page.locator("#rotate").click()
+        await calc.js("document.getElementById('keyboard').click()")   # the web site has it in a panel
         await asyncio.sleep(1)
         most = len((await calc.js(MEASURE))["legends"])
         check(f"a large window shows all {EVERY} labels", most == EVERY, str(most))
 
         # The note about small labels: once, not at every change of size.
-        await calc.page.set_viewport_size({"width": 320, "height": 640})
-        if await calc.js("face.width < face.height"):
-            await calc.page.locator("#rotate").click()
+        await calc.page.set_viewport_size({"width": 320, "height": 400})
         await asyncio.sleep(1)
         check("a small calculator: the note says labels are left out", "too small" in await calc.message(), await calc.message())
         await asyncio.sleep(6)
-        await calc.page.set_viewport_size({"width": 330, "height": 640})
+        await calc.page.set_viewport_size({"width": 330, "height": 400})
         await asyncio.sleep(1)
         check("and says it only once", "too small" not in await calc.message(), await calc.message())
-        for scheme, width, height, turned in [(s, w, h, t) for s in ("light", "dark") for t in (False, True)
-                                              for w, h in SIZES]:
+        for scheme, width, height in [(s, w, h) for s in ("light", "dark") for w, h in SIZES]:
                 await calc.page.emulate_media(color_scheme=scheme)
-                if await calc.js("face.width > face.height") != turned:   # the layout is the Rotate button's
-                    await calc.page.locator("#rotate").click()
                 await calc.page.set_viewport_size({"width": width, "height": height})
                 await asyncio.sleep(1)
                 found = await calc.js(MEASURE)
@@ -118,12 +119,14 @@ async def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("browsers", nargs="*", default=["chromium", "firefox"])
     parser.add_argument("--shots", type=Path)
+    parser.add_argument("--site", action="store_true", help="in landscape, on the web site in build/site")
     arguments = parser.parse_args()
     if arguments.shots:
         arguments.shots.mkdir(parents=True, exist_ok=True)
-    async with async_playwright() as playwright:
-        for name in arguments.browsers:
-            await session(playwright, name, arguments.shots)
+    with site("prime") if arguments.site else contextlib.nullcontext() as address:
+        async with async_playwright() as playwright:
+            for name in arguments.browsers:
+                await session(playwright, name, arguments.shots, address and address + mark("prime"))
     if FAILURES:
         print(f"{len(FAILURES)} failed")
         sys.exit(1)
