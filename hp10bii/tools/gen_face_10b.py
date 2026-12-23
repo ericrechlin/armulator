@@ -5,9 +5,12 @@
     python3 -B hp10bii/tools/gen_face_10b.py hp10bii/faces
 
 Positions are in the pixels of the photograph of the calculator (568 by 1011), times SCALE. The keys are
-numbered across the rows, 0 to 39 (code = row * 5 + column; ON is 35): page/keys-10b.js and the core's
+numbered across the rows, 0 to 39 (code = row * 5 + column; ON is 35): page/keys.js and the core's
 matrix go by the same numbers. Every legend is typed in our font (Jost, single-story a); the signs it lacks
 are drawn here from shapes; the emblem is the Emu48+ 50g face's, moved and scaled only.
+
+Two layouts, upright (10b.face) and landscape (10b-wide.face), each with a Compact view: the display and the keys
+without the case and the title. 10b-rpn.face and 10b-rpn-wide.face are the same with RPN mode's legends.
 
 The keys press as the Voyager faces' do (the cap slides up while its front grows), but have the photograph's
 shape: a rounded cap in a black well, with the shifted legend printed on its lower part.
@@ -68,6 +71,20 @@ RPN_KEYS = {10: ('LAST {ix}', '~x{<>}y', 'UNITS'), 18: ('R{dn}', '~{=1}{=0}{^x}'
 # Where the legend above each key sits (the photograph's rows are not all level), by row and column.
 LABEL_Y = ((291,) * 5, (379,) * 5, (462,) * 5, (543, 543, 543, 541, 541),
            (614, 614, 614, 614, 615), (704, 704, 705, 704, 704), (793, 795, 795, 795, 791), (878, 885, 885, 882, 879))
+
+# The two layouts: the size, where the case's outline goes (its middle stretched; None: as it is drawn), and how far each
+# row of keys moves. The landscape has the silver top, the display and the three upper rows on the left as they are, and
+# the other five rows beside them, a little further apart. `compact`: the display on a silver band and the keys on their
+# panel, to the edges: its size, how high the band is, and how far the display, the three upper rows (`left`) and the five
+# lower ones (`right`) then move. Compact's own background waits off the face, `park` from its place.
+LAYOUTS = {
+    'tall': dict(size=SIZE, case=None, rows=((0, 0),) * 8,
+                 compact=dict(size=(495, 861), band=164, park=(740, 0), window=(-36, -82), left=(-36, -109), right=(-36, -109))),
+    'wide': dict(size=(1081, 589), case=(((30, 30), (90, 90), (477, 990), (537, 1050)), ((30, 30), (930, 508))),
+                 rows=((0, 0),) * 3 + tuple((513, -437 - 6 * (7 - row)) for row in range(3, 8)),
+                 compact=dict(size=(1008, 484), band=200, park=(0, 700), window=(-36, -64), left=(-36, -47), right=(-36, -47))),
+}
+KEYS_BESIDE = 3                       # the first row that is beside the display in the landscape
 
 # ---- the case's outline and the keys' panel --------------------------------------------------------------
 
@@ -381,15 +398,18 @@ class Run:
 
 # ---- the case ---------------------------------------------------------------------------------------------
 
-def case(f):
+def case(f, layout):
+    L = LAYOUTS[layout]
     # the shell: a rounded block for the top corners, the outline from there down, and a lighter skin inside it
     # (the block is as wide as the outline is at its start, so the two meet without a step)
+    f.place = G.sliced(*L['case']) if L['case'] else None
     f.fill(1, 1, 565, 30, '#303032', 15)
     f.path('#303032', outline_path(OUTLINE, (400, 20), (0, 0)))
     f.fill(2.6, 2.6, 561.8, 30, CASE, 13.5)
     inner = [(x - 1.6, y if y < 1000 else y - 1.6) for x, y in OUTLINE]
     f.path(CASE, outline_path(inner, (400, 20), (0, 0)))
     plastic(f)
+    stretched, f.place = f.place, None
     # the silver top, brushed
     f.shade(28, 2, 513, 252, '#bfbfc0', '#a1a1a3', 0, ' texture brushed 0 6 2 31')
     # its top edge curves back: a bright band along it, fading into the silver
@@ -397,14 +417,40 @@ def case(f):
     f.shade(28, 6, 513, 28, '#ffffffd0', '#ffffff00', 0)
     f.fill(28, 252, 513, 2, '#6f6f72')
     # the keys' panel, with a darker edge
-    f.path('#252527', panel(PANEL_OUTLINE, 275.8))
-    f.path(PANEL, panel([(x - 1.2, y if y < 940 else y - 2.2) for x, y in PANEL_OUTLINE], 278, inset=1.2))
+    inner = [(x - 1.2, y if y < 940 else y - 2.2) for x, y in PANEL_OUTLINE]
+    if stretched:
+        f.path('#252527', panel_beside([stretched(x, y) for x, y in PANEL_OUTLINE], L['size'][0]))
+        f.path(PANEL, panel_beside([stretched(x, y) for x, y in inner], L['size'][0], 1.2))
+    else:
+        f.path('#252527', panel(PANEL_OUTLINE, 275.8))
+        f.path(PANEL, panel(inner, 278, inset=1.2))
+
+
+def compact_plate(f, layout):
+    """What Compact has instead of the case: a silver band behind the display and the keys' panel, a little beyond the
+    view's edges on every side."""
+    small = LAYOUTS[layout]['compact']
+    (width, height), band = small['size'], small['band']
+    split = width if layout == 'tall' else 509       # the landscape's band ends where the keys beside the display begin
+    f.place = G.moved(*small['park'])
+    f.fill(-3, -3, width + 6, height + 6, PANEL)
+    f.shade(-3, -3, split + (6 if layout == 'tall' else 3), band + 3, '#c6c6c7', '#a1a1a3', 0, ' texture brushed 0 6 2 31')
+    f.fill(-3, band, split + (6 if layout == 'tall' else 3), 2, '#1c1c1e')
+    if layout == 'wide':
+        f.fill(split, -3, 2, band + 5, '#1c1c1e')
+    f.place = None
+
+
+def name_and_emblem(f):
     title = ('HP 10bII+', 'Financial Calculator')
     for i, (text, y) in enumerate(zip(title, (36.5, 66))):
         f.text(58, y, 17.5 / .7 if i == 0 else 17 / .7, INK, text, 'regular', 'left')
     G.emblem(f, 429, 26, 82, 82 * 98 / 155, {
         '#121215': '#202022', '#535355': '#5c5c60', '#252527': '#101012', '#f3f0ed': '#f1f1f3',
         '#a6a5a7': '#b4b5bb', '#f5f3f1': '#f3f3f5', '#77777a': '#828288', '#262628': '#101012'})
+
+
+def window(f):
     x, y, w, h = WINDOW
     f.shade(x - 3.2, y - 3.2, w + 6.4, h + 6.4, '#f3f3f4', '#cfcfd1', 9.5, ' texture sheen 1 1 61 signed 140')
     f.fill(x - 1.7, y - 1.7, w + 3.4, h + 3.4, '#303133', 7.8)
@@ -470,16 +516,45 @@ def panel(right, top, inset=0):
     return commands
 
 
+def panel_beside(right, width, inset=0):
+    """The landscape's keys' panel, one piece: under the silver top on the left, and beside it up to the case's edge.
+    `right`: its right edge and foot in their places (the left is their mirror)."""
+    top, under, inside, r = 16 + inset, 275.8 + inset, 553 + inset, 12
+    x0, y0 = right[0]
+    left = [(width - 1 - x, y) for x, y in right][::-1]
+    left = [p for p in left if p[1] > under + 24]
+    x1 = left[-1][0]
+    commands = [('M', x0 - 14, top), ('C', x0 - 5, top, x0, top + 6, x0, top + 18), ('L', x0, y0)]
+    commands += smooth(right)
+    commands += smooth([right[-1]] + left[1:])
+    commands += [('L', x1, under + 18), ('C', x1, under + 6, x1 + 5, under, x1 + 14, under), ('L', inside - r, under),
+                 ('Q', inside, under, inside, under - r), ('L', inside, top + r), ('Q', inside, top, inside + r, top),
+                 ('L', x0 - 14, top)]
+    return commands
+
+
 BOX_RIGHT = [125]
 
 
-def decoration(f):
+def side(row):
+    """the Compact group of a row of keys"""
+    return 'left' if row < KEYS_BESIDE else 'right'
+
+
+def decoration(f, layout):
+    rows = LAYOUTS[layout]['rows']
+
+    def at(row):
+        """what follows belongs to this row and moves with it"""
+        f.group(side(row))
+        f.place = G.moved(*rows[row]) if any(rows[row]) else None
     # Eric's round 1: the blue legends are 25% larger, their tops where they were: the extra goes down.
     big = 1.25
     for code, (_, _, above) in enumerate(KEYS):
         if not above:
             continue
         row, column = divmod(code, 5)
+        at(row)
         cx, cy = COLUMNS[column] - (0 if column else -1 * (row > 3)), LABEL_Y[row][column]
         if above[0] == '[':
             text = above[1:-1]
@@ -502,7 +577,8 @@ def decoration(f):
             Run(f, size, LABEL, PANEL).draw(cx, cy + .7 * (size - 14) / 2, above, 96)
     # the brackets over the middle keys, with their names
     line = '#7f98a6'
-    for x0, x1, y, text, tx in ((58, 508, 447, 'BREAKEVEN', 284), (58, 320, 527, 'DEPRECIATION', 190)):
+    for row, x0, x1, y, text, tx in ((2, 58, 508, 447, 'BREAKEVEN', 284), (3, 58, 320, 527, 'DEPRECIATION', 190)):
+        at(row)
         run = Run(f, 13, LABEL, PANEL)
         half = run.width(text) / 2 + 5
         f.line(x0, y, tx - half, y, 1.4, line)
@@ -512,15 +588,21 @@ def decoration(f):
         run.draw(tx, y, text)
     # the line down the left of the digit keys, with the names of its four ranges
     # each branch meets the middle of its key's left side (the 7's, the 4's, the 1's and the 0's)
-    ends = [CENTRES[row][1] for row in (4, 5, 6, 7)]
+    right, down = zip(*rows)
+    ends = [CENTRES[row][1] + down[row] for row in (4, 5, 6, 7)]
+    f.group('right')
+    f.place = G.moved(right[4], 0) if right[4] else None
     f.line(150, ends[0] - 3, 150, ends[3], 1.4, line)
     f.line(150, ends[0] - 3, 158, ends[0] - 3, 1.4, line)
     for y in ends[1:]:
         f.line(150, y, 158, y, 1.4, line)
-    f.line(BOX_RIGHT[0] - .5, LABEL_Y[6][0], 150, LABEL_Y[6][0], 1.4, line)
-    for letters, y0 in (('BOND', 639), ('BRK', 726), ('TVM', 820), ('CFLO', 893)):
+    box = LABEL_Y[6][0] + down[6]
+    f.line(BOX_RIGHT[0] - .5, box, 150, box, 1.4, line)
+    for row, letters, y0 in ((4, 'BOND', 639), (5, 'BRK', 726), (6, 'TVM', 820), (7, 'CFLO', 893)):
+        at(row)
         for i, c in enumerate(letters):
-            f.text(141, y0 + i * 12.5 + (4 if letters == 'BRK' and False else 0), 11, LABEL, c)
+            f.text(141, y0 + i * 12.5, 11, LABEL, c)
+    f.place = None
 
 
 # ---- the keys ----------------------------------------------------------------------------------------------
@@ -677,28 +759,46 @@ def arrow(f, cx, cy, kind):
             f.line(x0, y0, x1, y1, SHIFT_ARROW_WIDTH, ink)
 
 
-def face(rpn=False):
+def face(rpn=False, layout='tall'):
+    L = LAYOUTS[layout]
+    small = L['compact']
     f = G.Face(SCALE)
+    crop, actions = G.compact_view(small['size'], SCALE, {
+        'plate': tuple(-v for v in small['park']), 'screen': small['window'], 'left': small['left'], 'right': small['right']},
+        ('case', 'title'))
     head = ['face 1', '# HP 10bII+: our own drawing of the calculator%s.' % (', with the legends it shows in RPN mode' if rpn else ''),
             '# Generated by tools/gen_face_10b.py: edit that, not this file.',
-            'size %d %d' % (SIZE[0] * SCALE, SIZE[1] * SCALE), 'aspect free', 'background #00000000']
+            'size %d %d' % (L['size'][0] * SCALE, L['size'][1] * SCALE), 'aspect free', crop, 'background #00000000']
     head += ['font %s "PrimeJost-%s.ttf"' % (name, style)
              for name, style in (('regular', 'Regular'), ('medium', 'Medium'), ('bold', 'Bold'))]
     x, y, w, h = (v * SCALE for v in GLASS)
     w, h = 2 * round(w / 2), 2 * round(h / 2)
+    f.group('screen', head)
     head += ['display %d %d %d %d %s %s' % (round(x), round(y), w, h, G.PAPER, G.LCD_INK), 'matrix %d %d' % (w // 2, h // 2)]
-    case(f)
-    decoration(f)
+    f.group('case')
+    case(f, layout)
+    f.group('plate')
+    compact_plate(f, layout)
+    f.group('title')
+    name_and_emblem(f)
+    f.group('screen')
+    window(f)
+    decoration(f, layout)
     hot = []
     for code in range(40):
+        row = code // 5
+        f.group(side(row))
+        f.group(side(row), hot)
+        f.place = G.moved(*L['rows'][row]) if any(L['rows'][row]) else None
         hot.append(draw_key(f, code, rpn))
-    return '\n'.join(head + hot + f.lines) + '\n'
+    return '\n'.join(head + hot + f.lines + actions) + '\n'
 
 
 if __name__ == '__main__':
     if sys.argv[1] == '--glyphs':
         extract_glyphs(sys.argv[2])
         sys.exit()
-    for name, rpn in (('10b.face', False), ('10b-rpn.face', True)):
-        with open(os.path.join(sys.argv[1], name), 'w', encoding='utf-8', newline='\n') as file:
-            file.write(face(rpn))
+    for name, rpn in (('10b', False), ('10b-rpn', True)):
+        for end, layout in (('', 'tall'), ('-wide', 'wide')):
+            with open(os.path.join(sys.argv[1], name + end + '.face'), 'w', encoding='utf-8', newline='\n') as file:
+                file.write(face(rpn, layout))

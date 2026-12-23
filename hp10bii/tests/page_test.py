@@ -92,26 +92,34 @@ def glass_data():
 
 
 def face_file():
-    path = ROOT / "hp10bii/faces/10b.face"
-    text = path.read_text(encoding="utf-8")
-    check("hp10bii/faces/10b.face is what tools/gen_face_10b.py writes", text == gen_face_10b.face())
+    for name, rpn, layout in (("10b", False, "tall"), ("10b-rpn", True, "tall"), ("10b-wide", False, "wide"), ("10b-rpn-wide", True, "wide")):
+        text = (ROOT / f"hp10bii/faces/{name}.face").read_text(encoding="utf-8")
+        check(f"hp10bii/faces/{name}.face is what tools/gen_face_10b.py writes", text == gen_face_10b.face(rpn, layout))
+        one_face(name, text)
+    for layout in ("tall", "wide"):
+        rpn_face(layout)
+
+
+def one_face(name, text):
     keys = [line.split() for line in text.splitlines() if line.startswith("key ")]
-    check("the face has the 40 keys, numbered 0 to 39", sorted(int(k[1]) for k in keys) == list(range(40)))
+    check(f"{name}: the face has the 40 keys, numbered 0 to 39", sorted(int(k[1]) for k in keys) == list(range(40)))
     boxes = {int(k[1]): tuple(map(float, k[2:6])) for k in keys}
     touching = [(a, b) for a in boxes for b in boxes if a < b and
                 boxes[a][0] < boxes[b][0] + boxes[b][2] and boxes[b][0] < boxes[a][0] + boxes[a][2] and
                 boxes[a][1] < boxes[b][1] + boxes[b][3] and boxes[b][1] < boxes[a][1] + boxes[a][3]]
-    check("no two keys overlap", not touching, str(touching[:3]))
+    check(f"{name}: no two keys overlap", not touching, str(touching[:3]))
     display = next(line.split() for line in text.splitlines() if line.startswith("display "))
     model = (ROOT / "hp10bii/page/model.js").read_text(encoding="utf-8")
     width, height = map(int, re.search(r"WIDTH = (\d+), HEIGHT = (\d+)", model).groups())
     ratio = float(display[3]) / float(display[4])
-    check("the glass is the shape the page draws", abs(ratio / (width / height) - 1) < .05, f"{ratio:.2f} against {width / height:.2f}")
-    check("the face names no font but ours", set(re.findall(r'font \w+ "([^"]+)"', text)) <= {f"PrimeJost-{w}.ttf" for w in ("Regular", "Medium", "Bold")})
+    check(f"{name}: the glass is the shape the page draws", abs(ratio / (width / height) - 1) < .05, f"{ratio:.2f} against {width / height:.2f}")
+    check(f"{name}: the face names no font but ours", set(re.findall(r'font \w+ "([^"]+)"', text)) <= {f"PrimeJost-{w}.ttf" for w in ("Regular", "Medium", "Bold")})
     check("each key has its legend drawn (rest and pressed)", all(text.count(f"when key {n} ") > 2 for n in range(40)))
-    rpn_path = ROOT / "hp10bii/faces/10b-rpn.face"
-    rpn = rpn_path.read_text(encoding="utf-8")
-    check("hp10bii/faces/10b-rpn.face is what tools/gen_face_10b.py writes", rpn == gen_face_10b.face(rpn=True))
+    sign_centred(text)
+
+
+def rpn_face(layout):
+    text, rpn = gen_face_10b.face(False, layout), gen_face_10b.face(True, layout)
     def own(t, keys):
         """the lines that are not the printing of these keys (a long path goes on "path+" lines of its own)"""
         out, skipping = [], False
@@ -121,10 +129,9 @@ def face_file():
             if not skipping:
                 out.append(l)
         return out
-    check("the RPN face differs from the other only in the printing of keys " + str(sorted(gen_face_10b.RPN_KEYS)),
+    check(f"{layout}: the RPN face differs from the other only in the printing of keys " + str(sorted(gen_face_10b.RPN_KEYS)),
           own(rpn, gen_face_10b.RPN_KEYS)[3:] == own(text, gen_face_10b.RPN_KEYS)[3:] and
           all(any(l.startswith(f"when key {k} ") and l not in text.splitlines() for l in rpn.splitlines()) for k in gen_face_10b.RPN_KEYS))
-    sign_centred(text)
 
 
 def sign_centred(text):

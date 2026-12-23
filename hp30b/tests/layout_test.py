@@ -22,7 +22,8 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "site/tests"))
 from served import mark, site  # noqa: E402
-KEYS = {"20b": 37, "30b": 37, "33s": 48, "35s": 43, "39gii": 51}
+KEYS = {"20b": 37, "30b": 37, "33s": 48, "35s": 43, "10bii": 40, "39gii": 51}
+PAGES = {"10bii": "10biiplus"}
 DESKTOP, PHONE, TURNED = {"width": 1280, "height": 800}, {"width": 390, "height": 844}, {"width": 844, "height": 390}
 failures = []
 
@@ -107,7 +108,7 @@ async def every_key(page, model, name):
 async def glass(page, model, name):
     got = await page.evaluate(GLASS)
     apart = [round(a - b, 1) for a, b in zip(got["lcd"], got["glass"])]
-    # The 33s's and 35s's picture is the whole glass. The 20b's and 30b's lies on a paper of its own color that goes on a
+    # The 33s's and 35s's picture is the whole glass. The 20b's, 30b's and 10bII+'s lies on a paper of its own color that goes on a
     # little beyond it: there it only has to begin where the paper does and stay on it.
     left, top, right, bottom = apart
     good = max(map(abs, apart)) <= 1.5 if model in ("33s", "35s") else abs(left) <= 3 and min(top, -right, -bottom) >= -1
@@ -127,6 +128,28 @@ async def start(browser, arguments, **options):
     await page.wait_for_selector("#stage[data-running]", timeout=90000)
     await page.wait_for_timeout(500)
     return page, errors
+
+
+async def rpn(page, arguments):
+    """RPN mode has a face with legends of its own, in every layout: the blue shift and ON go to the next mode."""
+    async def press(code):
+        key = next(key for key in await page.evaluate(KEYS_AT) if key["code"] == code)
+        await page.mouse.click(key["x"], key["y"], delay=100)
+        await page.wait_for_timeout(300)
+    await page.reload()                      # every key was pressed: from the memory as it is, but with nothing half typed
+    await page.wait_for_selector("#stage[data-running]", timeout=90000)
+    await page.wait_for_timeout(500)
+    drawn = "() => { const c = document.getElementById('face'); return c.toDataURL(); }"
+    for _ in range(6):
+        if await page.evaluate("lite.face()") != "10b-rpn":
+            before = await page.evaluate(drawn)
+            await press(20)
+            await press(35)
+            await page.wait_for_timeout(1500)
+    shown = await page.evaluate(SHOWN)
+    check("RPN mode's legends are there in this layout too", await page.evaluate("lite.face()") == "10b-rpn"
+          and await page.evaluate(drawn) != before and shown["turned"] == arguments.site and shown["compact"], str(shown))
+    await every_key(page, "10bii", f"{called(*layouts(arguments)[-1])}, with RPN mode's legends")
 
 
 async def number(page):
@@ -176,6 +199,8 @@ async def session(playwright, engine, arguments):
         kept = await page.evaluate(SHOWN)
         check("the programming overlay keeps the layout", kept["turned"] == arguments.site and kept["compact"])
         await every_key(page, model, f"{called(*layouts(arguments)[-1])}, with the programming overlay")
+    if model == "10bii":
+        await rpn(page, arguments)
     if arguments.site:
         await until(page, f"localStorage.getItem('armulator:orientation:{model}') === 'landscape'")
     await until(page, "Object.entries(localStorage).some(([k, v]) => k.endsWith(':compact') && v === '1')")
@@ -213,7 +238,7 @@ async def main():
     arguments = parser.parse_args()
     if not arguments.site and (not arguments.rom or arguments.model == "39gii"):
         parser.error("the page needs --rom FILE; the 39gII is tested here only with --site")
-    arguments.page = arguments.page or ROOT / f"build/{arguments.model}-nofw.html"
+    arguments.page = arguments.page or ROOT / f"build/{PAGES.get(arguments.model, arguments.model)}-nofw.html"
     if arguments.shots:
         arguments.shots.mkdir(parents=True, exist_ok=True)
     with site(arguments.model) if arguments.site else contextlib.nullcontext() as address:

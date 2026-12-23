@@ -301,6 +301,7 @@ def check_10bii(rom, given):
     built &= step("build 10bII+", sys.executable, "build.py", "10bii", *(["--rom", rom] if given else []))
     if built:
         page_test("10bII+ page", sys.executable, "hp10bii/tests/page_test.py", "--rom", rom)
+        page_test("10bII+ layouts", sys.executable, "hp30b/tests/layout_test.py", "--model", "10bii", "--rom", rom)
 
 
 def check_35s(rom, work):
@@ -360,7 +361,7 @@ def check_site(rom33, work):
         page_test("site page", sys.executable, "site/tests/site_test.py", "--models", ",".join(there))
         # The landscape faces are only here. (site/tests/served.py is no test: these share it.)
         for model in there:
-            if model not in ("prime", "10bii"):
+            if model != "prime":
                 page_test(f"{model} layouts on the site", sys.executable, "hp30b/tests/layout_test.py", "--model", model, "--site")
         dotted = [model for model in there if model in ("35s", "33s", "30b", "20b")]
         if dotted:

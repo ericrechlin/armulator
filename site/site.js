@@ -541,7 +541,7 @@
     globalThis.createModel = given => {
       host = given;
       model = create(given);
-      if (id !== "10bii") landscape(model);   // its face has none yet
+      landscape(model);
       return model;
     };
     run(await unpack(bundle.payload.files["scripts/app.js"]));
