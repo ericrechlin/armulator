@@ -55,7 +55,8 @@ writes `build/site/`: one page with every calculator, to be put on a web server
 (it does not work from a file). Choose the model at the top left; its core and
 firmware are loaded only then, from `models/`. The address names the
 model after the `#`: `#35s`, `#10biiplus`. The name at the top left is that of the folder
-the page is in. Each model's state is kept in the
+the page is in. Drag the calculator's lower right corner to resize it, with Ctrl to any
+shape; a double click on it fits it to the window. Each model's state is kept in the
 browser separately. Each calculator there is the one of its single-file page,
 with the same core, face and keys. The build needs what the six pages need, the
 Prime's files included.

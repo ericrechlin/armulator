@@ -6,7 +6,7 @@
 
 Every model starts, calculates, and keeps its result over a reload and over a
 switch to another model and back. Then the page around the calculators: panels,
-keyboard map, reset, theme, zoom, Compact, the name of the folder and the model in the address.
+keyboard map, reset, theme, zoom, the corner that resizes, Compact, the name of the folder and the model in the address.
 """
 import argparse
 import asyncio
@@ -759,6 +759,137 @@ async def dragging_an_enlarged_calculator(engine, address):
         check("drag: a finger on the Prime's screen is the Prime's", out == [0, 0], str(out))
     await browser.close()
 
+async def the_corner_resizes_the_calculator(engine, address):
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 1100, "height": 850})
+    calc = await Calculator(context, address).open("30b")
+    page = calc.page
+    corner = page.locator("#face-resize")
+
+    async def size():
+        """Of the calculator, and whether the picture of it has that size too."""
+        await asyncio.sleep(.6)
+        width, height, across, down = await calc.js("""(() => { const box = stage.getBoundingClientRect();
+            return [box.width, box.height, face.width / devicePixelRatio, face.height / devicePixelRatio]; })()""")
+        check("corner: the picture has the size of the calculator", abs(width - across) <= 1 and abs(height - down) <= 1,
+              f"{width} x {height}, picture {across} x {down}")
+        return width, height
+
+    async def pull(x, y, ctrl=False):   # inside the window: beyond it, Firefox gives a test's mouse no place
+        await corner.scroll_into_view_if_needed()
+        box = await corner.bounding_box()
+        at = box["x"] + 9, box["y"] + 9
+        await page.mouse.move(*at)
+        await page.mouse.down()
+        if ctrl:
+            await page.keyboard.down("Control")
+        for step in range(1, 6):
+            await page.mouse.move(at[0] + x * step / 5, at[1] + y * step / 5)
+        await page.mouse.up()
+        if ctrl:
+            await page.keyboard.up("Control")
+        return await size()
+
+    def near(one, other, by=2):
+        return abs(one[0] - other[0]) <= by and abs(one[1] - other[1]) <= by
+
+    chosen = "[zoom.value, zoom.selectedOptions[0].textContent, [...zoom.options].filter(o => 'dragged' in o.dataset).length]"
+    start = await size()
+    seen = await corner.bounding_box()
+    room = await page.locator("#scroller").bounding_box()
+    check("corner: all of it is to be seen", seen["x"] + seen["width"] <= room["x"] + room["width"] and
+          seen["y"] + seen["height"] <= room["y"] + room["height"], f"{seen} {room}")
+    small = await pull(-20, -200)
+    value, name, extra = await calc.js(chosen)
+    check("corner: dragged inward the calculator is smaller, in its own shape",
+          abs(start[1] - small[1] - 200) <= 2 and abs(small[0] / small[1] - start[0] / start[1]) < .005, f"{start} {small}")
+    percent = [float(text.rstrip("%")) for text in await calc.js("[...zoom.options].slice(2).map(o => o.textContent)")]
+    check("corner: the list names the size, between its neighbors", name == f"{round(float(value) * 100)}%" and percent == sorted(percent), f"{value} {name} {percent}")
+    check("corner: nothing was typed by it", (await calc.js("lite.display()")).get("number") == "0.00", str(await calc.js("lite.display()")))
+    await calc.keys("4")
+    check("corner: and typing goes to the calculator still", (await calc.js("lite.display()")).get("number") == "4", str(await calc.js("lite.display()")))
+    await calc.stored()
+    await page.reload()
+    await calc.ready()
+    check("corner: the size is remembered", near(await size(), small) and (await calc.js(chosen))[:2] == [value, name], str(await calc.js(chosen)))
+    large = await pull(300, 100)
+    check("corner: dragged outward it is larger than the window, which scrolls", large[1] > 1000 and await calc.js("scroller.scrollHeight > scroller.clientHeight"), str(large))
+    await calc.js("scroller.scrollTo(9999, 9999)")
+    await corner.dblclick()
+    check("corner: a double click fits it to the window", near(await size(), start) and await calc.js(chosen) == ["smart", "Fit (Smart)", 0],
+          f"{start} {await calc.js(chosen)}")
+
+    wide = await pull(150, -100, ctrl=True)
+    check("corner: with Ctrl it takes any shape", near(wide, (start[0] + 150, start[1] - 100)), f"{start} {wide}")
+    fits = await calc.js("""(() => { const b = lcd.getBoundingClientRect(), f = stage.getBoundingClientRect(); return b.width > 50 && b.left > f.left
+        && b.right < f.right && lite.keys().every(k => k.x >= 0 && k.y >= 0 && k.x + k.w <= face.width && k.y + k.h <= face.height); })()""")
+    check("corner: with its screen and all keys inside", fits)
+    await page.reload()
+    await calc.ready()
+    check("corner: the shape is remembered", near(await size(), wide), str(await size()))
+    turned = await pull(200, -350, ctrl=True)
+    check("corner: drawn wider than high, it turns to landscape", await calc.js("stage.dataset.orientation") == "landscape" and
+          near(turned, (wide[0] + 200, wide[1] - 350)), f"{wide} {turned}")
+    await page.click("#rotate")
+    upright = await size()
+    check("corner: turned back with Rotate it has its own shape", abs(upright[0] / upright[1] - start[0] / start[1]) < .005 and
+          await calc.js("stage.dataset.stretch") is None, str(upright))
+    await pull(80, -80, ctrl=True)
+    await page.select_option("#zoom", "0.5")
+    half = await size()
+    check("corner: so it has with a size from the list", abs(half[0] / half[1] - start[0] / start[1]) < .005 and
+          (await calc.js(chosen))[2] == 0, f"{half} {await calc.js(chosen)}")
+
+    await calc.js("document.getElementById('face-resize').focus()")
+    before = await calc.js("document.getElementById('face-resize').getAttribute('aria-valuenow')")
+    await page.keyboard.press("ArrowUp")
+    await page.keyboard.press("ArrowRight")
+    up = await size()
+    await page.keyboard.press("ArrowLeft")
+    down = await size()
+    said = await calc.js("['aria-valuenow', 'aria-valuetext'].map(name => document.getElementById('face-resize').getAttribute(name))")
+    check("corner: the arrow keys resize it by a twentieth", before == "0.50" and abs(up[0] / half[0] - 1.2) < .01 and abs(down[0] / half[0] - 1.1) < .01
+          and said == ["0.55", "55%"], f"{before} {half} {up} {down} {said}")
+    await page.keyboard.press("Home")
+    check("corner: Home fits it, and the corner keeps the focus", near(await size(), start) and await calc.js("document.activeElement.id") == "face-resize"
+          and "fit to window" in await calc.js("document.getElementById('face-resize').getAttribute('aria-valuetext')"), str(await size()))
+    check("corner: these typed nothing", (await calc.js("lite.display()")).get("number") == "4", str(await calc.js("lite.display()")))
+
+    await page.select_option("#zoom", "0.5")
+    await size()
+    await pull(-400, -760)
+    least = await pull(-200, -300)
+    check("corner: there is a smallest size, a tenth", near(least, (half[0] / 5, half[1] / 5)), f"{half} {least}")
+    thin = await pull(-300, -300, ctrl=True)
+    check("corner: also with Ctrl", thin[0] >= 60 and thin[1] >= 60, str(thin))
+    await calc.js("document.getElementById('face-resize').focus()")
+    await page.keyboard.press("Home")
+    for _ in range(125):
+        await page.keyboard.press("ArrowUp")
+    most = await size()
+    check("corner: and a largest", 8180 < max(most) <= 8192, f"{most} {await calc.js(chosen)}")
+    check("corner: without errors", not calc.errors, str(calc.errors))
+    await context.close()
+
+    if engine.name == "chromium":   # only Chromium takes real touches from a test
+        context = await browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        calc = await Calculator(context, address).open("35s")
+        page, corner = calc.page, calc.page.locator("#face-resize")
+        start, before = await size(), await calc.js("lite.text(1)")
+        box, devtools = await corner.bounding_box(), await context.new_cdp_session(page)
+        x, y = box["x"] - 8, box["y"] - 8   # beside the sign, where a finger still has it
+        for step in range(11):
+            await devtools.send("Input.dispatchTouchEvent", {"type": "touchMove" if step else "touchStart",
+                                "touchPoints": [{"x": x - 6 * step, "y": y - 20 * step, "id": 0}]})
+            await asyncio.sleep(.02)
+        await devtools.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        small = await size()
+        check("corner: a finger resizes it", abs(start[1] - small[1] - 200) <= 3, f"{start} {small}")
+        check("corner: and presses no key", await calc.js("lite.text(1)") == before)
+        await context.close()
+    await browser.close()
+
+
 async def message_names_a_button_that_is_there(engine, address):
     """The message for a calculator that does not open says how to start a new one: with buttons of this page."""
     browser = await engine.launch()
@@ -828,7 +959,8 @@ async def fault_tests(engine, address, only, there):
 FAULTS = {theme_without_storage: ("30b",), leaving_the_keypad: ("30b", "35s"), lists_clicked_with_the_mouse: ("30b",),
           model_list_by_keyboard: ("20b", "30b", "35s"), address_names_the_model: ("10bii", "20b", "30b", "35s"), panel_on_a_small_phone_on_its_side: ("30b",),
           toolbar_on_a_phone: ("30b", "39gii", "prime"), speed_text_fits_the_panel: ("35s",), model_file_cannot_be_loaded: ("30b",),
-          dragging_an_enlarged_calculator: ("35s", "prime"), message_names_a_button_that_is_there: ("30b", "prime")}
+          dragging_an_enlarged_calculator: ("35s", "prime"), the_corner_resizes_the_calculator: ("30b", "35s"),
+          message_names_a_button_that_is_there: ("30b", "prime")}
 
 
 async def main():

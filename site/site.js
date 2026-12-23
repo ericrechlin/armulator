@@ -380,7 +380,7 @@
   // the browser leaves a single finger to the page, so this moves it for one that lands between the keys.
   // A finger on a key is a key press, and one on a touch screen is the screen's.
   function between(finger) {
-    if (!$("stage").contains(finger.target) || (finger.target === $("lcd") && host?.calc()?.touch)) return false;
+    if (!$("stage").contains(finger.target) || finger.target === $("face-resize") || (finger.target === $("lcd") && host?.calc()?.touch)) return false;
     const face = $("face"), bounds = face.getBoundingClientRect();
     const x = (finger.clientX - bounds.left) * face.width / bounds.width;
     const y = (finger.clientY - bounds.top) * face.height / bounds.height;
@@ -403,6 +403,8 @@
 
   // ------------------------------------------------------------ landscape
 
+  let turn = () => {};
+
   /** Rotate: each face of a model has one in landscape beside it, which the Lite pages do not have. */
   function landscape(model) {
     const own = Object.getOwnPropertyDescriptor(model, "face"), setup = model.setup;
@@ -414,11 +416,15 @@
     };
     Object.defineProperty(model, "face", { get: () => turned ? `${upright()}-wide` : upright() });
     model.setup = tools => {
-      $("rotate").onclick = () => {
+      turn = () => {
         turned = !turned;
         write(key, turned ? "landscape" : "portrait");
         show();
         tools.reloadFace();
+      };
+      $("rotate").onclick = () => {
+        if (stretch() !== 1) { reshape(1); keepSize(); }   // turned, it has its own shape again
+        turn();
       };
       $("rotate").hidden = false;
       return setup?.call(model, tools);
@@ -428,21 +434,124 @@
 
   // ------------------------------------------------------------ zoom, theme, header
 
+  const design = () => [engine._pf_design_width(), engine._pf_design_height()];
+  const scaleShown = () => parseFloat($("stage").style.width) / design()[0];
+  // How many times as tall as its own shape the calculator is for its width, after a drag of its corner with Ctrl.
+  const stretch = () => Number($("stage").dataset.stretch) || 1;
+  const reshape = times => {
+    if (times === 1) delete $("stage").dataset.stretch;
+    else $("stage").dataset.stretch = times;
+  };
+
   function zoom() {
-    const chosen = $("zoom").value, area = $("stage-area");
-    if (!Number(chosen) || !engine?._pf_design_width()) {
-      area.style.width = area.style.height = "";
-      return;
+    const chosen = $("zoom").value, area = $("stage-area"), scale = Number(chosen);
+    if (!engine?._pf_design_width()) return;
+    if (!scale) area.style.width = area.style.height = "";
+    else {
+      const [width, height] = design(), inset = Math.min(innerWidth, innerHeight) * .007;
+      area.style.width = `${width * scale + 2 * inset}px`;
+      area.style.height = `${height * stretch() * scale + 2 * inset}px`;
     }
-    const scale = Number(chosen), inset = Math.min(innerWidth, innerHeight) * .007;
-    area.style.width = `${engine._pf_design_width() * scale + 2 * inset}px`;
-    area.style.height = `${engine._pf_design_height() * scale + 2 * inset}px`;
+    const now = scale || scaleShown(), percent = `${Math.round(now * 100)}%`;
+    $("face-resize").setAttribute("aria-valuenow", now.toFixed(2));
+    $("face-resize").setAttribute("aria-valuetext", scale ? percent : `fit to window (${percent})`);
   }
   // The calculator's script keeps the choice, and does Fit and Fit (Smart) itself.
-  $("zoom").onchange = () => { zoom(); $("face").focus(); };
+  $("zoom").onchange = () => {
+    if (!("dragged" in $("zoom").selectedOptions[0].dataset)) $("zoom").querySelector("[data-dragged]")?.remove();
+    if (stretch() !== 1) { reshape(1); keepSize(); }
+    zoom();
+    if (document.activeElement !== $("face-resize")) $("face").focus();
+  };
   // Another face (Rotate, Compact) has another design size.
   new MutationObserver(zoom).observe($("stage"), { attributes: true, attributeFilter: ["data-orientation", "style"] });
   addEventListener("resize", zoom);
+
+  /** Choose this scale. One that the list does not have gets a line there, between its neighbors. */
+  function chooseScale(scale) {
+    const list = $("zoom");
+    list.querySelector("[data-dragged]")?.remove();
+    const sizes = [...list.options].filter(option => Number(option.value));
+    let option = sizes.find(size => Math.abs(size.value / scale - 1) <= .005);
+    if (!option) {
+      option = new Option(`${Math.round(scale * 100)}%`, String(Math.round(scale * 1000) / 1000));
+      option.dataset.dragged = "";
+      list.insertBefore(option, sizes.find(size => size.value > scale) ?? null);
+    }
+    option.selected = true;
+  }
+
+  // The size is kept where the calculator's script keeps it, which reads it at the start.
+  let sizeKey = null;
+  function keepSize() {
+    write(sizeKey, $("zoom").value);
+    write(`${sizeKey}-stretch`, String(stretch()));
+  }
+  function restoreSize(namespace) {
+    sizeKey = `${namespace}:${location.pathname}:zoom`;
+    const scale = Number(read(sizeKey)), shape = Number(read(`${sizeKey}-stretch`));
+    if (!(scale > 0 && scale <= MOST)) return;
+    chooseScale(scale);
+    if (shape > 0 && shape < 100) reshape(shape);
+  }
+
+  // The corner: drag it to resize the calculator, in its own shape; with Ctrl, to any shape. A double click, or
+  // Home, fits it to the window, and the arrow keys resize it in steps, while the corner has the focus.
+  const LEAST = .1, MOST = 6, SMALLEST = 64, LARGEST = 8190;   // times its size; a side, in pixels of the screen, as the face is drawn (64 to 8192)
+  const within = (value, least, most) => Math.max(least, Math.min(most, value));
+  function resize(scale, shape = 1) {
+    const [width, height] = design(), sides = [width, height * shape].map(side => side * (devicePixelRatio || 1));
+    reshape(shape);
+    chooseScale(within(scale, Math.max(LEAST, SMALLEST / Math.min(...sides)), Math.min(MOST, LARGEST / Math.max(...sides))));
+    zoom();
+  }
+  function resizeFreely(width, height) {
+    let [across, down] = design();
+    if (width !== height && width > height !== across > down) { turn(); [across, down] = design(); }
+    const ratio = devicePixelRatio || 1;
+    const scale = within(width / across, LEAST, Math.min(MOST, LARGEST / ratio / across));
+    resize(scale, within(height, SMALLEST / ratio, LARGEST / ratio) / (down * scale));
+  }
+  {
+    const corner = $("face-resize");
+    let held = null;
+    corner.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || held) return;
+      const { width, height } = $("stage").getBoundingClientRect();
+      held = { id: event.pointerId, x: event.clientX, y: event.clientY, width, height, moved: false };
+      corner.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    corner.addEventListener("pointermove", event => {
+      if (event.pointerId !== held?.id) return;
+      const x = event.clientX - held.x, y = event.clientY - held.y;
+      if (!held.moved && !x && !y) return;
+      held.moved = true;
+      if (event.ctrlKey) { resizeFreely(held.width + x, held.height + y); return; }
+      // The side that the pointer moved further leads.
+      const [width, height] = design(), byWidth = x / width, byHeight = y / height;
+      resize(held.width / width + (Math.abs(byWidth) >= Math.abs(byHeight) ? byWidth : byHeight));
+    });
+    for (const type of ["pointerup", "pointercancel"]) corner.addEventListener(type, event => {
+      if (event.pointerId !== held?.id) return;
+      if (held.moved) keepSize();
+      held = null;
+    });
+    const fit = () => {
+      $("zoom").value = model?.zoom ?? "fit";
+      $("zoom").dispatchEvent(new Event("change"));
+    };
+    corner.addEventListener("dblclick", event => { event.preventDefault(); fit(); });
+    corner.addEventListener("keydown", event => {
+      const step = { ArrowRight: .05, ArrowUp: .05, ArrowLeft: -.05, ArrowDown: -.05 }[event.key];
+      if (step === undefined && event.key !== "Home") return;
+      event.preventDefault();
+      event.stopPropagation();   // no key of the calculator
+      if (event.key === "Home") { fit(); return; }
+      resize((Number($("zoom").value) || scaleShown()) + step);
+      keepSize();
+    });
+  }
 
   /** The calculator's script keeps theme and header per model; the site has one of each. */
   function sharePreferences(namespace) {
@@ -548,6 +657,7 @@
     }
     insert(bundle);
     sharePreferences(bundle.namespace);
+    restoreSize(bundle.namespace);
     setupPanels();
 
     for (const name of ["engine", "page"]) run(await unpack(bundle.payload.files[`scripts/${name}.js`]));

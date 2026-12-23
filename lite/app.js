@@ -214,14 +214,16 @@
     if (!design) return;
     const space = area.getBoundingClientRect();
     const inset = Math.min(innerWidth, innerHeight) * .007;
+    // The page around this one can give the calculator another shape: this many times as tall for its width.
+    const tall = design[1] * (Number(stage.dataset.stretch) || 1);
     const fit = Math.max(0, Math.min((space.width - 2 * inset) / design[0],
-      (space.height - 2 * inset) / design[1]));
+      (space.height - 2 * inset) / tall));
     const smart = zoom.value === "smart" ? smartScale(fit) : 0, scale = smart || fit;
     const ratio = devicePixelRatio || 1;
     whole = smart > 0;
     // In whole pixels, and at one: the browser then resamples nothing.
     const side = length => whole ? Math.round(length * scale * ratio) / ratio : length * scale;
-    Object.assign(stage.style, { width: `${side(design[0])}px`, height: `${side(design[1])}px`, left: "", top: "" });
+    Object.assign(stage.style, { width: `${side(design[0])}px`, height: `${side(tall)}px`, left: "", top: "" });
     if (whole) {
       const at = stage.getBoundingClientRect(), off = start => (Math.round(start * ratio) - start * ratio) / ratio;
       Object.assign(stage.style, { left: `${off(at.left)}px`, top: `${off(at.top)}px` });
