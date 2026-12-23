@@ -24,12 +24,10 @@
 
   $("model").value = id;
   $("model-short").textContent = entry.short;
-  const folder = location.pathname.replace(/[^/]*$/, "").split("/").filter(Boolean).pop() || "";
-  let named = folder;
-  try { named = decodeURIComponent(folder); } catch { /* shown as written */ }
-  if (named === "armulator") named = "Modern Emulators";   // the repository's name, not the site's
-  $("home").textContent = named;
-  $("home").hidden = !named;
+  if (location.pathname === "/") {   // nothing above it to go to
+    $("home").removeAttribute("href");
+    $("home").removeAttribute("title");
+  }
 
   const theme = () => read("armulator:theme") ?? "auto";
   if (theme() !== "auto") document.documentElement.dataset.theme = theme();

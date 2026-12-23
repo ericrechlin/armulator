@@ -6,7 +6,7 @@
 
 Every model starts, calculates, and keeps its result over a reload and over a
 switch to another model and back. Then the page around the calculators: panels,
-keyboard map, reset, theme, zoom and the name from the address.
+keyboard map, reset, theme, zoom and the site's name.
 """
 import argparse
 import asyncio
@@ -242,7 +242,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
     calc = await Calculator(context, address).open("30b")
     page = calc.page
-    check("the name at the top left is the folder's, and leads up",
+    check("the name at the top left is the site's, whatever the folder's is, and leads up",
           await calc.js("[home.hidden, home.textContent, home.getAttribute('href')]") == [False, "Modern Emulators", "../"])
     check("the title names the model, then the site", await page.title() == "HP 30b — Modern Emulators", await page.title())
     check("the repository's name is nowhere to be read", "armulator" not in (await calc.js("document.body.textContent")).lower().replace("the armulator authors", ""))   # the copyright notice
@@ -407,7 +407,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
 
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
     calc = await Calculator(context, root).open("30b")
-    check("no name at the server's root", await calc.js("home.hidden"))
+    check("at the server's root the name leads nowhere", await calc.js("home.textContent === 'Modern Emulators' && !home.hasAttribute('href')"))
     await context.close()
 
 
