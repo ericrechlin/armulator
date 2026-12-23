@@ -11,6 +11,7 @@ function createModel(host) {
   const ROM_SIZE = 128 * 1024;
   const NAME = CALCULATOR, PROGRAMMABLE = NAME === "30b";
   let page = null, coreModule = null, rom = null, romId = "";
+  let grid = true;      // whether the lines between the dots of the message line show
   let overlay = false;  // the stick-on programming-key labels, on the 30b only
 
   // ------------------------------------------------------------ the glass
@@ -51,19 +52,20 @@ function createModel(host) {
       .forEach((draw, bar) => { if (bars >> bar & 1) draw(); });
   }
 
-  /** Draw the display's words (see core30b_display) on the screen. */
-  function draw(words) {
-    const c = sourcePaint;
+  const MATRIX = { x: 396, y: 508, columns: 43, rows: 6, pitch: [21.9, 25.2], size: [20.4, 23.6] };
+  let last = null;  // the words drawn last
+
+  /** Draw the display's words (see core30b_display) on the screen, or on `c`. */
+  function draw(words, c = sourcePaint) {
+    last = words;
     c.save();
     c.fillStyle = PAPER;
     c.fillRect(0, 0, WIDTH, HEIGHT);
-    c.setTransform(SCALE, 0, 0, SCALE, -LEFT * SCALE, -TOP * SCALE);
+    c.scale(SCALE, SCALE);
+    c.translate(-LEFT, -TOP);
     c.fillStyle = INK;
     c.font = "bold 44px Arial, Helvetica, sans-serif";
-    for (let row = 0; row < 6; row++)
-      for (let column = 0; column < 43; column++)
-        if (words[1 + 2 * row + (column >> 5)] >>> (column & 31) & 1)
-          c.fillRect(396 + column * 21.9, 508 + row * 25.2, 20.4, 23.6);
+    host.dots(c, { ...MATRIX, grid }, (column, row) => words[1 + 2 * row + (column >> 5)] >>> (column & 31) & 1);
     const [points, separators, lit] = words.subarray(28, 31);
     for (let n = 0; n < 15; n++) {
       const bars = words[13 + n];
@@ -201,8 +203,9 @@ function createModel(host) {
     dispose() {}
   }
 
+  let forced = null;   // for the tests: words to show instead of the core's
   function paint(calc, force = false) {
-    let words = calc.words();
+    let words = forced ?? calc.words();
     // Dark for a moment: the glass keeps what it showed.
     if (!words[0]) return false;
     // A restored calculator writes its glass again only at the next key: until
@@ -397,6 +400,10 @@ function createModel(host) {
       return { shown: paint(calc), done: true };
     },
     paint,
+    redraw: c => draw(last, c),
+    // The 43 columns are one block, so it is their width that has to be whole pixels.
+    dots: [MATRIX.pitch[0] * SCALE],
+    zoom: "smart",
     blank: () => PAPER,
     // The glass has rounded corners, as the paper under it.
     placed() {
@@ -446,6 +453,13 @@ function createModel(host) {
 
     setup(given) {
       page = given;
+      // The lines between the dots, as the glass has them; without them the dots run together.
+      grid = $("grid").checked = page.preference("grid", "1") === "1";
+      $("grid").onchange = () => {
+        grid = $("grid").checked;
+        page.remember("grid", grid ? "1" : "0");
+        if (host.calc()) page.paintScreen(true);
+      };
       if (!PROGRAMMABLE) return;
       $("overlay-row").hidden = false;
       const show = on => {
@@ -474,6 +488,8 @@ function createModel(host) {
         }
         return { number: number.trim(), dots: Array.from(words.subarray(1, 13)), lit: words[30] };
       },
+      /** Show these words (see core30b_display) instead of the core's; null gives the glass back. */
+      glass: words => { forced = words && Uint32Array.from(words); page.paintScreen(true); },
       waiting: () => !!host.calc()?.waiting(),
       off: () => !!host.calc()?.off,
     }),

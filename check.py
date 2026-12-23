@@ -287,6 +287,11 @@ def main():
                 firmware = Path(work) / "firmware.sb"
                 step("get HP's 39gII firmware", sys.executable, "hp39gii/tools/fetch_firmware.py", firmware)
             check_39gii(firmware, arguments.firmware)
+        pages = [model for model in ("prime", "39gii", "30b", "10bii", "35s", "33s") if model in models and (model != "33s" or arguments.rom33s)]
+        if "30b" in models:
+            pages.append("20b")
+        if pages:
+            page_test("screen and sizes", sys.executable, "lite/tests/display_test.py", "--models", ",".join(pages))
         run_tests(jobs)
         if "site" in models:   # its build writes the models' pages again, so only after their tests have read them
             check_site(arguments.rom33s and arguments.rom33s.resolve())

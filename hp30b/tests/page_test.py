@@ -804,6 +804,11 @@ async def run(engine, arguments, work):
     # With the mouse, on the face's own keys (codes: column * 6 + row).
     await calc.press("Escape")
     await calc.settled()
+    # At the largest size there is, where a pressed key moves by more than a pixel.
+    await page.click("#settings-link")
+    await page.select_option("#zoom", "fit")
+    await page.click("#settings button >> text=Close")
+    await page.wait_for_timeout(500)
     keys = {key["code"]: key for key in await page.evaluate("lite.keys()")}
     box = await page.locator("#face").bounding_box()
     scale = box["width"] / await page.evaluate("document.getElementById('face').width")

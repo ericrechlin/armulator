@@ -11,6 +11,13 @@
   .model-box:focus-within { outline: 2px solid var(--focus); outline-offset: 1px }
   #model { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer }
   #zoom { min-height: 2rem }
+  /* On a phone: Rotate and Compact stay on the line of the name and the model, and the Prime's
+     buttons, the most of all, on that of the zoom. */
+  @media (pointer: coarse) and (max-width: 480px) {
+    #home { font-size: .8rem; max-width: calc(100vw - 17.6rem) }
+    #zoom { font-size: .85rem }
+    .toolbar:has(#load-link) .toolbar-button { width: min(40px, calc((100vw - 8.4rem) / 8)) }
+  }
   #workspace { flex: 1; min-height: 0; display: flex }
   #scroller { flex: 1; min-width: 0; min-height: 0; display: grid; overflow: auto; position: relative }
   .site main { grid-area: auto; place-items: normal }

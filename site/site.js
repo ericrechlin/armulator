@@ -387,7 +387,7 @@
 
   function zoom() {
     const chosen = $("zoom").value, area = $("stage-area");
-    if (chosen === "fit" || !engine?._pf_design_width()) {
+    if (!Number(chosen) || !engine?._pf_design_width()) {
       area.style.width = area.style.height = "";
       return;
     }
@@ -395,9 +395,8 @@
     area.style.width = `${engine._pf_design_width() * scale + 2 * inset}px`;
     area.style.height = `${engine._pf_design_height() * scale + 2 * inset}px`;
   }
-  $("zoom").value = read(`armulator:zoom:${id}`) ?? "fit";
-  if (!$("zoom").value) $("zoom").value = "fit";
-  $("zoom").onchange = () => { write(`armulator:zoom:${id}`, $("zoom").value); zoom(); $("face").focus(); };
+  // The calculator's script keeps the choice, and does Fit and Fit (Smart) itself.
+  $("zoom").onchange = () => { zoom(); $("face").focus(); };
   // Another face (Rotate, Compact) has another design size.
   new MutationObserver(zoom).observe($("stage"), { attributes: true, attributeFilter: ["data-orientation", "style"] });
   addEventListener("resize", zoom);

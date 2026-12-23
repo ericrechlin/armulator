@@ -293,7 +293,12 @@ async def chrome_test(browser, address, root, models, shots, engine):
     check("the settings button shuts its panel", await calc.js("panels.children.length === 0"))
 
     width = "stage.getBoundingClientRect().width"
+    check("a 30b starts with Fit (Smart)", await calc.js("zoom.value") == "smart")
+    smart = await calc.js(width)
+    await page.select_option("#zoom", "fit")
+    await asyncio.sleep(1)
     fit = await calc.js(width)
+    check("Fit is at least as large", fit >= smart - 1, f"{smart} {fit}")
     await page.select_option("#zoom", "0.5")
     await asyncio.sleep(1)
     half = await calc.js(width)
@@ -304,6 +309,13 @@ async def chrome_test(browser, address, root, models, shots, engine):
     await page.select_option("#zoom", "fit")
     await asyncio.sleep(1)
     check("and Fit goes back", abs(await calc.js(width) - fit) < 2)
+    await page.select_option("#zoom", "1.25")
+    await page.reload()
+    await calc.ready()
+    check("the size is remembered", await calc.js("zoom.value") == "1.25" and abs(await calc.js(width) / double - .625) < .02)
+    await page.select_option("#zoom", "smart")
+    await asyncio.sleep(1)
+    check("and Fit (Smart) goes back", abs(await calc.js(width) - smart) < 1, f"{smart} {await calc.js(width)}")
 
     await financial(calc)
     await calc.stored()
@@ -351,6 +363,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
         check(f"{model}: Rotate shows the wide face",
               await calc.js("stage.getBoundingClientRect().width / stage.getBoundingClientRect().height") > portrait)
         await page.click("#rotate")
+        check(f"{model}: starts with Fit", await calc.js("zoom.value") == "fit")
         await asyncio.sleep(1)
         plain = await calc.js("stage.getBoundingClientRect().width / stage.getBoundingClientRect().height")
         await page.click("#compact-button")
@@ -554,6 +567,27 @@ async def panel_on_a_small_phone_on_its_side(engine, address):
     check("568x320: and Close gives the calculator back", await calc.js("document.getElementById('panels').children.length") == 0)
     await browser.close()
 
+async def toolbar_on_a_phone(engine, address):
+    """With the fingers' larger buttons too, nothing of the toolbar is outside the window."""
+    browser = await engine.launch()
+    for width in (390, 360, 320):
+        options = {"viewport": {"width": width, "height": 720}, "has_touch": True}
+        context = await browser.new_context(**options, **({"is_mobile": True} if engine.name == "chromium" else {}))
+        for model in ("prime", "39gii", "30b"):
+            if not (SITE / "models" / f"{model}.json").exists() or asks_for_firmware(model):
+                continue
+            calc = await Calculator(context, address).open(model)
+            out = await calc.js("""[...document.getElementById('toolbar').querySelectorAll("button, select, a")].map(e => [e.id, e.getBoundingClientRect()])
+                .filter(([, r]) => r.width && (r.left < 0 || r.right > innerWidth)).map(([id]) => id)""")
+            check(f"{width} wide, {model}: the whole toolbar is in the window", not out, str(out))
+            lines = await calc.js("""["home", "model-short", "rotate", "compact-button"].map(id => document.getElementById(id).getBoundingClientRect())
+                .filter(r => r.width).map(r => Math.round((r.top + r.bottom) / 2))""")
+            check(f"{width} wide, {model}: name, model, Rotate and Compact are on one line", max(lines) - min(lines) <= 2, str(lines))
+            await calc.page.close()
+        await context.close()
+    await browser.close()
+
+
 async def speed_text_fits_the_panel(engine, address):
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 1024, "height": 768})
@@ -750,7 +784,7 @@ async def fault_tests(engine, address, only):
             check(f"{test.__name__}: ran", False, repr(error)[:400])
 
 
-FAULTS = [theme_without_storage, leaving_the_keypad, lists_clicked_with_the_mouse, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, speed_text_fits_the_panel, model_file_cannot_be_loaded, dragging_an_enlarged_calculator, message_names_a_button_that_is_there]
+FAULTS = [theme_without_storage, leaving_the_keypad, lists_clicked_with_the_mouse, model_list_by_keyboard, panel_on_a_small_phone_on_its_side, toolbar_on_a_phone, speed_text_fits_the_panel, model_file_cannot_be_loaded, dragging_an_enlarged_calculator, message_names_a_button_that_is_there]
 
 
 async def main():

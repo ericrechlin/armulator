@@ -63,11 +63,42 @@
   // What a screen with nothing on it looks like.
   const blank = () => model.blank?.() ?? "#000";
   /** The blank glass: the model's own way if it has one (a shadow that lies on the glass whether or not it is lit), else a flat color. */
-  function clearScreen() {
-    if (model.clear) { model.clear(sourcePaint); return; }
-    sourcePaint.fillStyle = blank();
-    sourcePaint.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  function clearScreen(paint = sourcePaint) {
+    cleared = true;
+    if (model.clear) { model.clear(paint); return; }
+    paint.fillStyle = blank();
+    paint.fillRect(0, 0, SCREEN_W, SCREEN_H);
   }
+  let cleared = true;   // the glass shows nothing: clearScreen drew it last, not the model
+
+  /**
+   * Draw the lit dots of a dot matrix. Its first dot is at (x, y), `pitch` is from dot to dot and
+   * `size` one dot, across and down; what is left between two dots is the grid. Without the grid,
+   * dots that touch are one shape, with no seam. Straight on the window's canvas every dot is the
+   * same whole number of pixels.
+   */
+  host.dots = (c, { x, y, columns, rows, pitch, size, grid }, lit) => {
+    const whole = c === lcdPaint;
+    if (grid && !whole) {
+      for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++)
+        if (lit(column, row)) c.fillRect(x + column * pitch[0], y + row * pitch[1], ...size);
+      return;
+    }
+    const at = c.getTransform();
+    const edges = (from, count, step) => {
+      if (!whole) return i => Math.round(from + i * step);
+      const even = Math.max(1, Math.round(step)), first = Math.round(from + count * (step - even) / 2);
+      return i => first + i * even;
+    };
+    const left = edges(x * at.a + at.e, columns, pitch[0] * at.a), top = edges(y * at.d + at.f, rows, pitch[1] * at.d);
+    const share = grid ? [size[0] / pitch[0], size[1] / pitch[1]] : [1, 1];
+    c.save();
+    c.resetTransform();
+    for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++)
+      if (lit(column, row)) c.fillRect(left(column), top(row),
+        (left(column + 1) - left(column)) * share[0], (top(row + 1) - top(row)) * share[1]);
+    c.restore();
+  };
 
   // ------------------------------------------------------------ theme, header
 
@@ -128,21 +159,25 @@
   // A face whose screen is not a whole number of dots says where it really is, on a
   // "# screen x y w h" line: [x, y, w, h] as fractions of the engine's display box.
   let trueScreen = null;
+  let screenUnit = 0;   // how much of the face, in its own units, one unit of the screen takes
 
-  function screenInDisplay(name) {
+  function measureScreen(name) {
     const text = new TextDecoder().decode(faces.FS.readFile(`/faces/${name}.face`));
     const numbers = pattern => text.match(pattern)?.[1].split(" ").map(Number);
     const screen = numbers(/^# screen (.*)$/m), box = numbers(/^display (\S+ \S+ \S+ \S+)/m);
-    if (!screen || !box) return null;
+    const [, , width, height] = screen ?? box ?? [0, 0, 0, 0];
+    screenUnit = Math.min(width / SCREEN_W, height / SCREEN_H);
+    trueScreen = null;
+    if (!screen || !box) return;
     const [x, y, w, h] = screen, [bx, by, bw, bh] = box;
-    return [(x - bx) / bw, (y - by) / bh, w / bw, h / bh];
+    trueScreen = [(x - bx) / bw, (y - by) / bh, w / bw, h / bh];
   }
 
   function loadFace() {
     const name = model.faces[orientation] ?? model.faces.portrait;
     if (!faces.ccall("pf_load", "number", ["string"], [`/faces/${name}.face`]))
       throw new Error(`The faceplate did not load: ${faces.UTF8ToString(faces._pf_error())}`);
-    trueScreen = screenInDisplay(name);
+    measureScreen(name);
     hasCompact = !!faces._pf_has_compact();
     $("compact-button").hidden = !hasCompact;
     const compact = hasCompact && preference("compact", "0") === "1";
@@ -163,15 +198,39 @@
   const rgba = (pointer, w, h) =>
     new ImageData(new Uint8ClampedArray(faces.HEAPU8.buffer, pointer, w * h * 4).slice(), w, h);
 
+  // Fit fills the room there is. Fit (Smart) takes the largest size in it at which the dots of the
+  // screen are whole pixels of the window, across or down. Any other choice the page around this one
+  // makes, by the room it gives.
+  const zoom = $("zoom"), firstZoom = model.zoom ?? "fit";
+  zoom.value = preference("zoom", firstZoom);
+  if (!zoom.value) zoom.value = firstZoom;
+  zoom.addEventListener("change", () => { remember("zoom", zoom.value); layout(); });
+  let whole = false;   // the size now is one of Fit (Smart)'s
+
+  /** The scale of Fit (Smart), or 0 where it is Fit's: a screen without dots, or a dot smaller than a pixel. */
+  function smartScale(fit) {
+    const pixels = (model.dots ?? []).map(pitch => pitch * screenUnit * (devicePixelRatio || 1));
+    if (!pixels.length || Math.min(...pixels) * fit < 1 - 1e-6) return 0;
+    return Math.max(...pixels.map(pixel => Math.floor(pixel * fit + 1e-6) / pixel));
+  }
+
   /** Size the stage to the window now; paint the face at that size shortly. */
   function layout() {
     if (!design) return;
     const space = area.getBoundingClientRect();
     const inset = Math.min(innerWidth, innerHeight) * .007;
-    const scale = Math.max(0, Math.min((space.width - 2 * inset) / design[0],
+    const fit = Math.max(0, Math.min((space.width - 2 * inset) / design[0],
       (space.height - 2 * inset) / design[1]));
-    stage.style.width = `${design[0] * scale}px`;
-    stage.style.height = `${design[1] * scale}px`;
+    const smart = zoom.value === "smart" ? smartScale(fit) : 0, scale = smart || fit;
+    const ratio = devicePixelRatio || 1;
+    whole = smart > 0;
+    // In whole pixels, and at one: the browser then resamples nothing.
+    const side = length => whole ? Math.round(length * scale * ratio) / ratio : length * scale;
+    Object.assign(stage.style, { width: `${side(design[0])}px`, height: `${side(design[1])}px`, left: "", top: "" });
+    if (whole) {
+      const at = stage.getBoundingClientRect(), off = start => (Math.round(start * ratio) - start * ratio) / ratio;
+      Object.assign(stage.style, { left: `${off(at.left)}px`, top: `${off(at.top)}px` });
+    }
     clearTimeout(renderTimer);
     if (full) renderTimer = setTimeout(render, 120);
     else render();
@@ -214,18 +273,23 @@
       const [x, y, w, h] = trueScreen;
       d = { x: d.x + x * d.w, y: d.y + y * d.h, w: w * d.w, h: h * d.h };
     }
-    const w = Math.min(d.w, d.h * SCREEN_W / SCREEN_H), h = w * SCREEN_H / SCREEN_W;
+    const w = whole ? SCREEN_W * screenUnit * width / design[0] : Math.min(d.w, d.h * SCREEN_W / SCREEN_H);
+    const h = w * SCREEN_H / SCREEN_W;
     glass = { x: Math.round(d.x + (d.w - w) / 2), y: Math.round(d.y + (d.h - h) / 2),
               w: Math.round(w), h: Math.round(h) };
     Object.assign(lcd.style, {
       left: `${100 * glass.x / width}%`, top: `${100 * glass.y / height}%`,
       width: `${100 * glass.w / width}%`, height: `${100 * glass.h / height}%`,
     });
-    if (model.areaScaled) {
+    direct = whole && !!model.redraw;
+    lcd.style.imageRendering = whole || model.areaScaled ? "pixelated" : "";
+    if (direct) {
+      lcd.width = glass.w;
+      lcd.height = glass.h;
+    } else if (model.areaScaled) {
       // One canvas pixel for each of the window's, so the browser resamples nothing.
       lcd.width = glass.w;
       lcd.height = glass.h;
-      lcd.style.imageRendering = "pixelated";
       columns = spans(SCREEN_W, glass.w);
       rows = spans(SCREEN_H, glass.h);
     } else {
@@ -279,7 +343,16 @@
     lcdPaint.putImageData(image, 0, 0);
   }
 
+  let direct = false;   // the model draws straight in the window's pixels, not on the screen's own canvas first
+
   function drawScreen() {
+    if (direct) {
+      lcdPaint.setTransform(lcd.width / SCREEN_W, 0, 0, lcd.height / SCREEN_H, 0, 0);
+      if (cleared) clearScreen(lcdPaint);
+      else model.redraw(lcdPaint);
+      lcdPaint.resetTransform();
+      return;
+    }
     if (model.areaScaled) {
       if (columns) areaScale();
       return;
@@ -422,6 +495,7 @@
   /** Put the firmware's screen on the face. `force` after a restore. */
   function paintScreen(force = false) {
     if (dark || !model.paint(calc, force)) return false;
+    cleared = false;
     drawScreen();
     return true;
   }
@@ -448,7 +522,7 @@
   /** From reset to the first screen as fast as the computer can. */
   function hurry() {
     const state = model.boot(calc);
-    if (state.shown) drawScreen();
+    if (state.shown) { cleared = false; drawScreen(); }
     if (state.done) {
       booting = false;
       notice("");

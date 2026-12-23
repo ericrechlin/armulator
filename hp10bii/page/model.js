@@ -365,6 +365,7 @@ function createModel(host) {
       return { shown, done: calc.elapsed >= 2.2 };
     },
     paint,
+    zoom: "smart",       // the same as Fit here: the glass has segments, no dots
     blank: () => PAPER,
     off: calc => calc.off,
     frame(calc) {

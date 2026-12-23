@@ -147,6 +147,8 @@ function createModel(host) {
   }
 
   const same = (a, b) => a && b && a.length === b.length && a.every((v, i) => v === b[i]);
+  let grid = true;     // whether the lines between the dots show
+  let last = null;     // the glass drawn last
   let forced = null;   // for the tests: a glass to show instead of the core's
   function paint(calc, force = false) {
     const shown = forced ?? calc.display();
@@ -233,8 +235,8 @@ function createModel(host) {
     c.restore();
   }
   /** Draw the glass: the dots of the two lines, the radix points and the annunciators. */
-  function draw(shown) {
-    const c = sourcePaint;
+  function draw(shown, c = sourcePaint) {
+    last = shown;
     c.save();
     c.fillStyle = PAPER;
     c.fillRect(0, 0, WIDTH, HEIGHT);
@@ -242,12 +244,10 @@ function createModel(host) {
     c.scale(K, K);
     c.translate(-X0, -Y0);
     c.fillStyle = INK;
-    for (let y = 0; y < GLASS_HEIGHT; y++) {
-      const line = y < 7 ? 0 : 1, row = y % 7;
-      for (let x = 0; x < GLASS_WIDTH; x++)
-        if (shown[y * GLASS_WIDTH + x])
-          c.fillRect(CELL_X(Math.floor(x / 5)) + x % 5 * DOT_PITCH, LINE_Y[line] + row * ROW_PITCH, DOT_W - .3, ROW_H);
-    }
+    for (let line = 0; line < 2; line++)
+      for (let cell = 0; cell < 14; cell++)
+        host.dots(c, { x: CELL_X(cell), y: LINE_Y[line], columns: 5, rows: 7, pitch: [DOT_PITCH, ROW_PITCH], size: [DOT_W - .3, ROW_H], grid },
+          (column, row) => shown[(line * 7 + row) * GLASS_WIDTH + cell * 5 + column]);
     const lit = n => shown[DOTS + n];
     // the radix point: a round dot at the foot of the line, after the digit
     for (let line = 0; line < 2; line++)
@@ -488,6 +488,9 @@ function createModel(host) {
       return { shown, done: (calc.tapped || !MODEL.boot.tap) && calc.elapsed >= after + MODEL.boot.settle && !calc.events.length };
     },
     paint,
+    redraw: c => draw(last, c),
+    dots: [DOT_PITCH * K, ROW_PITCH * K],
+    zoom: "smart",
     blank: () => PAPER,
     /** The glass with nothing on it, off, waking or starting: the paper and the frame's shadow, which is physical. */
     clear(c) { c.save(); c.fillStyle = PAPER; c.fillRect(0, 0, WIDTH, HEIGHT); shadow(c); c.restore(); },
@@ -532,6 +535,13 @@ function createModel(host) {
 
     setup(given_) {
       page = given_;
+      // The lines between the dots, as the glass has them; without them the dots run together.
+      grid = $("grid").checked = page.preference("grid", "1") === "1";
+      $("grid").onchange = () => {
+        grid = $("grid").checked;
+        page.remember("grid", grid ? "1" : "0");
+        if (host.calc()) page.paintScreen(true);
+      };
       const saved = Number(page.preference("speed", String(REAL_SPEED)));
       speed.index = Number.isInteger(saved) && saved >= 0 && saved < FACTORS.length ? saved : REAL_SPEED;
       const slider = $("speed"), shown = $("speed-value");

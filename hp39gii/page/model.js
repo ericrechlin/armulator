@@ -485,6 +485,7 @@ function createModel(host) {
     screen: [WIDTH, HEIGHT],
     // One-bit-style text on a small screen: scale it by area, not through the browser.
     areaScaled: true,
+    dots: [1],
     faces: { portrait: "39gii", landscape: "39gii-wide" },
     stateName: "hp-39gii",
     stateExtension: "39giistate",
