@@ -365,6 +365,7 @@ def check_site(rom33, work):
                 page_test(f"{model} layouts on the site", sys.executable, "hp30b/tests/layout_test.py", "--model", model, "--site")
         page_test("loading the site", sys.executable, "lite/tests/loading_test.py", "--site", "--models", ",".join(there))
         page_test("settings of the site", sys.executable, "lite/tests/settings_test.py", "--site", "--models", ",".join(there))
+        page_test("no line on the case, on the site", sys.executable, "lite/tests/lines_test.py", "--site", "--models", ",".join(there))
         dotted = [model for model in there if model in ("35s", "33s", "30b", "20b")]
         if dotted:
             page_test("sizes in landscape", sys.executable, "lite/tests/display_test.py", "--site", "--models", ",".join(dotted))
@@ -438,6 +439,7 @@ def main():
             page_test("screen, sizes and copying", sys.executable, "lite/tests/display_test.py", "--models", ",".join(pages))
             page_test("loading the pages", sys.executable, "lite/tests/loading_test.py", "--models", ",".join(pages))
             page_test("settings of the pages", sys.executable, "lite/tests/settings_test.py", "--models", ",".join(pages))
+            page_test("no line on the case", sys.executable, "lite/tests/lines_test.py", "--models", ",".join(pages))
         if any(model != "site" for model in models):
             test("the ZIP with every page", sys.executable, "lite/tests/pack_test.py")
             test("no sign on a face shows the pieces it is made of", sys.executable, "lite/tests/seams_test.py")

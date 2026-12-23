@@ -251,7 +251,7 @@ function createModel(host) {
     const back = [mix(222, 170, f), mix(228, 178, f), mix(224, 168, f)], ink = [8, 10, 8];
     palette = [0, .25, .5, 1].map(x => x * (.7 + .3 * f))
       .map(depth => back.map((c, i) => Math.round(mix(c, ink[i], depth))));
-    for (const id of ["glass", "lcd"]) $(id).style.background = `rgb(${palette[0]})`;
+    $("glass").style.background = `rgb(${palette[0]})`;   // the display has none: see #lcd in lite/page.html
     $("ann").style.color = `rgb(${palette[3]})`;
   }
   function setContrast(value) {

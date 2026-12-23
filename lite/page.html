@@ -129,7 +129,8 @@
   #stage { position: relative; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; visibility: hidden }
   #stage[data-ready] { visibility: visible }
   #face { width: 100%; height: 100% }
-  #lcd { position: absolute; background: #000; touch-action: pinch-zoom }
+  /* No background: Chromium leaves out what it knows to be covered of the case, and that cut shows as a line across it. */
+  #lcd { position: absolute; touch-action: pinch-zoom }
   /* Two fingers always pinch and pan, so a zoomed page can always be got out of. While it
      is zoomed, one finger scrolls too; a tap still presses a key. */
   .zoomed :is(canvas, #stage, #lcd) { touch-action: manipulation }
