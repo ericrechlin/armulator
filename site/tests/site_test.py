@@ -803,7 +803,8 @@ async def main():
     if arguments.models and set(models) & set(skipped):
         raise SystemExit(f"build/site has no firmware for {', '.join(sorted(set(models) & set(skipped)))}")
     models = [model for model in models if model not in skipped]
-    skipping = f"NOT TESTED, built without firmware: {', '.join(sorted(skipped))}" if skipped else ""
+    # Those named with --models are all there; without it, every model of the site was meant.
+    skipping = f"NOT TESTED: {', '.join(sorted(skipped))}, built without firmware" if skipped and not arguments.models else ""
     if skipping:
         print(skipping, flush=True)
     if not models:
@@ -838,7 +839,7 @@ async def main():
     print(f"\n{len(FAILURES)} failed" if FAILURES else "\nall passed")
     if skipping:
         print(skipping)
-    raise SystemExit(bool(FAILURES))
+    raise SystemExit(1 if FAILURES else 77 if skipping else 0)
 
 
 if __name__ == "__main__":

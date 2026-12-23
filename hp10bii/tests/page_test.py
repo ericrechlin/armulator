@@ -697,6 +697,9 @@ async def main():
                 if arguments.rom:
                     await with_firmware(engine, arguments, Path(work))
                     await speed_and_auto_off(engine, arguments)
+    if not failures and not arguments.rom:
+        print("NOT TESTED: everything that needs the firmware (--rom)")
+        sys.exit(77)
     print(f"{len(failures)} failed" if failures else "all passed")
     sys.exit(1 if failures else 0)
 

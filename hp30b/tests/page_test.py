@@ -1019,6 +1019,10 @@ async def main():
             print(f"== {engine.name}", flush=True)
             with tempfile.TemporaryDirectory() as work:
                 await run(engine, arguments, Path(work))
+    if not arguments.included:
+        print("NOT TESTED: the page with the ROM in it (--included)")
+        if not failures:
+            sys.exit(77)
     print(f"{len(failures)} failed" if failures else "all passed")
     sys.exit(1 if failures else 0)
 

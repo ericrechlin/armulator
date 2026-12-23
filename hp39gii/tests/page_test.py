@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "lite/tools"))
 from drop import drop  # noqa: E402
 ON, SHIFT, ALPHA, ENTER, UP, RIGHT, LEFT, DOWN = 46, 41, 36, 50, 9, 10, 14, 15
 failures = []
+untested = []   # what this run left out
 
 
 def check(what, good, detail=""):
@@ -714,7 +715,7 @@ async def paste_and_speed(browser, page_path, firmware, shots, engine):
         if rates["200"] > 35:
             check("and close to that many", rates["25"] > 25 * .8, str(rates))
         else:
-            print(f"skipped: the speed by the clock, on a computer this busy {rates}")
+            untested.append(f"the speed by the clock, on a computer this busy {rates}")
         await choose("auto")
         mips = await calc.js("() => lite.mips()")
         check("Automatic is no faster than the calculator's 80 MHz", 10 <= mips <= 80, str(mips))
@@ -1106,7 +1107,13 @@ async def main():
                     await included(browser, arguments.included)
             await browser.close()
     if not arguments.firmware:
-        print("skipped: everything that needs a firmware (--firmware)")
+        untested.append("everything that needs a firmware (--firmware)")
+    if not arguments.included:
+        untested.append("the page with the firmware in it (--included)")
+    if untested:
+        print(f"NOT TESTED: {'; '.join(untested)}")
+        if not failures:
+            raise SystemExit(77)
     print(f"{len(failures)} failed" if failures else "all passed")
     raise SystemExit(1 if failures else 0)
 

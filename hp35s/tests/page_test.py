@@ -720,6 +720,9 @@ async def main():
                     await separators(engine, arguments)
                     await speed_and_auto_off(engine, arguments)
                     await typing_speed(engine, arguments)
+    if not failures and not arguments.firmware:
+        print("NOT TESTED: everything that needs the firmware (--firmware)")
+        sys.exit(77)
     print(f"{len(failures)} failed" if failures else "all passed")
     sys.exit(1 if failures else 0)
 

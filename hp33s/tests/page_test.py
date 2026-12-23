@@ -319,6 +319,9 @@ async def main(arguments):
                 await without_firmware(engine, work)
                 if arguments.firmware:
                     await with_firmware(engine, arguments, work)
+    if not page35.failures and not arguments.firmware:
+        print("\nNOT TESTED: everything that needs the firmware (--firmware)")
+        sys.exit(77)
     print(f"\nFAILED: {', '.join(page35.failures)}" if page35.failures else "\nAll page checks passed.")
     sys.exit(1 if page35.failures else 0)
 
