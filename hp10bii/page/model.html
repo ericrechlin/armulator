@@ -1,7 +1,7 @@
 <!-- @buttons -->
     <button type="button" class="toolbar-button" id="memory-button" aria-pressed="false" aria-controls="memory-panel"
       aria-label="Stack and registers" title="Stack and registers">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4H4zM4 10.5h16v4H4zM4 16h16v4H4z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="4" rx="1"/><rect x="4" y="10" width="16" height="4" rx="1"/><rect x="2" y="17" width="20" height="4" rx="1"/></svg>
     </button>
 <!-- @fields -->
     <label>Speed <span class="speed"><input type="range" id="speed" min="0" max="7" step="1" aria-label="Speed" aria-describedby="speed-value">
@@ -11,6 +11,10 @@
 <!-- @dialogs -->
 <aside id="memory-panel" aria-labelledby="memory-title" hidden>
   <div class="title"><h2 id="memory-title">Stack and registers</h2><button type="button" id="memory-close">Close</button></div>
+  <div class="actions" id="memory-copy">
+    <button type="button" id="copy-stack" title="Copy the number in X (or the last result) to the clipboard">Copy stack</button>
+    <button type="button" id="copy-memory" title="Copy everything listed here to the clipboard, as text">Copy to clipboard</button>
+  </div>
   <p id="memory-note" hidden></p>
   <div id="memory-body"></div>
 </aside>

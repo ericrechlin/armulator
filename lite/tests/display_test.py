@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""What the models' pages share around the screen: the sizes of Fit (Smart) and the lines
-between the LCD's dots.
+"""What the models' pages share around the screen: the sizes of Fit (Smart), the lines between
+the LCD's dots, and the Copy buttons of the stack.
 
     python3 lite/tests/display_test.py [chromium] [firefox] [--models 35s,30b] [--shots DIR]
 
@@ -162,6 +162,53 @@ async def grid(browser, model, address, shots, engine):
     await context.close()
 
 
+REPORT = "stack\\tX\\t4.567\\nstack\\tY\\t-2\\nstate\\tMode\\tRPN\\nregister\\t0\\t12.00\\n"
+OTHER = "state\\tMode\\tChain\\nstate\\tLast result\\t8.5\\n"
+
+
+async def copying(browser, model, address):
+    context = await browser.new_context(viewport={"width": 1100, "height": 850})
+    page = await open_page(context, address)
+    if model in ("prime", "39gii"):
+        check(f"{model}: no Copy stack where there is no stack panel", await page.locator("#copy-stack").count() == 0)
+        await context.close()
+        return
+    copied = lambda: page.evaluate("globalThis.copied")
+    for way in ("clipboard", "command"):
+        # What the page gives the browser: the clipboard itself cannot be read in every browser. "command" is a browser that refuses.
+        await page.evaluate("""way => { globalThis.copied = null;
+            navigator.clipboard.writeText = async text => { if (way === "command") throw new Error("refused"); globalThis.copied = text; };
+            document.addEventListener("copy", event => { globalThis.copied = event.clipboardData.getData("text/plain"); }); }""", way)
+        if await page.is_hidden("#memory-panel"):
+            await page.click("#memory-button")
+        await page.evaluate(f"void lite.memory('{REPORT}')")
+        await page.click("#copy-stack")
+        await asyncio.sleep(.2)
+        check(f"{model}, {way}: Copy stack copies the number in X", await copied() == "4.567", repr(await copied()))
+        check(f"{model}, {way}: and says so", await page.inner_text("#status") == "X copied to the clipboard.", await page.inner_text("#status"))
+        await page.click("#copy-memory")
+        await asyncio.sleep(.2)
+        text = await copied()
+        check(f"{model}, {way}: Copy to clipboard copies all that is listed, with its names",
+              text.startswith("Stack\nX: 4.567\nY: -2\n\nState\nMode: RPN\n\n") and text.endswith("\n0: 12.00\n"), repr(text))
+    if model in ("30b", "20b", "10bii"):
+        await page.evaluate(f"void lite.memory('{OTHER}')")
+        await page.click("#copy-stack")
+        await asyncio.sleep(.2)
+        check(f"{model}: outside RPN mode Copy stack copies the last result", await copied() == "8.5", repr(await copied()))
+    await page.evaluate("globalThis.copied = null; void lite.memory('')")
+    await page.click("#copy-memory")
+    check(f"{model}: with nothing listed nothing is copied", await copied() is None and "nothing to copy" in await page.inner_text("#status"))
+    if model == "30b":
+        await page.click("#program-button")
+        check("30b: the program memory has no Copy stack", await page.is_hidden("#copy-stack"))
+        await page.click("#memory-button")
+        check("30b: the stack has it again", await page.is_visible("#copy-stack"))
+    await page.evaluate("void lite.memory(null)")
+    check(f"{model}: no page error", not page.errors, str(page.errors))
+    await context.close()
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
@@ -180,6 +227,7 @@ async def main():
                     await sizes(browser, model, address, arguments.shots, engine)
                     if model in DOTS:
                         await grid(browser, model, address, arguments.shots, engine)
+                    await copying(browser, model, address)
                 except Exception as error:
                     check(f"{model}: ran", False, repr(error)[:400])
             await browser.close()

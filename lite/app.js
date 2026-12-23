@@ -472,6 +472,38 @@
   }
   $("compact-button").onclick = () => setCompact($("compact-button").getAttribute("aria-pressed") !== "true");
 
+  // ------------------------------------------------------------ copying the stack
+
+  /** Puts `text` on the clipboard; false where the browser refuses. */
+  async function copyText(text) {
+    if (isSecureContext && navigator.clipboard?.writeText)
+      try { await navigator.clipboard.writeText(text); return true; } catch { /* the copy command, then */ }
+    // The one way for a page that came over plain http.
+    let done = false;
+    const give = event => { event.clipboardData.setData("text/plain", text); event.preventDefault(); done = true; };
+    document.addEventListener("copy", give, true);
+    try { document.execCommand("copy"); } catch { /* refused */ }
+    document.removeEventListener("copy", give, true);
+    return done;
+  }
+
+  /** What the panel of the stack and registers lists: [heading, [[name, value], ...]] for each part. */
+  const listed = () => [...$("memory-body").querySelectorAll("table")].map(table => [
+    table.previousElementSibling.textContent, [...table.rows].map(row => [...row.cells].map(cell => cell.textContent))]);
+
+  if ($("memory-copy")) {
+    const copy = async (what, text) => notice(!text ? "There is nothing to copy yet." :
+      await copyText(text) ? `${what} copied to the clipboard.` : "The browser did not let this page copy.");
+    // The number itself, to be pasted elsewhere: X, or the last result where the calculator is not in RPN mode.
+    $("copy-stack").onclick = () => {
+      const rows = listed().flatMap(([heading, rows]) => ["Stack", "State"].includes(heading) ? rows : []);
+      const [name, value] = rows.find(([name]) => name === "X") ?? rows.find(([name]) => name === "Last result") ?? [];
+      copy(name, value);
+    };
+    $("copy-memory").onclick = () => copy("Stack and registers", listed().map(([heading, rows]) =>
+      [heading, ...rows.map(row => row.join(": "))].join("\n") + "\n").join("\n"));
+  }
+
   // ------------------------------------------------------------ calculator
 
   let calc = null;

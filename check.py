@@ -291,7 +291,7 @@ def main():
         if "30b" in models:
             pages.append("20b")
         if pages:
-            page_test("screen and sizes", sys.executable, "lite/tests/display_test.py", "--models", ",".join(pages))
+            page_test("screen, sizes and copying", sys.executable, "lite/tests/display_test.py", "--models", ",".join(pages))
         run_tests(jobs)
         if "site" in models:   # its build writes the models' pages again, so only after their tests have read them
             check_site(arguments.rom33s and arguments.rom33s.resolve())

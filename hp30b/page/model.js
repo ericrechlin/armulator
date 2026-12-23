@@ -355,6 +355,7 @@ function createModel(host) {
       $(id).setAttribute("aria-pressed", String(view === name));
     $("memory-title").textContent = view === "program" ? "Program memory" : "Stack and registers";
     $("program-row").hidden = view !== "program";
+    $("memory-copy").hidden = view === "program";
     drawn = null;
     refreshPanel(host.calc(), true);
   }
