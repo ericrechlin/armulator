@@ -447,6 +447,7 @@ def main():
         if any(model != "site" for model in models):
             test("the ZIP with every page", sys.executable, "lite/tests/pack_test.py")
             test("no sign on a face shows the pieces it is made of", sys.executable, "lite/tests/seams_test.py")
+            test("the landscape faces' long edges are even curves", sys.executable, "lite/tests/edges_test.py")
         run_tests(jobs)
         if arguments.release:
             lost = [model for model, path in files.items() if not path]

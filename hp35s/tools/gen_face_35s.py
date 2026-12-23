@@ -88,6 +88,29 @@ def silhouette(left=0, right=0, top=0, bottom=0):
     return [('M' if i == 0 else 'L', x * G_, y * G_) for i, (x, y) in enumerate(pts)]
 
 
+# The landscape's own side: one even curve from corner to corner, as far in at its ends as the upright one, and widest in
+# the middle (drawing units, in the landscape's own places; the right side is the mirror).
+WIDE_TOP, WIDE_FOOT, WIDE_ACROSS = 20, 525, 1002
+
+
+def wide_side(y, inset=0):
+    return CUT + 9 * ((y - 272) / 252) ** 2 + inset
+
+
+def wide_silhouette(inset):
+    """silhouette() for the landscape: its side is one curve, and round corners join it without a kink"""
+    end, foot = CUT + 21, 544 - inset
+    x = lambda y: wide_side(y, inset)
+    corner = lambda y, to: ('C', end - .55 * (end - x(y)), to, x(y) + (x(y + 1) - x(y - 1)) / 2 * (to - y) * .55, y + (to - y) * .55, x(y), y)
+    top = [('M', end, inset), corner(WIDE_TOP, inset)]
+    low = G.backwards([('M', end, foot), corner(WIDE_FOOT, foot)])
+    return at_scale(G.mirrored_outline(top + [G.bow(WIDE_TOP, WIDE_FOOT, x)] + low[1:], WIDE_ACROSS))
+
+
+def at_scale(commands):
+    return [(c, *[n * G_ for n in v]) for c, *v in commands]
+
+
 def ramp(f, x, w, stops, steps=3):
     """A vertical run of tone through the (y, colour) stops, smooth: many short gradients along an eased curve."""
     for (ya, ca), (yb, cb) in zip(stops, stops[1:]):
@@ -106,15 +129,16 @@ PLATE_TONES = [(12, '#413d38'), (120, '#3b3733'), (262, '#37332f'), (283, '#3531
 FLAT_TONES = [(12, '#35312e'), (30, '#2a2724'), (700, '#2a2724'), (1006, '#232120')]
 
 
-def case(f, stepped=True):
+def case(f, stepped=True, wide=False):
     """The case is the plate's own near-black charcoal all round, lit from the upper left: a gentle fall of tone down
     each part, a soft metallic sheen across it, the sides turning away, and a gradual rise where the upper part meets
     the keyboard. Only the two side strips are bright."""
-    f.path('#1d1b19', silhouette())
-    f.path('#2d2a27', silhouette(.8, .8, .8, .8))
-    f.path('#413d38', silhouette(1.6, 1.6, 1.6, 1.6))              # the lit edge round the case
-    f.path('#272421', silhouette(2.6, 2.6, 2.6, 2.6))
-    f.path(PLATE, silhouette(4, 4, 4, 4))
+    sliced = f.place
+    if wide:
+        f.place = None
+    for color, inset in (('#1d1b19', 0), ('#2d2a27', .8), ('#413d38', 1.6), ('#272421', 2.6), (PLATE, 4)):     # (the third is the lit edge)
+        f.path(color, wide_silhouette(inset) if wide else silhouette(inset, inset, inset, inset))
+    f.place = sliced
     px, pw = 24 + CUT, 482 - 2 * CUT
     # The plate is a warm dark brown-grey. The upper part (the nameplate and the screen) stands raised above the
     # keyboard, lit from above: its top is the lightest, a bright line runs along the edge where it turns down, the
@@ -148,9 +172,15 @@ def plateau(f, right, bottom):
     f.across(*D(250, y + 2, 130, bottom - y - 5), '#fff0dc0c', '#fff0dc00')
 
 
-def trim(f):
+def trim(f, wide=False):
     """The silver line runs down the left and the right side only (what looks like trim at the top and the
     foot of the photograph is reflection): between the drawing's second and third lines."""
+    if wide:                             # each of the four lines is one curve, beside the case's
+        near, far = [('M', wide_side(12, 11.5), 12), G.bow(12, 531, lambda y: wide_side(y, 11.5))], G.bow(531, 12, lambda y: wide_side(y, 18.5))
+        left = near + [('L', wide_side(531, 18.5), 531), far]
+        for line in left, [(c, *[WIDE_ACROSS - n if i % 2 == 0 else n for i, n in enumerate(v)]) for c, *v in left]:
+            f.path('#e2dfdc', at_scale(line))
+        return
     ys = [12] + [y for y, _, _ in EDGE if 12 < y < 1006] + [1006]             # from the faceplate's top to its foot
     for side in (0, 1):
         edge = [(edges(y)[side] + (11.5, -11.5)[side], y) for y in ys]
@@ -837,12 +867,11 @@ def face(layout='tall'):
     head += ['display %d %d %d %d %s %s' % (round(x - CUT * G_ * SCALE), round(y), w, h, PAPER, LCD_INK), 'matrix %d %d' % (w // 2, h // 2)]
     f.group('case')
     f.place = slices(L['case'])
-    case(f, 'panel' not in L)
+    case(f, 'panel' not in L, layout == 'wide')
     if 'panel' in L:
         f.place = None
         plateau(f, *L['panel'])
-    f.place = slices(L['case'])
-    trim(f)
+    trim(f, layout == 'wide')
     f.group('plate')
     f.place = G.parked(slices(small['case']), D(*small['park']))
     case(f, 'panel' not in L)

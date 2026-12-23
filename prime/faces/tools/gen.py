@@ -831,13 +831,13 @@ def corner(cx, cy, rx, ry, a0, a1, steps=12):
 
 
 def black_case(f, m):
-    top = [(x0, y) for y, x0, x1 in m['outline'] if y <= 70]
-    left = top + [(x, LAND_H - y) for x, y in reversed(top)]
-    outline = left + [(SPLIT_X, LAND_H), (SPLIT_X, 0)]
+    # the corners are the picture's, as the quarter circles they are: read off it row by row they are uneven
+    top = corner(64, 64, 64, 64, 0, -90, 24)
 
     def inside(d):
-        return [(min(max(x, d), SPLIT_X), min(max(y, d), LAND_H - d)) for x, y in outline]
-    f.path('#585858', [outline])
+        turn = corner(64, 64, 64 - d, 64 - d, 0, -90, 24)
+        return turn + [(x, LAND_H - y) for x, y in reversed(turn)] + [(SPLIT_X, LAND_H - d), (SPLIT_X, d)]
+    f.path('#585858', [inside(0)])
     f.path('#424242', [inside(1.5)])
     f.path('#2d2d2d', [[(x + 1.5, y + 1.5) for x, y in reversed(top) if y <= 18]
                        + [(SPLIT_X, 1.5), (SPLIT_X, 24), (20, 24)]])
@@ -868,21 +868,24 @@ def black_compact(f):
     f.oy = 0
 
 
+FAR_STEPS = 36                       # straight pieces of a far corner: so many that none is seen
+
+
 def metal_case(f, m):
     rx, ry = 180, 210                    # the corners at the far end
     w, h = LAND_W, LAND_H
 
     def outline(d, x_left=SPLIT_X):
-        return ([(x_left, d)] + corner(w - rx, ry, rx - d, ry - d, 0, 90)
-                + corner(w - rx, h - ry, rx - d, ry - d, 90, 180) + [(x_left, h - d)])
+        return ([(x_left, d)] + corner(w - rx, ry, rx - d, ry - d, 0, 90, FAR_STEPS)
+                + corner(w - rx, h - ry, rx - d, ry - d, 90, 180, FAR_STEPS) + [(x_left, h - d)])
     f.path('#a8a8a8', [outline(0)])
     # the chrome rim, lit from above: a dull inner part and a bright outer one
     outer, mid, inner = outline(0.3), outline(19), outline(26)
     top, end, under = ('#e6e6e6', '#909090'), ('#dedede', '#828282'), ('#bcbcbc', '#6c6c6c')
     for i in range(len(outer) - 1):
         # the light turns gradually round the two corners
-        t = min(1, max(0, (i - 1) / 12))
-        u = min(1, max(0, (i - 14) / 12))
+        t = min(1, max(0, (i - 1) / FAR_STEPS))
+        u = min(1, max(0, (i - 2 - FAR_STEPS) / FAR_STEPS))
         bright, dull = [mix(mix(top[k], end[k], t), under[k], u) for k in (0, 1)]
         for a, b, color in ((outer, mid, bright), (mid, inner, dull)):
             (px, py), (qx, qy) = a[i], a[i + 1]

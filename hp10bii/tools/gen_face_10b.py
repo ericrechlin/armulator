@@ -107,6 +107,66 @@ def smooth(points):
     return out
 
 
+# The landscape's own outlines, in its places: each side is one even curve, as far in at the foot as the upright one,
+# the foot is one too, and a round corner joins them without a kink. x and its mirror add up to WIDE_ACROSS.
+WIDE_ACROSS = 1080
+
+
+def wide_edge(y):
+    """the case's right edge at height y of the landscape"""
+    t = max(0, (y - 24) / 484)
+    return 1079 - 36 * t ** 2 + 12 * t ** 3
+
+
+def wide_foot(x):
+    return 586 - .92e-4 * (x - WIDE_ACROSS / 2) ** 2
+
+
+def wide_panel_edge(y):
+    return 1049.7 - 16.2 * max(0, (y - 34) / 479) ** 3
+
+
+def wide_panel_foot(x):
+    return 567 - 1.12e-4 * (x - WIDE_ACROSS / 2) ** 2
+
+
+def slope(curve, at):
+    return (curve(at + .01) - curve(at - .01)) / .02
+
+
+def wide_right(edge, foot, y0, y1, x1, inset):
+    """the right side from height y0 to y1 and round the corner to x1 on the foot, `inset` further in"""
+    x, y = lambda v: edge(v) - inset, lambda v: foot(v) - inset
+    x1 -= inset
+    down, along = .55 * (y(x1) - y1), .55 * (x(y1) - x1)
+    return [('M', x(y0), y0), G.bow(y0, y1, x),
+            ('C', x(y1) + slope(edge, y1) * down, y1 + down, x1 + along, y(x1) + slope(foot, x1) * along, x1, y(x1))]
+
+
+def wide_corner(at, axis):
+    """round the case's corner: x at height `at` (axis 1), or the height at x (axis 0)"""
+    _, _, corner = wide_right(wide_edge, wide_foot, 24, 520, 1015, 0)
+    points = [(wide_edge(520), 520)] + [corner[i:i + 2] for i in (1, 3, 5)]
+    low, high = 0, 1
+    for _ in range(30):
+        t = (low + high) / 2
+        x, y = (sum(k * p[i] for k, p in zip(((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3), points)) for i in (0, 1))
+        if (y < at) if axis else (x > at):
+            low = t
+        else:
+            high = t
+    return x if axis else y
+
+
+def wide_foot_curve(foot, inset):
+    """the foot from the right corner to the left one"""
+    return lambda x, y: ('Q', WIDE_ACROSS / 2, y - slope(foot, WIDE_ACROSS - x if x < WIDE_ACROSS / 2 else x) * abs(x - WIDE_ACROSS / 2), x, y)
+
+
+def wide_outline(inset):
+    return G.mirrored_outline(wide_right(wide_edge, wide_foot, 24, 520, 1015, inset), WIDE_ACROSS, wide_foot_curve(wide_foot, inset))
+
+
 def mirror(points):
     return [(567 - x, y) for x, y in points]
 
@@ -405,12 +465,27 @@ def case(f, layout):
     # before its lower ones begin: so the two meet without a step)
     f.place = G.sliced(*L['case']) if L['case'] else None
     f.fill(1, 1, 565, 30, '#303032', 15)
-    f.path('#303032', outline_path(OUTLINE, (400, 15.5), (0, 0)))
+    sliced = f.place
+    if sliced:
+        f.place = None
+        f.path('#303032', wide_top(wide_outline(0), 15.5))
+        f.place = sliced
+    else:
+        f.path('#303032', outline_path(OUTLINE, (400, 15.5), (0, 0)))
     f.fill(2.6, 2.6, 561.8, 30, CASE, 13.5)
     inner = [(x - 1.6, y if y < 1000 else y - 1.6) for x, y in OUTLINE]
-    f.path(CASE, outline_path(inner, (400, 17), (0, 0)))
-    plastic(f)
-    stretched, f.place = f.place, None
+    if sliced:
+        f.place = None
+        f.path(CASE, wide_top(wide_outline(1.6), 17))
+        f.place = sliced
+        plastic(f, sliced)
+        f.place = None                 # the strips' stepped ends are covered by the skin again, a ring with even edges
+        ring = wide_outline(3.4)
+        f.path(CASE, wide_outline(1.6) + G.backwards(ring[:-1]) + [('L', *ring[-2][-2:])])
+    else:
+        f.path(CASE, outline_path(inner, (400, 17), (0, 0)))
+        plastic(f)
+    f.place = None
     # the silver top, brushed
     f.shade(28, 2, 513, 252, '#bfbfc0', '#a1a1a3', 0, ' texture brushed 0 6 2 31')
     # its top edge curves back: a bright band along it, fading into the silver
@@ -419,9 +494,9 @@ def case(f, layout):
     f.fill(28, 252, 513, 2, '#6f6f72')
     # the keys' panel, with a darker edge
     inner = [(x - 1.2, y if y < 940 else y - 2.2) for x, y in PANEL_OUTLINE]
-    if stretched:
-        f.path('#252527', panel_beside([stretched(x, y) for x, y in PANEL_OUTLINE], L['size'][0]))
-        f.path(PANEL, panel_beside([stretched(x, y) for x, y in inner], L['size'][0], 1.2))
+    if sliced:
+        f.path('#252527', panel_beside())
+        f.path(PANEL, panel_beside(1.2))
     else:
         f.path('#252527', panel(PANEL_OUTLINE, 275.8))
         f.path(PANEL, panel(inner, 278, inset=1.2))
@@ -460,6 +535,12 @@ def window(f):
     f.shade(x, y, w, GLASS[1] - y, '#0000007c', '#00000000', 5, ' texture sheen 1 1 62 signed 140')
 
 
+def wide_top(outline, top):
+    """the outline with its sides carried on straight up to `top`, inside the block with the round corners"""
+    (_, x, y), (_, left, _) = outline[0], (None, *outline[-2][-2:])
+    return [('M', x, top), ('L', x, y)] + outline[1:-1] + [('L', left, top), ('L', x, top)]
+
+
 def edge_x(y):
     """The case's right edge at height y (the outline between its points)"""
     pts = [(566, 2)] + list(OUTLINE)
@@ -484,13 +565,23 @@ def mix(a, b, t):
     return '#%02x%02x%02x' % tuple(round(int(a[k:k + 2], 16) * (1 - t) + int(b[k:k + 2], 16) * t) for k in (1, 3, 5))
 
 
-def plastic(f):
+def plastic(f, wide=None):
     """The case is a light-to-medium plastic: a fine grain over it, and a lighter rim where the plastic turns away
     at its edge, fading into the grain over ten pixels and dying away round the foot. Both are in thin strips that
-    follow the outline (the keys' panel and the silver top are drawn over them)."""
+    follow the outline (the keys' panel and the silver top are drawn over them). `wide`: the landscape's place."""
+    at_edge, at_foot = edge_x, foot_y
+    if wide:
+        height = lambda y: wide(0, y)[1]
+        at_edge = lambda y: (wide_edge(height(y)) if height(y) < 520 else wide_corner(height(y), 1)) - (WIDE_ACROSS - 567)
+
+        def at_foot(x):
+            x = wide(x, 0)[0]
+            x = max(x, WIDE_ACROSS - x)
+            return 1008 - 586 + (wide_foot(x) if x < 1015 else wide_corner(x, 0))
     rim, base, inset, step, ramp, fade, end = '#7a7a7f', '#46464a', 3.2, 8, 10, (890, 952), 952
     for y in range(6, end, step):
-        right = max(edge_x(y), edge_x(y + step)) - inset
+        reach = min if wide and height(y + step) > 520 else max
+        right = reach(at_edge(y), at_edge(y + step)) - (inset - .8 * min(1, max(0, (height(y) - 24) / 60)) if wide else inset)
         left = 567 - right
         edge = mix(rim, base, min(1, max(0, (y - fade[0]) / (fade[1] - fade[0]))))
         top = max(y, 8)             # the first one stays inside the case's round corners
@@ -502,7 +593,7 @@ def plastic(f):
     x = 33
     while x < 534:
         w = 8
-        bottom = min(foot_y(x), foot_y(x + w)) - inset
+        bottom = min(at_foot(x), at_foot(x + w)) - (inset - .8 if wide else inset)
         if bottom - end > 2:
             f.shade(x, end, w, bottom - end, base, base, 0, ' texture grain 9 5 24 7')
         x += w
@@ -519,21 +610,20 @@ def panel(right, top, inset=0):
     return commands
 
 
-def panel_beside(right, width, inset=0):
-    """The landscape's keys' panel, one piece: under the silver top on the left, and beside it up to the case's edge.
-    `right`: its right edge and foot in their places (the left is their mirror)."""
+def panel_beside(inset=0):
+    """The landscape's keys' panel, one piece: under the silver top on the left, and beside it up to the case's edge."""
     top, under, inside, r = 16 + inset, 275.8 + inset, 553 + inset, 12
-    x0, y0 = right[0]
-    left = [(width - 1 - x, y) for x, y in right][::-1]
-    left = [p for p in left if p[1] > under + 24]
-    x1 = left[-1][0]
-    commands = [('M', x0 - 14, top), ('C', x0 - 5, top, x0, top + 6, x0, top + 18), ('L', x0, y0)]
-    commands += smooth(right)
-    commands += smooth([right[-1]] + left[1:])
-    commands += [('L', x1, under + 18), ('C', x1, under + 6, x1 + 5, under, x1 + 14, under), ('L', inside - r, under),
-                 ('Q', inside, under, inside, under - r), ('L', inside, top + r), ('Q', inside, top, inside + r, top),
-                 ('L', x0 - 14, top)]
-    return commands
+    right = wide_right(wide_panel_edge, wide_panel_foot, top + 18, 520, 1000, inset)
+    x0 = right[0][1]
+    # the left side is the right one's mirror, from the foot up to where it turns in under the silver top
+    low = under + 18
+    left = wide_right(wide_panel_edge, wide_panel_foot, low, 520, 1000, inset)
+    outline = G.mirrored_outline(left, WIDE_ACROSS, wide_foot_curve(wide_panel_foot, inset))
+    x1, lean = WIDE_ACROSS - left[0][1], -slope(wide_panel_edge, low)
+    return ([('M', x0 - 14, top), ('C', x0 - 5, top, x0, top + 6, *right[0][1:])] + right[1:] + outline[len(left):-1] +
+            [('C', x1 - lean * 12, under + 6, x1 + 5, under, x1 + 14, under), ('L', inside - r, under),
+             ('Q', inside, under, inside, under - r), ('L', inside, top + r), ('Q', inside, top, inside + r, top),
+             ('L', x0 - 14, top)])
 
 
 BOX_RIGHT = [125]

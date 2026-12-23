@@ -69,6 +69,7 @@ class Turned(G.Face):
         self.turn = None                         # (angle, x, y)
         self.frame = None                        # (origin, along, down): a sheared key's own directions
         self.coarse = False
+        self.fine = False
         self.seen = None                         # collects the drawn ink's points of a legend
         self.record = None                       # the same, of a whole key legend, to centre it
         self.tall = None                         # (y, factor): a legend stretched up and down about its middle
@@ -96,6 +97,8 @@ class Turned(G.Face):
         return x - X0, y - Y0
 
     def n(self, value):
+        if self.fine:                                              # the landscape's long curves: a tenth of one
+            return '%g' % round(value * self.scale, 1)
         if self.coarse:                                            # letters: whole pixels
             return '%d' % (self.scale * round(value))
         return '%d' % round(value * self.scale)                    # whole file units: half a pixel
@@ -392,6 +395,68 @@ def edge(points):
     return out
 
 
+# The landscape's own case, in its places (x and its mirror add up to 1148). Its sides are drawn for it: the rubber's is
+# one even curve, and the silver's keeps the 33s's waist, as one line that bends evenly in and out again.
+WIDE_ACROSS = 1148
+WAIST = ((34.5, 27), (34.2, 85), (46.4, 262), (41.5, 385), (57, 600))
+
+
+def even_line(points):
+    """The line x(y) through the points whose direction and bend both change without a step (a natural cubic spline), as
+    an open path from the first point to the last, and its slopes there."""
+    x, y = [p[0] for p in points], [p[1] for p in points]
+    n = len(points)
+    h = [b - a for a, b in zip(y, y[1:])]
+    # the second derivatives, by elimination
+    diagonal, right = [1] + [2 * (h[i - 1] + h[i]) for i in range(1, n - 1)] + [1], [0] * n
+    for i in range(1, n - 1):
+        right[i] = 6 * ((x[i + 1] - x[i]) / h[i] - (x[i] - x[i - 1]) / h[i - 1])
+        if i > 1:
+            k = h[i - 1] / diagonal[i - 1]
+            diagonal[i] -= k * h[i - 1]
+            right[i] -= k * right[i - 1]
+    second = [0] * n
+    for i in range(n - 2, 0, -1):
+        second[i] = (right[i] - h[i] * second[i + 1]) / diagonal[i]
+    slopes = [(x[i + 1] - x[i]) / h[i] - h[i] * (2 * second[i] + second[i + 1]) / 6 for i in range(n - 1)]
+    slopes.append((x[-1] - x[-2]) / h[-1] + h[-1] * second[-2] / 6)
+    return [('M', x[0], y[0])] + [G.sweep(x[i], y[i], slopes[i], x[i + 1], y[i + 1], slopes[i + 1]) for i in range(n - 1)], slopes
+
+
+def wide_case(f):
+    """case() for the landscape: what shows at its sides and its foot, in one curve each"""
+    sliced, f.place, f.fine = f.place, None, True
+    path = lambda color, commands: f.path(color, [(c, *[n + (Y0 if i % 2 else X0) for i, n in enumerate(v)]) for c, *v in commands])
+    other = lambda commands: [(c, *[WIDE_ACROSS - n if i % 2 == 0 else n for i, n in enumerate(v)]) for c, *v in commands]
+    foot = lambda low: lambda x, y: ('Q', WIDE_ACROSS / 2, low, x, y)
+    # the gray rubber
+    side = lambda y: 3.09e-4 * (y - 272) ** 2 - 2.03e-7 * (y - 272) ** 3
+    lean = lambda y: 6.18e-4 * (y - 272) - 6.09e-7 * (y - 272) ** 2
+    path(RUBBER, G.mirrored_outline(
+        [('M', 311, 15), ('Q', 66, 15, 45, 21), ('C', 28, 25.9, side(72) - lean(72) * 28, 44, side(72), 72), G.sweep(side(72), 72, lean(72), side(580), 580, lean(580)),
+         ('C', side(580) + lean(580) * 38, 618, 45, 630.6, 95, 632)], WIDE_ACROSS, foot(645)))
+    # the silver face: its bright curved top is as in the upright one
+    line, slopes = even_line(WAIST)
+    x0, y0, x1, y1 = *WAIST[0], *WAIST[-1]
+    for color, out in ((RIM + ' texture sheen 4 1 11 signed 90', .9), (FOOT + ' texture sheen 7 1 7 signed 120', 0)):
+        left = ([('M', WIDE_ACROSS / 2, -1), ('Q', 215, 5, 49.5, 21), ('Q', x0 + 1, 22, x0, y0)] + line[1:] +
+                [('C', x1 + slopes[-1] * 17, y1 + 17, 78, 630.6, 106, 632)])
+        path(color, G.mirrored_outline([(c, *[n - out if i % 2 == 0 else n for i, n in enumerate(v)]) for c, *v in left],
+                                       WIDE_ACROSS, foot(654)))
+    f.place, f.fine = sliced, False
+    silver(f)
+    f.place, f.fine = None, True
+    # the rubber again, over what reaches past the silver's sides, and the rim between them, which thins away to the foot
+    rubber = even_line([(x - thin, y) for (x, y), thin in zip(WAIST, (1.7, 1.7, 1.6, 1.3, .9))])[0]
+    for color, edge, back in ((RIM, line, ((48, 596), (36, 550), (31, 60), (32.4, y0 + 2))),
+                              (RUBBER, rubber, ((47, 604), (32, 552), (28, 60), (31.6, y0 + 3)))):      # (it covers the rim's other edges)
+        patch = [('M', *back[-1]), ('L', *edge[0][1:])] + edge[1:] + [('L', *p) for p in back]
+        path(color, patch)
+        path(color, other(patch))
+    f.place, f.fine = sliced, False
+    top_light(f)
+
+
 def case(f):
     # the gray rubber, plain: its outline down the left side, mirrored
     rubber = [(100, 40), (58, 52), (50, 70), (46, 130), (40, 260), (35, 420), (34, 600), (38, 720), (46, 900),
@@ -405,14 +470,7 @@ def case(f):
     rim = smooth([(x + (x - C) * .006, y) for x, y in outline])
     f.path(RIM + ' texture sheen 4 1 11 signed 90', rim)
     f.path(FOOT + ' texture sheen 7 1 7 signed 120', smooth(outline))
-    f.path(TOP + ' texture sheen 7 1 7 signed 120', [('M', 92, 46), ('Q', 200, 30, C, 24), ('Q', 490, 30, 598, 46),
-                                                     ('L', 617, 52), ('L', 618, 61), ('L', 72, 61), ('L', 73, 52)])
-    # light silver, bright at the top, a little deeper under the screen and light again round the keys; around the
-    # screen the metal is brushed, up and down, faintly
-    f.shade(71, 60, 548, 140, TOP, '#d4d3d1', 0, ' texture brushed 90 5 2 33')
-    f.shade(71, 200, 548, 200, '#d4d3d1', '#c8c7c5', 0, ' texture brushed 90 5 2 33')
-    f.shade(71, 400, 548, 150, '#c8c7c5', KEYPAD, 0, ' texture sheen 7 1 7 signed 120')
-    f.shade(71, 550, 548, 540, KEYPAD, FOOT, 0, ' texture sheen 7 1 7 signed 120')
+    silver(f)
     # the rubber again, over what reaches past the face's sides
     for side in (1, -1):
         for colour, out in ((RIM, 0), (RUBBER, 2.4)):
@@ -422,6 +480,21 @@ def case(f):
             f.path(colour, [('M', C + (inner - C) * side, 52)] + edge(points) +
                    # (round the foot inside the rubber's own outline, or it would stick out of it)
                    [('L', C + (x - C) * side, y) for x, y in ((80, 1186), (70, 1150), (inner, 1080))])
+    top_light(f)
+
+
+def silver(f):
+    f.path(TOP + ' texture sheen 7 1 7 signed 120', [('M', 92, 46), ('Q', 200, 30, C, 24), ('Q', 490, 30, 598, 46),
+                                                     ('L', 617, 52), ('L', 618, 61), ('L', 72, 61), ('L', 73, 52)])
+    # light silver, bright at the top, a little deeper under the screen and light again round the keys; around the
+    # screen the metal is brushed, up and down, faintly
+    f.shade(71, 60, 548, 140, TOP, '#d4d3d1', 0, ' texture brushed 90 5 2 33')
+    f.shade(71, 200, 548, 200, '#d4d3d1', '#c8c7c5', 0, ' texture brushed 90 5 2 33')
+    f.shade(71, 400, 548, 150, '#c8c7c5', KEYPAD, 0, ' texture sheen 7 1 7 signed 120')
+    f.shade(71, 550, 548, 540, KEYPAD, FOOT, 0, ' texture sheen 7 1 7 signed 120')
+
+
+def top_light(f):
     # the light along the rounded top
     for y, a in ((0, 'd0'), (3, '90'), (6, '48')):
         f.path('#ffffff' + a, smooth([(C, 27 + y), (200, 33 + y), (90, 50 + y), (90, 54 + y), (200, 38 + y),
@@ -926,7 +999,7 @@ def face(layout='tall'):
     head += ['display %d %d %d %d %s %s' % (x, y, w, h, S35.PAPER, S35.LCD_INK), 'matrix %d %d' % (w // 2, h // 2)]
     f.group('case')
     f.place = G.sliced(*L['case']) if L['case'] else None
-    case(f)
+    (wide_case if L['case'] else case)(f)
     f.group('plate')
     f.place = G.parked(G.sliced(*small['case']), small['park'])
     case(f)

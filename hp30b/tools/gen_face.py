@@ -88,6 +88,40 @@ def parked(place, at):
     return lambda x, y: (place(x, y)[0] + at[0], place(x, y)[1] + at[1])
 
 
+# The landscape faces' sides are drawn for them, not taken from the upright case: there an edge follows the change of
+# plane between the display and the keys, and squeezed to the landscape's height that is a jitter. So each is as few
+# curves as it can be, and where two meet they have one direction.
+
+def sweep(x0, y0, slope0, x1, y1, slope1):
+    """one curve down (or up) from (x0, y0) to (x1, y1); the slopes are how far x moves for each unit down, there"""
+    h = (y1 - y0) / 3
+    return ('C', x0 + slope0 * h, y0 + h, x1 - slope1 * h, y1 - h, x1, y1)
+
+
+def bow(y0, y1, x):
+    """one curve from height y0 to y1 along the parabola x(y)"""
+    slope = lambda y: (x(y + 1) - x(y - 1)) / 2
+    return sweep(x(y0), y0, slope(y0), x(y1), y1, slope(y1))
+
+
+def backwards(commands):
+    """an open path of M, L, Q and C from its end to its start"""
+    points = [v for _, *v in commands]
+    flat = [[(v[i], v[i + 1]) for i in range(0, len(v), 2)] for v in points]
+    out = [('M', *flat[-1][-1])]
+    for i in range(len(commands) - 1, 0, -1):
+        between = flat[i][:-1][::-1] + [flat[i - 1][-1]]
+        out.append((commands[i][0], *[n for p in between for n in p]))
+    return out
+
+
+def mirrored_outline(left, across, foot=None):
+    """a closed outline: the left side from the top to the foot, the foot (a command to the right side's end, or straight),
+    and the right side back up, which is the left's mirror: x and its mirror add up to `across`"""
+    right = [(c, *[across - n if i % 2 == 0 else n for i, n in enumerate(v)]) for c, *v in backwards(left)]
+    return left + [foot(*right[0][1:]) if foot else ('L', *right[0][1:])] + right[1:] + [('L', *left[0][1:])]
+
+
 def compact_view(size, scale, moves, hidden):
     """The Compact view, as (the line for the head, the lines for the end): the crop, how far each group moves into it,
     and the groups it leaves out."""
