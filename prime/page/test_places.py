@@ -54,6 +54,7 @@ TAKEN = {
     "Linear Solver": ['STARTAPP("Linear Solver")', NUM], "Triangle Solver": ['STARTAPP("Triangle Solver")', NUM],
     "Geometry": ['STARTAPP("Geometry")', SYMB], "Graph 3D": ['STARTAPP("Graph 3D")', SYMB], "an input form": ["INPUT(A)"],
 }
+THE_TIME = (75, 152, 140, 175)   # hours and minutes in Home Settings, page 2
 KEYS = """EXPORT AKEYS()
 BEGIN
   LOCAL k, n := 0;
@@ -108,10 +109,16 @@ async def session(playwright, name, shots):
                     after.save(shots / f"{name}-{what}.png")
                 check(f"{name}: {what}: a paste is refused, and nothing is typed or opened", said == words and same(before, after, BODY), said)
 
-            async def looks(wanted):
-                """The screen is as wanted; the cursor blinks, so for two seconds."""
+            async def looks(wanted, without=None):
+                """The screen is as wanted, apart from the part `without`; the cursor blinks, so for two seconds."""
+                def seen(screen):
+                    screen = screen.copy()
+                    if without:
+                        screen.paste(0, without)
+                    return screen
+
                 for _ in range(10):
-                    if same(wanted, await calc.screen(), BODY):
+                    if same(seen(wanted), seen(await calc.screen()), BODY):
                         return True
                     await asyncio.sleep(.2)
                 return False
@@ -184,7 +191,8 @@ async def session(playwright, name, shots):
                     else:
                         await go(steps)
                     said = await paste("12")
-                    good = await looks(by_keys)
+                    # This page shows the time, which can change between the two pictures.
+                    good = await looks(by_keys, THE_TIME if what == "Home Settings, Calculator Name" else None)
                     if shots:
                         (await calc.screen()).save(shots / f"{name}-{what}.png")
                     check(f"{name}: {what}: a paste types what the keys do", said == "Typed 2 characters." and good and not same(before, by_keys, BODY), said)
