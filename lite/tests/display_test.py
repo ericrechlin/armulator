@@ -120,6 +120,9 @@ async def sizes(browser, model, address, shots, engine):
                   all(abs(a - b) < .07 for a, b in zip(smart["canvas"], smart["css"])) and whole(smart["at"][0]) and whole(smart["at"][1]), str(smart))
             await page.evaluate(f"void {ALL_DOTS[model]}")
             block = DOTS[model]
+            if model in ("35s", "33s"):
+                radius = await page.evaluate("parseFloat(lcd.style.borderRadius) / lcd.getBoundingClientRect().width")
+                check(f"{label}: the glass's corners are as round as on the drawing", abs(radius - 6 / 388) < .001, str(radius))
             seen = await page.evaluate(READ, block)
             check(f"{label}: a dot is a whole number of pixels, across or down", min(abs(seen[s] - round(seen[s])) for s in ("stepX", "stepY")) < .03, f"{seen['stepX']} {seen['stepY']}")
             for line, step, count in (("across", "stepX", block["across"]), ("down", "stepY", block["down"])):

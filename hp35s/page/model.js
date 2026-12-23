@@ -425,8 +425,9 @@ function createModel(host) {
     namespace: `${MODEL.name}-lite`,
     screen: [WIDTH, HEIGHT],
     /** The glass has rounded corners, all four alike: the drawing's opening has a radius of CORNER units. */
-    placed(width, height, glass) {
-      $("lcd").style.borderRadius = `${CORNER * glass.w / 388}px`;
+    placed() {
+      const lcd = $("lcd");
+      lcd.style.borderRadius = `${(CORNER * lcd.getBoundingClientRect().width / 388).toFixed(2)}px`;
     },
     faces: { portrait: MODEL.name },
     stateName: `hp-${MODEL.name}`,
