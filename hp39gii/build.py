@@ -32,7 +32,7 @@ CREDITS = """<h3>Credits</h3>
 <li>The calculator runs HP's own 39gII firmware, which is HP's and not part of this emulator.</li>
 <li>Hardware behavior follows the public descriptions listed in the notice below.</li>
 </ul>
-<p>Copyright (C) 2026 The armulator authors. Licensed under the GNU General Public License,
+<p>Copyright (C) 2026 Eric Rechlin. Licensed under the GNU General Public License,
 version 2 or (at your option) any later version; it comes with no warranty.</p>
 <p>Not affiliated with or endorsed by HP Inc.
 HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.</p>"""

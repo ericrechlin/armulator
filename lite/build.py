@@ -106,6 +106,9 @@ def toolchain_notices(compiler, sysroot, faces, mit):
     ]
 
 
+AUTHOR = "Eric Rechlin"      # as About and the notices have it
+
+
 def private_text():
     """What nothing that ships may contain: paths on a machine, and whatever names
     the person building: their login, their email and its domain, and the account
@@ -116,8 +119,8 @@ def private_text():
     email = git("config", "user.email")
     owner = re.search(r"github\.com[:/]([^/]+)/", git("remote", "get-url", "origin"))
     words = [getpass.getuser(), email, email.rpartition("@")[2].split(".")[0], owner[1] if owner else ""]
-    words = {word for word in words
-             if len(word) >= 4 and word not in ("root", "user", "noreply", "users", "gmail", "anthropic")}
+    words = {word for word in words    # the author's name is on every page, so it does not count
+             if len(word) >= 4 and word.lower() not in AUTHOR.lower().split() and word not in ("root", "user", "noreply", "users", "gmail", "anthropic")}
     paths = [r"/home/", r"/Users/", r"/tmp/", r"[A-Za-z]:\\Users\\"]
     return re.compile("|".join(paths + [re.escape(word) for word in sorted(words)]).encode(), re.I)
 

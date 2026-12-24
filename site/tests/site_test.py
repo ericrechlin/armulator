@@ -239,7 +239,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
           await calc.js("[home.hidden, home.textContent, home.getAttribute('href')]") == [False, "modern (test 7)", "../"], await calc.js("home.textContent"))
     check("there is no Appearance dialog", await page.locator("#appearance-button, #appearance").count() == 0)
     check("the title names the model, then the site", await page.title() == "HP 30b — Modern Emulators", await page.title())
-    check("the repository's name is nowhere to be read", "armulator" not in (await calc.js("document.body.textContent")).lower().replace("the armulator authors", ""))   # the copyright notice
+    check("the repository's name is nowhere to be read", "armulator" not in (await calc.js("document.body.textContent")).lower())
     check("the list has the full names in groups",
           await calc.js("[...model.querySelectorAll('optgroup')].map(g => g.label)") ==
           [g for g, m in (("Graphing", ("prime", "39gii")), ("Scientific", ("35s", "33s")), ("Financial", ("30b", "20b", "10bii"))) if set(m) & set(models)])
@@ -330,6 +330,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
     check("the header stays collapsed", await calc.js("document.getElementById('toolbar').hidden"))
     await page.click("#expand-header")
     await page.click("#about-link")
+    check("About names the author", "Copyright (C) 2026 Eric Rechlin." in await calc.js("document.getElementById('about').innerText.replace(/\\s+/g, ' ')"))
     check("About names the owners of the trademarks", "HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company."
           in await calc.js("document.getElementById('about').innerText.replace(/\\s+/g, ' ')"))
     await page.click("#about details[data-notice] >> nth=0")

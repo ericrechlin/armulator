@@ -22,7 +22,7 @@ WORK = lite.OUT / "prime"
 
 
 CREDITS = """<p>This calculator is free software: the GNU General Public License, version 2 or (at your
-option) any later version; the text is below.<br>Copyright (C) 2026 The armulator authors</p>
+option) any later version; the text is below.<br>Copyright (C) 2026 Eric Rechlin.</p>
 <p><strong>Not covered by that license:</strong> the firmware, the files on the calculator&rsquo;s
 disks and the HP name and logo are HP&rsquo;s and remain HP&rsquo;s. HP does not make or endorse
 this page.</p>
