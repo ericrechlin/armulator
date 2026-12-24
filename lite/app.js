@@ -1341,11 +1341,12 @@
     }
     install(next);
     if (restored) {
+      notice("");
       checkPower();
+      const off = dark ? $("status").textContent : "";     // "The calculator is off", as the model says it: that stays
       stage.dataset.saved = String(record.saved);
       paintScreen(true);
-      if (message) notice(message, true);
-      else notice(greeting);
+      notice([message || greeting, off].filter(Boolean).join(" "), !!(message || off));
     } else {
       startBoot();
       if (message || greeting) afterStart(message || greeting, !!message);
