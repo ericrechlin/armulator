@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""The page is left in the very moment a key is let go: no key stays down, and the next keys work.
+
+    python3 lite/tests/leave_test.py [chromium] [firefox] [--models 10bii,35s]
+
+It uses the web site in build/site/, which must have the models with their firmware. The page is loaded again from
+within the event that lets the key go, so the release is still waiting to reach the firmware, and is dropped. The
+10bII+, 35s and 33s save their key matrix: it is read from the saved state, after every key of the calculator. The 30b
+and 20b save only what their backup battery keeps: a number being typed is not in that, but the next keys must work.
+"""
+import argparse
+import asyncio
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "site/tests"))
+from served import site  # noqa: E402
+from site_test import FAILURES, MODELS, Calculator, check, prime, graphing39, shows  # noqa: E402
+
+FOLDERS = {"10bii": "hp10bii", "35s": "hp35s", "33s": "hp33s", "30b": "hp30b", "20b": "hp30b"}
+MATRIX = {"10bii": (-105, -64), "35s": (67, 67 + 55), "33s": (67, 67 + 65)}   # where a saved state has the keys, one byte each
+SIDE_BY_SIDE = 4
+# 123 is typed, the page left with the 3; then the rest, which makes 5. Without the 3 it makes -106, and MISSING then 5.
+REST = {"35s": ("Enter", "1", "1", "8", "-"), "33s": ("-", "1", "1", "8", "Enter"), "10bii": ("-", "1", "1", "8", "="),
+        "39gii": ("-", "1", "1", "8", "Enter"), "prime": ("-", "1", "1", "8", "Enter")}
+MISSING = {"35s": ("1", "1", "1", "+"), "10bii": ("+", "1", "1", "1", "=")}
+MISSING |= dict.fromkeys(("33s", "39gii", "prime"), ("+", "1", "1", "1", "Enter"))
+
+
+def constant(model, name):
+    text = (ROOT / FOLDERS[model] / "page/keys.js").read_text(encoding="utf-8")
+    found = re.search(rf"const {name} = (\w+);", text)[1]
+    return int(found) if found.isdigit() else constant(model, found)
+
+
+class Leaver(Calculator):
+    async def leaving(self, event, action, then="location.reload()"):
+        """Do `action`; the page does `then` from within the event that lets the key go."""
+        await self.js(f"void (window.before = true, addEventListener('{event}', () => {{ {then}; }}, {{ once: true }}))")
+        await action()
+
+    async def back(self):
+        if not await self.until("window.before === undefined", 40):
+            raise RuntimeError("the page was not loaded again")
+        await self.ready()
+
+    async def leave_with(self, code):
+        """The key under the mouse, and gone."""
+        await self.leaving("pointerup", lambda: self.click(code))
+        await self.back()
+
+    async def click(self, code):
+        key = next(k for k in await self.js(f"{self.hooks()}.keys()") if k["code"] == code)
+        box = await self.page.locator("#face").bounding_box()
+        width, height = await self.js("[face.width, face.height]")
+        await self.page.mouse.click(box["x"] + (key["x"] + key["w"] / 2) * box["width"] / width,
+                                    box["y"] + (key["y"] + key["h"] / 2) * box["height"] / height, delay=40)
+
+    async def last_key(self, name):
+        """Held long enough for the firmware to have read it, however busy the machine."""
+        await self.page.keyboard.press(name, delay=300)
+
+    async def last_digit(self, model, right):
+        """After 12, and a 3 as the page was left: "there", "missing", or None for anything else."""
+        await self.keys(*REST[model])
+        if await shows(self, right, 5):
+            return "there"
+        await self.keys(*MISSING[model])
+        return "missing" if await shows(self, right, 5) else None
+
+    async def saved_file(self, action=None):
+        async with self.page.expect_download() as coming:
+            await (action or (lambda: self.js("document.getElementById('state-save').click()")))()
+        return Path(await (await coming.value).path()).read_bytes()
+
+    async def down(self, model, data=None):
+        """The keys that are down in the matrix, by place."""
+        data = data or await self.saved_file()
+        state = data[data.index(b"\n", data.index(b"\n") + 1) + 1:]
+        return [place for place, value in enumerate(state[slice(*MATRIX[model])]) if value]
+
+
+async def new(browser, address, model):
+    context = await browser.new_context(viewport={"width": 1100, "height": 850}, accept_downloads=True)
+    return await Leaver(context, address).open(model)
+
+
+async def every_key(browser, address, model):
+    calc = await new(browser, address, model)
+    codes = [key["code"] for key in await calc.js("lite.keys()")]
+    await calc.context.close()
+    stuck = []
+
+    async def some(codes):
+        calc = await new(browser, address, model)
+        for code in codes:
+            await calc.leave_with(code)
+            if found := await calc.down(model):
+                stuck.append((code, found))
+        await calc.context.close()
+    await asyncio.gather(*[some(codes[n::SIDE_BY_SIDE]) for n in range(SIDE_BY_SIDE)])
+    check(f"{model}: after each of the {len(codes)} keys no key is down", not stuck, f"{len(stuck)} are: {sorted(stuck)[:6]}")
+
+
+async def prepare(calc, model):
+    """Past the first questions; what 5 looks like, where that has to be seen."""
+    if model == "prime":
+        await prime(calc)
+    elif model == "39gii":
+        await graphing39(calc)
+    elif model == "10bii":
+        await calc.keys("5", "=")
+        calc.five = await calc.js("lite.display().cells")
+    await calc.page.locator("#face").focus()
+
+
+async def typed_digits(browser, address, model):
+    calc = await new(browser, address, model)
+    right = MODELS[model][1]
+    await prepare(calc, model)
+    if model in REST:
+        await calc.keys("1", "2")
+        await calc.stored()     # only the last key is to be too late
+        await calc.leaving("keyup", lambda: calc.last_key("3"))
+        await calc.back()
+        found = await calc.last_digit(model, right)
+        check(f"{model}: the digit typed last is there once or not at all, and the next keys work", found is not None)
+        print(f"      {model}: the digit typed last: {found}", flush=True)
+    else:
+        await calc.leaving("keyup", lambda: calc.last_key("3"))
+        await calc.back()
+        await calc.keys("Escape", "2", "+", "3", "=")
+        check(f"{model}: after a digit typed just before, the next keys work", await shows(calc, right))
+    check(f"{model}: no errors", not calc.errors, str(calc.errors[:3]))
+    await calc.context.close()
+
+
+async def a_repeating_key(browser, address, model):
+    """Backspace would go on for as long as the firmware takes it for held."""
+    calc = await new(browser, address, model)
+    await prepare(calc, model)
+    await calc.keys("8", "Enter")
+    await calc.keys("5", "7")
+    await calc.stored()
+    await calc.leaving("keyup", lambda: calc.page.keyboard.press("Backspace", delay=60))
+    await calc.back()
+    await asyncio.sleep(3)
+    await calc.keys("Enter")
+    found = "one digit taken back" if await shows(calc, MODELS[model][1], 5) else None
+    if not found:       # 57 is there: too late, nothing taken back
+        await calc.keys("-", "5", "2", "Enter")
+        found = "nothing taken back" if await shows(calc, MODELS[model][1], 5) else None
+    check(f"{model}: Backspace pressed just before takes back one digit or none, not more", found is not None)
+    print(f"      {model}: Backspace: {found}", flush=True)
+    await calc.context.close()
+
+
+async def the_on_key(browser, address, model):
+    """ON as the last key: on a calculator that is on, one that it switches off, and one that it wakes."""
+    calc = await new(browser, address, model)
+    await prepare(calc, model)
+    shift, on = constant(model, "SHIFT_KEY"), constant(model, "ON_KEY")
+    for name, off in (("on a calculator that is on", False), ("to switch it off", True), ("to wake it", False)):
+        if off:
+            await calc.click(shift)
+            await asyncio.sleep(1)
+        await calc.leave_with(on)
+        await asyncio.sleep(2)
+        if model in MATRIX:
+            found = await calc.down(model)
+            check(f"{model}: ON {name}: no key is down after loading", not found, str(found))
+        # ON itself may have come too late to be read: then it does the same when it is pressed again.
+        done = await calc.js("lite.off()") == off
+        print(f"      {model}: ON {name}: {'done' if done else 'too late, once more'}", flush=True)
+        for _ in range(3):
+            if await calc.js("lite.off()") == off:
+                break
+            if off:
+                await calc.click(shift)
+                await asyncio.sleep(1)
+            await calc.click(on)
+            await asyncio.sleep(3)
+        check(f"{model}: ON {name}: it can be {'off' if off else 'on'}", await calc.js("lite.off()") == off)
+    await calc.keys("Escape", *(("2", "Enter", "3", "+") if model == "35s" else ("2", "+", "3", "Enter" if model == "33s" else "=")))
+    check(f"{model}: ON as the last key: the calculator goes on", await shows(calc, MODELS[model][1]))
+    await calc.context.close()
+
+
+async def a_file(browser, address, model):
+    """Saved to a file while the release is waiting, and opened."""
+    calc = await new(browser, address, model)
+    await prepare(calc, model)
+    await calc.keys("1", "2")
+    data = await calc.saved_file(lambda: calc.leaving("keyup", lambda: calc.last_key("3"), "document.getElementById('state-save').click()"))
+    check(f"{model}: a state can be saved to a file while a key is down", len(await calc.down(model, data)) > 0)
+    await asyncio.sleep(1)
+    await calc.keys("Escape")
+    with tempfile.NamedTemporaryFile(suffix=".state") as file:
+        file.write(data)
+        file.flush()
+        await calc.page.set_input_files("#state-file", file.name)
+        await asyncio.sleep(3)
+    check(f"{model}: opened from the file, no key is down", not await calc.down(model), str(await calc.down(model)))
+    await calc.keys(*REST[model])
+    check(f"{model}: and its digits are there", await shows(calc, MODELS[model][1]))
+    await calc.context.close()
+
+
+async def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
+    parser.add_argument("--models", default=",".join(MODELS))
+    arguments = parser.parse_args()
+    models = arguments.models.split(",")
+    with site(*models) as address:
+        async with async_playwright() as playwright:
+            for engine in arguments.engines:
+                print(f"== {engine}", flush=True)
+                browser = await getattr(playwright, engine).launch()
+                for model in models:
+                    tests = [typed_digits]
+                    if model in MATRIX:
+                        tests += [a_file, every_key]
+                    tests.append(the_on_key if model in FOLDERS else a_repeating_key)
+                    for test in tests:
+                        try:
+                            await test(browser, address, model)
+                        except Exception as error:
+                            check(f"{model}: {test.__name__} ran", False, repr(error)[:400])
+                await browser.close()
+    print(f"\n{len(FAILURES)} failed" if FAILURES else "\nall passed")
+    sys.exit(bool(FAILURES))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

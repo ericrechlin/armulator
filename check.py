@@ -364,6 +364,7 @@ def check_site(rom33, work):
             if model != "prime":
                 page_test(f"{model} layouts on the site", sys.executable, "hp30b/tests/layout_test.py", "--model", model, "--site")
         page_test("loading the site", sys.executable, "lite/tests/loading_test.py", "--site", "--models", ",".join(there))
+        page_test("a key let go as the page is left", sys.executable, "lite/tests/leave_test.py", "--models", ",".join(there))
         page_test("settings of the site", sys.executable, "lite/tests/settings_test.py", "--site", "--models", ",".join(there))
         page_test("no line on the case, on the site", sys.executable, "lite/tests/lines_test.py", "--site", "--models", ",".join(there))
         dotted = [model for model in there if model in ("35s", "33s", "30b", "20b")]

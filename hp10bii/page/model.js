@@ -102,6 +102,11 @@ function createModel(host) {
         this.core.core10b_key(ON_COLUMN, ON_ROW, value);   // its place in the matrix
       } else this.core.core10b_key(Math.floor(code / 5), code % 5, value);
     }
+    /** A calculator can be saved while a key is down, and its release is not saved: once loaded, every key is up. */
+    allUp() {
+      this.core.core10b_on(0);
+      for (let column = 0; column < 8; column++) for (let row = 0; row < 5; row++) this.core.core10b_key(column, row, 0);
+    }
     ready(down) {
       if (this.waking && !down) return this.since >= WAKE_HOLD;
       if (!down) return this.since >= HOLD;
@@ -389,6 +394,7 @@ function createModel(host) {
     async revive(record, calc) {
       fill(calc.core, record.state);
       if (calc.core.core10b_load() !== 0) throw new Error("the saved memory does not fit this calculator");
+      calc.allUp();
       calc.run(1);
       calc.elapsed = 99;
       return calc;

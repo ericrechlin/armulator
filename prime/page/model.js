@@ -111,6 +111,11 @@ function createModel(host) {
   async function snapshot(calc, held) {
     const { machine } = calc;
     // All of this happens before the first await, so the files and the memory agree.
+    // A key let go is still down for the firmware until its release, which may wait, has reached it.
+    const first = new Map();
+    for (const [kind, code, down] of calc.pending) if (kind === "key" && !first.has(code)) first.set(code, down);
+    const letGo = [...first].filter(([, down]) => !down).map(([code]) => KEYCODES.indexOf(code));
+    held = [...new Set([...held, ...letGo])];
     const disk = machine.saveDisk();
     const memory = machine.ex.memory.buffer;
     const size = memory.byteLength;
