@@ -114,6 +114,8 @@ def private_text():
     the person building: their login, their email and its domain, and the account
     this checkout comes from. Worked out here so that the list itself stays private."""
     def git(*arguments):
+        if not shutil.which("git"):   # as where the source package is built
+            return ""
         return subprocess.run(["git", "-C", str(ROOT), *arguments], capture_output=True, text=True).stdout.strip()
 
     email = git("config", "user.email")

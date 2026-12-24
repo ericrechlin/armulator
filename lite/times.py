@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """When a file of a package last changed: the time of the newest commit among the files it is made of."""
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -29,7 +30,7 @@ def newest(*paths, root=ROOT):
     def git(*arguments):
         return subprocess.run(["git", "-C", str(root), *arguments], capture_output=True, text=True).stdout.strip()
 
-    if git("rev-parse", "--is-shallow-repository") != "false":
+    if not shutil.which("git") or git("rev-parse", "--is-shallow-repository") != "false":
         sys.exit("The dates of the packed files come from the whole history of the repository, which is not here.")
     found = git("log", "-1", "--format=%ct", "--", *paths)
     if not found:

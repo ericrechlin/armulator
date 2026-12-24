@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The two ZIPs, every page and the web site: what is in them, their sums, each file's date and time, and that the
+"""The three ZIPs, every page, the web site and the sources: what is in them, their sums, each file's date and time, and that the
 same pages give the same ZIP. The pages here are made up; the times are those of this repository's history."""
 import contextlib
 import hashlib
@@ -66,14 +66,19 @@ with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.String
         (site / "models" / f"{model}.json").write_text(json.dumps({"payload": {"files": {"core.wasm": "", "rom.bin": "", "faces/a.face": ""}}}))
     pack.pack(work, work / "one.zip")
     pack.pack_site(site, work / "site-one.zip")
+    pack.pack_source(work / "source-one.zip")
     os.environ["TZ"] = "Pacific/Auckland"       # neither the zone nor the files' own times count
     time.tzset()
     for path in work.rglob("*.*"):
         os.utime(path, (1_000_000_000, 1_000_000_000))
     pack.pack(work, work / "two.zip")
     pack.pack_site(site, work / "site-two.zip")
-    same = [(work / f"{name}one.zip").read_bytes() == (work / f"{name}two.zip").read_bytes() for name in ("", "site-")]
+    pack.pack_source(work / "source-two.zip")
+    same = [(work / f"{name}one.zip").read_bytes() == (work / f"{name}two.zip").read_bytes() for name in ("", "site-", "source-")]
     lite, web = contents(work / "one.zip"), contents(work / "site-one.zip")
+    source = contents(work / "source-one.zip")
+    with zipfile.ZipFile(work / "source-one.zip") as archive:
+        programs = {entry.filename.partition("/")[2] for entry in archive.infolist() if entry.external_attr >> 16 & 0o100}
     (work / "33s.html").rename(work / "33s-nofw.html")
     (site / "models/33s.json").write_text(json.dumps({"payload": {"files": {"core.wasm": "", "faces/a.face": ""}}}))
     said = refused(pack.pack, work, work / "three.zip"), refused(pack.pack_site, site, work / "three.zip")
@@ -91,7 +96,7 @@ check("the same pages give the same ZIP", all(same), same)
 check("a missing page is named, and there is no ZIP", "33s" in said[0] and "33s" in said[1] and not third, said)
 check("without the whole history there are no dates", "history" in shallow, shallow)
 
-every = [*lite.items(), *web.items()]
+every = [*lite.items(), *web.items(), *source.items()]
 wrong = [name for name, (_, plain, exact) in every if tuple(plain) != (*time.gmtime(exact)[:5], exact % 60 // 2 * 2)]
 check("the ZIP's own time and the exact one are the same", not wrong, wrong)
 midnight = [name for name, (_, plain, _) in every if plain[3:] == (0, 0, 0)]
@@ -122,5 +127,15 @@ check("the license and the site's script have their own time", files["LICENSE"][
 check("the sums and the site's page are as new as what they list",
       files["SHA256SUMS"][2] == max(entry[2] for name, entry in files.items() if name != "SHA256SUMS")
       and web["index.html"][2] >= max(entry[2] for name, entry in web.items() if name.startswith("models/")))
+committed = subprocess.run(["git", "ls-tree", "-r", "-z", "HEAD"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.split("\0")[:-1]
+committed = {line.partition("\t")[2]: line.split()[:3] for line in committed}
+sources = {name.partition("/")[2]: entry for name, entry in source.items()}
+check("the sources are every file of the commit, in one folder with the version",
+      {name: hashlib.sha1(b"blob %d\0" % len(entry[0]) + entry[0]).hexdigest() for name, entry in sources.items()}
+      == {name: blob for name, (_, _, blob) in committed.items()} and {name.partition("/")[0] for name in source} == {f"modern-emulators-{pack.VERSION}"})
+check("its programs can be run", programs == {name for name, (mode, _, _) in committed.items() if mode == "100755"}, programs)
+some = ("LICENSE", "README.md", "lite/app.js", "prime/faces/prime.face")
+check("each source file has its own time", [sources[name][2] for name in some] == [last(name) for name in some])
+check("the version is in the read me", f"Version {pack.VERSION}." in (ROOT / "README.md").read_text(encoding="utf-8"))
 print(f"\n{len(failed)} failed" if failed else "\nall passed")
 sys.exit(bool(failed))

@@ -3,12 +3,17 @@
 Emulators of HP's ARM-based calculators. Each runs HP's own firmware on an
 emulated processor, in one HTML page that works offline.
 
+Version 0.1.
+
 | Model | Folder | What it needs to build |
 | --- | --- | --- |
 | HP Prime | `prime/` | HP's files, fetched by `prime/tools/fetch-hp-files.py` |
 | HP 39gII | `hp39gii/` | HP's `firmware.sb`, which the build fetches from hpcalc.org |
 | HP 30b | `hp30b/` | HP's ROM, which the build fetches from hpcalc.org |
 | HP 20b | `hp30b/` | HP's ROM, which the build fetches from hpcalc.org |
+| HP 10bII+ | `hp10bii/` | The firmware with RPN added, which the build fetches from hpcalc.org |
+| HP 35s | `hp35s/` | HP's program image, which the build fetches from hpcalc.org |
+| HP 33s | `hp33s/`, `hp35s/` | HP's `A06.sml`, which is not fetched: give it with `--rom33s` |
 
 `lite/` is the page the models share: the faceplate and its scaling, the
 toolbar, keys and touch, and saving. A model supplies the machine, in
@@ -41,13 +46,20 @@ PATH, or `EMSDK`).
     python3 build.py 39gii                     # build/39gii.html
     python3 build.py 30b                       # build/30b.html
     python3 build.py 20b                       # build/20b.html
+    python3 build.py 10bii                     # build/10biiplus.html
+    python3 build.py 35s                       # build/35s.html
+    python3 build.py 33s --rom33s A06.sml      # build/33s.html
 
-All seven pages in one ZIP, `build/modern-emulators-lite.zip`, with the license and
+This also works from the source package, without git. `lite/pack.py` and `check.py` need the
+repository with its history.
+
+All seven pages in one ZIP, `build/modern-emulators-0.1-lite.zip`, with the license and
 SHA256SUMS:
 
     python3 lite/pack.py --rom33s A06.sml      # builds them first; --built packs what is in build/
 
-`--site` packs the web site below into `build/modern-emulators-site.zip` instead. Each file in
+`--site` packs the web site below into `build/modern-emulators-0.1-site.zip` instead, and `--source`
+every file of the last commit into `build/modern-emulators-0.1-source.zip`. Each file in
 them has the date and time of its last change: the newest commit among the files it is made of.
 
 ## Web site
