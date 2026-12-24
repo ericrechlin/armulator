@@ -227,6 +227,7 @@ async def held_off(page, calc, arguments):
     await page.wait_for_timeout(1500)
     await page.keyboard.press("Escape")
     check("and a quick ON switches it on again", await becomes("!lite.off()"))
+    calc = Calculator(page)     # of this page
     shown = await calc.number()
     check("with its number on the glass", bool(shown), repr(shown))
     await page.keyboard.press("5")
@@ -268,7 +269,7 @@ async def two_keys(page, calc, arguments, engine):
 
 
 async def chord(browser, arguments, how):
-    """Switched off, PMT held, ON/CE pressed and let go, then PMT let go: the 30b's test menu scrolls "Tst Screen".
+    """Switched off, PMT held, ON/CE pressed and let go, then PMT let go: the test menu scrolls "Tst Screen".
     `how` is "keyboard" or "mouse" (right click holds PMT)."""
     PMT, ON = 3, 36
     page = await browser.new_page(viewport={"width": 700, "height": 900})
@@ -301,32 +302,26 @@ async def chord(browser, arguments, how):
         await page.wait_for_timeout(400)
         await page.mouse.click(*at(PMT), button="right")
     check("PMT and ON/CE do not leave a key down", await page.evaluate("lite.held()") == [])
-    if arguments.model == "30b":
-        async def dots():
-            shown = await calc.display()
-            return shown and sum(bin(word).count("1") for word in shown["dots"])
-        lit = False
-        for _ in range(100):
-            if not await calc.off() and (await dots() or 0) > 10:
-                lit = True
-                break
-            await page.wait_for_timeout(100)
-        check(f"the test menu's message is on the glass ({how})", lit, str(await calc.display()))
-        before = (await calc.display())["dots"]
-        await page.wait_for_timeout(1500)
-        check("and it scrolls", (await calc.display())["dots"] != before)
-        check("with no number shown", (await calc.display())["number"] == "", str((await calc.display())["number"]))
-        if arguments.shots:
-            await page.screenshot(path=arguments.shots / f"30b-test-menu-{how}.png")
-    else:
-        # On the 20b the firmware (not the page) takes a key that is already down as ON wakes it for a key pressed
-        # while off and powers off again, before any test menu: its queue holds that key and the wake-up code shuts down.
-        # A plain ON afterwards wakes it as usual.
-        await page.wait_for_timeout(3000)
-        check(f"the {arguments.model} is off again after PMT and ON ({how})", await calc.off())
-        await page.keyboard.press("Escape")
-        await calc.until("!lite.off()")
-        check(f"and ON alone wakes it ({how})", not await calc.off())
+    async def dots():
+        shown = await calc.display()
+        return shown and sum(bin(word).count("1") for word in shown["dots"])
+    lit = False
+    for _ in range(100):
+        if not await calc.off() and (await dots() or 0) > 10:
+            lit = True
+            break
+        await page.wait_for_timeout(100)
+    check(f"the test menu's message is on the glass ({how})", lit, str(await calc.display()))
+    before = (await calc.display())["dots"]
+    await page.wait_for_timeout(1500)
+    check("and it scrolls", (await calc.display())["dots"] != before)
+    check("with no number shown", (await calc.display())["number"] == "", str((await calc.display())["number"]))
+    if arguments.shots:
+        await page.screenshot(path=arguments.shots / f"{arguments.model}-test-menu-{how}.png")
+    await calc.press("Escape")
+    check(f"ON/CE leaves the test menu ({how})", bool(await calc.number()) and not await calc.off(), str(await calc.number()))
+    await calc.press("5")
+    check(f"and the next key goes on ({how})", await calc.number() == "5" and not await calc.off(), str(await calc.number()))
     check("no page error from the chord", not calc.errors, str(calc.errors))
     await page.close()
 
