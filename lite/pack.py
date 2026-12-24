@@ -33,7 +33,7 @@ import times
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build"
-VERSION = "0.1.1"
+VERSION = "1.0"
 NAME = f"modern-emulators-{VERSION}"
 FOLDER = "modern-emulators-lite"   # without the version: a page's saved calculator belongs to the folder it is in
 # the model as build.py knows it, and the page it writes
