@@ -33,9 +33,41 @@
     const toast = $("status");
     toast.textContent = message;
     toast.toggleAttribute("data-keep", keep);
+    placeNotice();
     $("status-live").textContent = message;
     if (message && !keep) noticeTimer = setTimeout(() => notice(""), 5000);
   }
+  /**
+   * "The calculator is off. Press On" stands at the bottom left, as every message. Where it would lie over that very key
+   * (a phone), it stands in the middle of the dark display instead; a wide one reaches past the sides of the calculator.
+   * Should it touch a key or a legend there, it takes two lines.
+   */
+  function placeNotice() {
+    const box = $("status");
+    Object.assign(box.style, { transform: "", maxWidth: "" });
+    if (!box.hasAttribute("data-off") || !box.textContent) return;
+    const at = face.getBoundingClientRect(), glass = lcd.getBoundingClientRect();
+    const x = at.width / face.width, y = at.height / face.height;
+    /** Whether the box lies over the key; `legend`: or over what is printed above it, below the display. */
+    const touches = (key, legend) => {
+      const own = box.getBoundingClientRect(), top = at.top + key.y * y, bottom = top + key.h * y;
+      const above = !legend ? top : Math.max(top - .9 * key.h * y, top >= glass.bottom ? glass.bottom : 0);
+      return own.left < at.left + (key.x + key.w) * x && own.right > at.left + key.x * x && own.top < bottom && own.bottom > above;
+    };
+    if (!keys.some(key => key.code === ON_KEY && touches(key))) return;
+    const center = () => {
+      box.style.transform = "";
+      const { left, top, width, height } = box.getBoundingClientRect();
+      const inside = (start, size, room) => Math.max(0, Math.min(start, room - size));
+      box.style.transform = `translate(${inside(glass.left + (glass.width - width) / 2, width, innerWidth) - left}px, ${
+        inside(glass.top + (glass.height - height) / 2, height, innerHeight) - top}px)`;
+    };
+    center();
+    if (!keys.some(key => touches(key, true))) return;
+    box.style.maxWidth = `${.62 * box.getBoundingClientRect().width}px`;
+    center();
+  }
+  addEventListener("scroll", placeNotice, { capture: true, passive: true });
   $("status").onclick = () => { if (model.driving?.()) model.stopDriving(); else notice(""); };
 
   // ------------------------------------------------------------ assets
@@ -227,6 +259,7 @@
     clearTimeout(renderTimer);
     if (full) renderTimer = setTimeout(render, 120);
     else render();
+    placeNotice();
   }
 
   /** The tab's icon, drawn from the face: its top, with the screen, as a square (all of a wide face). */
@@ -292,6 +325,7 @@
       lcd.height = SCREEN_H * multiple;
     }
     model.placed?.(width, height, glass);
+    placeNotice();
     if (!document.querySelector("link[rel=icon][sizes]")) setIcon();
     drawScreen();
     for (const code of pressed.keys()) drawKey(code, true);

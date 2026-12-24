@@ -93,50 +93,95 @@ async def off_and_loaded(browser, address, model):
     await context.close()
 
 
-PHONES = ((360, 640), (390, 844), (640, 360))
+PHONES = ((360, 640), (390, 844), (640, 360), (844, 390))
+# Where the line stands: at its usual place, the bottom left, unless it would lie over the key it names there; then in the
+# middle of the display, inside the window, and over no key and no legend (they are printed above the keys). "" when that is so.
+STANDS = """(code => { const box = document.getElementById("status"), r = face.getBoundingClientRect();
+  const glass = document.getElementById("lcd").getBoundingClientRect();
+  const keys = %s.keys().map(k => ({ code: k.code, left: r.left + k.x * r.width / face.width, top: r.top + k.y * r.height / face.height,
+    right: r.left + (k.x + k.w) * r.width / face.width, bottom: r.top + (k.y + k.h) * r.height / face.height }));
+  const legends = keys.map(k => { const top = k.top - .9 * (k.bottom - k.top);
+    return { ...k, top: k.top >= glass.bottom ? Math.max(top, glass.bottom) : top }; });
+  const under = (b, what) => what.filter(k => b.left < k.right && b.right > k.left && b.top < k.bottom && b.bottom > k.top).map(k => k.code);
+  const now = box.getBoundingClientRect(), { transform, maxWidth } = box.style;
+  Object.assign(box.style, { transform: "", maxWidth: "" }); const usual = box.getBoundingClientRect(); Object.assign(box.style, { transform, maxWidth });
+  if (usual.left > 9 || innerHeight - usual.bottom > 9) return "its usual place is not the bottom left";
+  if (now.left < -.1 || now.top < -.1 || now.right > innerWidth + .1 || now.bottom > innerHeight + .1) return "it is not whole";
+  if (!under(usual, keys).includes(code)) return now.left === usual.left && now.top === usual.top ? "" : "it moved for nothing";
+  if (under(now, legends).length) return `it covers the keys ${under(now, keys)} or the legends of ${under(now, legends)}`;
+  const across = Math.abs(now.left + now.right - glass.left - glass.right), down = Math.abs(now.top + now.bottom - glass.top - glass.bottom);
+  const edge = now.left < 1 || now.right > innerWidth - 1;
+  return (across < 2 || edge) && down < 2 ? "" : `it is ${across / 2} and ${down / 2} px off the middle of the display`;
+})(%d)"""
+# With the display put over the keys the line touches them: it takes two lines, in the middle of it and inside the window.
+TWO_LINES = """(async () => { const box = document.getElementById("status"), lcd = document.getElementById("lcd"), high = box.offsetHeight;
+  const r = lcd.getBoundingClientRect(), key = %s.keys().map(k => k.y).sort((a, b) => a - b)[0], at = face.getBoundingClientRect();
+  const low = new DOMRect(r.left, at.top + key * at.height / face.height, r.width, 20);
+  lcd.getBoundingClientRect = () => low; dispatchEvent(new Event("scroll")); const b = box.getBoundingClientRect(), two = box.offsetHeight;
+  delete lcd.getBoundingClientRect; dispatchEvent(new Event("scroll"));
+  return two > high * 1.3 && two < high * 2.2 && b.left > -.1 && b.right < innerWidth + .1 && b.top > -.1 && b.bottom < innerHeight + .1
+    && (Math.abs(b.left + b.right - low.left - low.right) < 2 || b.left < 1 || b.right > innerWidth - 1)
+    ? "" : `${high} px high, then ${two}, at ${[b.left, b.top, b.right, b.bottom]}`; })()"""
+# The page does not scroll by itself; made to, so that half the display is out of the window, the line is not over that key.
+SCROLLED = """(async code => { const box = document.getElementById("status"), lcd = document.getElementById("lcd");
+  document.body.style.marginBottom = "100vh"; document.documentElement.style.overflow = "auto"; await new Promise(r => setTimeout(r, 400));
+  const g = lcd.getBoundingClientRect(); scrollTo(0, g.top + g.height / 2); await new Promise(r => setTimeout(r, 400));
+  const b = box.getBoundingClientRect(), r = face.getBoundingClientRect(), k = %s.keys().find(k => k.code === code), top = lcd.getBoundingClientRect().top;
+  const x = r.width / face.width, y = r.height / face.height, over = b.left < r.left + (k.x + k.w) * x && b.right > r.left + k.x * x &&
+    b.top < r.top + (k.y + k.h) * y && b.bottom > r.top + k.y * y;
+  scrollTo(0, 0); document.body.style.marginBottom = document.documentElement.style.overflow = ""; await new Promise(r => setTimeout(r, 400));
+  return top >= 0 ? `it did not scroll: ${top}` : over ? "it covers the key" : ""; })(%d)"""
+MOVED = "document.getElementById('status').style.transform !== ''"
 
 
 async def phones(browser, address, model, engine, shots):
-    """The line lies at the bottom left, where On is on many: a tap there, also on the line, switches the calculator on."""
+    """The line does not hide the key that it names, also after the phone was turned; and a tap on the line goes through it."""
     shift, on = constant(model, "SHIFT_KEY"), constant(model, "ON_KEY")
     for width, height in PHONES:
         context = await browser.new_context(viewport={"width": width, "height": height}, has_touch=True, device_scale_factor=2)
         calc = await Leaver(context, address).open(model)
         await prepare(calc, model)
-        for face in ("normal", "Compact") + (("Compact, turned", "turned") if width > height else ()):
-            compact, turned = "Compact" in face, "turned" in face
-            for button, wanted in (("compact-button", compact), ("rotate", turned)):
+        for face in ("normal", "Compact", "Compact, turned", "turned"):
+            for button, wanted in (("compact-button", "Compact" in face), ("rotate", "turned" in face)):
                 await calc.js(f"(b => {{ if ((b.getAttribute('aria-pressed') === 'true') !== {str(wanted).lower()}) b.click(); }})"
                               f"(document.getElementById('{button}'))")
             await asyncio.sleep(1)
-            place = f"{model} {width} x {height} {face}"
+            place, stands = f"{model} {width} x {height} {face}", STANDS % (calc.hooks(), on)
 
-            async def spot(code):
-                """The key on the screen, and where to tap it: in the middle of what the line covers, if it covers it."""
-                return await calc.js("""(code => { const key = %s.keys().find(k => k.code === code), r = face.getBoundingClientRect();
-                  const x = r.left + key.x * r.width / face.width, y = r.top + key.y * r.height / face.height;
-                  const w = key.w * r.width / face.width, h = key.h * r.height / face.height;
-                  const b = document.getElementById("status").getBoundingClientRect();
-                  const left = Math.max(x, b.left), right = Math.min(x + w, b.right), top = Math.max(y, b.top), bottom = Math.min(y + h, b.bottom);
-                  const covered = right > left && bottom > top ? Math.round(100 * (right - left) * (bottom - top) / (w * h)) : 0;
-                  return covered ? [(left + right) / 2, (top + bottom) / 2, covered] : [x + w / 2, y + h / 2, 0]; })(%d)""" % (calc.hooks(), code))
+            async def tap(code):
+                await calc.page.touchscreen.tap(*await calc.js(
+                    "(code => { const k = %s.keys().find(k => k.code === code), r = face.getBoundingClientRect();"
+                    " return [r.left + (k.x + k.w / 2) * r.width / face.width, r.top + (k.y + k.h / 2) * r.height / face.height]; })(%d)"
+                    % (calc.hooks(), code)))
 
-            for code in (shift, on):
-                x, y, _ = await spot(code)
-                await calc.page.touchscreen.tap(x, y)
-                await asyncio.sleep(1)
+            await tap(shift)
+            await asyncio.sleep(1)
+            await tap(on)
             check(f"{place}: switched off by touch", await until_off(calc, True))
             await asyncio.sleep(1)
-            x, y, covered = await spot(on)
-            seen = 0 <= x < width and 0 <= y < height
+            wrong = await calc.js(stands)
+            check(f"{place}: the line stands where it should{' (moved' + (', two lines)' if await calc.js(MOVED.replace('transform', 'maxWidth')) else ')') if await calc.js(MOVED) else ''}", not wrong, wrong)
             if shots:
                 await calc.page.screenshot(path=f"{shots}/{engine}-{place.replace(' ', '-').replace(',', '')}.png")
-            await calc.page.touchscreen.tap(x, y)
-            check(f"{place}: one tap on the key switches it on, {covered}% of it under the line", seen and await until_off(calc, False, 6),
-                  f"at {x:.0f}, {y:.0f}")
-            if await is_off(calc):
-                await calc.page.touchscreen.tap(x, y)
-                print(f"      {place}: a second tap: {'on' if await until_off(calc, False, 6) else 'still off'}", flush=True)
+            for size in ((height, width), (width, height)):      # the phone is turned, and back
+                await calc.page.set_viewport_size({"width": size[0], "height": size[1]})
+                await asyncio.sleep(1)
+                wrong = await calc.js(stands)
+                check(f"{place}: and with the window {size[0]} x {size[1]}", not wrong, wrong)
+            if await calc.js(MOVED):
+                wrong = await calc.js(TWO_LINES % calc.hooks())
+                check(f"{place}: two lines where it would touch a key", not wrong, wrong)
+            wrong = await calc.js(SCROLLED % (calc.hooks(), on))
+            check(f"{place}: scrolled, it is not over the key", not wrong, wrong)
+            wrong = await calc.js(stands)
+            check(f"{place}: and stands right again after that", not wrong, wrong)
+            # Put over the key: the tap must reach the key all the same.
+            await calc.js("""(code => { const box = document.getElementById("status"), k = %s.keys().find(k => k.code === code);
+              const r = face.getBoundingClientRect(); box.style.transform = box.style.maxWidth = ""; const b = box.getBoundingClientRect();
+              box.style.transform = `translate(${r.left + (k.x + k.w / 2) * r.width / face.width - b.left - b.width / 2}px,
+                ${r.top + (k.y + k.h / 2) * r.height / face.height - b.top - b.height / 2}px)`; })(%d)""" % (calc.hooks(), on))
+            await tap(on)
+            check(f"{place}: one tap through the line switches it on", await until_off(calc, False, 6))
             await asyncio.sleep(1)
         check(f"{model} {width} x {height}: no errors", not calc.errors, str(calc.errors[:3]))
         await context.close()
