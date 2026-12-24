@@ -730,6 +730,10 @@ function createModel(host) {
     },
     boot, paint,
     off: calc => !!calc.machine.ex.prime_powered_off(),
+    powered(on) {
+      // A reset switches the calculator off for a moment, on its way to the new start.
+      if (!resetting) page.notice(on ? "" : "The calculator is off. Press On.", !on);
+    },
     frame: calc => calc.frame().executed > 0,
     tick: () => setClock(),
     /** Whether input sent to it has not been read yet. */
@@ -776,6 +780,7 @@ function createModel(host) {
       } catch (error) {
         console.warn("Could not switch the calculator off", error);
       } finally {
+        if (host.calc() === calc) page.checkPower();    // seen while it is still part of the reset
         resetting = null;
       }
       if (host.calc() !== calc) return null;   // replaced meanwhile
