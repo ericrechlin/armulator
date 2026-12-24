@@ -427,6 +427,10 @@ function createModel(host) {
     waiting: calc => calc.waiting(),
 
     async snapshot(calc) {
+      // The glass is dark after ON when it switches off, and for a moment after some other keys: which of them it was,
+      // shows once the firmware has finished. Saved before that, one just switched off would come back as if it were on.
+      for (let n = 0; n < 20 && !calc.off && !calc.asleep && !calc.lit(); n++) calc.run(.05);
+      if (!calc.off && !calc.asleep) paint(calc);
       const at = calc.core.core30b_save(), length = calc.core.core30b_saved_len();
       const state = new Uint8Array(calc.core.memory.buffer, at, length).slice();
       const screen = !calc.off && !calc.asleep && calc.shown ? Array.from(calc.shown) : null;

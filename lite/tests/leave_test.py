@@ -193,21 +193,17 @@ async def press(calc, *codes):
         await asyncio.sleep(.4)
 
 
-async def on_brings_it_back(calc, model, on, before):
-    """A known fault: left while being switched off, the 30b and 20b can come back so that any key but ON makes them
-    dark. ON has to help, pressed three times at most, and nothing may be lost."""
-    for presses in range(1, 4):
-        await calc.click(on)
-        await asyncio.sleep(2)
-        if await calc.js(WRITES):
-            break
-    else:
-        check(f"{model}: known fault, left while switching off: ON helps within three presses", False)
-        return
-    print(f"      {model}: KNOWN FAULT, left while switching off: it was not off; ON pressed {presses} times", flush=True)
+async def still_on(calc, model, before):
+    """It came back on, as the ON that was to switch it off came too late: it must be what it shows, with nothing lost."""
+    await calc.click(constant(model, "SHIFT_KEY"))
+    await asyncio.sleep(1.5)
+    check(f"{model}: it shows that it is on, and the next key does not make it dark", not await calc.js("lite.off()"))
+    # what the firmware writes, not the display that the page has kept
+    check(f"{model}: and the firmware writes on the glass", await calc.js(WRITES))
     now = await report(calc)
     check(f"{model}: and memory and mode are kept", now == before, f"{before!r} -> {now!r}")
-    await stored_number(calc, model)
+    await calc.click(constant(model, "ON_KEY"))     # off, if the shift was not saved; else it only clears
+    await asyncio.sleep(2)
 
 
 async def stored_number(calc, model):
@@ -242,7 +238,7 @@ async def the_on_key(browser, address, model):
         done = await calc.js("lite.off()") == off
         print(f"      {model}: ON {name}: {'done' if done else 'too late, once more'}", flush=True)
         if off and not done and financial:
-            await on_brings_it_back(calc, model, on, before)
+            await still_on(calc, model, before)
         for _ in range(1 if off and financial else 3):
             if await calc.js("lite.off()") == off:
                 break
