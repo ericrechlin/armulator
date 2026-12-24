@@ -135,6 +135,8 @@
      is zoomed, one finger scrolls too; a tap still presses a key. */
   .zoomed :is(canvas, #stage, #lcd) { touch-action: manipulation }
   #status[data-keep] { pointer-events: auto }
+  /* On a phone it can lie over the very key that switches the calculator on: a tap goes through to that. */
+  #status[data-off] { pointer-events: none }
   .mapped-key { border-radius: 8% }
   .mapped-key[data-side]::before { content: none }
   .mapped-key[data-stacked] { flex-direction: column; gap: .25em }

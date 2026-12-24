@@ -505,6 +505,7 @@
     crashed = false;
     armed = false;
     dark = false;
+    $("status").removeAttribute("data-off");
     released = [];
     lastDiskVersion = model.version(calc);
     model.installed?.(calc);
@@ -525,6 +526,7 @@
   function checkPower() {
     if (isOff() === dark) return;
     dark = !dark;
+    $("status").toggleAttribute("data-off", dark);
     if (dark) {
       clearScreen();
       drawScreen();

@@ -93,6 +93,55 @@ async def off_and_loaded(browser, address, model):
     await context.close()
 
 
+PHONES = ((360, 640), (390, 844), (640, 360))
+
+
+async def phones(browser, address, model, engine, shots):
+    """The line lies at the bottom left, where On is on many: a tap there, also on the line, switches the calculator on."""
+    shift, on = constant(model, "SHIFT_KEY"), constant(model, "ON_KEY")
+    for width, height in PHONES:
+        context = await browser.new_context(viewport={"width": width, "height": height}, has_touch=True, device_scale_factor=2)
+        calc = await Leaver(context, address).open(model)
+        await prepare(calc, model)
+        for face in ("normal", "Compact") + (("Compact, turned", "turned") if width > height else ()):
+            compact, turned = "Compact" in face, "turned" in face
+            for button, wanted in (("compact-button", compact), ("rotate", turned)):
+                await calc.js(f"(b => {{ if ((b.getAttribute('aria-pressed') === 'true') !== {str(wanted).lower()}) b.click(); }})"
+                              f"(document.getElementById('{button}'))")
+            await asyncio.sleep(1)
+            place = f"{model} {width} x {height} {face}"
+
+            async def spot(code):
+                """The key on the screen, and where to tap it: in the middle of what the line covers, if it covers it."""
+                return await calc.js("""(code => { const key = %s.keys().find(k => k.code === code), r = face.getBoundingClientRect();
+                  const x = r.left + key.x * r.width / face.width, y = r.top + key.y * r.height / face.height;
+                  const w = key.w * r.width / face.width, h = key.h * r.height / face.height;
+                  const b = document.getElementById("status").getBoundingClientRect();
+                  const left = Math.max(x, b.left), right = Math.min(x + w, b.right), top = Math.max(y, b.top), bottom = Math.min(y + h, b.bottom);
+                  const covered = right > left && bottom > top ? Math.round(100 * (right - left) * (bottom - top) / (w * h)) : 0;
+                  return covered ? [(left + right) / 2, (top + bottom) / 2, covered] : [x + w / 2, y + h / 2, 0]; })(%d)""" % (calc.hooks(), code))
+
+            for code in (shift, on):
+                x, y, _ = await spot(code)
+                await calc.page.touchscreen.tap(x, y)
+                await asyncio.sleep(1)
+            check(f"{place}: switched off by touch", await until_off(calc, True))
+            await asyncio.sleep(1)
+            x, y, covered = await spot(on)
+            seen = 0 <= x < width and 0 <= y < height
+            if shots:
+                await calc.page.screenshot(path=f"{shots}/{engine}-{place.replace(' ', '-').replace(',', '')}.png")
+            await calc.page.touchscreen.tap(x, y)
+            check(f"{place}: one tap on the key switches it on, {covered}% of it under the line", seen and await until_off(calc, False, 6),
+                  f"at {x:.0f}, {y:.0f}")
+            if await is_off(calc):
+                await calc.page.touchscreen.tap(x, y)
+                print(f"      {place}: a second tap: {'on' if await until_off(calc, False, 6) else 'still off'}", flush=True)
+            await asyncio.sleep(1)
+        check(f"{model} {width} x {height}: no errors", not calc.errors, str(calc.errors[:3]))
+        await context.close()
+
+
 # Notes every frame in which the line and the calculator do not agree, and everything that was said. (In a reset the
 # calculator is off for a moment, and the page says that it is resetting.)
 WATCH = f"""void (() => {{ window.wrong = []; window.lines = new Set(); let now = 0;
@@ -158,13 +207,14 @@ async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
     parser.add_argument("--models", default=",".join(MODELS))
-    parser.add_argument("--shots", help="a folder for pictures of the Prime")
+    parser.add_argument("--shots", help="a folder for pictures")
     arguments = parser.parse_args()
     models = arguments.models.split(",")
 
     async def one(browser, address, model, engine):
         try:
             await off_and_loaded(browser, address, model)
+            await phones(browser, address, model, engine, arguments.shots)
             if model == "prime":
                 await prime_by_itself(browser, address, engine, arguments.shots)
         except Exception as error:
