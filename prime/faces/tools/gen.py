@@ -854,17 +854,15 @@ def black_case(f, m):
 
 
 def black_compact(f):
-    """The black part as the Compact view shows it: it ends under its keys, as far below them as they
-    are below the screen, while the metal part goes on to its last row. Drawn off the face, in its
-    own group, and moved into place by the Compact view."""
-    past, bottom = SPLIT_X + 60, BLACK_BOTTOM / K
+    """The black part as the Compact view shows it: square to the edges of the face and as high as the
+    metal part (see metal_square). Drawn off the face, in its own group, and moved into place by the
+    Compact view."""
+    past = SPLIT_X + 60
     f.oy = COPY_OFFSET
-    f.rect(19.5, 19.5, past, bottom, 'fill #343434', 0)
-    f.rect(26, 26, past, bottom - 6.5, 'fill #0f0f0f', 0)
-    f.rect(28, 28, past, bottom - 8.5, 'fill #1e1e1e', 0)
+    f.rect(0, 0, past, LAND_H, 'fill #1e1e1e')
     top = 941 - BLACK_LIFT - BUTTON_MOVE / K
-    f.rect(28, top, past, bottom - 8.5, 'fill ' + PANEL)
-    f.rect(28, top - 1.5, SPLIT_X, top + .5, 'fill #0b0b0b')
+    f.rect(0, top, past, LAND_H, 'fill ' + PANEL)
+    f.rect(0, top - 1.5, SPLIT_X, top + .5, 'fill #0b0b0b')
     f.oy = 0
 
 
@@ -906,16 +904,16 @@ def metal_case(f, m):
 # The Compact view, in design units. The crop leaves the space the keys have between their rows
 # (32 in the portrait, 67 in the landscape) below the last row and 24 at the sides (the landscape's
 # case is round at the far corners: a little more would show the page behind it); the portrait loses its top line (the title and the logo) and 84 units of the
-# black band under the screen; in the landscape the title and logo go, the screen moves up to the
-# first row of metal keys, and the black keys move up under it.
-BUTTON_MOVE = 95          # the black keys move up this far in the Compact view
-BLACK_BOTTOM = 1201       # where the black part ends there: its keys end at 1250 - 95, plus 46
+# black band under the screen; in the landscape the title and logo go, the screen moves up to the top
+# of the first row of metal keys, and the lowest black keys end where the last row of metal keys does.
+SCREEN_MOVE = 34          # the screen moves up this far in the Compact view: its frame starts at 126, the metal keys at 92
+BUTTON_MOVE = 8           # and the black keys this far: they end at 1249, the metal keys at 1241
 COPY_OFFSET = 1858        # the Compact copies of the cases wait this far below the face (1920 units)
 LAND_COMPACT = ['compact 64 68 2181 1240']
 LAND_ACTIONS = ['compact-hide title',            # after the groups have been named
                 'compact-hide blackcase',
                 'compact-hide metalround',
-                'compact-move screen 0 -34',
+                'compact-move screen 0 -%d' % SCREEN_MOVE,
                 'compact-move buttons 0 -%d' % BUTTON_MOVE,
                 'compact-move blackbox 0 -1920',
                 'compact-move metalsq 0 -1920']

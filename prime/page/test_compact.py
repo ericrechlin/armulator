@@ -111,6 +111,13 @@ async def corners(calc):
         return [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]].map(([x, y]) => c.getImageData(x, y, 1, 1).data[3]); })()""")
 
 
+async def both_parts(calc):
+    """The first and the last painted row of the black part and of the metal part, each down its middle."""
+    return await calc.js("""(() => { const c = face.getContext('2d'), w = face.width, h = face.height;
+        return [.25, .75].map(part => { const data = c.getImageData(Math.round(w * part), 0, 1, h).data;
+            const rows = [...Array(h).keys()].filter(y => data[y * 4 + 3] === 255); return [rows[0], rows.at(-1)]; }); })()""")
+
+
 async def fits(calc):
     return await calc.js("""(() => { const s = stage.getBoundingClientRect(),
         a = document.getElementById('stage-area').getBoundingClientRect();
@@ -221,15 +228,17 @@ async def rotated(playwright, name, address):
     check("rotating keeps Compact on", land["pressed"] == "true" and land["orientation"] == "landscape", str(land))
     check("the landscape crop is its own", abs(land["ratio"] - 2181 / 1240) < .005, f"{land['ratio']:.4f}")
     got = await corners(calc)
-    check("the Compact crop is square at the metal part's corners and the top left, rotated",
-          got[0] == got[1] == got[3] == 255, str(got))
-    check("the black part ends under its keys: its bottom corner shows the page", got[2] == 0, str(got))
+    check("the Compact crop is square: no corner of the case shows, rotated", got == [255] * 4, str(got))
+    ends = await both_parts(calc)
+    check("the black part and the metal part are equally high, rotated", ends[0] == ends[1] == [0, land["height"] - 1], str(ends))
     await every_key(calc, "Compact, rotated")
     await touch_lands(calc, name, "Compact, rotated")
     for width, height in SIZES:
         await page.set_viewport_size({"width": width, "height": height})
         await settle(calc)
         check(f"Compact rotated fits a {width} x {height} window", await fits(calc))
+        ends = await both_parts(calc)
+        check(f"and its two parts are equally high in it, {width} x {height}", ends[0] == ends[1], str(ends))
         await touch_lands(calc, name, f"Compact, rotated, {width} x {height}")
     await page.set_viewport_size({"width": 900, "height": 950})
     await settle(calc)
