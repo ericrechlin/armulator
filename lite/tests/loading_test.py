@@ -81,7 +81,7 @@ LOOK = """(() => {
   const seen = element => !!element && getComputedStyle(element).visibility === "visible" && element.getClientRects().length > 0;
   const box = turning?.getBoundingClientRect(), text = document.getElementById("loading-text");
   const area = document.getElementById("stage-area").getBoundingClientRect();
-  return { seen: seen(turning), turn: turning && getComputedStyle(turning).transform, state: document.readyState,
+  return { there: !!ring, seen: seen(turning), turn: turning && getComputedStyle(turning).transform, state: document.readyState,
     middle: box && [box.x + box.width / 2 - area.x - area.width / 2, box.y + box.height / 2 - area.y - area.height / 2],
     progress: document.getElementById("loading-progress")?.textContent ?? "", words: text && text.getBoundingClientRect().width > 20,
     face: seen(document.getElementById("face")), running: "running" in document.getElementById("stage").dataset,
@@ -121,7 +121,8 @@ async def slow_page(browser, address, name, large):
         return
     check(f"{name}: it turns", len({now["turn"] for now in waiting}) > len(waiting) / 2)
     check(f"{name}: in the middle of the room for the calculator", max(abs(side) for side in waiting[-1]["middle"]) < 30, str(waiting[-1]["middle"]))
-    check(f"{name}: not in the first moment", seen[0]["delay"] == 300, str(seen[0]["delay"]))
+    delay = next(now["delay"] for now in seen if now["there"])   # the first looks can come before the ring's part of the page
+    check(f"{name}: not in the first moment", delay == 300, str(delay))
     check(f"{name}: never over the calculator", not any(now["seen"] and now["face"] for now in seen))
     check(f"{name}: and the calculator comes in its place", last["face"] and last["running"] and not last["seen"], str(last))
     parts = [re.fullmatch(r"(\d+\.\d) of (\d+(?:\.\d)?) MB", now["progress"]) for now in waiting if now["progress"]]
