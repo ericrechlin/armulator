@@ -221,11 +221,16 @@ async def quick_swipe(calc, reached):
 
 
 async def pinches(calc, reached, count=60):
-    """Two fingers as people put them down, starting on keys: nothing may be typed."""
+    """Two fingers as people put them down, starting on keys: nothing may be typed.
+
+    A finger alone on a key for 180 ms presses it. On a busy machine the second finger can go out that late, whatever
+    was planned: such a pinch is not one of these. It is not judged, and another one is made in its place."""
     random.seed(9)
     points = [await calc.key_point(k["code"]) for k in await calc.js("primeLite.keys()")]
-    typed = []
-    for n in range(count):
+    typed, late, judged = [], [], 0
+    for n in range(2 * count):
+        if judged == count:
+            break
         a, b = random.sample(points, 2)
         while math.dist(a, b) < 60:
             b = random.choice(points)
@@ -246,6 +251,7 @@ async def pinches(calc, reached, count=60):
             if early:
                 await calc.fingers("touchMove", at(a, 1, spent))
             await asyncio.sleep(min(.016, later - spent))
+        went = time.monotonic() - start   # when the second finger really goes out
         await calc.fingers("touchStart", at(a, 1, lead), at(b, -1, 0))
         for i in range(1, 16):
             await asyncio.sleep(.016)
@@ -253,10 +259,18 @@ async def pinches(calc, reached, count=60):
         await calc.fingers("touchEnd")
         await asyncio.sleep(.5)
         got = await reached()
-        if got or await calc.js("!!primeLite.held().length"):
-            typed.append((n, round(later * 1000), round(speed), early, got[:2]))
+        held = await calc.js("!!primeLite.held().length")
+        if went > .16:
+            late.append(round(went * 1000))
+        else:
+            judged += 1
+            if got or held:
+                typed.append((n, round(later * 1000), round(went * 1000), round(speed), early, got[:2]))
         await calc.cdp.send("Emulation.setPageScaleFactor", {"pageScaleFactor": 1})
         await asyncio.sleep(.2)
+    if late:
+        print(f"      {len(late)} more pinches not judged, their second finger went out late: after {sorted(late)} ms", flush=True)
+    check(f"the machine is fast enough for {count} pinches", judged == count, f"only {judged} kept their time")
     check(f"{count} pinches starting on keys, second finger 0 to 150 ms later: nothing typed",
           not typed, f"{len(typed)} typed: {typed[:5]}")
 

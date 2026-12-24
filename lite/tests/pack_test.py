@@ -100,7 +100,7 @@ tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_outp
 
 
 def under(*folders):
-    return [name for name in tracked if name.startswith(folders) and "/tests/" not in name]
+    return [name for name in tracked if name.startswith(folders) and "/tests/" not in name and "/page/test" not in name]
 
 
 own = {"35s": ["hp35s/faces/35s.face", "hp35s/core/", "hp35s/page/", "hp35s/build.py"],

@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SHARED = ["lite", "LICENSE", ":(exclude)lite/pack.py", ":(exclude)lite/times.py"]
 # In a model's folder, but in no page.
 LEFT_OUT = [":(exclude,glob)**/tests/**", ":(exclude,glob)*/README.md", ":(exclude,glob)*/docs/**",
-            ":(exclude,glob)*/golden/**", ":(exclude,glob)prime/web/**", ":(exclude,glob)**/.gitignore", ":(exclude,glob)**/.gitattributes"]
+            ":(exclude,glob)*/golden/**", ":(exclude,glob)prime/web/**", ":(exclude,glob)prime/page/test*",
+            ":(exclude,glob)**/.gitignore", ":(exclude,glob)**/.gitattributes"]
 FONTS = [":(glob)hp30b/faces/*.ttf", ":(glob)hp30b/faces/*.md", ":(glob)hp30b/faces/*.txt", "hp30b/licenses"]
 THE_35S = ["hp35s", ":(exclude,glob)hp35s/faces/*"]
 MODELS = {
