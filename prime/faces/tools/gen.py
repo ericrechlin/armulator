@@ -901,15 +901,17 @@ def metal_case(f, m):
     f.rect(SPLIT_X - 2, 0, SPLIT_X + 1.5, h, 'fill #101010')
 
 
-# The Compact view, in design units. The crop leaves the space the keys have between their rows
-# (32 in the portrait, 67 in the landscape) below the last row and 24 at the sides (the landscape's
-# case is round at the far corners: a little more would show the page behind it); the portrait loses its top line (the title and the logo) and 84 units of the
-# black band under the screen; in the landscape the title and logo go, the screen moves up to the top
-# of the first row of metal keys, and the lowest black keys end where the last row of metal keys does.
+# The Compact view, in design units. The portrait's crop leaves the space the keys have between their
+# rows (32) below the last row and 24 at the sides; the portrait loses its top line (the title and the
+# logo) and 84 units of the black band under the screen. The landscape's crop leaves 24 all round, from
+# its edge to the keys; the title and logo go, the screen moves up to the top of the first row of metal
+# keys, and the lowest black keys end where the last row of metal keys does. Right of the screen a band
+# is taken out, so that the black part is as wide there as it is on the left (30).
 SCREEN_MOVE = 34          # the screen moves up this far in the Compact view: its frame starts at 126, the metal keys at 92
 BUTTON_MOVE = 8           # and the black keys this far: they end at 1249, the metal keys at 1241
 COPY_OFFSET = 1858        # the Compact copies of the cases wait this far below the face (1920 units)
-LAND_COMPACT = ['compact 64 68 2181 1240']
+LAND_COMPACT = ['compact 64 68 2181 1197',
+                'compact-collapse x 1080 63']
 LAND_ACTIONS = ['compact-hide title',            # after the groups have been named
                 'compact-hide blackcase',
                 'compact-hide metalround',

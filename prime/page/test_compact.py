@@ -226,7 +226,7 @@ async def rotated(playwright, name, address):
     await settle(calc)
     land = await state(calc)
     check("rotating keeps Compact on", land["pressed"] == "true" and land["orientation"] == "landscape", str(land))
-    check("the landscape crop is its own", abs(land["ratio"] - 2181 / 1240) < .005, f"{land['ratio']:.4f}")
+    check("the landscape crop is its own", abs(land["ratio"] - 2118 / 1197) < .005, f"{land['ratio']:.4f}")
     got = await corners(calc)
     check("the Compact crop is square: no corner of the case shows, rotated", got == [255] * 4, str(got))
     ends = await both_parts(calc)
@@ -250,7 +250,7 @@ async def rotated(playwright, name, address):
     await settle(calc)
     again = await state(calc)
     check("after a reload it is still Compact and rotated", again["pressed"] == "true"
-          and again["orientation"] == "landscape" and abs(again["ratio"] - 2181 / 1240) < .005, str(again))
+          and again["orientation"] == "landscape" and abs(again["ratio"] - 2118 / 1197) < .005, str(again))
     check("no page errors", not calc.errors, str(calc.errors[:3]))
     await browser.close()
 
