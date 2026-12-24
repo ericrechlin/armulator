@@ -86,8 +86,28 @@ class Leaver(Calculator):
         return [place for place, value in enumerate(state[slice(*MATRIX[model])]) if value]
 
 
+# The 30b's and 20b's page does not give its core to the tests: it is caught as it is made.
+KEEP_CORE = """for (const name of ["instantiate", "instantiateStreaming"]) {
+  const real = WebAssembly[name];
+  WebAssembly[name] = async (...given) => {
+    const made = await real.apply(WebAssembly, given);
+    window.core = (made.instance ?? made).exports ?? window.core;
+    return made;
+  };
+}
+WebAssembly.Instance = new Proxy(WebAssembly.Instance, { construct(real, given) {
+  const made = new real(...given);
+  window.core = made.exports;
+  return made;
+} });"""
+# Whether the firmware itself writes on the glass; the page may show a display that it has kept.
+WRITES = "!lite.off() && new Uint32Array(core.memory.buffer, core.core30b_display(), 28).subarray(1).some(word => word)"
+
+
 async def new(browser, address, model):
     context = await browser.new_context(viewport={"width": 1100, "height": 850}, accept_downloads=True)
+    if model in ("30b", "20b"):
+        await context.add_init_script(KEEP_CORE)
     return await Leaver(context, address).open(model)
 
 
@@ -161,12 +181,55 @@ async def a_repeating_key(browser, address, model):
     await calc.context.close()
 
 
+async def report(calc):
+    """What the 30b's or 20b's memory holds: the mode, the last result, the registers."""
+    return await calc.js("""(() => { const at = core.core30b_memory();
+      return new TextDecoder().decode(new Uint8Array(core.memory.buffer, at, core.core30b_memory_len())); })()""")
+
+
+async def press(calc, *codes):
+    for code in codes:
+        await calc.click(code)
+        await asyncio.sleep(.4)
+
+
+async def on_brings_it_back(calc, model, on, before):
+    """A known fault: left while being switched off, the 30b and 20b can come back so that any key but ON makes them
+    dark. ON has to help, pressed three times at most, and nothing may be lost."""
+    for presses in range(1, 4):
+        await calc.click(on)
+        await asyncio.sleep(2)
+        if await calc.js(WRITES):
+            break
+    else:
+        check(f"{model}: known fault, left while switching off: ON helps within three presses", False)
+        return
+    print(f"      {model}: KNOWN FAULT, left while switching off: it was not off; ON pressed {presses} times", flush=True)
+    now = await report(calc)
+    check(f"{model}: and memory and mode are kept", now == before, f"{before!r} -> {now!r}")
+    await stored_number(calc, model)
+
+
+async def stored_number(calc, model):
+    await press(calc, 11, 31)    # RCL 1
+    await asyncio.sleep(1)
+    shown = (await calc.js("lite.display()") or {}).get("number")
+    check(f"{model}: and the number stored, with its four decimals", shown == "42.0000", str(shown))
+
+
 async def the_on_key(browser, address, model):
     """ON as the last key: on a calculator that is on, one that it switches off, and one that it wakes."""
     calc = await new(browser, address, model)
     await prepare(calc, model)
     shift, on = constant(model, "SHIFT_KEY"), constant(model, "ON_KEY")
+    financial = model in ("30b", "20b")
+    if financial:      # 42 in register 1; Mode: four decimals, and five items down Algebraic
+        await press(calc, 25, 32, shift, 11, 31, shift, 13, 25, 12, *[24, 12] * 5, on, on)
+        await asyncio.sleep(1)
+        check(f"{model}: Algebraic is set", "Algebraic" in await report(calc))
+        await stored_number(calc, model)
     for name, off in (("on a calculator that is on", False), ("to switch it off", True), ("to wake it", False)):
+        before = await report(calc) if financial else None
         if off:
             await calc.click(shift)
             await asyncio.sleep(1)
@@ -178,7 +241,9 @@ async def the_on_key(browser, address, model):
         # ON itself may have come too late to be read: then it does the same when it is pressed again.
         done = await calc.js("lite.off()") == off
         print(f"      {model}: ON {name}: {'done' if done else 'too late, once more'}", flush=True)
-        for _ in range(3):
+        if off and not done and financial:
+            await on_brings_it_back(calc, model, on, before)
+        for _ in range(1 if off and financial else 3):
             if await calc.js("lite.off()") == off:
                 break
             if off:
@@ -187,6 +252,10 @@ async def the_on_key(browser, address, model):
             await calc.click(on)
             await asyncio.sleep(3)
         check(f"{model}: ON {name}: it can be {'off' if off else 'on'}", await calc.js("lite.off()") == off)
+    if financial:
+        await press(calc, on)
+        await stored_number(calc, model)
+        await press(calc, shift, 13, 32, 12, on)      # two decimals again
     await calc.keys("Escape", *(("2", "Enter", "3", "+") if model == "35s" else ("2", "+", "3", "Enter" if model == "33s" else "=")))
     check(f"{model}: ON as the last key: the calculator goes on", await shows(calc, MODELS[model][1]))
     await calc.context.close()
