@@ -15,6 +15,7 @@ import hashlib
 import json
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from playwright.async_api import async_playwright
@@ -1044,6 +1045,102 @@ async def held_keys(browser, page_path, firmware, engine):
         check(f"no page error ({engine})", not calc.errors, str(calc.errors))
 
 
+# About 15 seconds of work. (Not without anything between DO and END: such a loop does not end.)
+LONG = "FOR Z FROM 1 TO 200000 DO 2+3; END;\n"
+
+
+async def typed_ahead(browser, page_path, firmware, engine):
+    """What is typed while the calculator works out something long is all there when it is done, in its order."""
+    async with await browser.new_context(viewport={"width": 480, "height": 900}) as context:
+        calc = await Page(context, page_path).open()
+        await calc.start(firmware)
+        await calc.settle()
+        await calc.press(ENTER, wait=1.5)
+        await calc.press(ON, wait=1)
+        busy, keyboard = "() => lite.calc().core.core39_busy()", calc.page.keyboard
+        # Each line goes on with the result of the one before, so a lost, doubled or misplaced key shows in the last ones.
+        keys = "11223\n+44556\n*2\n+99001\n/7\n+12321\n*3\n-45654\n+78987\n*2\n-13579\n"
+
+        async def type_all(delay):
+            for name in keys:
+                await keyboard.press("Enter" if name == "\n" else name, delay=delay)
+
+        await type_all(120)
+        await calc.wait(2)
+        want = await calc.screen()
+        await calc.press(ON, wait=.5)
+        await calc.js("text => lite.paste(text)", LONG)
+        for _ in range(60):
+            await calc.wait(.25)
+            if await calc.js(busy):
+                break
+        began = time.time()
+        await type_all(20)
+        waiting = await calc.js("() => [lite.calc().core.core39_busy(), lite.calc().core.core39_queued() + lite.calc().pending.length]")
+        check(f"{len(keys)} keys typed during a long calculation wait ({engine})", waiting == [1, len(keys)] and len(keys) > 50, str(waiting))
+        for _ in range(240):
+            await calc.wait(.5)
+            if not await calc.js("() => lite.calc().core.core39_busy() || lite.calc().core.core39_queued() + lite.calc().pending.length"):
+                break
+        else:
+            raise RuntimeError("the calculation did not end")
+        await calc.wait(2)
+        print(f"      the calculation took {time.time() - began:.0f} s", flush=True)
+        check(f"and are all there after it, in their order ({engine})", await calc.screen() == want)
+
+        entry = "() => lite.pixels().slice(95 * 256, 111 * 256)"     # the line being typed
+        idle = "() => !lite.calc().core.core39_running() && !lite.calc().core.core39_queued() && !lite.calc().pending.length"
+
+        async def typed(text, delay):
+            for name in text:
+                await keyboard.press(name, delay=delay)
+
+        async def slowly(text):
+            await calc.press(ON, wait=.5)
+            await typed(text, 120)
+            await calc.wait(1)
+            shown = await calc.js(entry)
+            await calc.press(ON, wait=.5)
+            return shown
+
+        async def calculating():
+            await calc.js("text => lite.paste(text)", LONG)
+            for _ in range(60):
+                await calc.wait(.25)
+                if await calc.js(busy):
+                    return
+
+        async def until_idle():
+            for _ in range(240):
+                await calc.wait(.5)
+                if await calc.js(idle):
+                    break
+            else:
+                raise RuntimeError("the calculation did not end")
+            await calc.wait(1)
+
+        digits = "11223344556677889900"
+        want, cleared = await slowly(digits), await slowly("42")
+        await calculating()
+        await typed(digits, 20)
+        await calc.press(SHIFT, ON, wait=.1)
+        off = await calc.js("() => lite.off()")
+        await calc.wait(1)
+        await calc.press(ON, wait=.5)
+        await until_idle()
+        check(f"switched off with 20 keys waiting, and on again: they are there, and Shift is not lit ({engine})",
+              off and await calc.js(entry) == want and not await calc.js("() => lite.annunciators() & 1"), f"off {off}")
+        await calc.press(ON, wait=.5)
+        await calculating()
+        await typed(digits, 20)
+        await calc.press(ON, wait=.1)
+        await typed("42", 20)
+        await until_idle()
+        now = await calc.js(entry)
+        check(f"ON/C after 20 waiting keys clears them, in its turn ({engine})", now == cleared, "" if now == cleared else "all are there" if now == want else "something else")
+        check(f"no page error while typing ahead ({engine})", not calc.errors, str(calc.errors))
+
+
 async def frozen(browser, page_path, firmware, engine):
     """A calculator that has frozen is not saved over the stored one."""
     async with await browser.new_context(viewport={"width": 480, "height": 900}) as context:
@@ -1148,6 +1245,7 @@ async def main():
                     await places(browser, arguments.page, arguments.firmware, name, arguments.shots)
                     await held_arrow(browser, arguments.page, arguments.firmware, name)
                     await held_keys(browser, arguments.page, arguments.firmware, name)
+                    await typed_ahead(browser, arguments.page, arguments.firmware, name)
                     await frozen(browser, arguments.page, arguments.firmware, name)
                 if arguments.included:
                     await included(browser, arguments.included)

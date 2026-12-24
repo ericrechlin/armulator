@@ -159,6 +159,12 @@ function createModel(host) {
       });
       drawn = performance.now();
     };
+    // Keys pressed before that still wait come first.
+    for (let ticks = 0; calc.pending.length && ticks < 3000 && !state.stopped; ticks++) {
+      calc.deliver();
+      core.core39_run_ticks(1);
+      await breathe();
+    }
     /** SHIFT and ALPHA off: the plan counts on it. Bit 0 SHIFT, 2 and 3 ALPHA. */
     const clear = async () => {
       const lit = () => { core.core39_run_ticks(5); return core.core39_annunciators(); };
@@ -289,10 +295,11 @@ function createModel(host) {
     new Uint8Array(core.memory.buffer, at, bytes.length).set(bytes);
   }
 
+  const PENDING_MAX = 240;
   class Calculator39 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, debt: 0, sum: null,
-        lastKey: -1, onHeld: false, onUsed: false, idle: 0, booted: 0, still: 0, bootSum: null });
+        pending: [], full: Infinity, lastKey: -1, onHeld: false, onUsed: false, idle: 0, booted: 0, still: 0, bootSum: null });
       this.held = new Set();  // keys the core has been told are down (a program can ask with ISKEYDOWN)
     }
     /** A key goes down for the core when it goes down here and up when it comes up, so ISKEYDOWN sees it as long as it is held. */
@@ -328,15 +335,29 @@ function createModel(host) {
       // OFF is Shift then ON/C: the Shift is taken back and the screen goes dark.
       if (code === ON_KEY && this.lastKey === SHIFT_KEY) {
         this.lastKey = -1;
-        this.core.core39_key(SHIFT_KEY);
+        this.queue(SHIFT_KEY);
         this.powerOff();
         return;
       }
       this.lastKey = code;
-      if (first && code !== ON_KEY && this.core.core39_key_down && !this.held.has(code)) {
+      this.queue(code, first && code !== ON_KEY && !!this.core.core39_key_down && !this.held.has(code));
+    }
+    queue(code, holds = false) {
+      this.deliver();
+      const before = this.core.core39_queued();
+      if (holds) {
         this.held.add(code);
         this.core.core39_key_down(code);
       } else this.core.core39_key(code);
+      // The core lets only so many keys wait: one that found no place (a program that asks which keys are down has seen
+      // it all the same) waits here. Far more than anyone types; but presses in a game must not all be typed after it.
+      if (this.core.core39_queued() > before || this.pending.length >= PENDING_MAX) return;
+      this.full = before;
+      this.pending.push(code);
+    }
+    /** Hand over the keys that had to wait, in order, as the firmware takes those before them. */
+    deliver() {
+      while (this.pending.length && this.core.core39_queued() < this.full) this.core.core39_key(this.pending.shift());
     }
     touched() {
       clearTimeout(this.idle);
@@ -365,6 +386,7 @@ function createModel(host) {
       if (ticks > 0) {
         const { core } = this, before = core.core39_executed(), start = performance.now();
         const until = core.core39_ticks() + ticks;
+        this.deliver();
         do core.core39_run_slice(until, 100000);
         while (core.core39_ticks() < until && performance.now() - start < 13);
         learn(core.core39_executed() - before, performance.now() - start);
