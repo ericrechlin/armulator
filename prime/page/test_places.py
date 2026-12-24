@@ -16,7 +16,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 sys.dont_write_bytecode = True
-from test import BODY, ESC, FAILURES, HOME, PAGE, SHIFT, check, same  # noqa: E402
+from test import BODY, ESC, FAILURES, HOME, PAGE, SHIFT, check, count, same  # noqa: E402
 from test_files import PROGRAM, Files2, send_all, upload, utf16  # noqa: E402
 from test_lastcalc import ENTER, attach, first_run  # noqa: E402
 
@@ -54,14 +54,19 @@ TAKEN = {
     "Linear Solver": ['STARTAPP("Linear Solver")', NUM], "Triangle Solver": ['STARTAPP("Triangle Solver")', NUM],
     "Geometry": ['STARTAPP("Geometry")', SYMB], "Graph 3D": ['STARTAPP("Graph 3D")', SYMB], "an input form": ["INPUT(A)"],
 }
+# For two seconds no key is on its way and the program does not rest, as it would once it had ended.
+STILL_ASKING = """(async () => { const { ex } = primeLite.machine(), idle = ex.prime_idle_steps(), began = ex.prime_clock_ms();
+  for (let i = 0; i < 20; i++) { if (ex.prime_queued_input()) return false; await new Promise(done => setTimeout(done, 100)); }
+  return ex.prime_clock_ms() > began && ex.prime_idle_steps() === idle; })()"""
 THE_TIME = (75, 152, 140, 175)   # hours and minutes in Home Settings, page 2
+# Writes the key it gets, green if it is the 1 (key 42), red if it is any other.
 KEYS = """EXPORT AKEYS()
 BEGIN
   LOCAL k, n := 0;
   RECT_P();
   REPEAT
     k := GETKEY;
-    IF k > 0 THEN n := n + 1; TEXTOUT_P("KEY " + k, 20, 10 + n * 18); END;
+    IF k > 0 THEN n := n + 1; TEXTOUT_P("KEY " + k, 20, 10 + n * 18, 0, IFTE(k == 42, RGB(0, 160, 0), RGB(255, 0, 0))); END;
   UNTIL k == 4 OR n > 9;
 END;
 """
@@ -70,6 +75,13 @@ BEGIN
   RETURN WAIT(0);
 END;
 """
+
+
+def one_right_key(screen):
+    """The program has written one key, the right one: a green line, nothing red, and no second line."""
+    green, red = (lambda p: p[1] > p[0] + 80), (lambda p: p[0] > p[1] + 80)
+    body, below = screen.convert("RGB").crop(BODY), screen.convert("RGB").crop((0, 48, 320, 218))
+    return count(body, green) > 20 and not count(body, red) and not count(below, lambda p: p != (255, 255, 255))
 
 
 async def session(playwright, name, shots):
@@ -208,13 +220,29 @@ async def session(playwright, name, shots):
                         await calc.keys(DOWN, wait=.6)
                     await calc.touch(*SOFT["soft 6"], 1.5)
                     before = await calc.screen()
-                    said = await paste("1")
-                    await asyncio.sleep(.8)
-                    after = await calc.screen()
+                    # HP's GETKEY looks whether a key waits and, if none does, throws away all that waits. A key that comes
+                    # between the two is lost: about 1 key in 43 is lost (15 of 640 measured on our page), taken out by HP's own
+                    # code. So in this one row the key is sent up to three times: all three are lost about once in 78,000 runs,
+                    # if the tries are independent, unless something else is wrong.
+                    # Lost is only a key that is nowhere on its way any more while the program still asks for one; a wrong or
+                    # a second key fails at once.
+                    tries = 3 if source == KEYS else 1
+                    for attempt in range(1, tries + 1):
+                        said = await paste("1")
+                        await asyncio.sleep(.8)
+                        after = await calc.screen()
+                        if tries == 1 or said != "Typed 1 characters." or not same(before, after, BODY):
+                            break
+                        asking = await calc.js(STILL_ASKING)
+                        after = await calc.screen()
+                        if not asking or not same(before, after, BODY):
+                            break
+                        print(f"      {name}: a program {what}: try {attempt} of 3, the key was lost", flush=True)
                     if shots:
                         for when, picture in (("listed", listed), ("started", before), ("pasted", after)):
                             picture.save(shots / f"{name}-{program}-{when}.png")
-                    check(f"{name}: a program {what} that reads the keys gets them", said == "Typed 1 characters." and not same(before, after, BODY), said)
+                    check(f"{name}: a program {what} that reads the keys gets them", said == "Typed 1 characters." and not same(before, after, BODY)
+                          and (tries == 1 or one_right_key(after)), said if tries == 1 else f"{said} Try {attempt} of 3.")
                     await calc.keys(ESC, ESC, wait=.5)
                     # Deleted, so that the next one is the only program.
                     await go(CATALOG)
