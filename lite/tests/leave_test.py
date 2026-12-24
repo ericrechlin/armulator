@@ -239,7 +239,7 @@ async def the_on_key(browser, address, model):
         print(f"      {model}: ON {name}: {'done' if done else 'too late, once more'}", flush=True)
         if off and not done and financial:
             await still_on(calc, model, before)
-        for _ in range(1 if off and financial else 3):
+        for _ in range(1 if financial else 3):
             if await calc.js("lite.off()") == off:
                 break
             if off:

@@ -131,11 +131,10 @@ function createModel(host) {
       this.events.push([code, down]);
     }
     apply(code, down) {
-      // ON/CE is a key of the matrix; a calculator that is off hears only its ON line.
-      if (code === ON_KEY && (down ? this.off && !this.asleep : this.waking)) {
-        this.waking = down;
-        this.core.core30b_on(down ? 1 : 0);
-      } else this.core.core30b_key(Math.floor(code / 6), code % 6, down ? 1 : 0);
+      // ON/CE is a key of the matrix and the line that wakes the calculator, at once. With the line alone the 20b
+      // came on with an empty glass, and the next key switched it off.
+      if (code === ON_KEY) this.waking = down && this.off && !this.asleep;
+      this.core.core30b_key(Math.floor(code / 6), code % 6, down ? 1 : 0);
     }
     /** Whether the next press (`down`) or release may reach the firmware now. */
     ready(down) {

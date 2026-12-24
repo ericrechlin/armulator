@@ -227,6 +227,10 @@ async def held_off(page, calc, arguments):
     await page.wait_for_timeout(1500)
     await page.keyboard.press("Escape")
     check("and a quick ON switches it on again", await becomes("!lite.off()"))
+    shown = await calc.number()
+    check("with its number on the glass", bool(shown), repr(shown))
+    await page.keyboard.press("5")
+    check("and the next key goes on", await calc.number() == "5" and not await calc.off(), repr(await calc.number()))
     await context.close()
 
 
