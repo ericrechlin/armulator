@@ -46,6 +46,8 @@ async def one(browser, address, name, scale):
         page = await context.new_page()
         await page.goto(address)
         await page.wait_for_selector("#stage[data-running]", timeout=90000)
+        # The 39gII's indicators lie above the display, and its hourglass can light up for just one of the pictures.
+        await page.evaluate("void document.getElementById('ann')?.style.setProperty('visibility', 'hidden')")
         await asyncio.sleep(1)
         lines, clear = [], 0
         for height in HEIGHTS:
