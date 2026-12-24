@@ -501,6 +501,20 @@ async def with_firmware(engine, arguments, work):
     await page.keyboard.press("Escape")
     check("ON switches it on again", await calc.until("!lite.off()", 200))
     check("with what it held", await calc.text() == "77", str(await calc.text()))
+    # ON held until after the glass is dark: its release must not get lost
+    for held in (600, 1500):
+        await calc.type("c77")
+        await page.keyboard.press("Tab")
+        await page.keyboard.press("Escape", delay=held)
+        off = await calc.until("lite.off()", 200)
+        await page.wait_for_timeout(1000)
+        await page.keyboard.press("Escape")
+        on = await calc.until("!lite.off()", 50)
+        check(f"switched off with ON held for {held} ms, one ON switches it on", off and on, f"off {off}, on {on}")
+        check("still with what it held", await calc.text() == "77", str(await calc.text()))
+        await calc.type("c9")
+        check("and the next keys go on", await calc.text() == "9", str(await calc.text()))
+    await calc.type("c77")
     # keys held at once, from the keyboard and with the right mouse button
     held = lambda: page.evaluate("lite.held().sort((a, b) => a - b)")
     await page.keyboard.down("Tab")

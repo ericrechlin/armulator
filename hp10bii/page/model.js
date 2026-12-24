@@ -83,15 +83,18 @@ function createModel(host) {
   class Calculator10 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, events: [], since: 1, dark: 0,
-        waking: false, shown: null, sum: "", elapsed: 0, credit: 0 });
+        waking: false, onHeld: false, shown: null, sum: "", elapsed: 0, credit: 0 });
     }
     key(code, down) {
       if (this.off) {
         // ON wakes it; another key goes to the firmware too, without waking it.
         if (code !== ON_KEY) this.events.push([code, down]);
         else if (down) this.events.push([code, true], [code, false]);
+        // ON held through the switch-off: the processor is still told of its release, or it would not notice the next ON.
+        else if (this.onHeld) { this.onHeld = false; this.events.push([code, false]); }
         return;
       }
+      if (code === ON_KEY) this.onHeld = down;
       this.events.push([code, down]);
     }
     apply(code, down) {
