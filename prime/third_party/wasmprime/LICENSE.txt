@@ -1,7 +1,7 @@
 MIT License
 
 Copyright (c) The WasmPrime authors (BeatSkip and contributors)
-Copyright (c) The prime-web authors
+Copyright (c) 2026 Eric Rechlin
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

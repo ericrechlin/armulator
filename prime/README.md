@@ -82,7 +82,7 @@ The project is free software under the GNU General Public License, version 2 or 
 option) any later version (`GPL-2.0-or-later`); the text is in [LICENSE](LICENSE). Each source file
 carries an SPDX line saying so.
 
-Copyright (C) 2026 The prime-web authors
+Copyright (C) 2026 Eric Rechlin
 
 The license does not cover what belongs to HP: the firmware (`firmware/`), the
 files on the calculator's disks (`workspace/`), and the HP name and logo, also
