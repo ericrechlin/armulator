@@ -31,9 +31,29 @@ function createModel(host) {
     return made;
   }
 
-  const setClock = () => {
+  const localTime = () => {
     const now = new Date();
-    host.calc()?.machine.ex.prime_set_clock(Math.floor(now.getTime() / 1000) - now.getTimezoneOffset() * 60);
+    return now.getTime() - now.getTimezoneOffset() * 60000;
+  };
+  let clock = null;   // the calculator it was set on, and what its clock showed when its own time was 0, in ms
+  const setClock = () => {
+    const ex = host.calc()?.machine.ex;
+    if (!ex) return;
+    const seconds = Math.floor(localTime() / 1000);
+    ex.prime_set_clock(seconds);
+    clock = { ex, start: (seconds - Math.floor(Number(ex.prime_clock_ms()) / 1000)) * 1000 };
+  };
+  /**
+   * The clock takes whole seconds and keeps its own milliseconds, so once set it is up to a second behind the computer
+   * or ahead of it, and it runs on by itself. Set again and again, it went back whenever the calculator was a little
+   * ahead, and Time in a program with it. So it is set only when it is a second behind, which never turns it back, or
+   * two ahead: the computer has another time then, or the two have slowly drifted apart.
+   */
+  const keepClock = () => {
+    const ex = host.calc()?.machine.ex;
+    if (!ex || clock?.ex !== ex) return setClock();
+    const behind = localTime() - clock.start - Number(ex.prime_clock_ms());
+    if (behind >= 1000 || behind <= -2000) setClock();
   };
 
   function chooseSpeed() {
@@ -735,7 +755,7 @@ function createModel(host) {
       if (!resetting) page.notice(on ? "" : "The calculator is off. Press On.", !on);
     },
     frame: calc => calc.frame().executed > 0,
-    tick: () => setClock(),
+    tick: () => keepClock(),
     /** Whether input sent to it has not been read yet. */
     busy: calc => !!(calc.pending.length || calc.machine.ex.prime_queued_input()),
     version: calc => calc.machine.ex.prime_disk_version(),

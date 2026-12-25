@@ -71,6 +71,28 @@ BEGIN
   WAIT(0.3);
   SHOWN(ROUND((HMS→(b) - HMS→(a)) * 3600, 0));
 END;
+EXPORT CKD(n)
+BEGIN
+  LOCAL a, b, m := 0, s := TICKS;
+  a := HMS→(Time);
+  {RED}
+  WHILE TICKS - s < n * 1000 DO
+    b := HMS→(Time);
+    m := MAX(m, a - b);
+    a := b;
+  END;
+  {GREEN}
+  WAIT(0.3);
+  SHOWN(ROUND(m * 3600000, 0));
+END;
+EXPORT CKE()
+BEGIN
+  LOCAL t;
+  t := HMS→(Time);
+  {GREEN}
+  WAIT(0.3);
+  SHOWN(ROUND(t * 3600, 0));
+END;
 """
 WATCH = """() => {
   const lcd = document.getElementById("lcd"), copy = document.createElement("canvas");
@@ -83,9 +105,23 @@ WATCH = """() => {
     const now = name(paint.getImageData(160, 220, 1, 1).data);
     if (!now || now in seen) return;
     seen[now] = Number(primeLite.machine().ex.prime_clock_ms());
+    const day = new Date();
+    seen[now + "At"] = day.getHours() * 3600 + day.getMinutes() * 60 + day.getSeconds();
     if (now === "shown") seen.value = Array.from({ length: %d }, (_, i) => paint.getImageData(i * 16 + 8, 120, 1, 1).data[0] > 128 ? 2 ** i : 0).reduce((a, b) => a + b);
   }, 5);
 }""" % BITS
+
+
+# The computer's clock from here on: noon, and at every other look half a second behind. The page looks four times a
+# second, so the calculator is set back across a full second again and again; by its own few ms that is rare. `jump` moves it.
+UNSTEADY = """() => {
+  const Real = Date, start = Real.now(), noon = new Real(start).setHours(12, 0, 0, 0);
+  let looks = 0;
+  globalThis.jump = 0;
+  globalThis.Date = class extends Real {
+    constructor(...given) { given.length ? super(...given) : super(noon + Real.now() - start + jump - (looks++ % 2 ? 500 : 0)); }
+  };
+}"""
 
 
 async def session(playwright, name):
@@ -112,7 +148,7 @@ async def session(playwright, name):
                 raise RuntimeError(f"{entry} showed no result: {await calc.js('seen')}")
             seen = await calc.js("seen")
             await asyncio.sleep(3)
-            return seen["value"], seen["green"] - seen["red"]
+            return seen["value"], seen["green"] - seen["red"] if "red" in seen else seen["greenAt"]
 
         shown, passed = await measure("CKA(10)")
         check(f"{name}: TICKS around WAIT(10) counts 10000", abs(shown - 10000) <= 30 and abs(passed - 10000) <= 60, f"{shown}, {passed} ms passed")
@@ -120,6 +156,17 @@ async def session(playwright, name):
         check(f"{name}: TEVAL is the time that passed", passed > 500 and abs(shown - passed) <= 60, f"{shown}, {passed} ms passed")
         shown, passed = await measure("CKC(10)")
         check(f"{name}: Time runs with it", shown in (9, 10, 11), f"{shown} s, {passed} ms passed")
+        # The page sets the calculator's clock again and again: a small correction must not turn Time back, and a new
+        # time must show, also an earlier one.
+        await calc.js(UNSTEADY)
+        shown, passed = await measure("CKD(12)")
+        check(f"{name}: Time does not jump back", shown == 0 and passed > 11000, f"by {shown} ms at most in {passed} ms")
+        await calc.js("() => { setTimeout(() => { jump = -600000; }, 5000); }")
+        shown, passed = await measure("CKD(12)")
+        check(f"{name}: Time follows a computer set back by ten minutes", abs(shown - 600000) <= 1000, f"by {shown} ms in {passed} ms")
+        # After all of this, pauses included, it is still the computer's time, give or take the second that the clock may be off.
+        shown, now = await measure("CKE")     # by its name alone: in Home the calculator answers CKE() with a Syntax Error
+        check(f"{name}: Time is the computer's", abs(shown - now) <= 2, f"{shown}, the computer {now} s after midnight")
         check(f"{name}: no page errors", not calc.errors, str(calc.errors[:3]))
         await browser.close()
 
