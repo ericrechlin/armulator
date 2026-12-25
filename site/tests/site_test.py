@@ -670,6 +670,30 @@ async def model_file_cannot_be_loaded(engine, address):
     await browser.close()
 
 
+async def keys_beside_the_corner(engine, address):
+    """On a phone on its side the last key is close to the corner that resizes the calculator: a finger on it is a key."""
+    browser = await engine.launch()
+    keys = """(() => {
+        const face = document.getElementById("face"), at = face.getBoundingClientRect(), s = at.width / face.width, taken = [];
+        const corner = (x, y) => document.elementFromPoint(x, y)?.id === "face-resize";
+        for (const key of HOOKS.keys()) for (let n = 0; n < 100; n++)
+          if (corner(at.left + (key.x + key.w * (n % 10 + .5) / 10) * s, at.top + (key.y + key.h * (Math.floor(n / 10) + .5) / 10) * s)) { taken.push(key.code); break; }
+        const end = document.getElementById("face-resize").getBoundingClientRect();
+        let reach = 0;
+        while (reach < 60 && corner(end.right - reach - .5, end.bottom - reach - .5)) reach++;
+        return [taken, reach]; })()"""
+    for model in ("35s", "10bii", "30b"):
+        for width, height in ((640, 360), (740, 360), (844, 390), (390, 844)):
+            context = await browser.new_context(viewport={"width": width, "height": height}, has_touch=True,
+                                                **({"is_mobile": True} if engine.name == "chromium" else {}))
+            calc = await Calculator(context, address).open(model)
+            taken, reach = await calc.js(keys.replace("HOOKS", calc.hooks()))
+            check(f"{width}x{height}: {model}: the resize corner is on no key", not taken, f"on the keys {taken}")
+            check(f"{width}x{height}: {model}: and there is still a corner to hold", reach >= 10, f"{reach} px")
+            await context.close()
+    await browser.close()
+
+
 async def opened_from_disk(engine, address):
     """Chromium lets such a page neither change its address nor read the models; Firefox does both."""
     browser = await engine.launch()
@@ -1077,7 +1101,7 @@ async def fault_tests(engine, address, only, there):
 FAULTS = {theme_without_storage: ("30b",), leaving_the_keypad: ("30b", "35s"), lists_clicked_with_the_mouse: ("30b",),
           model_list_by_keyboard: ("20b", "30b", "35s"), address_names_the_model: ("10bii", "20b", "30b", "35s"), panel_on_a_small_phone_on_its_side: ("30b",),
           toolbar_on_a_phone: ("30b", "39gii", "prime"), speed_text_fits_the_panel: ("35s",), model_file_cannot_be_loaded: ("30b",),
-          opened_from_disk: ("30b", "35s"),
+          opened_from_disk: ("30b", "35s"), keys_beside_the_corner: ("10bii", "30b", "35s"),
           dragging_an_enlarged_calculator: ("35s", "prime"), the_corner_resizes_the_calculator: ("30b", "35s"),
           a_drag_of_the_corner_ends: ("30b", "35s"),
           message_names_a_button_that_is_there: ("30b", "prime")}

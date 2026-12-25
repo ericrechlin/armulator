@@ -459,6 +459,15 @@
     const now = scale || scaleShown(), percent = `${Math.round(now * 100)}%`;
     $("face-resize").setAttribute("aria-valuenow", now.toFixed(2));
     $("face-resize").setAttribute("aria-valuetext", scale ? percent : `fit to window (${percent})`);
+    keepOffTheKeys();
+  }
+  /** The largest square from the outer end of the corner that reaches no key; the browser may round it up by a pixel. */
+  function keepOffTheKeys() {
+    const face = $("face"), at = face.getBoundingClientRect(), corner = $("face-resize").getBoundingClientRect();
+    const across = at.width / face.width, down = at.height / face.height;
+    const room = Math.min(...(hooks()?.keys() ?? []).map(key => Math.max(
+      corner.right - at.left - (key.x + key.w) * across, corner.bottom - at.top - (key.y + key.h) * down)));
+    if (room < Infinity) $("face-resize").style.setProperty("--room", `${Math.max(0, Math.floor(room - 1))}px`);
   }
   // The calculator's script keeps the choice, and does Fit and Fit (Smart) itself.
   $("zoom").onchange = () => {
@@ -468,7 +477,7 @@
     if (document.activeElement !== $("face-resize")) $("face").focus();
   };
   // Another face (Rotate, Compact) has another design size.
-  new MutationObserver(zoom).observe($("stage"), { attributes: true, attributeFilter: ["data-orientation", "style"] });
+  new MutationObserver(zoom).observe($("stage"), { attributes: true, attributeFilter: ["data-orientation", "style", "data-ready"] });
   addEventListener("resize", zoom);
 
   /** Choose this scale. One that the list does not have gets a line there, between its neighbors. */
