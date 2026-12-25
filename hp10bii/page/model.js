@@ -325,6 +325,8 @@ function createModel(host) {
 
   return {
     namespace: "10b-lite",
+    stateName: "hp-10biiplus",
+    stateExtension: "10bstate",
     screen: [WIDTH, HEIGHT],
     get face() { return faceNow(); },
     // The firmware clears its memory whenever the processor starts, so Reset is the calculator's own OFF and ON.
@@ -413,6 +415,7 @@ function createModel(host) {
 
     setup(given_) {
       page = given_;
+      $("state-file").accept += ",.undefined";     // what version 1.0 called its files
       const saved = Number(page.preference("speed", String(REAL_SPEED)));
       speed.index = Number.isInteger(saved) && saved >= 0 && saved < SPEEDS.length ? saved : REAL_SPEED;
       const slider = $("speed"), shown = $("speed-value");

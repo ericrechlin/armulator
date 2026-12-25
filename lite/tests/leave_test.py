@@ -77,6 +77,7 @@ class Leaver(Calculator):
     async def saved_file(self, action=None):
         async with self.page.expect_download() as coming:
             await (action or (lambda: self.js("document.getElementById('state-save').click()")))()
+        self.file_name = (await coming.value).suggested_filename
         return Path(await (await coming.value).path()).read_bytes()
 
     async def down(self, model, data=None):
@@ -263,6 +264,7 @@ async def a_file(browser, address, model):
     await prepare(calc, model)
     await calc.keys("1", "2")
     data = await calc.saved_file(lambda: calc.leaving("keyup", lambda: calc.last_key("3"), "document.getElementById('state-save').click()"))
+    check(f"{model}: the file has a name", "undefined" not in calc.file_name, calc.file_name)
     check(f"{model}: a state can be saved to a file while a key is down", len(await calc.down(model, data)) > 0)
     await asyncio.sleep(1)
     await calc.keys("Escape")

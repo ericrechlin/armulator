@@ -483,6 +483,10 @@ async def with_firmware(engine, arguments, work):
         await page.click("#state-save")
     saved = work / "saved.10bstate"
     await (await download.value).save_as(saved)
+    named = (await download.value).suggested_filename
+    check("the state's file has the calculator's name and the date", re.fullmatch(r"hp-10biiplus-\d{4}-\d\d-\d\d\.10bstate", named), named)
+    offered = await page.get_attribute("#state-file", "accept")
+    check("Open State offers these files and those of version 1.0, which ended in .undefined", offered == ".10bstate,.undefined", offered)
     await page.keyboard.press("Escape")
     await calc.until("document.activeElement.id === 'face'")
     await calc.type("c9")
@@ -719,6 +723,7 @@ async def other_version(calc, page, work, saved):
         check("New Calculator makes it a file first", file.split(b"\n", 1)[0] == mark and b"0" * len(build) in file.split(b"\n", 2)[1], repr(file[:120]))
         await page.wait_for_timeout(1500)
         if not yes:
+            check("and says the file's name", (await download.value).suggested_filename in asked[0] and "undefined" not in asked[0], asked[0])
             check("Cancel keeps it here, too", "Cancel keeps it" in asked[0]
                   and await page.evaluate(STORE, ["readonly", "get", "current", None]) == before, str(asked))
             await page.keyboard.press("Escape")     # the settings are still open
