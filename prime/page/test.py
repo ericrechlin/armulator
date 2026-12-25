@@ -60,8 +60,9 @@ class Calculator:
         self.answer, self.asked = True, []
         async def answered(dialog):
             self.asked.append(dialog.message)
-            # answer False: "no" to restarting a calculator that did not switch off, "yes" to everything else
-            refuse = not self.answer and "could not be switched off" in dialog.message
+            # answer False: "no" to restarting a calculator that did not switch off, and to replacing a stored one
+            # that does not open; "yes" to everything else
+            refuse = not self.answer and ("could not be switched off" in dialog.message or "Cancel keeps it here" in dialog.message)
             await (dialog.dismiss() if refuse else dialog.accept())
         self.page.on("dialog", lambda d: asyncio.ensure_future(answered(d)))
         started = time.time()
@@ -612,7 +613,58 @@ async def session(playwright, name, shots):
 
     message = await reload_with('{ pages: new Blob(["damaged"]) }')
     check("a damaged session is not continued: the calculator restarts and says that its files were kept",
-          "was damaged" in message and "files on its drive were kept" in message, repr(message))
+          "was damaged" in message and "files on its drive were kept" in message and "history since it last wrote its drive are gone" in message,
+          repr(message))
+    # The stored one stays, byte for byte, until New Calculator has made it a file and the user has said yes.
+    WHOLE = """new Promise(done => {
+        const text = bytes => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+        const open = indexedDB.open(`prime-lite:${location.pathname}`, 1);
+        open.onsuccess = () => {
+          const get = open.result.transaction("state").objectStore("state").get("current");
+          get.onsuccess = async () => {
+            const { indexes, disk, pages, ...rest } = get.result;
+            open.result.close();
+            done([JSON.stringify(rest), text(new Uint8Array(indexes.buffer, indexes.byteOffset, indexes.byteLength)) + text(disk) + text(new Uint8Array(await pages.arrayBuffer()))]);
+          };
+        };
+      })"""
+    kept = await calc.js(WHOLE)
+    await calc.touch(160, 120, 3)
+    await calc.js("void dispatchEvent(new Event('pagehide'))")
+    await asyncio.sleep(3)
+    check("the damaged one is not written over", await calc.js(WHOLE) == kept)
+    async def new_calculator(yes):
+        calc.answer = yes
+        await calc.page.locator("#settings-link").click()
+        async with calc.page.expect_download() as download:
+            await calc.page.locator("#reset").click()
+        await asyncio.sleep(1.5)
+        calc.answer = True
+        return Path(await (await download.value).path()).read_bytes()
+    file = await new_calculator(False)
+    check("New Calculator makes it a file, equal to what is stored", file.split(b"\n", 2)[2].hex() == kept[1], f"{len(file)} {len(kept[1]) // 2}")
+    await calc.page.keyboard.press("Escape")
+    # Work, no answer, the page is closed: as long as nothing is chosen the page says that this is not saved.
+    await calc.touch(160, 120, 1)
+    await calc.page.locator("#status").click()
+    await calc.touch(160, 120, 3)
+    message = await calc.js("document.getElementById('status').textContent")
+    check("while there is no answer the page goes on saying that this one is not saved", "This one is not saved until" in message, repr(message))
+    check("after Cancel it is as it was", "Save this one in its place? Cancel keeps it" in calc.asked[-1] and await calc.js(WHOLE) == kept, calc.asked[-1])
+    address = calc.page.url
+    await calc.page.goto("about:blank")
+    await calc.page.goto(address)
+    await calc.ready()
+    message = await calc.js("document.getElementById('status').textContent")
+    check("closed and opened again too, and the page says so again", "was damaged" in message and "This one is not saved until" in message and await calc.js(WHOLE) == kept, repr(message))
+    drive = await calc.js("primeLite.machine().saveDisk().length")
+    file = await new_calculator(True)
+    check("with a yes this one, with its files, takes its place", file.split(b"\n", 2)[2].hex() == kept[1] and await calc.saved()
+          and (await calc.js(WHOLE))[0] != kept[0] and drive > 18, f"{drive}")
+    await calc.page.reload()
+    await calc.ready()
+    message = await calc.js("document.getElementById('status').textContent")
+    check("and opens again", "damaged" not in message and await calc.js("primeLite.machine().saveDisk().length") > 18, repr(message))
     message = await reload_with('{ pages: new Blob(["damaged"]), disk: new Uint8Array(40) }')
     kept = await calc.js(STORED)
     await calc.touch(160, 120, 3)

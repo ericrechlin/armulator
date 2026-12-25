@@ -1210,6 +1210,16 @@
   $("reset").onclick = async () => {
     // In a second tab the stored calculator belongs to the first one: only this tab starts over.
     const second = readOnly === "tab";
+    if (readOnly === "kept" && restarted) {
+      // The calculator on the page has the damaged one's files already: it is saved in its place.
+      if (!await mayGo()) return;
+      settings.close();
+      notice("");
+      readOnly = "";
+      restarted = false;
+      changed();
+      return;
+    }
     if (readOnly === "kept" ? !await mayGo() : !confirm(second ? "Start a new calculator in this tab? What is stored is not erased: the calculator is open in another tab."
       : ERASE)) return;
     settings.close();
@@ -1244,15 +1254,15 @@
     let name = "";
     try {
       const record = await store("readonly", s => s.get("current"));
-      if (!record) return confirm(ERASE);
+      if (!record) return restarted || confirm(ERASE);
       name = download(record, new Date(record.saved ?? Date.now()));
       await new Promise(resume => setTimeout(resume, 500));     // the question would hold the download up
     } catch (error) {
       console.error(error);
     }
     return confirm(name ? `The saved calculator was sent to your downloads as ${name}. Check that the file is there. ` +
-        "Start a new one in its place? Cancel keeps it here, too."
-      : "The saved calculator could not be made a file. Erase it and start a new one?");
+        `${restarted ? "Save this one" : "Start a new one"} in its place? Cancel keeps it here, too.`
+      : `The saved calculator could not be made a file. Erase it and ${restarted ? "save this one" : "start a new one"}?`);
   }
 
   $("state-save").onclick = async () => {
@@ -1361,6 +1371,12 @@
     "Reload the page to try again, or start a new one with New Calculator in Settings.";
   const OTHER = "The stored calculator was saved by another version of this page. It is kept, and this one is not saved. " +
     "New Calculator in Settings saves the stored one as a file and starts a new one.";
+  // A damaged calculator restarted with the files on its drive; the stored one is kept until the user has answered.
+  let restarted = false;
+  const DAMAGED = files => "The saved calculator was damaged, so it restarted. " + (files ?
+    "The files on its drive were kept; notes, variables, lists, settings and history since it last wrote its drive are gone. " :
+    "What was on it is gone. ") +
+    "This one is not saved until New Calculator in Settings has saved the damaged one as a file.";
   /** A message that comes back after others, for as long as this page does not save. */
   function remind(message) {
     const timer = setInterval(() => {
@@ -1382,6 +1398,7 @@
         "Use Save State As in Settings to keep your work.";
     }
     let restored = false, failed = false;
+    restarted = false;
     const said = agreed(), other = record && !readOnly && !said && model.otherRom?.(record);
     if (other && !confirm(`The saved calculator belongs to another ${other}. Start a new one in its place? ` +
         "If you cancel, the saved calculator is kept and the new one is not saved.")) {
@@ -1397,9 +1414,9 @@
         console.error(error);
         if (error.damaged) files = model.carried?.(record);
       }
-      // A damaged calculator whose files, a plain archive, can still be read is replaced: they come along. Any other
-      // that does not open is kept until the user starts a new one: one of another version, and one that may open the
-      // next time (the memory was short, say).
+      // One that does not open is kept until the user has answered: one of another version, a damaged one, and one that
+      // may open the next time (the memory was short, say). The files of a damaged one, a plain archive, come along if
+      // they can still be read.
       if (!restored) {
         next = null;
         if (!ours) {
@@ -1411,8 +1428,10 @@
         } else try {
           if (!files) throw new Error("The saved calculator could not be opened.");
           next = await model.create(files);
-          message = model.holdsFiles(files) ? "The saved calculator was damaged, so it restarted. The files on its drive were kept."
-            : "The calculator was restarted.";
+          failed = true;
+          readOnly ||= "kept";
+          restarted = readOnly === "kept";
+          message = DAMAGED(model.holdsFiles(files));
         } catch (error) {
           console.error(error);
           failed = true;
