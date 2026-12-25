@@ -529,6 +529,7 @@
   let calc = null;
   let crashed = false, booting = false, lastDiskVersion = null;
   let inputAt = 0, unsaved = false, screenChanged = false, savedAt = performance.now();
+  let untouched = false;   // a new calculator that nothing was done with yet: there is nothing to lose in it
 
   function install(next) {
     // A paste that is still typing was meant for the calculator that goes.
@@ -706,7 +707,7 @@
     // Soon after the last input, and now and then while a program draws.
     if ((unsaved && now - inputAt > 1500) || (screenChanged && inputAt && now - savedAt > 20000)) save();
   }, 250);
-  const changed = () => { unsaved = true; inputAt = performance.now(); };
+  const changed = () => { unsaved = true; untouched = false; inputAt = performance.now(); };
 
   // Save as soon as the firmware has finished with what was typed: about 300 ms after
   // the last key, when it is waiting again. A program that keeps it busy is saved by
@@ -1234,6 +1235,7 @@
     }
     delete stage.dataset.saved;
     install(await model.create(null));
+    untouched = true;
     startBoot();
     unsaved = false;
     inputAt = 0;
@@ -1282,16 +1284,19 @@
     $("state-file").value = "";
     if (file) openState(file, status);
   };
-  /** `say` shows how it goes; `question`, if there is one, is asked before the calculator is replaced. */
-  async function openState(file, say, question = "") {
+  /**
+   * Opens a state file, chosen or dropped; `say` shows how it goes. A file that does not open changes nothing. Then
+   * comes the question, as the calculator on the page is gone afterwards, unless nothing was done with it yet.
+   */
+  async function openState(file, say) {
     try {
       say("Opening…");
       const record = await model.readState(file);
       const other = model.otherRom?.(record);
       if (other) throw new Error(`it belongs to another ${other}`);
       if (!model.usable(record)) throw new Error("it was saved by another version of this page");
-      if (question && !confirm(question)) { say(""); return; }
       const next = await model.revive(record, await model.create(null));
+      if (!untouched && !confirm("Open this saved calculator? It replaces the one on this page.")) { say(""); return; }
       install(next);
       settings.close();
       say("");
@@ -1309,8 +1314,7 @@
   /** A state file dropped on the page. */
   async function dropState(file) {
     if (!calc || $("state-open").disabled) return;
-    await openState(file, text => notice(text, !!text),
-      "Open this saved calculator? It replaces the one on this page.");
+    await openState(file, text => notice(text, !!text));
   }
 
   // ------------------------------------------------------------ start
@@ -1397,7 +1401,7 @@
       message = `This browser is not letting this page store data (${error?.message || error}). ` +
         "Use Save State As in Settings to keep your work.";
     }
-    let restored = false, failed = false;
+    let restored = false, failed = false, carried = false;
     restarted = false;
     const said = agreed(), other = record && !readOnly && !said && model.otherRom?.(record);
     if (other && !confirm(`The saved calculator belongs to another ${other}. Start a new one in its place? ` +
@@ -1428,7 +1432,7 @@
         } else try {
           if (!files) throw new Error("The saved calculator could not be opened.");
           next = await model.create(files);
-          failed = true;
+          carried = failed = true;
           readOnly ||= "kept";
           restarted = readOnly === "kept";
           message = DAMAGED(model.holdsFiles(files));
@@ -1445,6 +1449,7 @@
       message = "This calculator is already open in another tab. Changes made here are not saved.";
     }
     install(next);
+    untouched = !restored && !carried;
     if (restored) {
       notice("");
       checkPower();

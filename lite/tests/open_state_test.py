@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Open State asks before it replaces the calculator on the page, as a state file dropped on the page does.
+
+    python3 lite/tests/open_state_test.py [chromium] [firefox] [--models 35s,30b] [--site]
+
+It drives the pages in build/, opened as files, or with --site the web site in build/site/. A calculator is saved to a
+file and goes on; then the file is opened. A no (Cancel, or Esc) leaves the calculator as it is, also in the browser's
+storage; so does a damaged file, which is refused without a question. A yes opens it. A calculator that nothing was done
+with yet has nothing to lose and is replaced without a question; one that was loaded again is not such a one.
+"""
+import argparse
+import asyncio
+import sys
+from pathlib import Path
+
+from PIL import ImageChops
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "site/tests"))
+from served import mark, site  # noqa: E402
+from site_test import FAILURES, Calculator, check, graphing39, prime  # noqa: E402
+
+PAGES = {"10bii": "10biiplus"}
+EQUALS = ("10bii", "30b", "20b")   # the others have Enter
+QUESTION = "Open this saved calculator? It replaces the one on this page."
+
+
+class Asked(Calculator):
+    """Answers the page's questions with `answer` and keeps them."""
+
+    async def open(self, model=None):
+        self.answer, self.asked = True, []
+
+        async def reply(dialog):
+            self.asked.append(dialog.message)
+            await (dialog.accept() if self.answer else dialog.dismiss())
+        self.page = await self.context.new_page()
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.page.on("dialog", lambda dialog: asyncio.ensure_future(reply(dialog)))
+        await self.page.goto(self.address + (mark(model) if model else ""))
+        await self.ready()
+        return self
+
+    async def again(self):
+        await self.js("void (window.before = true, setTimeout(() => location.reload()))")
+        if not await self.until("window.before === undefined", 40):
+            raise RuntimeError("the page was not loaded again")
+        await self.ready()
+
+    async def state(self):
+        async with self.page.expect_download() as coming:
+            await self.js("document.getElementById('state-save').click()")
+        return Path(await (await coming.value).path()).read_bytes()
+
+    async def open_state(self, data, answer):
+        """By Settings; returns the questions, and what Settings says if it is still open."""
+        self.answer, self.asked = answer, []
+        await self.js("document.getElementById('settings-link').click()")
+        await self.page.set_input_files("#state-file", {"name": "x.state", "mimeType": "application/octet-stream", "buffer": data})
+        for _ in range(150):   # until it is opened, refused or left
+            await asyncio.sleep(.2)
+            said = await self.js("document.getElementById('settings').open ? document.getElementById('settings-status').textContent : null")
+            if said != "Opening…" and (said or said is None or self.asked):
+                break
+        await asyncio.sleep(1)
+        said = await self.js("document.getElementById('settings').open ? document.getElementById('settings-status').textContent : null")
+        await self.js("document.getElementById('settings').close()")
+        await asyncio.sleep(1)
+        return self.asked, said
+
+
+def apart(one, other):
+    """How many points of two pictures differ. A cursor or a clock are some of them."""
+    return sum(1 for point in ImageChops.difference(one, other).convert("L").getdata() if point > 40)
+
+
+async def looks(calc, want, other):
+    """Whether the glass shows `want` and not `other`."""
+    for _ in range(10):
+        now = await calc.screen()
+        if apart(now, want) * 2 < apart(now, other):
+            return True
+        await asyncio.sleep(.5)
+    return False
+
+
+async def one(browser, address, model, on_site):
+    name, end = model + (" on the site" if on_site else ""), "=" if model in EQUALS else "Enter"
+    chosen = model if on_site else None
+    contexts = []
+
+    async def fresh():
+        contexts.append(await browser.new_context(viewport={"width": 1100, "height": 850}, accept_downloads=True))
+        return await Asked(contexts[-1], address).open(chosen)
+    try:
+        calc = await fresh()
+        if model == "prime":
+            await prime(calc)
+        elif model == "39gii":
+            await graphing39(calc)
+        await calc.keys("1", "2", end)
+        await calc.stored()
+        kept, data = await calc.screen(), await calc.state()
+        await calc.keys("3", "4", "5", end)
+        await calc.stored()
+        work = await calc.screen()
+        check(f"{name}: the two calculators can be told apart", apart(kept, work) > 20, str(apart(kept, work)))
+        asked, said = await calc.open_state(data[:len(data) * 2 // 3], True)
+        check(f"{name}: a damaged file is refused without a question", not asked and "could not be opened" in (said or ""), f"{asked} {said!r}")
+        check(f"{name}: and changes nothing", await looks(calc, work, kept))
+        asked, said = await calc.open_state(data, False)
+        check(f"{name}: Open State asks, once", asked == [QUESTION], str(asked))
+        check(f"{name}: after a no Settings is still there and says nothing", said == "", repr(said))
+        check(f"{name}: and the calculator stays", await looks(calc, work, kept))
+        await asyncio.sleep(2)   # a save would have come by now
+        await calc.again()
+        check(f"{name}: also when it is loaded again", await looks(calc, work, kept))
+        asked, said = await calc.open_state(data, False)
+        check(f"{name}: it asks for a calculator that was only loaded, too", asked == [QUESTION], str(asked))
+        check(f"{name}: and that one stays as well", await looks(calc, work, kept))
+        asked, said = await calc.open_state(data, True)
+        check(f"{name}: after a yes the file opens", asked == [QUESTION] and said is None and await looks(calc, kept, work), f"{asked} {said!r}")
+        await calc.stored()
+        await calc.again()
+        check(f"{name}: and is the stored calculator now", await looks(calc, kept, work))
+        new = await fresh()
+        asked, said = await new.open_state(data, False)
+        check(f"{name}: a new calculator that nothing was done with is replaced without a question",
+              not asked and said is None and await looks(new, kept, work), f"{asked} {said!r}")
+        await new.keys("3", "4", "5", end)
+        asked, said = await new.open_state(data, False)
+        check(f"{name}: and the one that came is asked for again", asked == [QUESTION], str(asked))
+        check(f"{name}: no errors", not calc.errors + new.errors, str((calc.errors + new.errors)[:3]))
+    except Exception as error:
+        check(f"{name}: ran", False, repr(error)[:400])
+    finally:
+        for context in contexts:
+            await context.close()
+
+
+async def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
+    parser.add_argument("--models", default="prime,39gii,35s,33s,30b,20b,10bii")
+    parser.add_argument("--site", action="store_true")
+    arguments = parser.parse_args()
+    models = arguments.models.split(",")
+
+    async def run(address):
+        async with async_playwright() as playwright:
+            for engine in arguments.engines:
+                print(f"== {engine}", flush=True)
+                browser = await getattr(playwright, engine).launch()
+                for model in models:
+                    await one(browser, address or (ROOT / "build" / f"{PAGES.get(model, model)}.html").as_uri(), model, bool(address))
+                await browser.close()
+    if arguments.site:
+        with site(*models) as address:
+            await run(address)
+    else:
+        await run(None)
+    print(f"\n{len(FAILURES)} failed" if FAILURES else "\nall passed")
+    raise SystemExit(bool(FAILURES))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

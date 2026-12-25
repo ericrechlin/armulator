@@ -361,6 +361,7 @@ async def with_firmware(engine, arguments, work):
     await calc.type("Backspace", "Backspace", "9")
     check("typing goes on", (await calc.bottom() or "").startswith("9"), str(await calc.lines()))
     await page.click("#settings-link")
+    page.once("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))   # it asks before it replaces the calculator
     await page.set_input_files("#state-file", saved)
     await page.wait_for_selector("#settings", state="hidden")
     await calc.until("document.activeElement.id === 'face'")

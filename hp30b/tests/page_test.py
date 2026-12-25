@@ -916,6 +916,7 @@ async def run(engine, arguments, work):
     await calc.type("9")
     await calc.settled()
     await page.click("#settings-link")
+    page.once("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))   # it asks before it replaces the calculator
     await page.set_input_files("#state-file", saved)
     await page.wait_for_selector("#settings", state="hidden")
     await calc.until("document.activeElement.id === 'face'")   # typing goes to the calculator again

@@ -366,6 +366,7 @@ def check_site(rom33, work):
         page_test("a key let go as the page is left", sys.executable, "lite/tests/leave_test.py", "--models", ",".join(there))
         page_test("a calculator loaded while it is off", sys.executable, "lite/tests/off_test.py", "--models", ",".join(there))
         page_test("settings of the site", sys.executable, "lite/tests/settings_test.py", "--site", "--models", ",".join(there))
+        page_test("Open State asks, on the site", sys.executable, "lite/tests/open_state_test.py", "--site", "--models", ",".join(there))
         page_test("no line on the case, on the site", sys.executable, "lite/tests/lines_test.py", "--site", "--models", ",".join(there))
         dotted = [model for model in there if model in ("35s", "33s", "30b", "20b")]
         if dotted:
@@ -444,6 +445,7 @@ def main():
             page_test("screen, sizes and copying", sys.executable, "lite/tests/display_test.py", "--models", ",".join(pages))
             page_test("loading the pages", sys.executable, "lite/tests/loading_test.py", "--models", ",".join(pages))
             page_test("settings of the pages", sys.executable, "lite/tests/settings_test.py", "--models", ",".join(pages))
+            page_test("Open State asks", sys.executable, "lite/tests/open_state_test.py", "--models", ",".join(pages))
             page_test("no line on the case", sys.executable, "lite/tests/lines_test.py", "--models", ",".join(pages))
             page_test("two tabs over plain http", sys.executable, "lite/tests/tabs_test.py", "--models", ",".join(pages))
             if arguments.release:   # a compiler of another version makes another core of the same source
