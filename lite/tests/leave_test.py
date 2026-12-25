@@ -279,6 +279,35 @@ async def a_file(browser, address, model):
     await calc.context.close()
 
 
+# Digits and Backspaces; whenever a frame ends with the glass lit and empty, the calculator is saved.
+SAVED_WHILE_EMPTY = """async () => {
+  const saved = [], make = URL.createObjectURL, wait = ms => new Promise(done => setTimeout(done, ms));
+  URL.createObjectURL = blob => { saved.push(blob); return make.call(URL, blob); };
+  const words = () => new Uint32Array(core.memory.buffer, core.core30b_display(), 31);
+  for (let n = 0; n < 160 && saved.length < 5; n++) {
+    const before = saved.length;
+    lite.press(n % 2 ? BACKSPACE : 26);
+    for (const end = performance.now() + 350; performance.now() < end; await new Promise(requestAnimationFrame))
+      if (saved.length === before && words()[0] && words().subarray(1).every(word => !word)) {
+        document.getElementById("state-save").click();
+        await wait(50);
+      }
+  }
+  URL.createObjectURL = make;
+  return Promise.all(saved.map(async blob => JSON.parse((await blob.text()).split("\\n")[1]).screen?.slice(1).some(word => word) ?? null));
+}"""
+
+
+async def an_empty_glass(browser, address, model):
+    """Saved in the moment after a key when the glass is lit and not written yet: it does not come back empty."""
+    calc = await new(browser, address, model)
+    await calc.keys("1", "2", "3")
+    found = await calc.js(SAVED_WHILE_EMPTY.replace("BACKSPACE", str(constant(model, "BACKSPACE_KEY"))))
+    print(f"      {model}: saved {len(found)} times while the glass was empty", flush=True)
+    check(f"{model}: saved while the glass is empty for a moment, something is on it", bool(found) and all(found), str(found))
+    await calc.context.close()
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
@@ -294,6 +323,8 @@ async def main():
                     tests = [typed_digits]
                     if model in MATRIX:
                         tests += [a_file, every_key]
+                    if model == "30b":
+                        tests.append(an_empty_glass)
                     tests.append(the_on_key if model in FOLDERS else a_repeating_key)
                     for test in tests:
                         try:
