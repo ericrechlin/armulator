@@ -1,0 +1,21 @@
+Modern Emulators, one page for each calculator
+
+Open a page in a web browser. It needs nothing else and works offline.
+
+    prime.html      HP Prime
+    39gii.html      HP 39gII
+    35s.html        HP 35s
+    33s.html        HP 33s
+    30b.html        HP 30b
+    20b.html        HP 20b
+    10biiplus.html  HP 10bII+, with the firmware that adds RPN
+
+The browser keeps each calculator as you leave it. It belongs to the place the
+page is in: put a new version into the same folder. Save State As in Settings
+makes a file of it, for another browser or computer.
+
+SHA256SUMS has the checksums. License: GNU General Public License, version 2 or
+later, see LICENSE; About in each page names the parts with terms of their own.
+
+Not affiliated with or endorsed by HP Inc.
+HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.

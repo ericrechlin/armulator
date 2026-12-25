@@ -9,8 +9,9 @@ build/modern-emulators-VERSION-site.zip, or the sources into build/modern-emulat
     python3 lite/pack.py --site --built
     python3 lite/pack.py --source                the sources; builds nothing
 
-The pages' ZIP holds one folder with the pages, the license and SHA256SUMS over
-all of them; the site's holds what goes into a folder of the web server; the
+The pages' ZIP holds one folder with the pages, README.txt, the license and
+SHA256SUMS over all of them; the site's holds what goes into a folder of the web
+server, and a README.txt; the
 sources' holds one folder with every file of the last commit. Every
 file has the date and time of its last change (lite/times.py), so the same pages
 give the same ZIP. A page that asks for its firmware is never packed: without
@@ -56,6 +57,11 @@ def write(output, files, folder=""):
     print(f"{hashlib.sha256(output.read_bytes()).hexdigest()}  {output.name} ({output.stat().st_size:,} bytes)")
 
 
+def readme(kind):
+    name = f"lite/readme/{kind}.txt"
+    return (ROOT / name).read_bytes(), times.newest(name)
+
+
 def pack(folder, output):
     """Write the ZIP `output` from the pages in `folder`."""
     missing = [model for model in PAGES if not (folder / PAGES[model]).is_file()]
@@ -63,6 +69,7 @@ def pack(folder, output):
         sys.exit(f"No page in {folder.name}/ for: {', '.join(missing)}")
     files = {name: ((folder / name).read_bytes(), times.page(model)) for model, name in PAGES.items()}
     files["LICENSE"] = ((ROOT / "LICENSE").read_bytes(), times.newest("LICENSE"))
+    files["README.txt"] = readme("lite")
     sums = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, (data, _) in sorted(files.items()))
     files["SHA256SUMS"] = (sums.encode(), max(changed for _, changed in files.values()))
     print(sums, end="")
@@ -81,7 +88,7 @@ def pack_site(folder, output):
         name for name in json.loads(there[f"models/{model}.json"])["payload"]["files"] if "/" not in name and not name.endswith(".wasm")]]
     if asking:
         sys.exit(f"Built without firmware: {', '.join(asking)}")
-    write(output, {name: (data, changed[name]) for name, data in there.items()})
+    write(output, {**{name: (data, changed[name]) for name, data in there.items()}, "README.txt": readme("site")})
 
 
 def pack_source(output, root=ROOT):

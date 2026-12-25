@@ -88,10 +88,10 @@ with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.String
 
 files = {name.partition("/")[2]: entry for name, entry in lite.items()}
 check("the seven pages, the license and the sums, in one folder",
-      set(files) == {*pack.PAGES.values(), "LICENSE", "SHA256SUMS"} and {name.partition("/")[0] for name in lite} == {pack.FOLDER})
+      set(files) == {*pack.PAGES.values(), "LICENSE", "README.txt", "SHA256SUMS"} and {name.partition("/")[0] for name in lite} == {pack.FOLDER})
 sums = dict(reversed(line.split("  ")) for line in files["SHA256SUMS"][0].decode().splitlines())
 check("the sums are right and leave none out", sums == {name: hashlib.sha256(entry[0]).hexdigest() for name, entry in files.items() if name != "SHA256SUMS"})
-check("the site's page, script, license and seven calculators", set(web) == {"index.html", "site.js", "LICENSE", *(f"models/{model}.json" for model in pack.PAGES)})
+check("the site's page, script, license, read me and seven calculators", set(web) == {"index.html", "site.js", "LICENSE", "README.txt", *(f"models/{model}.json" for model in pack.PAGES)})
 check("the same pages give the same ZIP", all(same), same)
 check("a missing page is named, and there is no ZIP", "33s" in said[0] and "33s" in said[1] and not third, said)
 check("without the whole history there are no dates", "history" in shallow, shallow)
@@ -124,6 +124,10 @@ for model, page in pack.PAGES.items():
             early.append(f"{name} {exact}, but {least} to {now}")
 check("no page is dated before its newest source or after the last commit", not early, early)
 check("the license and the site's script have their own time", files["LICENSE"][2] == web["LICENSE"][2] == last("LICENSE") and web["site.js"][2] == last("site/site.js"))
+texts = {kind: (ROOT / f"lite/readme/{kind}.txt").read_bytes() for kind in ("lite", "site")}
+check("each has its own read me, with its own time", files["README.txt"][0] == texts["lite"] and web["README.txt"][0] == texts["site"]
+      and files["README.txt"][2] == last("lite/readme/lite.txt") and web["README.txt"][2] == last("lite/readme/site.txt"))
+check("the pages' read me names every page", all(page in texts["lite"].decode() for page in pack.PAGES.values()))
 check("the sums and the site's page are as new as what they list",
       files["SHA256SUMS"][2] == max(entry[2] for name, entry in files.items() if name != "SHA256SUMS")
       and web["index.html"][2] >= max(entry[2] for name, entry in web.items() if name.startswith("models/")))
