@@ -24,6 +24,8 @@ from site_test import FAILURES, Calculator, check, graphing39, prime  # noqa: E4
 
 PAGES = {"10bii": "10biiplus"}
 EQUALS = ("10bii", "30b", "20b")   # the others have Enter
+LOADING = "document.getElementById('load-dialog').dataset.state"
+PROGRAM = b"EXPORT ONE()\r\nBEGIN\r\n  RETURN 1;\r\nEND;\r\n"
 QUESTION = "Open this saved calculator? It replaces the one on this page."
 
 
@@ -132,6 +134,16 @@ async def one(browser, address, model, on_site):
         await new.keys("3", "4", "5", end)
         asked, said = await new.open_state(data, False)
         check(f"{name}: and the one that came is asked for again", asked == [QUESTION], str(asked))
+        if model == "prime":   # what comes onto its drive counts, too, as the first thing done with a new one
+            loaded = await fresh()
+            await loaded.js("document.getElementById('load-link').click()")
+            await loaded.page.set_input_files("#load-input", {"name": "ONE.txt", "mimeType": "text/plain", "buffer": PROGRAM})
+            await loaded.until(f"{LOADING} === 'review'", 60)
+            await loaded.js("document.getElementById('load-send').click()")
+            done = await loaded.until(f"{LOADING} === 'done'", 240)
+            await loaded.js("document.getElementById('load-dialog').close()")
+            asked, said = await loaded.open_state(data, False)
+            check(f"{name}: a new calculator that a program was loaded to is asked for", done and asked == [QUESTION], f"{done} {asked} {said!r}")
         check(f"{name}: no errors", not calc.errors + new.errors, str((calc.errors + new.errors)[:3]))
     except Exception as error:
         check(f"{name}: ran", False, repr(error)[:400])
