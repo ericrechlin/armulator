@@ -3,7 +3,7 @@
 Emulators of HP's later calculators, with ARM and other processors. Each runs HP's own firmware on an
 emulated processor, in one HTML page that works offline.
 
-Version 1.0.
+Version 1.1.
 
 | Model | Folder | What it needs to build |
 | --- | --- | --- |
@@ -55,13 +55,13 @@ PATH, or `EMSDK`).
 This also works from the source package, without git. `lite/pack.py` and `check.py` need the
 repository with its history.
 
-All seven pages in one ZIP, `build/modern-emulators-1.0-lite.zip`, with a README.txt, the
+All seven pages in one ZIP, `build/modern-emulators-1.1-lite.zip`, with a README.txt, the
 license and SHA256SUMS:
 
     python3 lite/pack.py                       # builds them first; --built packs what is in build/
 
-`--site` packs the web site below into `build/modern-emulators-1.0-site.zip` instead, and `--source`
-every file of the last commit into `build/modern-emulators-1.0-source.zip`. Each file in
+`--site` packs the web site below into `build/modern-emulators-1.1-site.zip` instead, and `--source`
+every file of the last commit into `build/modern-emulators-1.1-source.zip`. Each file in
 them has the date and time of its last change: the newest commit among the files it is made of.
 
 ## Web site
