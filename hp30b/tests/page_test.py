@@ -9,6 +9,7 @@ the page carrying the ROM starts by itself.
 """
 import argparse
 import asyncio
+import json
 import re
 import sys
 import tempfile
@@ -604,8 +605,15 @@ async def not_opened(page, arguments):
 
     await again(second, fail=True)
     await said(second)
+    kept = await stored(second)
     await second.page.click("#settings-link")
-    await second.page.click("#reset")
+    # The stored one goes out as a file, then the page asks, and only a yes starts the new one: what is typed before is not on it.
+    async with second.page.expect_event("dialog"):
+        async with second.page.expect_download() as download:
+            await second.page.click("#reset")
+    file = Path(await (await download.value).path()).read_bytes()
+    check("New Calculator makes the one that does not open a file first", list(file.split(b"\n", 2)[2]) == json.loads(kept)[1], f"{len(file)} bytes")
+    await second.until("!document.querySelector('#status').textContent")
     await second.number()
     await second.type("12")
     await second.until("!lite.unsaved()")
