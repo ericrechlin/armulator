@@ -48,7 +48,7 @@ import build as lite  # noqa: E402
 sys.path.insert(0, str(ROOT / "hp39gii/tools"))
 import fetch_firmware  # noqa: E402
 
-PRIME_TESTS = ("test_paste", "test_brackets", "test_held", "test", "test_touch", "test_files", "test_dpad", "test_drop", "test_compact",
+PRIME_TESTS = ("test_paste", "test_brackets", "test_held", "test", "test_touch", "test_files", "test_dpad", "test_drop", "test_clock", "test_compact",
                "test_wheel", "test_labels", "test_places", "test_lastcalc")
 # In Node, with the files of prime/tools/build-web.sh.
 PRIME_NODE_TESTS = ("web/link-proof.mjs", "web/scan-proof.mjs", "web/calculator-check.mjs", "web/usb-check.mjs", "web/jit-check.mjs",
@@ -60,7 +60,7 @@ NOT_TESTED = 77   # the exit code of a test that left something out
 SECONDS = {"prime test_paste": 640, "prime test_places": 530, "prime test_brackets": 485, "39gii page": 440, "prime test": 380,
            "site page": 250, "prime test_touch": 230, "prime test_held": 225, "screen, sizes and copying": 215, "30b page": 215,
            "prime test_files": 205, "20b page": 195, "prime test_drop": 120, "35s page": 105, "10bII+ page": 100, "prime test_dpad": 70,
-           "prime test_compact": 75, "33s page": 68, "prime test_wheel": 62, "prime test_labels": 57}
+           "prime test_compact": 75, "prime test_clock": 60, "33s page": 68, "prime test_wheel": 62, "prime test_labels": 57}
 ALONE = ("test_files", "test_lastcalc", "web/calculator-check.mjs")   # the Prime's tests that measure time
 JOBS = 8
 # What each model needs from the web: its name, the file, and the script that gets it. (The Prime's go to their own place.)

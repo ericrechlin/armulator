@@ -104,16 +104,16 @@ fn a_stub_handler_is_delivered_at_the_exact_step() {
     assert_eq!(svc::timer_handler(), Some(stub), "the remembered handler");
     assert!(svc::timer_enabled(), "Initialize implies enable (timer.c:174)");
 
-    // Reload 1 at 80 steps/tick: tick 1 (step 80) counts 1 -> 0, tick 2
-    // (step 160) completes the cycle. The boundary that would deliver it is
-    // the entry of step 161 — outside this run, so nothing has been delivered.
+    // Reload 1 at the boot speed: tick 1 (step 62) counts 1 -> 0, tick 2
+    // (step 123) completes the cycle. The boundary that would deliver it is
+    // the entry of step 124 — outside this run, so nothing has been delivered.
     // The scratch slots sit inside the loaded image, so the marker word's
     // "untouched" value is the image's own code byte there — captured now,
     // compared after the run.
     let marker_before = peek32(&soc, marker);
     arm(&mut soc, 1);
-    let report = soc.run(160);
-    assert_eq!(report.steps, 160);
+    let report = soc.run(123);
+    assert_eq!(report.steps, 123);
     assert_eq!(report.callbacks, 0, "no boundary inside the run delivers");
     assert_eq!(soc.timer_pending, 1, "one completed cycle is due");
     assert_eq!(peek32(&soc, marker), marker_before, "the stub has not run");
@@ -125,7 +125,7 @@ fn a_stub_handler_is_delivered_at_the_exact_step() {
     // instruction of their own, so the marker is written and the interrupted
     // flow is resumed inside the six.
     let report = soc.run(6);
-    assert_eq!(report.steps, 166);
+    assert_eq!(report.steps, 129);
     assert_eq!(report.callbacks, 1, "delivered exactly once");
     assert_eq!(soc.timer_pending, 0, "the due cycle was consumed");
     assert!(soc.callback_frames.is_empty(), "the frame was popped on return");
@@ -195,7 +195,7 @@ fn callbacks_suppressed_when_the_irq_is_disabled() {
     soc.cpu.r = saved_r;
     soc.cpu.cpsr = saved_cpsr;
 
-    let report = soc.run(200); // past the 160-step cycle boundary
+    let report = soc.run(200); // past the 123-step cycle boundary
     assert_eq!(report.callbacks, 0, "a masked irq delivers nothing");
     assert!(
         report.callbacks_suppressed >= 1,
@@ -212,15 +212,14 @@ fn callbacks_suppressed_when_the_irq_is_disabled() {
 
 /// The measured native delivery constant at the 2,000,000-step budget: the
 /// firmware starts the timer at its own bring-up step, so the count is not
-/// `steps / 13_040` — it is exact and reproducible, and Task 6 asserts the
+/// `steps / 10_000` — it is exact and reproducible, and Task 6 asserts the
 /// same number in wasm (the spec's cross-parity "same step in native and
 /// wasm").
 ///
-/// N = 123, measured on this fixture after P3: `GetActiveLCD` hands out the
+/// N = 161, measured on this fixture after P3: `GetActiveLCD` hands out the
 /// real 320x240x4 pane during early bring-up, shifting the firmware's timer
-/// start write from step 81,808 to step 389,045 (`(2,000,000 − 389,045) ÷ 80
-/// = 20,136` ticks elapsed by 2M, and `20,136 ÷ 163 = 123` completed
-/// 13,040-step cycles).
+/// start write from step 81,808 to step 389,045 (`(2,000,000 − 389,045) ÷ 10,000
+/// = 161` completed cycles by 2M).
 #[test]
 fn native_delivery_count_at_two_million() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -229,7 +228,7 @@ fn native_delivery_count_at_two_million() {
     soc.cpu.bus.timer.set_steps_per_tick(80);
     let report = soc.run(2_000_000);
     assert_eq!(report.steps, 2_000_000, "the timed boot runs to the budget");
-    assert_eq!(report.callbacks, 123, "N: the measured native delivery count");
+    assert_eq!(report.callbacks, 161, "N: the measured native delivery count");
     eprintln!(
         "N measurement: callbacks={}, first_suppressed={:?}, ticks={}, pending={}",
         report.callbacks, report.callback_first_suppressed, report.ticks, report.timer_pending

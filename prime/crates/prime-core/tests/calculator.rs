@@ -13,7 +13,7 @@ const KEY_PLUS: u16 = 185;
 const KEY_ENTER: u16 = 13;
 const KEY_APPS: u16 = 177;
 
-/// 800 steps per 80 µs tick: a 10 MIPS calculator. At the 1 MIPS default the
+/// 800 steps per 80 µs: a 10 MIPS calculator. At the 1 MIPS default the
 /// firmware cannot keep up with a finger, and gestures get lost.
 const STEPS_PER_TICK: u32 = 800;
 
@@ -110,6 +110,19 @@ fn a_fresh_calculator_walks_through_its_first_run_setup_in_english() {
         [2303913743018025563, 13930505094996451575],
         "language list, English home"
     );
+}
+
+/// The firmware switches the calculator off after five minutes without input, by
+/// its own millisecond counter; the time here is the clock's.
+#[test]
+fn left_alone_it_switches_off_after_five_minutes() {
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(mut soc) = calculator(false) else { return };
+    press(&mut soc, KEY_1);
+    run(&mut soc, 295_000);
+    assert!(!svc::powered_off(), "on after 295 s");
+    run(&mut soc, 10_000);
+    assert!(svc::powered_off(), "off after 305 s");
 }
 
 /// `run_fast` is an optimisation, not another calculator: after the same input

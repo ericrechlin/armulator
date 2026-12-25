@@ -50,17 +50,23 @@ pub const TCON_MANUAL_UPDATE: u32 = 0x0020_0000;
 /// TCON bit 20: start/stop counting.
 pub const TCON_START: u32 = 0x0010_0000;
 
-/// Executed instructions per timer tick — the deterministic replacement for
-/// an 80 µs host-clock tick.
+/// Executed instructions per 80 µs, the unit the speed is given in; 80 is one
+/// instruction per µs. `GetSysTime` and the sleeps count by it
+/// (`svc::clock_us`).
 ///
-/// The ratio makes the MMIO timer and `GetSysTime` the same clock: the
-/// service handler advances one millisecond per 1000 executed instructions
-/// (`crates/prime-core/src/svc.rs:2189-2194`), and 80 steps per tick gives
-/// 12,500 ticks per 10⁶ steps — exactly 1,000 ms per 10⁶ steps. One virtual
-/// second is 10⁶ steps under both. The counter's default cadence follows from
-/// it: `0xa2 + 1` = 163 ticks per counter cycle, 13,040 steps per cycle,
-/// 76.7 Hz of virtual time.
+/// A tick of the timer is shorter: [`TICKS_PER_10_MS`] of them are 10 ms.
 pub const DEFAULT_STEPS_PER_TICK: u32 = 80;
+
+/// The timer's rate: the firmware takes the 163 ticks of a cycle (it loads
+/// `0xa2`) for 10 ms. It adds 10 to its millisecond counter at each callback
+/// (`0x306073d4`) and reads the part of a cycle as `count * 10 / 163` ms
+/// (`0x307868a4`); TICKS and TEVAL are this counter. The real chip's tick, PCLK /
+/// 256 / 16 or about 61.44 µs, is 0.15 % longer than these 61.35 µs: with the
+/// firmware's own figure TICKS and `GetSysTime` stay together.
+const TICKS_PER_10_MS: u64 = 163;
+
+/// 10 ms in units of 80 µs.
+const UNITS_PER_10_MS: u64 = 125;
 
 /// `INT_TIMER4` — the irq number the firmware registers its deadline
 /// handler against (`InterruptInitialize(14, 0, fn)` at `0x306c3094`).
@@ -91,8 +97,10 @@ pub struct TimerBlock {
     /// TCON bit 20 (cleared by a one-shot cycle end).
     started: bool,
     steps_per_tick: u32,
-    /// Steps accumulated toward the current tick.
-    step_acc: u32,
+    /// Time accumulated toward the current tick: each step adds
+    /// [`TICKS_PER_10_MS`], and a tick takes [`Self::tick_len`] of it. The rest
+    /// stays, so the timer does not drift.
+    step_acc: u64,
     ticks: u64,
     cycles: u64,
 }
@@ -112,17 +120,24 @@ impl TimerBlock {
         }
     }
 
-    /// Instructions per tick; [`DEFAULT_STEPS_PER_TICK`] until changed.
+    /// Instructions per 80 µs; [`DEFAULT_STEPS_PER_TICK`] until changed.
     ///
     /// `n` must be at least 1: a zero ratio would stop the clock while the
-    /// start bit still claims it runs.
+    /// start bit still claims it runs. The part of a tick that has passed stays
+    /// that part, so it is still less than a tick at the new speed.
     pub fn set_steps_per_tick(&mut self, n: u32) {
         assert!(n >= 1, "steps_per_tick must be >= 1, got {n}");
+        self.step_acc = self.step_acc * n as u64 / self.steps_per_tick as u64;
         self.steps_per_tick = n;
     }
 
     pub fn steps_per_tick(&self) -> u32 {
         self.steps_per_tick
+    }
+
+    /// How much of `step_acc` one tick takes.
+    fn tick_len(&self) -> u64 {
+        self.steps_per_tick as u64 * UNITS_PER_10_MS
     }
 
     /// Load `size` bytes of verbatim storage at `off`; bytes outside the
@@ -213,24 +228,30 @@ impl TimerBlock {
         if !self.started {
             return false;
         }
-        self.step_acc += 1;
-        if self.step_acc < self.steps_per_tick {
-            return false;
-        }
-        self.step_acc = 0;
-        self.ticks += 1;
-        if self.counter == 0 {
+        self.step_acc += TICKS_PER_10_MS;
+        let mut completed = false;
+        // At one instruction per 80 µs a step is longer than a tick.
+        while self.started && self.step_acc >= self.tick_len() {
+            self.step_acc -= self.tick_len();
+            self.ticks += 1;
+            if self.counter > 0 {
+                self.counter -= 1;
+                continue;
+            }
             if self.auto_reload {
                 self.counter = self.reload;
             } else {
                 self.started = false;
             }
             self.cycles += 1;
-            true
-        } else {
-            self.counter -= 1;
-            false
+            completed = true;
         }
+        completed
+    }
+
+    /// Steps until `ticks` more ticks are complete, at least 1.
+    fn steps_to(&self, ticks: u64) -> u64 {
+        (self.tick_len() * ticks).saturating_sub(self.step_acc).div_ceil(TICKS_PER_10_MS).max(1)
     }
 
     /// How many of `max` steps can pass before the one that makes a tick.
@@ -238,7 +259,7 @@ impl TimerBlock {
         if !self.started {
             return max;
         }
-        max.min(self.steps_per_tick.saturating_sub(self.step_acc + 1) as u64)
+        max.min(self.steps_to(1) - 1)
     }
 
     pub fn started(&self) -> bool {
@@ -249,7 +270,7 @@ impl TimerBlock {
     /// whether the timer was running during them.
     pub fn pass(&mut self, n: u64, started: bool) {
         if started {
-            self.step_acc += n as u32;
+            self.step_acc += n * TICKS_PER_10_MS;
         }
     }
 
@@ -257,21 +278,22 @@ impl TimerBlock {
     /// completes the counter's cycle. Returns how many; the same as calling
     /// [`Self::on_step`] that often.
     pub fn skip(&mut self, max: u64) -> u64 {
-        let ratio = self.steps_per_tick as u64;
-        let steps = self.step_acc as u64;
-        if !self.started || steps >= ratio {
-            return if self.started { 0 } else { max };
+        if !self.started {
+            return max;
         }
-        let n = max.min(ratio * (self.counter as u64 + 1) - steps - 1);
-        let ticks = (steps + n) / ratio;
-        self.step_acc = ((steps + n) % ratio) as u32;
+        if self.step_acc >= self.tick_len() {
+            return 0;
+        }
+        let n = max.min(self.steps_to(self.counter as u64 + 1) - 1);
+        let passed = self.step_acc + n * TICKS_PER_10_MS;
+        let ticks = passed / self.tick_len();
+        self.step_acc = passed % self.tick_len();
         self.counter -= ticks as u32;
         self.ticks += ticks;
         n
     }
 
-    /// Ticks elapsed since construction (each tick = `steps_per_tick`
-    /// executed instructions while the timer runs).
+    /// Ticks elapsed since construction, while the timer ran.
     pub fn ticks(&self) -> u64 {
         self.ticks
     }

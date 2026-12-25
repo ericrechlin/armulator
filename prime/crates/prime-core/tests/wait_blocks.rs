@@ -169,7 +169,7 @@ fn a_tick_inside_a_critical_section_is_suppressed_and_reported() {
     let (stub, marker) = write_stub(&mut soc, 0, 1);
     let marker_before = peek32(&soc, marker);
     register_handler(&mut soc, stub);
-    arm(&mut soc, 1); // cycle completes at step 160
+    arm(&mut soc, 1); // cycle completes at step 123
     // Hold a critical section across the cycle boundary: the section is a
     // guest object (create it first), and its depth is the delivery mask's
     // second half. Every call keeps the machine fixed (`call_fixed`).
@@ -177,7 +177,7 @@ fn a_tick_inside_a_critical_section_is_suppressed_and_reported() {
     call_fixed(&mut soc, OS_INIT_CRITICAL, [cs, 0, 0, 0]);
     call_fixed(&mut soc, OS_ENTER_CRITICAL, [cs, 0, 0, 0]);
     assert_eq!(svc::critical_depth(), 1, "the depth counts the held section");
-    let report = soc.run(200); // the boundary at step 161 falls inside the section
+    let report = soc.run(200); // the boundary at step 124 falls inside the section
     assert_eq!(report.callbacks, 0, "a tick inside a critical section delivers nothing");
     assert!(
         report.callbacks_suppressed >= 1,
@@ -189,10 +189,10 @@ fn a_tick_inside_a_critical_section_is_suppressed_and_reported() {
         "the first suppressed step is recorded"
     );
     assert_eq!(peek32(&soc, marker), marker_before, "the stub has not run");
-    // Leave the section: the *next* cycle (step 320) delivers at its boundary.
+    // Leave the section: the *next* cycle (step 246) delivers at its boundary.
     call_fixed(&mut soc, OS_LEAVE_CRITICAL, [cs, 0, 0, 0]);
     assert_eq!(svc::critical_depth(), 0, "the depth is back to zero");
-    let report = soc.run(200);
+    let report = soc.run(150); // to step 350: the one after is due at 369
     assert_eq!(report.callbacks, 1, "the next cycle delivers once the section is left");
     assert_eq!(peek32(&soc, marker), 1, "the stub ran");
     assert!(matches!(report.stop, StopReason::Budget), "no fault: {:?}", report.stop);

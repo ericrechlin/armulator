@@ -57,37 +57,148 @@ fn tcnto4_reads_are_synthesized_not_storage() {
     assert_eq!(t.read8(TCNTO4), 0xef);
 }
 
+/// Step until the next tick is complete; whether it completed the cycle.
+fn tick(t: &mut TimerBlock) -> bool {
+    let before = t.ticks();
+    loop {
+        let completed = t.on_step();
+        if t.ticks() != before {
+            assert_eq!(t.ticks(), before + 1, "at the boot speed a step is shorter than a tick");
+            return completed;
+        }
+        assert!(!completed);
+    }
+}
+
 #[test]
-fn the_counter_counts_down_one_per_tick_at_the_ratio() {
+fn a_cycle_of_the_firmwares_reload_is_10_ms() {
+    // 80 instructions per 80 µs: 10,000 instructions are 10 ms, and 163 ticks.
     let mut t = TimerBlock::new();
     t.set_steps_per_tick(80);
     arm(&mut t, 162); // the firmware's own reload, 0xa2
-    for tick in 1..=162u64 {
-        for _ in 0..79 {
-            assert!(!t.on_step(), "the first 79 steps of a tick never fire");
-        }
-        assert!(!t.on_step(), "tick {tick} only decrements the counter");
-        assert_eq!(t.ticks(), tick);
-        assert_eq!(t.cycles(), 0);
+    for step in 1..10_000u64 {
+        assert!(!t.on_step(), "no callback before 10 ms: step {step}");
+        assert_eq!(t.ticks(), step * 163 / 10_000);
+        assert_eq!(t.read32(TCNTO4) as u64, 162 - t.ticks());
     }
-    assert_eq!(t.read32(TCNTO4), 0, "after 162 ticks the counter is at 0");
-    // The 163rd tick completes the cycle: 0 -> reload, one callback due.
-    for _ in 0..79 {
-        assert!(!t.on_step());
-    }
-    assert!(t.on_step(), "the 163rd tick completes the cycle");
-    assert_eq!(t.cycles(), 1);
-    assert_eq!(t.ticks(), 163);
+    assert!(t.on_step(), "the cycle completes at 10 ms");
+    assert_eq!((t.cycles(), t.ticks()), (1, 163));
     assert_eq!(t.read32(TCNTO4), 162, "auto-reload puts the counter back at the buffer value");
+}
+
+#[test]
+fn an_hour_is_360000_cycles_at_any_speed() {
+    for speed in [1u32, 7, 80, 93, 800, 5333, 32_000] {
+        let mut t = TimerBlock::new();
+        t.set_steps_per_tick(speed);
+        arm(&mut t, 162);
+        // An hour is 45,000,000 times 80 µs.
+        let mut left = 45_000_000 * speed as u64;
+        while left > 0 {
+            left -= t.skip(left);
+            if left > 0 {
+                t.on_step();
+                left -= 1;
+            }
+        }
+        assert_eq!((t.cycles(), t.ticks()), (360_000, 163 * 360_000), "at {speed}");
+    }
+}
+
+#[test]
+fn a_change_of_speed_keeps_the_time() {
+    // At any count, just before a tick completes: the rest of it is not more than a tick at the new speed.
+    for (from, to) in [(5333u32, 800u32), (32_000, 800), (800, 5333), (93, 1)] {
+        for passed in 0..=162u64 {
+            let mut t = TimerBlock::new();
+            t.set_steps_per_tick(from);
+            arm(&mut t, 162);
+            let end_of_tick = (from as u64 * 125 * (passed + 1) - 1) / 163;
+            for _ in 0..end_of_tick {
+                t.on_step();
+            }
+            assert_eq!(t.ticks(), passed);
+            t.set_steps_per_tick(to);
+            // The next ten cycles, 100 ms, by skips and steps in turn.
+            let mut left = to as u64 * 1250;
+            while left > 0 {
+                left -= t.skip(left.min(1000));
+                assert!(t.read32(TCNTO4) <= 162, "{from} to {to} after {passed}: {}", t.read32(TCNTO4));
+                if left > 0 {
+                    t.on_step();
+                    left -= 1;
+                }
+            }
+            assert!((10..=11).contains(&t.cycles()), "{from} to {to} after {passed}: {} cycles", t.cycles());
+        }
+    }
+    // Ten minutes with a change every 4 ms.
+    let speeds = [32_000u32, 800, 5333, 93, 1600, 8000, 801];
+    let mut t = TimerBlock::new();
+    arm(&mut t, 162);
+    for i in 0..150_000 {
+        let speed = speeds[i % speeds.len()];
+        t.set_steps_per_tick(speed);
+        let mut left = speed as u64 * 50;
+        while left > 0 {
+            left -= t.skip(left);
+            if left > 0 {
+                t.on_step();
+                left -= 1;
+            }
+        }
+    }
+    assert!((59_998..=60_000).contains(&t.cycles()), "{} cycles in ten minutes", t.cycles());
+}
+
+#[test]
+fn passing_and_skipping_are_the_same_as_stepping() {
+    for speed in [1u32, 2, 3, 80, 93, 801] {
+        let make = || {
+            let mut t = TimerBlock::new();
+            t.set_steps_per_tick(speed);
+            arm(&mut t, 5);
+            t
+        };
+        let (mut stepped, mut passed, mut skipped) = (make(), make(), make());
+        let state = |t: &TimerBlock| (t.ticks(), t.cycles(), t.read32(TCNTO4));
+        let mut at = 0u64;
+        for size in (1..2_000u64).map(|i| i * 37 % 211 + 1) {
+            for _ in 0..size {
+                stepped.on_step();
+            }
+            let mut left = size;
+            while left > 0 {
+                let n = passed.room(left);
+                passed.pass(n, true);
+                left -= n;
+                if left > 0 {
+                    passed.on_step();
+                    left -= 1;
+                }
+            }
+            left = size;
+            while left > 0 {
+                left -= skipped.skip(left);
+                if left > 0 {
+                    skipped.on_step();
+                    left -= 1;
+                }
+            }
+            at += size;
+            assert_eq!(state(&passed), state(&stepped), "speed {speed}, step {at}: room and pass");
+            assert_eq!(state(&skipped), state(&stepped), "speed {speed}, step {at}: skip");
+        }
+        assert!(stepped.cycles() > 3);
+    }
 }
 
 #[test]
 fn a_stopped_timer_freezes() {
     let mut t = TimerBlock::new();
-    t.set_steps_per_tick(1);
     arm(&mut t, 10);
     for _ in 0..3 {
-        t.on_step();
+        tick(&mut t);
     }
     assert_eq!(t.read32(TCNTO4), 7);
     t.write32(TCON, TCON_AUTO_RELOAD); // start bit cleared
@@ -101,17 +212,16 @@ fn a_stopped_timer_freezes() {
 #[test]
 fn one_shot_mode_stops_at_cycle_end() {
     let mut t = TimerBlock::new();
-    t.set_steps_per_tick(1);
     t.write32(TCNTB4, 2);
     t.write32(TCON, TCON_MANUAL_UPDATE); // latch, auto-reload off
     t.write32(TCON, TCON_START); // start, auto-reload off
-    assert!(!t.on_step()); // 2 -> 1
-    assert!(!t.on_step()); // 1 -> 0
-    assert!(t.on_step(), "counter at 0 with no reload: the one cycle fires");
+    assert!(!tick(&mut t)); // 2 -> 1
+    assert!(!tick(&mut t)); // 1 -> 0
+    assert!(tick(&mut t), "counter at 0 with no reload: the one cycle fires");
     assert_eq!(t.cycles(), 1);
     assert_eq!(t.ticks(), 3);
     assert_eq!(t.read32(TCNTO4), 0);
-    for _ in 0..100 {
+    for _ in 0..1_000 {
         assert!(!t.on_step(), "the timer is stopped after its one cycle");
     }
     assert_eq!(t.cycles(), 1);
@@ -121,17 +231,16 @@ fn one_shot_mode_stops_at_cycle_end() {
 #[test]
 fn manual_update_latches_the_buffer() {
     let mut t = TimerBlock::new();
-    t.set_steps_per_tick(1);
     t.write32(TCNTB4, 5);
     assert_eq!(t.read32(TCNTO4), 0, "a bare TCNTB4 write does not move the counter");
     t.write32(TCON, TCON_MANUAL_UPDATE);
     assert_eq!(t.read32(TCNTO4), 5, "manual update latches TCNTB4 into the counter");
     t.write32(TCON, TCON_START);
     for _ in 0..5 {
-        t.on_step();
+        tick(&mut t);
     }
     assert_eq!(t.read32(TCNTO4), 0, "the counter counted down from the latched 5");
-    assert!(t.on_step(), "the cycle completes exactly where the latch said");
+    assert!(tick(&mut t), "the cycle completes exactly where the latch said");
     assert_eq!(t.cycles(), 1);
 }
 
@@ -142,14 +251,10 @@ fn the_ratio_is_honoured() {
     t.set_steps_per_tick(1);
     assert_eq!(t.steps_per_tick(), 1);
     arm(&mut t, 162);
-    for step in 1..=163u64 {
-        let completed = t.on_step(); // every single step is a tick now
-        assert_eq!(t.ticks(), step);
-        if step == 163 {
-            assert!(completed, "a 163-step cycle at reload 162");
-        } else {
-            assert!(!completed);
-        }
+    for step in 1..=125u64 {
+        // One instruction per 80 µs: 125 of them are 10 ms.
+        assert_eq!(t.on_step(), step == 125, "step {step}");
+        assert_eq!(t.ticks(), step * 163 / 125);
     }
     assert_eq!(t.cycles(), 1);
     // A zero ratio would stop the clock while claiming to run — refused.
@@ -220,21 +325,42 @@ fn the_block_is_no_longer_unmapped() {
 
 #[test]
 fn ticks_advance_with_executed_instructions() {
-    // Armed before the run: 13,040 steps at 80 steps/tick is exactly the
+    // Armed before the run: 10,000 steps at the boot speed are 10 ms, the
     // 163-tick cycle of reload 0xa2 — one cycle completes on the last step.
     let Some(mut soc) = boot() else { return };
     soc.cpu.bus.timer.set_steps_per_tick(80);
     arm_through_the_bus(&mut soc);
-    let report = soc.run(13_040);
-    assert_eq!(report.steps, 13_040, "the run ends on the budget, not a fault");
+    let report = soc.run(10_000);
+    assert_eq!(report.steps, 10_000, "the run ends on the budget, not a fault");
     assert_eq!(report.ticks, 163, "one full counter cycle of ticks");
     assert!(report.timer_pending >= 1, "one cycle completed and is pending");
     // The start bit never set: time never starts. The firmware arms the
-    // timer later than this budget (measured: no MMIO at 13,040 steps), so
+    // timer later than this budget (measured: no MMIO at 10,000 steps), so
     // the report's zero is the block's own, not the firmware's.
     let Some(mut soc) = boot() else { return };
     soc.cpu.bus.timer.set_steps_per_tick(80);
-    let report = soc.run(13_040);
+    let report = soc.run(10_000);
     assert_eq!(report.ticks, 0, "with the start bit never set, no tick elapses");
     assert_eq!(report.timer_pending, 0);
+}
+
+/// The firmware's millisecond counter, which TICKS and TEVAL show, runs with the
+/// clock that `GetSysTime` and the sleeps use: 0x306073c8 adds 10 to it at each
+/// callback.
+#[test]
+fn the_firmwares_milliseconds_are_the_clocks() {
+    const MILLISECONDS: u32 = 0x30d6_9dc0;
+    let _serial = support::SERIAL.lock().unwrap_or_else(|held| held.into_inner());
+    prime_core::svc::reset();
+    let Some(mut soc) = boot() else { return };
+    let read = |soc: &mut prime_core::Soc| {
+        (soc.cpu.bus.read32(MILLISECONDS) as i64, prime_core::svc::clock_ms(&soc.cpu) as i64)
+    };
+    soc.run(5_000_000);
+    let (counted, clock) = read(&mut soc);
+    soc.run(20_000_000);
+    let (counted_later, clock_later) = read(&mut soc);
+    let (counted, clock) = (counted_later - counted, clock_later - clock);
+    assert!(clock >= 19_000, "{clock} ms passed");
+    assert!((counted - clock).abs() <= 20, "the firmware counted {counted} ms in {clock} ms");
 }

@@ -1846,8 +1846,8 @@ pub fn powered_off() -> bool {
 }
 
 /// Milliseconds of virtual time since boot. Executed instructions are the only
-/// clock, scaled so it agrees with the timer block: one tick is 80 µs, whatever
-/// number of steps that takes.
+/// clock, scaled by the speed (`TimerBlock::steps_per_tick`, the steps in 80 µs); the
+/// timer block counts its own, shorter ticks by the same steps.
 pub fn clock_ms(cpu: &Cpu) -> u64 {
     clock_us(cpu) / 1000
 }

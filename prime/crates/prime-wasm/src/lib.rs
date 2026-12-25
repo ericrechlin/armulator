@@ -401,7 +401,7 @@ pub extern "C" fn prime_disk_ptr() -> *const u8 {
 
 // ---------------------------------------------------------------- time
 
-/// Set how many instructions make one 80 µs timer tick, i.e. the speed of the
+/// Set how many instructions make 80 µs, i.e. the speed of the
 /// emulated CPU: `steps / 80` MIPS. Works at any time; the calculator's clock
 /// continues from where it is. 0 = done, 1 = refused.
 #[no_mangle]

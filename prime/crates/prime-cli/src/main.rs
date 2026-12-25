@@ -2655,7 +2655,7 @@ fn feed_budget(
 fn parse_steps_per_tick(text: &str) -> Result<u32, String> {
     match text.trim().parse::<u32>() {
         Ok(n) if n >= 1 => Ok(n),
-        Ok(_) => Err("--steps-per-tick must be at least 1 instruction per tick".to_string()),
+        Ok(_) => Err("--steps-per-tick must be at least 1 instruction per 80 µs".to_string()),
         Err(_) => Err(format!("--steps-per-tick needs an integer, got {text:?}")),
     }
 }
@@ -2719,7 +2719,7 @@ mod tests {
     #[test]
     fn steps_per_tick_parses_and_refuses_zero() {
         assert_eq!(parse_steps_per_tick("80"), Ok(80));
-        assert_eq!(parse_steps_per_tick("1"), Ok(1), "one instruction per tick is legal");
+        assert_eq!(parse_steps_per_tick("1"), Ok(1), "one instruction per 80 µs is legal");
         assert!(parse_steps_per_tick("0").is_err(), "a zero ratio stops the clock");
         assert!(parse_steps_per_tick("eighty").is_err());
         assert!(parse_steps_per_tick("-5").is_err());
@@ -2768,8 +2768,8 @@ mod tests {
     // genuine wrong switch still opens the window.
     //
     // The tests below drive that boundary deterministically with the
-    // `tests/callback.rs` machinery (arm the timer with reload 1 at 80
-    // steps/tick: the cycle completes during step 160, so step 161's entry
+    // `tests/callback.rs` machinery (arm the timer with reload 1 at the boot
+    // speed: the cycle completes during step 123, so step 124's entry
     // delivers) and then hand the prepared machine to [`audit_walk`] with the
     // interrupted flow parked on a Thumb `blx`.
 
@@ -2914,8 +2914,8 @@ mod tests {
     /// Prepare a machine whose very next step is a callback delivery that
     /// preempts a mode-switching instruction.
     ///
-    /// * the timer is armed with reload 1 at 80 steps/tick and runs 160 steps:
-    ///   the cycle completes during step 160, so step 161's **entry** delivers
+    /// * the timer is armed with reload 1 at the boot speed and runs 123 steps:
+    ///   the cycle completes during step 123, so step 124's **entry** delivers
     ///   (the pinned boundary arithmetic of `tests/callback.rs`);
     /// * the irq is enabled and an ARM handler registered, so the delivery
     ///   really happens (and enters ARM state, as the firmware's even handler
@@ -2933,9 +2933,9 @@ mod tests {
         let isr = write_arm_stub(soc, 3, 6);
         register_timer_handler(soc, isr);
         arm_timer(soc, 1);
-        let report = soc.run(160);
-        assert_eq!(report.steps, 160, "the armed timer does not move the boot");
-        assert_eq!(report.callbacks, 0, "the delivering boundary is step 161");
+        let report = soc.run(123);
+        assert_eq!(report.steps, 123, "the armed timer does not move the boot");
+        assert_eq!(report.callbacks, 0, "the delivering boundary is step 124");
         assert_eq!(soc.timer_pending, 1, "one completed cycle is due");
         // Park the interrupted flow on the blx, target odd -> Thumb.
         soc.cpu.r[0] = flow_marker;

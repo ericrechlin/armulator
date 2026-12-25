@@ -211,8 +211,8 @@ pub fn measurements() -> Measurements {
     );
     Measurements {
         lmalloc_at_4m: 736,
-        svc_total_at_4m: 1_898,
-        mmio_reads_at_4m: 64,
+        svc_total_at_4m: 1_983,
+        mmio_reads_at_4m: 65,
         mmio_writes_at_4m: 3,
         timer_reads_2m_to_4m: 41,
     }

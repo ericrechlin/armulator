@@ -27,7 +27,7 @@ Never run it with `PRIME_GOLDEN_WRITE=1` unless a screen is meant to change: tha
 rewrites `hashes.tsv` from what the firmware drew now.
 
 A run is deterministic: replaying twice gives identical bytes. The speed is 800
-steps per 80 µs tick; time in the file is emulated milliseconds.
+steps per 80 µs; time in the file is emulated milliseconds.
 
 | shot | what it shows |
 | --- | --- |

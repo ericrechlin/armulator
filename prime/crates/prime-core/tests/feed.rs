@@ -161,7 +161,7 @@ fn a_duplicate_field_is_refused_by_line() {
 
 /// Arm the timer through the bus the way the firmware does (reload 0xa2,
 /// auto-reload + manual update, then auto-reload + start) — the same sequence
-/// `tests/timer.rs` measures, so a cycle is 163 ticks / 13,040 steps.
+/// `tests/timer.rs` measures, so a cycle is 163 ticks / 10,000 steps.
 fn arm_through_the_bus(soc: &mut prime_core::Soc) {
     soc.cpu.bus.write32(BASE + TCNTB4, 0xa2);
     soc.cpu.bus.write32(BASE + TCON, 0x0060_0000);
@@ -173,7 +173,7 @@ fn the_recorded_ratio_replays_the_delivery_cadence() {
     // The service layer's settings are process-global (`tests/support/mod.rs`).
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let Some(mut soc) = boot() else { return };
-    // A feed recorded at twice the pinned ratio: 160 instructions per tick.
+    // A feed recorded at twice the pinned ratio: 160 instructions per 80 µs.
     let mut recorded = Feed::default_for_boot();
     recorded.ticks_per_step = 2 * DEFAULT_STEPS_PER_TICK;
     let feed = Feed::decode(&recorded.encode()).unwrap();
@@ -182,12 +182,12 @@ fn the_recorded_ratio_replays_the_delivery_cadence() {
     feed.apply_to_svc();
     soc.cpu.bus.timer.set_steps_per_tick(feed.ticks_per_step);
     arm_through_the_bus(&mut soc);
-    let report = soc.run(13_040);
-    assert_eq!(report.steps, 13_040, "the run ends on the budget, not a fault");
-    // At the pinned ratio these 13,040 steps are exactly the 163-tick cycle
+    let report = soc.run(10_000);
+    assert_eq!(report.steps, 10_000, "the run ends on the budget, not a fault");
+    // At the pinned ratio these 10,000 steps are exactly the 163-tick cycle
     // (`tests/timer.rs::ticks_advance_with_executed_instructions`). At the
     // recorded 160 they are half as many ticks, and the cycle no longer closes.
-    assert_eq!(report.ticks, 81, "160 steps per tick halves 13,040 steps to 81 ticks");
+    assert_eq!(report.ticks, 81, "twice the speed halves 10,000 steps to 81 ticks");
     assert_eq!(
         soc.cpu.bus.timer.read32(TCNTO4),
         81,

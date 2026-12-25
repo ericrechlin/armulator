@@ -945,7 +945,7 @@ impl Soc {
         true
     }
 
-    /// Change how many instructions make one 80 µs tick, i.e. the speed of the
+    /// Change how many instructions make 80 µs, i.e. the speed of the
     /// emulated CPU, at any time. The clock continues from where it is.
     pub fn set_speed(&mut self, steps_per_tick: u32) {
         self.cpu.clock_anchor = (self.cpu.instructions, crate::svc::clock_us(&self.cpu));

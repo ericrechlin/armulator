@@ -39,7 +39,7 @@
 //! feed_version 1
 //! image_fnv <u64>
 //! workspace_fnv <u64>
-//! ticks_per_step <u32>              (instructions per tick: the timer ratio)
+//! ticks_per_step <u32>              (instructions per 80 µs: the speed)
 //! steps <u64>
 //! rtc_epoch_secs <u32>
 //! serial <u32>

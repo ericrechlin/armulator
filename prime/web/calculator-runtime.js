@@ -4,7 +4,7 @@
 
 import { Translator } from './machine.js';
 
-/** One timer tick of the hardware is 80 µs. */
+/** The speed is given to the core as instructions per 80 µs. */
 const TICK_MS = 0.08;
 
 /**
