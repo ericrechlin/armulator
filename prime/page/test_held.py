@@ -10,6 +10,7 @@ from the drive. Every press the calculator got must have acted exactly once.
 """
 import argparse
 import asyncio
+import os
 import re
 import sys
 import tempfile
@@ -35,8 +36,19 @@ LINE = "".join(str(i % 10) for i in range(150))
 DELAY, RATE, HELD = .5, 30, 2.0
 
 
+def refused():
+    """How often a container was refused CPU time, of how many periods, and for how long; None where that is not known."""
+    try:
+        counts = dict(line.split() for line in Path("/sys/fs/cgroup/cpu.stat").read_text().splitlines())
+        return [int(counts[name]) for name in ("nr_throttled", "nr_periods", "throttled_usec")]
+    except (OSError, KeyError, ValueError):
+        return None
+
+
 async def hold(calc, key, seconds=HELD, delay=DELAY):
-    """Hold `key` as a PC keyboard does. Returns how many keydown events were sent."""
+    """Hold `key` as a PC keyboard does. Returns how many keydown events were sent. Without enough CPU time the
+    calculator takes fewer of them: what was refused meanwhile is printed, so that a failure names its reason."""
+    before = refused()
     await calc.page.locator("#face").focus()
     start = time.monotonic()
     await calc.page.keyboard.down(key)
@@ -49,6 +61,11 @@ async def hold(calc, key, seconds=HELD, delay=DELAY):
         due += 1 / RATE
     await asyncio.sleep(max(0, start + seconds - time.monotonic()))
     await calc.page.keyboard.up(key)
+    after, load = refused(), f"load of the machine {os.getloadavg()[0]:.0f} on {os.cpu_count()} processors"
+    if before and after:
+        times, periods, took = (b - a for a, b in zip(before, after))
+        load = f"CPU time refused in {times} of {periods} periods, {took / 1000:.0f} ms in all; {load}"
+    print(f"        while {key} was held: {load}", flush=True)
     return events
 
 
