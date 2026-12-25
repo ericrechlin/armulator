@@ -670,6 +670,22 @@ async def model_file_cannot_be_loaded(engine, address):
     await browser.close()
 
 
+async def opened_from_disk(engine, address):
+    """Chromium lets such a page neither change its address nor read the models; Firefox does both."""
+    browser = await engine.launch()
+    for name in ("", "#30b"):
+        calc = Calculator(await browser.new_context(viewport={"width": 1100, "height": 850}), address)
+        calc.page = page = await calc.context.new_page()
+        await page.goto((SITE / "index.html").as_uri() + name)
+        there = await calc.until("'running' in document.getElementById('stage').dataset || !document.getElementById('failed').hidden", 60)
+        said = await calc.js("document.getElementById('status-live').textContent")
+        runs = await calc.js("'running' in document.getElementById('stage').dataset")
+        check(f"from disk{name and ', ' + name}: runs, or in Chromium says that it needs a server and how to start one", there and (
+            runs or engine.name == "chromium" and "opened from disk" in said and "http.server" in said and await page.locator("#failed-text").is_visible()
+            and not await page.locator("#face-loading").is_visible()), repr(said))
+    await browser.close()
+
+
 async def dragging_an_enlarged_calculator(engine, address):
     if engine.name != "chromium":   # only Chromium takes real touches from a test
         return
@@ -1061,6 +1077,7 @@ async def fault_tests(engine, address, only, there):
 FAULTS = {theme_without_storage: ("30b",), leaving_the_keypad: ("30b", "35s"), lists_clicked_with_the_mouse: ("30b",),
           model_list_by_keyboard: ("20b", "30b", "35s"), address_names_the_model: ("10bii", "20b", "30b", "35s"), panel_on_a_small_phone_on_its_side: ("30b",),
           toolbar_on_a_phone: ("30b", "39gii", "prime"), speed_text_fits_the_panel: ("35s",), model_file_cannot_be_loaded: ("30b",),
+          opened_from_disk: ("30b", "35s"),
           dragging_an_enlarged_calculator: ("35s", "prime"), the_corner_resizes_the_calculator: ("30b", "35s"),
           a_drag_of_the_corner_ends: ("30b", "35s"),
           message_names_a_button_that_is_there: ("30b", "prime")}

@@ -12,8 +12,12 @@
   const { read, write } = kept;   // lite/kept.js
 
   // One address for one saved calculator: the folder, never index.html.
+  const rewrite = address => {
+    // Chromium does not let a page opened from disk change its address.
+    try { history.replaceState(history.state, "", address); } catch (error) { if (location.protocol !== "file:") throw error; }
+  };
   if (location.pathname.endsWith("/index.html"))
-    history.replaceState(history.state, "", location.pathname.slice(0, -10) + location.search + location.hash);
+    rewrite(location.pathname.slice(0, -10) + location.search + location.hash);
 
   // The model is in the address after the #, in small letters and digits: #35s, #10biiplus. An address that names
   // none has the model used last; one that names an unknown one, the 35s.
@@ -27,7 +31,7 @@
   const listed = id => SITE_MODELS.find(model => model.id === id);
   const entry = asked() ?? (location.hash ? null : listed(read("armulator:model"))) ?? listed("35s") ?? SITE_MODELS[0];
   const id = entry.id;
-  const nameHere = () => { if (location.hash !== hashOf(entry)) history.replaceState(history.state, "", hashOf(entry)); };
+  const nameHere = () => { if (location.hash !== hashOf(entry)) rewrite(hashOf(entry)); };
   write("armulator:model", id);
   nameHere();
 
@@ -687,6 +691,9 @@
       }
       bundle = JSON.parse(await new Blob(parts).text());
     } catch (error) {
+      if (location.protocol === "file:")
+        throw new Error("this page was opened from disk, and the browser does not let it read the calculators' files. " +
+          "Run python3 -m http.server in the folder with index.html, then open http://localhost:8000.");
       throw new Error(`its file, models/${id}.json, could not be loaded (${error.message})`);
     } finally {
       clearTimeout(timer);
