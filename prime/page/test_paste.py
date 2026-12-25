@@ -57,9 +57,14 @@ KEYLOG = """
       const copy = {};
       for (const name of Object.keys(original)) copy[name] = original[name];
       const queued = original.prime_queued_input, instructions = original.prime_instructions;
+      // How many ms HP's timer for repeating a key still runs, null when it does not; and a way to change it.
+      const peek = at => original.prime_peek32(at) >>> 0;
+      const poke = (at, value) => new DataView(original.memory.buffer).setUint32(original.prime_ram_ptr() + at - (original.prime_ram_base() >>> 0), value, true);
+      const number = () => peek(0x30d6a910) + 0x98, end = () => peek(0x30d6a914) + 16 * (peek(number()) - 1) + 4, ms = () => peek(0x30d69dc0);
+      const repeat = window.__repeat = { peek, poke, number, end, ms, left: () => peek(number()) ? peek(end()) - ms() | 0 : null };
       copy.prime_send_key = (code, down) => {
         const ret = original.prime_send_key(code, down);
-        log.push(['s', code, down, ret, queued(), Number(instructions()), Number(original.prime_clock_ms())]);
+        log.push(['s', code, down, ret, queued(), Number(instructions()), Number(original.prime_clock_ms()), repeat.left()]);
         return ret;
       };
       copy.prime_send_touch = (x, y, phase) => {
@@ -69,6 +74,7 @@ KEYLOG = """
       };
       copy.prime_run_fast = steps => {
         const before = queued();
+        window.__disturb?.(repeat);
         const ret = original.prime_run_fast(steps);
         const after = queued();
         if (after !== before) log.push(['r', before, after, Number(instructions())]);
@@ -83,6 +89,24 @@ KEYLOG = """
 
 
 BRACKETS = 'x:=f()+g({})+h("")+(())+k(m(),"")+START();'
+
+
+RIGHT_KEY, LEFT_KEY, BACKSPACE = 4, 2, 12   # as the firmware numbers them
+# HP's own way of starting a timer again: its end is the whole period from now. Twice, so that it ends when it is wanted.
+DISTURB_LATE = """(() => { let mine = null, at = 0, goal = 0, count = 0; window.__ends = 0;
+  window.__disturb = r => { if (r.left() === null) return; const now = r.ms();
+    if (r.peek(r.end()) !== mine) { at = now; goal = 700 + 10 * (count++ % 19); mine = r.peek(r.end()); }
+    if (now - at < goal - 400 ? now - at >= 300 && mine < at + 600 : mine < at + goal) {
+      if (now - at >= goal - 400) window.__ends++;
+      mine = now + 400; r.poke(r.end(), mine); } }; })()"""
+DISTURB_ENDLESS = "(() => { window.__disturb = r => { if (r.left() !== null && r.left() < 20) r.poke(r.end(), r.ms() + 20); }; })()"
+DISTURB_NONSENSE = "(() => { let seen = false; window.__disturb = r => { seen ||= r.left() !== null; if (seen) r.poke(r.number(), 99); }; })()"
+
+
+async def program_of(calc, title):
+    """The text of the program `title` on the calculator's drive."""
+    drive = await calc.disk()
+    return next((text_of(data) for path, data in drive.items() if path.lower().endswith(f"{title.lower()}.hpprgm")), "").replace("\r\n", "\n")
 
 
 async def set_speed(calc, mips):
@@ -376,9 +400,34 @@ async def session(playwright, name, program, shots, runs=0, busy=0, speed=None, 
             stored = next((text_of(data) for path, data in (await calc.disk()).items() if path.lower().endswith(f"{title.lower()}.hpprgm")), "").replace("\r\n", "\n")
             check(f"at {mips} MIPS an indented line after a comment stays a line", commented.rstrip("\n") in stored,
                   repr(stored[max(stored.find("a:=1"), 0):][:70]))
-            presses = [(entry[1], entry[6]) for entry in log if entry[0] == "s" and entry[2]]
-            near = [later - at for (key, at), (following, later) in zip(presses, presses[1:]) if key == following and 385 <= later - at < 425]
-            check(f"at {mips} MIPS no key is pressed again as its repeat falls due", len(presses) > 60 and not near, f"{len(presses)} presses, after {near} ms")
+            presses = [entry for entry in log if entry[0] == "s" and entry[2]]
+            near = [entry[7] for entry in presses if entry[1] in (RIGHT_KEY, LEFT_KEY, BACKSPACE) and entry[7] is not None and entry[7] < 20]
+            check(f"at {mips} MIPS no arrow or Backspace is pressed as HP's repeat falls due", len(presses) > 60 and not near, f"{len(presses)} presses, {near} ms before")
+
+        # HP starts its timers again when its clock has gone back, so the repeat of an arrow can also fall due long
+        # after 400 ms, at the next arrow: that one moved twice. Here every arrow's timer is started again, to end
+        # 700 to 880 ms after the press.
+        rows = "M:=[" + ",".join(f"[{n % 7},{n % 5},{n % 3}]" for n in range(76)) + "];\nEND_OF_TEXT\n"
+        await calc.keys(HOME, ESC, HOME, wait=1)
+        await calc.new_document(ONE, "ABA")
+        await calc.js(DISTURB_LATE)
+        message = await calc.paste(rows)
+        ends = await calc.js("(() => { window.__disturb = null; return window.__ends; })()")
+        await calc.leave_and_save()
+        stored = await program_of(calc, "ABA")
+        check("arrows act once when HP's repeat falls due late", rows.rstrip("\n") in stored and message.startswith("Typed") and ends >= 70,
+              f"{ends} timers started again; {message} {stored[max(stored.find('M:='), 0):][:90]!r}")
+        # A timer that does not end, and one that cannot be: the paste stops before the arrow and says so.
+        for label, disturb, title in (("does not end", DISTURB_ENDLESS, "ABB"), ("makes no sense", DISTURB_NONSENSE, "ABC")):
+            await calc.keys(HOME, ESC, HOME, wait=1)
+            await calc.new_document(ONE, title)
+            await calc.js(disturb)
+            message = await calc.paste("[[1,2,3],[4,5,6]]\nEND_OF_TEXT\n")
+            await calc.js("window.__disturb = null; window.__repeat.poke(window.__repeat.number(), 0)")
+            await calc.leave_and_save()
+            stored = await program_of(calc, title)
+            check(f"if HP's timer {label}, the paste stops and says so", message.startswith("Stopped") and "could have acted twice" in message
+                  and "[1,2,3" in stored and "END_OF_TEXT" not in stored, f"{message} {stored[-60:]!r}")
 
         # A note: several lines, brackets and quotes, and a character that has no key.
         note = 'Shopping list (draft)\n  - "milk" [2]\n  - {eggs; bread}\nTotal: 3+4*5 ≈ 23\nDone.'
