@@ -11,7 +11,7 @@ Version 1.0.
 | HP 39gII | `hp39gii/` | HP's `firmware.sb`, which the build fetches from hpcalc.org |
 | HP 30b | `hp30b/` | HP's ROM, which the build fetches from hpcalc.org |
 | HP 20b | `hp30b/` | HP's ROM, which the build fetches from hpcalc.org |
-| HP 10bII+ | `hp10bii/` | The firmware with RPN added, which the build fetches from hpcalc.org |
+| HP 10bII+ | `hp10bii/` | The version of the firmware by José González Divassón that adds RPN, which the build fetches from hpcalc.org |
 | HP 35s | `hp35s/` | HP's program image, which the build fetches from hpcalc.org |
 | HP 33s | `hp33s/`, `hp35s/` | HP's program image, which the build fetches from hpcalc.org |
 

@@ -7,7 +7,7 @@
 Needs cargo with the wasm32-unknown-unknown target and Emscripten (emcc on PATH,
 or EMSDK pointing at an SDK).
 
-The page carries the 10bII+ firmware (HP's, with RPN added, from hpcalc.org), which the
+The page carries the 10bII+ firmware (HP's, with RPN added by José González Divassón, from hpcalc.org), which the
 repository does not hold: the build gets it from there (hp30b/tools/fetch_rom.py; one
 download, kept in ~/.cache/armulator). --rom takes a file you have instead, for building
 offline. --no-rom writes build/10biiplus-nofw.html, a page that asks for the file.
@@ -30,7 +30,7 @@ ROM_BYTES = 112 * 1024
 
 CREDITS = """<h3>Credits</h3>
 <ul>
-<li>The calculator runs the 10bII+ firmware, which is HP's with RPN added (an unofficial version from hpcalc.org) and not part of this emulator.</li>
+<li>The calculator runs the 10bII+ firmware, which is HP's with RPN added (an unofficial version by José González Divassón, from hpcalc.org) and not part of this emulator.</li>
 <li>Hardware behavior follows the chip's published register layout.</li>
 </ul>
 <p>Copyright (C) 2026 Eric Rechlin. Licensed under the GNU General Public License,

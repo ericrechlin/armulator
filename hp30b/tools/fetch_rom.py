@@ -7,7 +7,8 @@
 The repository holds no ROM. The 30b's is HP's firmware download
 (https://www.hpcalc.org/details/9898); the 20b's is in HP's development kit
 (https://www.hpcalc.org/details/9553); the 10bII+ firmware is the one on
-https://www.hpcalc.org/details/9880, which adds RPN to HP's (if hpcalc.org has moved the file on, it is tried under /historical/). Each is downloaded once and kept in
+https://www.hpcalc.org/details/9880, the version by José González Divassón,
+which adds RPN to HP's (if hpcalc.org has moved the file on, it is tried under /historical/). Each is downloaded once and kept in
 ~/.cache/armulator. Only a download and a ROM with the expected SHA-256 are
 accepted, and only the ROM is read out of the ZIP: nothing in it is run.
 """
