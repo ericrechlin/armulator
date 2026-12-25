@@ -17,7 +17,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 sys.dont_write_bytecode = True
-from test import CAS, ESC, FAILURES, HOME, PAGE, SHIFT, check, same  # noqa: E402
+from test import CAS, ESC, FAILURES, HOME, PAGE, SHIFT, check, red_file, same  # noqa: E402
 from test_lastcalc import ENTER, attach, first_run  # noqa: E402
 from test_paste import ONE, ZERO, Paster, text_of  # noqa: E402
 
@@ -77,7 +77,8 @@ async def session(playwright, browser, modes, shots, full=False):
             async def paste(text):
                 await calc.js("() => { document.getElementById('status').textContent = ''; }")
                 await calc.js(f"void primeLite.paste({text!r})")
-                await calc.until("document.getElementById('status').textContent.startsWith('Typed')", 60)
+                if not await calc.until("document.getElementById('status').textContent.startsWith('Typed')", 60):
+                    check(f"{browser}, {mode}: pasting {text!r} ends within a minute", False, await calc.js("document.getElementById('status').textContent"))
 
             async def result(enter):
                 """The screen with the result; the entry is empty before and after."""
@@ -210,10 +211,10 @@ async def session(playwright, browser, modes, shots, full=False):
                         entry, shown = await result(paste(text) if how == "pasted" else write(text, 0 if how == "typed fast" else 150))
                         ok = same(numbers[number], shown, RESULT)
                         check(f"{browser}, {mode}: {how}, {text} is {number}", ok)
-                        if shots and not ok:
-                            name = f"{browser}-{mode}-{how}-{cases.index((text, number))}".replace(" ", "-")
-                            entry.save(shots / f"{name}-entry.png")
-                            shown.save(shots / f"{name}-result.png")
+                        if not ok:
+                            file = red_file(f"{browser}-{mode}-{how}-{cases.index((text, number))}")
+                            entry.save(f"{file}-entry.png")
+                            shown.save(f"{file}-result.png")
             check(f"{browser}, {mode}: no page errors", not calc.errors, "; ".join(calc.errors[:3]))
             await calc.context.close()
 

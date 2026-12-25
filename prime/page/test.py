@@ -14,8 +14,10 @@ import base64
 import datetime
 import io
 import math
+import re
 import sys
 import time
+import weakref
 from pathlib import Path
 
 from PIL import Image, ImageChops
@@ -25,6 +27,9 @@ PAGE = Path(__file__).resolve().parents[2] / "build" / "prime.html"
 # Calculator keys, by the numbers of keys.tsv.
 APPS, HOME, ESC, PLOT, CAS, XTTN, SHIFT, ON = 0, 5, 4, 6, 10, 17, 41, 46
 FAILURES = []
+RED = PAGE.parent / "red"      # for every check that failed: a picture of the page, taken as soon as the test waits again
+CALCULATORS = weakref.WeakSet()
+KEEPING = set()
 
 # The page's icons, each loaded and looked at: its size, and how much of it is drawn.
 ICONS = """() => Promise.all([...document.querySelectorAll("link[rel=icon]")].map(link => new Promise(done => {
@@ -47,11 +52,34 @@ def check(name, good, detail=""):
     print(f"{'ok  ' if good else 'FAIL'}  {name}{f' — {detail}' if detail else ''}", flush=True)
     if not good:
         FAILURES.append(name)
+        for calc in list(CALCULATORS):
+            try:
+                KEEPING.add(asyncio.ensure_future(calc.keep_red(name)))
+            except RuntimeError:   # not in a browser's test
+                pass
+
+
+def red_file(name):
+    RED.mkdir(parents=True, exist_ok=True)
+    return RED / f"{Path(sys.argv[0]).stem}-{len(FAILURES)}-{re.sub(r'[^A-Za-z0-9]+', '-', name)[:60]}"
+
 
 
 class Calculator:
     def __init__(self, browser, shots):
         self.browser, self.shots, self.errors, self.count = browser, shots, [], 0
+        self.page = None
+        CALCULATORS.add(self)
+
+    async def keep_red(self, name):
+        """What the page showed when the check `name` failed, and the last things it said, with their times in ms."""
+        file = red_file(name)
+        try:
+            said = await self.js("JSON.stringify([Math.round(performance.now()), document.getElementById('status').textContent, (window.__said || []).slice(-8)])")
+            print(f"      after FAILED {name}: the page's time, its line, what it said before: {said}", flush=True)
+            await self.page.screenshot(path=f"{file}-{id(self) % 997}.png")
+        except Exception as error:   # it may be closed already
+            print(f"      after FAILED {name}: no picture, {str(error)[:80]!r}", flush=True)
 
     async def open(self, context, address=None):
         self.page = await context.new_page()
@@ -85,6 +113,9 @@ class Calculator:
         if not await self.until("'running' in document.getElementById('stage').dataset && !primeLite.booting()"):
             raise RuntimeError("the calculator did not start: " +
                                await self.js("document.getElementById('status').textContent"))
+        await self.js("""() => { if (window.__said) return; window.__said = []; const line = document.getElementById('status');
+            new MutationObserver(() => { if (window.__said.push([Math.round(performance.now()), line.textContent]) > 200) window.__said.splice(0, 100); })
+              .observe(line, { childList: true, characterData: true, subtree: true }); }""")
         await asyncio.sleep(1)
 
     async def saved(self):
