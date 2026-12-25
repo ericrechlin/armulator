@@ -27,12 +27,14 @@ sys.dont_write_bytecode = True
 from test import BODY, ESC, FAILURES, HOME, ON, PAGE, Calculator, check, same  # noqa: E402
 
 ENTER, ONE, TWO = 30, 42, 43
+REPEATING = 2, 7, 8, 12, 19   # the arrows and Backspace
 
 
 class Calc(Calculator):
     async def keys(self, *codes, wait=.6):
-        for code in codes:
-            await self.click(code, .25)
+        for code, following in zip(codes, (*codes[1:], None)):
+            # An arrow or Backspace pressed again about 0.4 s after its last press acts twice: HP's own code.
+            await self.click(code, .6 if code == following and code in REPEATING else .25)
         await asyncio.sleep(wait)
 
     async def message(self):

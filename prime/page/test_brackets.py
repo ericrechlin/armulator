@@ -140,7 +140,12 @@ async def session(playwright, browser, modes, shots, full=False):
                 await calc.click(ENTER, 3)
                 await calc.click(SYMB, 1.5)
                 await calc.keys(12, 12, wait=.6)
-                await refuses("a field with a choice", "A choice is selected on the calculator, not a text field. Nothing was typed.")
+                # The frame round the third field, Option1: the paste is only tried when the arrows have led there.
+                picture = (await calc.screen()).convert("RGB")
+                if all(picture.getpixel((x, y)) == (0, 0, 0) for y in (73, 96) for x in range(75, 165)):
+                    await refuses("a field with a choice", "A choice is selected on the calculator, not a text field. Nothing was typed.")
+                else:
+                    check(f"{browser}: the test did not reach the field with a choice", False)
                 for app, count in LOOKS.items() if full else ():
                     seen = []
                     for by_keys in (True, False):
