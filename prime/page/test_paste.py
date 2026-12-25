@@ -59,7 +59,7 @@ KEYLOG = """
       const queued = original.prime_queued_input, instructions = original.prime_instructions;
       copy.prime_send_key = (code, down) => {
         const ret = original.prime_send_key(code, down);
-        log.push(['s', code, down, ret, queued(), Number(instructions())]);
+        log.push(['s', code, down, ret, queued(), Number(instructions()), Number(original.prime_clock_ms())]);
         return ret;
       };
       copy.prime_send_touch = (x, y, phase) => {
@@ -360,6 +360,25 @@ async def session(playwright, name, program, shots, runs=0, busy=0, speed=None, 
         stored = text_of(next(data for path, data in drive.items() if path.lower().endswith("ac.hpprgm"))).replace("\r\n", "\n")
         check("blank lines and spaces come out as they went in",
               spaced.rstrip("\n") in stored, repr(stored[stored.find("a:=1"):][:60]))
+
+        # HP repeats a key 400 ms after its press if the key is down just then, also when that is the next
+        # press. At about 40 MIPS the Backspaces after a line break came at that distance and took two.
+        commented = "a:=1;\n    // one\n    b:=2;\n   // two\n  c:=3;\nEND_OF_TEXT\n"
+        for mips, title in ((36, "CCA"), (40, "CCB"), (44, "CCC")):
+            await calc.keys(HOME, ESC, HOME, wait=1)
+            await calc.new_document(ONE, title)
+            await set_speed(calc, mips)
+            await calc.js("window.__klog.length = 0")
+            await calc.paste(commented)
+            log = await calc.js("window.__klog")
+            await set_speed(calc, "auto")
+            await calc.leave_and_save()
+            stored = next((text_of(data) for path, data in (await calc.disk()).items() if path.lower().endswith(f"{title.lower()}.hpprgm")), "").replace("\r\n", "\n")
+            check(f"at {mips} MIPS an indented line after a comment stays a line", commented.rstrip("\n") in stored,
+                  repr(stored[max(stored.find("a:=1"), 0):][:70]))
+            presses = [(entry[1], entry[6]) for entry in log if entry[0] == "s" and entry[2]]
+            near = [later - at for (key, at), (following, later) in zip(presses, presses[1:]) if key == following and 385 <= later - at < 425]
+            check(f"at {mips} MIPS no key is pressed again as its repeat falls due", len(presses) > 60 and not near, f"{len(presses)} presses, after {near} ms")
 
         # A note: several lines, brackets and quotes, and a character that has no key.
         note = 'Shopping list (draft)\n  - "milk" [2]\n  - {eggs; bread}\nTotal: 3+4*5 ≈ 23\nDone.'

@@ -491,9 +491,26 @@ function createModel(host) {
     if (!(character in CLOSERS) && character !== '"' || pasting || resetting || programRunning()) return false;
     return open.steps(character, true) > 0 || character !== '"' && editing();
   }
+  /**
+   * Presses a key for a paste. A press starts HP's timer for repeating the key, 400 ms, and letting
+   * go does not stop it: when it ends, HP looks whether the key is down at that moment. The same key
+   * pressed again just then would repeat and act as well, so that a Backspace takes two characters.
+   * The timer can end 2 ms early and be noticed 10 ms late; the paste stays well clear of that.
+   */
+  let pressed = { code: null, at: 0 };
+  async function pastePress(code) {
+    const calc = host.calc(), now = () => Number(calc.machine.ex.prime_clock_ms());
+    while (code === pressed.code && now() - pressed.at >= 380 && now() - pressed.at < 430 && calc.alive && !pasting.stopped) {
+      await breathe();
+      setClock();
+      calc.advance(2);
+    }
+    pressed = { code, at: now() };
+    page.send(code, true);
+  }
   async function tapSettled(code) {
     if (code === KEY_RIGHT || code === KEY_LEFT || code === KEY_DELETE) await settled(150);
-    page.send(code, true);
+    await pastePress(code);
     await settled(1);
     page.send(code, false);
     await settled(1);
@@ -604,7 +621,7 @@ function createModel(host) {
           }
           for (let attempt = 0; attempt < 4; attempt++) {
             const before = watch ? bodyPixels() : null;
-            page.send(code, true);
+            await pastePress(code);
             await settled(1);
             page.send(code, false);
             await settled(op.key === KEY_ENTER ? 150 : 1);  // 300 ms of calculator time after a line break
