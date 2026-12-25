@@ -79,6 +79,26 @@ def check(names, cases=True):
     return faces, problems
 
 
+def reflection(name):
+    """The 20b's reflection ends with the plate it lies on, at the side, and above the foot of the shade that dims it:
+    past either, a line of it shows."""
+    problems, front, sheets = [], None, []
+    for line in read(name):
+        words = line.split()
+        if words[:1] == ["rect"] and words[-3:] == ["gradient", "#111215", "#121316"]:
+            front, sheets = tuple(map(float, words[1:5])), []
+        elif words[:1] == ["path"] and words[1].startswith("#8a8ca4"):
+            sheets.append((float(words[3]), float(words[-1])))
+        elif words[-3:] == ["gradient", "#12131600", "#121316ff"]:
+            side, foot = max(x for x, _ in sheets), max(y for _, y in sheets)
+            if side > front[0] + front[2] + .01:
+                problems.append("%s: the reflection ends at x %s, the plate at %s" % (name, side, front[0] + front[2]))
+            if float(words[2]) + float(words[4]) < foot + .5:
+                problems.append("%s: the reflection ends at y %s, its shade at %s" % (name, foot, float(words[2]) + float(words[4])))
+            sheets = []
+    return problems
+
+
 def overlay(faces, path):
     """Both faces' outlines on one picture, each as a fraction of its own size: the 30b's thick and red, the 20b's
     thin and blue (the overlay's, thin and green). Where they match, only the thin line shows, on the thick one."""
@@ -108,6 +128,7 @@ def main():
     FACES = arguments.faces
     faces, problems = check(["30b.face", "20b.face", "30b-overlay.face"])
     problems += check(["30b-wide.face", "20b-wide.face", "30b-overlay-wide.face"], cases=False)[1]
+    problems += reflection("20b.face") + reflection("20b-wide.face")
     for name, model, stickers in (("30b", "30b", False), ("30b-overlay", "30b", True), ("20b", "20b", False)):
         for end, layout in (("", "tall"), ("-wide", "wide")):
             if (FACES / f"{name}{end}.face").read_text(encoding="utf-8") != G.face(model, stickers, layout):

@@ -568,13 +568,15 @@ def case_20b(f):
     fx, fy, fw, fh, rt, rb = CASE['front']
     across_two_radii(f, fx - 5.5, fy - 5, fw + 11, fh + 8, '#8a8b9e', '#3a3d4a', rt + 5, rb + 5, DITHER % 13)   # the rim
     two_radii(f, *CASE['front'][:4], '#111215', '#121316', *CASE['front'][4:])      # the plate
-    # The reflection: soft slanting sheets, one over another, over the lower right.
+    # The reflection: soft slanting sheets, one over another, over the lower right, to the plate's edge and not over its rim.
+    right = fx + fw
     for step in range(30):
         d = step * 7
         f.path('#8a8ca408' if step < 22 else '#8a8ca40d', [
-            ('M', X(1077), Y(930 + d * 1.6)), ('C', X(860 + d * .4), Y(1180 + d), X(600 + d), Y(1640 + d * .6), X(390 + d * 1.5), Y(1990)),
-            ('L', X(1077), Y(1990))])
-    f.shade(fx, Y(1700), fw, Y(290) + (1 if f.place else 0), '#12131600', '#121316ff')     # the reflection dims toward the foot, not ending in a block
+            ('M', right, Y(930 + d * 1.6)), ('C', X(860 + d * .4), Y(1180 + d), X(600 + d), Y(1640 + d * .6), X(390 + d * 1.5), Y(1990)),
+            ('L', right, Y(1990))])
+    # The reflection dims toward the foot, not ending in a block; the shade goes a little further, so no line of it is left.
+    f.shade(fx, Y(1700), fw, Y(290) + 2, '#12131600', '#121316ff')
     # The light down the left side. A rounded sheet takes the plate's corners, and a square one carries the same
     # shading on from the middle of it, so nothing shows of the sheet's own corners.
     light, plate = '#3c3d4b', '#111215'
