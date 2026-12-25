@@ -687,8 +687,28 @@ async def other_version(calc, page, work, saved):
     await reload()
     said = await page.inner_text("#status")
     check("a stored calculator of another version is not opened, and the page says so",
-          await calc.text() != "88" and "saved by another version of this page, so a new one was started" in said,
+          await calc.text() != "88" and "saved by another version of this page. It is kept, and this one is not saved." in said,
           f"{await calc.text()} {said!r}")
+    before = await page.evaluate(STORE, ["readonly", "get", "current", None])
+    await calc.type("c5")
+    await page.wait_for_timeout(3000)
+    await reload()
+    check("typing and a reload store nothing over it", await page.evaluate(STORE, ["readonly", "get", "current", None]) == before
+          and before[0] == "0" * len(build))
+    asked = []
+    for yes in (False, True):
+        page.once("dialog", lambda dialog: (asked.append(dialog.message), asyncio.ensure_future(dialog.accept() if yes else dialog.dismiss())))
+        await page.click("#settings-link")
+        async with page.expect_download() as download:
+            await page.click("#reset")
+        file = Path(await (await download.value).path()).read_bytes()
+        check("New Calculator makes it a file first", file.split(b"\n", 1)[0] == mark and b"0" * len(build) in file.split(b"\n", 2)[1], repr(file[:120]))
+        await page.wait_for_timeout(1500)
+        if not yes:
+            check("Cancel keeps it here, too", "Cancel keeps it" in asked[0]
+                  and await page.evaluate(STORE, ["readonly", "get", "current", None]) == before, str(asked))
+            await page.keyboard.press("Escape")     # the settings are still open
+    await calc.until("lite.waiting()")
     await calc.type("c5")
     await calc.until("!lite.unsaved()")
     await reload()
@@ -709,6 +729,7 @@ async def other_version(calc, page, work, saved):
     page.once("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
     await page.click("#settings-link")
     await page.click("#reset")
+    await page.wait_for_selector("#settings", state="hidden")     # the file first, then the question
     await calc.until("lite.waiting()")
     await calc.type("c")
     await calc.type("77")

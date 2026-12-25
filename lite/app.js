@@ -1185,8 +1185,8 @@
   $("reset").onclick = async () => {
     // In a second tab the stored calculator belongs to the first one: only this tab starts over.
     const second = readOnly === "tab";
-    if (!confirm(second ? "Start a new calculator in this tab? What is stored is not erased: the calculator is open in another tab."
-      : "Erase everything stored on this calculator and start over?")) return;
+    if (readOnly === "kept" ? !await mayGo() : !confirm(second ? "Start a new calculator in this tab? What is stored is not erased: the calculator is open in another tab."
+      : ERASE)) return;
     settings.close();
     await saving;
     unsaved = false;
@@ -1204,12 +1204,30 @@
     inputAt = 0;
   };
 
+  /** Returns the file's name. */
   function download(record, date) {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(model.writeState(record));
     link.download = `${model.stateName}-${date.toLocaleDateString("sv-SE")}.${model.stateExtension}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    return link.download;
+  }
+  const ERASE = "Erase everything stored on this calculator and start over?";
+  /** Whether the stored calculator, which this page cannot go on with, may go: it is made a file first. */
+  async function mayGo() {
+    let name = "";
+    try {
+      const record = await store("readonly", s => s.get("current"));
+      if (!record) return confirm(ERASE);
+      name = download(record, new Date(record.saved ?? Date.now()));
+      await new Promise(resume => setTimeout(resume, 500));     // the question would hold the download up
+    } catch (error) {
+      console.error(error);
+    }
+    return confirm(name ? `The saved calculator was sent to your downloads as ${name}. Check that the file is there. ` +
+        "Start a new one in its place? Cancel keeps it here, too."
+      : "The saved calculator could not be made a file. Erase it and start a new one?");
   }
 
   $("state-save").onclick = async () => {
@@ -1316,6 +1334,8 @@
 
   const FAILED = "The saved calculator could not be opened. It is kept, and this one is not saved. " +
     "Reload the page to try again, or start a new one with New Calculator in Settings.";
+  const OTHER = "The stored calculator was saved by another version of this page. It is kept, and this one is not saved. " +
+    "New Calculator in Settings saves the stored one as a file and starts a new one.";
   /** A message that comes back after others, for as long as this page does not save. */
   function remind(message) {
     const timer = setInterval(() => {
@@ -1351,13 +1371,17 @@
         console.error(error);
         if (error.damaged) files = model.carried?.(record);
       }
-      // Another version's calculator is not opened, and the first save replaces it. So it is with a damaged one whose
-      // files, a plain archive, can still be read: they come along. Any other that does not open may do so the
-      // next time (the memory was short, say): it is kept until the user starts a new one.
+      // A damaged calculator whose files, a plain archive, can still be read is replaced: they come along. Any other
+      // that does not open is kept until the user starts a new one: one of another version, and one that may open the
+      // next time (the memory was short, say).
       if (!restored) {
         next = null;
         if (!ours) {
-          if (!model.otherRom?.(record)) message = "The stored calculator was saved by another version of this page, so a new one was started.";   // else it was asked
+          if (!model.otherRom?.(record)) {   // else it was asked
+            failed = true;
+            readOnly ||= "kept";
+            message = OTHER;
+          }
         } else try {
           if (!files) throw new Error("The saved calculator could not be opened.");
           next = await model.create(files);

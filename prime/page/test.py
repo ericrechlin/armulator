@@ -559,29 +559,41 @@ async def session(playwright, name, shots):
       })"""
     await calc.saved()
     shown, kept = await calc.screen(), await calc.js(STORED)
-    await calc.page.add_init_script("""if (location.hash === "#fail") {
-        const read = Blob.prototype.arrayBuffer;
-        Blob.prototype.arrayBuffer = async function () {
-            Blob.prototype.arrayBuffer = read;
-            throw new RangeError("Array buffer allocation failed");
+    await calc.page.add_init_script("""{
+        const once = (object, name, error, when = () => true) => {
+            const real = object[name];
+            object[name] = function (...given) {
+                if (!when(...given)) return real.apply(this, given);
+                object[name] = real;
+                throw error;
+            };
         };
+        if (location.hash === "#memory") once(Blob.prototype, "arrayBuffer", new RangeError("Array buffer allocation failed"));
+        if (location.hash === "#file") once(Blob.prototype, "arrayBuffer", new DOMException("The file could not be read.", "NotReadableError"));
+        if (location.hash === "#store")
+            once(IDBObjectStore.prototype, "get", new DOMException("Internal error.", "UnknownError"), key => key === "current");
     }""")
-    await calc.js("void (location.hash = 'fail')")
-    await calc.page.reload()
-    await calc.ready()
-    message = await calc.js("document.getElementById('status').textContent")
-    await calc.touch(160, 120, 1)
-    await calc.js("void dispatchEvent(new Event('pagehide'))")
-    await asyncio.sleep(3)
-    check("a session that cannot be read this time is kept, and the page says so",
-          "could not be opened. It is kept, and this one is not saved." in message and await calc.js(STORED) == kept, repr(message))
-    await calc.js("void (location.hash = '')")
-    await calc.page.reload()
-    await calc.ready()
-    check("loaded again, it is back", await calc.looks(shown, BODY), await calc.js("document.getElementById('status').textContent"))
+    for hash, what, says in (("memory", "for lack of memory", "could not be opened. It is kept, and this one is not saved."),
+                             ("file", "because its file does not answer", "could not be opened. It is kept, and this one is not saved."),
+                             ("store", "because the browser's storage does not answer", "This browser is not letting this page store data")):
+        await calc.js(f"void (location.hash = '{hash}')")
+        await calc.page.reload()
+        await calc.ready()
+        message = await calc.js("document.getElementById('status').textContent")
+        await calc.touch(160, 120, 1)
+        await calc.js("void dispatchEvent(new Event('pagehide'))")
+        await asyncio.sleep(3)
+        check(f"a session that cannot be read this time {what} is kept, and the page says so",
+              says in message and await calc.js(STORED) == kept, repr(message))
+        await calc.js("void (location.hash = '')")
+        await calc.page.reload()
+        await calc.ready()
+        check("loaded again, it is back", await calc.looks(shown, BODY), await calc.js("document.getElementById('status').textContent"))
+        await calc.saved()
+        kept = await calc.js(STORED)
 
-    # A calculator saved by another version of the page is not opened: a new one starts, and its
-    # first save replaces the other. A damaged one restarts with the files on its drive.
+    # A calculator saved by another version of the page is not opened, and stays until New Calculator.
+    # A damaged one restarts with the files on its drive.
     async def reload_with(change):
         await calc.saved()
         await calc.js("""new Promise((done, failed) => {
@@ -615,8 +627,17 @@ async def session(playwright, name, shots):
     await calc.shot("other-version")
     await calc.touch(160, 120, 1)
     check("another version's session is not opened: a new calculator, and the page says why",
-          "saved by another version of this page, so a new one was started" in message
+          "saved by another version of this page. It is kept, and this one is not saved." in message
           and not same(before, await calc.screen(), BODY), repr(message))
+    kept = await calc.js(STORED)
+    await calc.page.locator("#settings-link").click()
+    async with calc.page.expect_download() as download:
+        await calc.page.locator("#reset").click()
+    file = Path(await (await download.value).path()).read_bytes()
+    check("New Calculator makes it a file first", file.startswith(b"PRIMESTATE1\n") and b'"build":"another"' in file[:400], repr(file[:120]))
+    await asyncio.sleep(1)
+    await calc.ready()
+    await calc.touch(160, 120, 1)
     stored = None
     for _ in range(30):
         stored = await calc.js("""new Promise(done => {
@@ -629,7 +650,7 @@ async def session(playwright, name, shots):
         if stored == await calc.js("primeLite.build"):
             break
         await asyncio.sleep(1)
-    check("and the first save replaces it", stored == await calc.js("primeLite.build"), str(stored))
+    check("and then a new one is in its place", await calc.js(STORED) != kept and stored == await calc.js("primeLite.build"), str(stored))
 
     # New Calculator starts over.
     await calc.page.locator("#settings-link").click()

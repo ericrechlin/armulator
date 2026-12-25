@@ -445,6 +445,8 @@ def main():
             page_test("loading the pages", sys.executable, "lite/tests/loading_test.py", "--models", ",".join(pages))
             page_test("settings of the pages", sys.executable, "lite/tests/settings_test.py", "--models", ",".join(pages))
             page_test("no line on the case", sys.executable, "lite/tests/lines_test.py", "--models", ",".join(pages))
+            if arguments.release:   # a compiler of another version makes another core of the same source
+                step("the pages open what version 1.0 saved", sys.executable, "lite/tests/marks_test.py", "--models", ",".join(pages))
             if "30b" in pages:
                 page_test("a saved calculator outlasts loading again", sys.executable, "lite/tests/reload_test.py")
         if any(model != "site" for model in models):
