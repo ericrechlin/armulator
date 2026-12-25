@@ -67,7 +67,7 @@ KEYS = (
 )
 # What three keys show in RPN mode (blue shift on): the page swaps to the face written beside this one, 10b-rpn.face,
 # which differs from 10b.face in these keys' printing and nowhere else.
-RPN_KEYS = {10: ('LAST {ix}', '~x{<>}y', 'UNITS'), 18: ('R{dn}', '~{=1}{=0}{^x}', '[HYP]'), 19: ('M+', 'LOG', '[INV]')}
+RPN_KEYS = {10: ('LAST {ix}', '~x{ex<>}y', 'UNITS'), 18: ('R{dn}', '~{=1}{=0}{^x}', '[HYP]'), 19: ('M+', 'LOG', '[INV]')}
 # Where the legend above each key sits (the photograph's rows are not all level), by row and column.
 LABEL_Y = ((291,) * 5, (379,) * 5, (462,) * 5, (543, 543, 543, 541, 541),
            (614, 614, 614, 614, 615), (704, 704, 705, 704, 704), (793, 795, 795, 795, 791), (877, 885, 885, 882, 877.5))
@@ -265,6 +265,16 @@ def serif_advance(char, bold):
     return glyph(char, bold)[1] / 2048
 
 
+# The exchange sign of the Voyagers' faces, between x and y: its outline above the baseline, where an x is EXCHANGE_X high.
+# EXCHANGE_LEFT and the width leave the room that x and y have beside it there.
+EXCHANGE_X, EXCHANGE_LEFT, EXCHANGE_WIDTH = 577, 25, 760
+EXCHANGE = (
+    ('M', 519, 397), ('Q', 557, 327, 557, 292), ('L', 408, 187), ('L', 408, 207), ('L', 559, 72), ('Q', 511, -19, 475, -19),
+    ('Q', 114, 156, 54, 197), ('Q', 97, 234, 491, 397), ('L', 519, 397),
+    ('M', 142, 732), ('L', 555, 528), ('L', 555, 486), ('L', 123, 303), ('Q', 76, 378, 76, 411), ('L', 208, 514), ('L', 83, 626),
+    ('Q', 85, 668, 142, 732))
+
+
 class Run:
     """A line of legend: pieces measured and drawn in turn, centred on a point. `size` is the type size."""
 
@@ -293,6 +303,8 @@ class Run:
                 return serif_advance(glyphs[p], self.bold) * s
             if p[0] in '_^':
                 return serif_advance(p[1], self.bold) * s * .68
+            if p == 'ex<>':
+                return EXCHANGE_WIDTH * SERIF_X * s / EXCHANGE_X
             if p in ('xb', 'yb', 'xh', 'yh'):
                 return serif_advance(p[0], self.bold) * s
         if not braced:
@@ -337,6 +349,9 @@ class Run:
             draw_glyph(f, p, x, base, s, color, bold, self.double)
         elif p in names:
             draw_glyph(f, names[p], x, base, s, color, bold, self.double)
+        elif p == 'ex<>':
+            k = SERIF_X * s / EXCHANGE_X
+            f.path(color, [(c, *[x + (EXCHANGE_LEFT + n) * k if i % 2 == 0 else base - n * k for i, n in enumerate(v)]) for c, *v in EXCHANGE])
         elif p[0] in '_^':
             small = s * .68
             draw_glyph(f, p[1], x, base + (s * .2 if p[0] == '_' else -s * .38), small, color, bold, self.double)
@@ -362,7 +377,7 @@ class Run:
             draw_glyph(self.f, p[-1], x, base + (self.size * .14 if small else 0), self.size * (.8 if small else 1),
                        self.color, True)
             return
-        if self.serif and (not braced or p in ('S', 's', 'pi', 'xb', 'yb', 'xh', 'yh') or p[0] in '_^'):
+        if self.serif and (not braced or p in ('S', 's', 'pi', 'ex<>', 'xb', 'yb', 'xh', 'yh') or p[0] in '_^'):
             return self.italic(p if not braced else p, braced, x, w, cy)
         if not braced:
             weight = 'Bold' if self.weight == 'Bold' else 'Medium'

@@ -100,6 +100,7 @@ def face_file():
         one_face(name, text)
         case_corners(name, text)
     for layout in ("tall", "wide"):
+        exchange_sign(layout)
         rpn_face(layout)
 
 
@@ -164,6 +165,19 @@ def rpn_face(layout):
     check(f"{layout}: the RPN face differs from the other only in the printing of keys " + str(sorted(gen_face_10b.RPN_KEYS)),
           own(rpn, gen_face_10b.RPN_KEYS)[3:] == own(text, gen_face_10b.RPN_KEYS)[3:] and
           all(any(l.startswith(f"when key {k} ") and l not in text.splitlines() for l in rpn.splitlines()) for k in gen_face_10b.RPN_KEYS))
+
+
+def exchange_sign(layout):
+    """Between x and y stands the sign of the Voyagers' faces, two wedges one over the other, on the key at rest and pressed."""
+    lines, found = gen_face_10b.face(True, layout).splitlines(), set()
+    for line in lines:
+        words = line.split()
+        if words[:2] == ["when", "key"] and words[2] == "10" and words[4] == "path":
+            numbers = [float(w) for w in words[6:] if not w.isalpha()]
+            across, down = max(numbers[::2]) - min(numbers[::2]), max(numbers[1::2]) - min(numbers[1::2])
+            if words.count("M") == 2 and words.count("L") == 9 and 1.4 < down / across < 1.7:
+                found.add(words[3])
+    check(f"{layout}: x and y are exchanged with the Voyagers' sign", found == {"0", "1"}, str(found))
 
 
 def labels_beside(text):
