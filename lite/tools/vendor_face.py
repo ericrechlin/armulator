@@ -4,13 +4,14 @@
 
     python3 lite/tools/vendor_face.py /path/to/nonpareil-plus
 
+Say in lite/face/VENDOR.md which version was taken.
+
 Only the self-contained renderer is taken: the app integration (NP_FACE_EMBED
 not defined) and the computer-keys overlay, which need other parts of that
 repository and its keyboard map, are cut out. Both repositories have the same
 authors, and both are GPL-2.0-or-later; the copies here keep that license line as it is.
 """
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -65,9 +66,6 @@ def main():
             text = without(text, "NP_FACE_EMBED")
             text = cut(text, "/* ---- Help > Show Keyboard Mappings", "void np_face_layout_free(")
         (PAGE / "face" / name).write_text(text, encoding="utf-8")
-    revision = subprocess.run(["git", "-C", str(checkout), "rev-parse", "--short=9", "HEAD"],
-                              capture_output=True, text=True, check=True).stdout
-    (PAGE / "face" / "nonpareil-revision").write_text(revision, encoding="utf-8")
 
 
 main()
