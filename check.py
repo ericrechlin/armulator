@@ -18,7 +18,7 @@ build needs): run it before a release, not after every change.
 
 Without a model it checks all seven and the web page. A test that could not test
 something ends with exit code 77 and says what in a line "NOT TESTED: ...". Then,
-or when a firmware is missing (HP's files could not be fetched, or no --rom33s),
+or when a firmware is missing (HP's files could not be fetched),
 the last line is "NOT COMPLETE: ..." and the exit code is 77; after a failure of
 something else it is 1. Only "All checks passed." and exit code 0 mean that everything asked for
 was tested. A test that is in neither this file's checks nor the list here is a
@@ -69,7 +69,8 @@ FETCH = {"prime": ("HP's Prime files", "", "prime/tools/fetch-hp-files.py"),
          "30b": ("HP's 30b ROM", "HP30B.bin", "hp30b/tools/fetch_rom.py", "30b"),
          "20b": ("HP's 20b ROM", "HP20B.bin", "hp30b/tools/fetch_rom.py", "20b"),
          "10bii": ("the 10bII+ firmware", "10b.bin", "hp30b/tools/fetch_rom.py", "10b"),
-         "35s": ("HP's 35s firmware", "35s.rom", "hp35s/tools/fetch_firmware.py")}
+         "35s": ("HP's 35s firmware", "35s.rom", "hp35s/tools/fetch_firmware.py"),
+         "33s": ("HP's 33s firmware", "33s-fetched.rom", "hp35s/tools/fetch_firmware.py", "33s")}
 files = {}   # what fetched() got, by model
 BROWSERS = ("chromium", "firefox")
 HP_FILES = ("prime/firmware/armfir.elf", "prime/workspace/A")
@@ -244,7 +245,7 @@ def fresh_clone(models, firmware):
                 for name in HP_FILES:
                     copying = shutil.copytree if (ROOT / name).is_dir() else shutil.copy
                     copying(ROOT / name, copy / name, **({"dirs_exist_ok": True} if (ROOT / name).is_dir() else {}))
-            step(f"build {model} from a fresh clone", sys.executable, copy / "build.py", model, *(["--no-firmware"] if model == "33s" else []), cwd=copy)
+            step(f"build {model} from a fresh clone", sys.executable, copy / "build.py", model, cwd=copy)
             if model == "39gii":
                 step("build 39gii from a fresh clone with --firmware", sys.executable, copy / "build.py", model,
                      "--firmware", firmware, cwd=copy)
@@ -328,12 +329,12 @@ def check_35s(rom, work):
 
 
 def check_33s(rom, work):
-    """The HP 33s: the face, the core's tests and the page. The firmware is a file you give (--rom33s)."""
+    """The HP 33s: the face, the core's tests and the page. The firmware is the one the build fetches, or your copy (--rom33s)."""
     test("the legends of the 33s face", sys.executable, "hp33s/tests/face_legend_test.py")
     test("the 33s face is within its size limit", sys.executable, "hp33s/tests/face_size_test.py")
     built = step("build 33s without the firmware", sys.executable, "build.py", "33s", "--no-firmware")
+    rom = rom or fetched("33s", work)
     if not rom:
-        missing.append("the 33s with its firmware, which has to be given (--rom33s FILE)")
         return
     image = Path(work) / "33s.rom"
     if not step("read the 33s firmware", sys.executable, "hp35s/tools/firmware.py", rom, image, "33s"):
@@ -351,11 +352,9 @@ def check_33s(rom, work):
 
 def check_site(rom33, work):
     """The web page with every model: each starts, calculates and keeps that over a reload and a model switch."""
-    there = [model for model in ("prime", "39gii", "35s", "33s", "30b", "20b", "10bii") if (rom33 if model == "33s" else fetched(model, work))]
-    if not rom33:
-        missing.append("the 33s on the web page, whose firmware has to be given (--rom33s FILE)")
-    # All of them unless a download failed: without the 33s's firmware its page is there and asks for the file.
-    only = [] if len(there) == 6 + bool(rom33) else ["--models", ",".join(there)]
+    there = [model for model in ("prime", "39gii", "35s", "33s", "30b", "20b", "10bii") if model == "33s" and rom33 or fetched(model, work)]
+    # All of them unless a download failed.
+    only = [] if len(there) == 7 else ["--models", ",".join(there)]
     if there and step("build site", sys.executable, "build.py", "site", *only, *(["--rom33s", rom33] if rom33 else [])):
         # Named, so that one whose firmware did not get into the build is a failure.
         page_test("site page", sys.executable, "site/tests/site_test.py", "--models", ",".join(there))
@@ -385,7 +384,7 @@ def main():
     parser.add_argument("--rom20b", type=Path, help="the 20b ROM image, for the calculation tests")
     parser.add_argument("--rom10b", type=Path, help="the 10bII+ firmware image, for the calculation tests")
     parser.add_argument("--rom35s", type=Path, help="the 35s firmware (the image, a memory file or 35s.sml), instead of fetching it")
-    parser.add_argument("--rom33s", type=Path, help="the 33s firmware (the image, a memory file or A06.sml)")
+    parser.add_argument("--rom33s", type=Path, help="the 33s firmware (the image, a memory file or A06.sml), instead of fetching it")
     parser.add_argument("--release", action="store_true", help="also build each model from a fresh clone")
     parser.add_argument("--jobs", type=int, help=f"page tests at a time (default: {JOBS}; no more than there are processors)")
     arguments = parser.parse_args()

@@ -6,6 +6,7 @@ import os
 import urllib.request
 from pathlib import Path
 
+LIMIT = 200 << 20   # bytes; no download here is near it
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "armulator"
 
 
@@ -29,9 +30,11 @@ def cached(url, expected):
     try:
         request = urllib.request.Request(url, headers={"User-Agent": "armulator-build"})
         with urllib.request.urlopen(request, timeout=300) as response:
-            data = response.read()
+            data = response.read(LIMIT + 1)
     except OSError as error:
         raise Refused(f"the download failed: {error}") from error
+    if len(data) > LIMIT:
+        raise Refused(f"the download is larger than {LIMIT >> 20} MB: {url}")
     checked(data, expected, url)
     CACHE.mkdir(parents=True, exist_ok=True)
     part = copy.with_suffix(".part")

@@ -1,12 +1,12 @@
 # HP 33s
 
 The HP 33s is the machine of the 35s (Sunplus SPLB31A, 6502) around another firmware, so it shares the 35s's core
-(`hp35s/core`, built with the `hp33s` feature), page code and build. The firmware (HP's) is not included and nothing
-fetches it: give a copy you have.
+(`hp35s/core`, built with the `hp33s` feature), page code and build. The firmware (HP's) is not included: the
+build fetches it from <https://www.hpcalc.org/details/9900>, or takes a copy you have.
 
-    python3 build.py 33s --rom33s FILE      # build/33s.html, with the firmware inside
+    python3 build.py 33s [--rom33s FILE]    # build/33s.html, with the firmware inside
     python3 build.py 33s --no-firmware      # build/33s-nofw.html, which asks for the file
-    python3 check.py 33s --rom33s FILE
+    python3 check.py 33s [--rom33s FILE]
 
 FILE is the 256 KB program image, a simulator's memory file or its model file (`Models/33S/A06.sml`).
 

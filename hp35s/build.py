@@ -17,7 +17,8 @@ The HP 33s is built by the same code:
 
     python3 build.py 33s [--rom33s FILE | --no-firmware]
 
-FILE is the 33s's firmware (the image, a memory file or Models/33S/A06.sml); nothing fetches it yet.
+The build fetches the 33s's firmware too (https://www.hpcalc.org/details/9900). FILE is a copy you have: the image, a
+memory file or Models/33S/A06.sml.
 """
 import argparse
 import hashlib
@@ -58,8 +59,6 @@ def main():
     model = arguments.model
     own = HERE.parent / f"hp{model}"
     work = lite.OUT / model
-    if model != "35s" and not (arguments.firmware or arguments.no_firmware):
-        sys.exit(f"Give the {model}'s firmware (--rom{model} FILE), or --no-firmware for a page that asks for it.")
     files = {}
     if arguments.firmware:
         try:
@@ -68,9 +67,10 @@ def main():
             sys.exit(f"{arguments.firmware}: {error}")
     elif not arguments.no_firmware:
         try:
-            files["rom.bin"] = fetch_firmware.image()
+            files["rom.bin"] = fetch_firmware.image(model)
         except Refused as error:
-            sys.exit(f"HP's 35s firmware could not be had from {fetch_firmware.PAGE}: {error}\nOffline, give a copy you have: --firmware FILE")
+            source, option = (fetch_firmware.PAGE33, "--rom33s") if model == "33s" else (fetch_firmware.PAGE, "--firmware")
+            sys.exit(f"HP's {model} firmware could not be had from {source}: {error}\nOffline, give a copy you have: {option} FILE")
     faces = work / "faces"
     faces.mkdir(parents=True, exist_ok=True)
     for path in [*sorted((own / "faces").glob("*.face")), *FONTS.glob("*.ttf")]:

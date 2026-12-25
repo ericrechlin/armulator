@@ -3,9 +3,9 @@
 """Put every model's page into one ZIP, build/modern-emulators-VERSION-lite.zip, the web site into
 build/modern-emulators-VERSION-site.zip, or the sources into build/modern-emulators-VERSION-source.zip.
 
-    python3 lite/pack.py --rom33s FILE           builds the seven pages, then packs them
+    python3 lite/pack.py                         builds the seven pages, then packs them
     python3 lite/pack.py --built                 packs the pages that are in build/ already
-    python3 lite/pack.py --site --rom33s FILE    the same for the web site (build/site/)
+    python3 lite/pack.py --site                  the same for the web site (build/site/)
     python3 lite/pack.py --site --built
     python3 lite/pack.py --source                the sources; builds nothing
 
@@ -15,7 +15,8 @@ sources' holds one folder with every file of the last commit. Every
 file has the date and time of its last change (lite/times.py), so the same pages
 give the same ZIP. A page that asks for its firmware is never packed: without
 a page for every model there is no ZIP. The Prime needs HP's files first
-(prime/tools/fetch-hp-files.py).
+(prime/tools/fetch-hp-files.py). --rom33s FILE takes your copy of the 33s's
+firmware instead of fetching it.
 """
 import argparse
 import hashlib
@@ -99,18 +100,16 @@ def main():
     kind.add_argument("--site", action="store_true", help="the web site instead of the single pages")
     kind.add_argument("--source", action="store_true", help="the sources instead of the single pages")
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--rom33s", type=Path, help="the 33s's firmware, which no build fetches")
+    source.add_argument("--rom33s", type=Path, help="your copy of the 33s's firmware, instead of fetching it")
     source.add_argument("--built", action="store_true", help="build nothing")
     arguments = parser.parse_args()
     if arguments.source:
         OUT.mkdir(exist_ok=True)
         pack_source(OUT / f"{NAME}-source.zip")
         return
-    if not arguments.built and not arguments.rom33s:
-        parser.error("--rom33s FILE or --built is needed")
     if not arguments.built:
         for model in ["site"] if arguments.site else PAGES:
-            given = ["--rom33s", str(arguments.rom33s.resolve())] if model in ("33s", "site") else []
+            given = ["--rom33s", str(arguments.rom33s.resolve())] if arguments.rom33s and model in ("33s", "site") else []
             subprocess.run([sys.executable, str(ROOT / "build.py"), model, *given], check=True)
     if arguments.site:
         pack_site(OUT / "site", OUT / f"{NAME}-site.zip")

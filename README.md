@@ -13,7 +13,7 @@ Version 1.0.
 | HP 20b | `hp30b/` | HP's ROM, which the build fetches from hpcalc.org |
 | HP 10bII+ | `hp10bii/` | The firmware with RPN added, which the build fetches from hpcalc.org |
 | HP 35s | `hp35s/` | HP's program image, which the build fetches from hpcalc.org |
-| HP 33s | `hp33s/`, `hp35s/` | HP's `A06.sml`, which is not fetched: give it with `--rom33s` |
+| HP 33s | `hp33s/`, `hp35s/` | HP's program image, which the build fetches from hpcalc.org |
 
 `lite/` is the page the models share: the faceplate and its scaling, the
 toolbar, keys and touch, and saving. A model supplies the machine, in
@@ -28,6 +28,8 @@ give your own copy: `python3 build.py 39gii --firmware firmware.sb`.
 
 The 30b and 20b builds do the same with HP's ROM images, the 30b's from HP's 30b firmware
 download on hpcalc.org; `python3 build.py 30b --rom HP30B.bin` takes your copy.
+So do the 35s (`--firmware FILE`) and the 33s (`--rom33s FILE`, HP's `A06.sml` or the image in it), the 33s's from
+<https://www.hpcalc.org/details/9900>; `lite/pack.py`, `check.py` and the site's build take `--rom33s` too.
 Their faces are our own drawings of the calculators (`hp30b/tools/gen_face.py`); the 30b's page
 can also show the programming-key overlay (Settings, off at first).
 
@@ -48,7 +50,7 @@ PATH, or `EMSDK`).
     python3 build.py 20b                       # build/20b.html
     python3 build.py 10bii                     # build/10biiplus.html
     python3 build.py 35s                       # build/35s.html
-    python3 build.py 33s --rom33s A06.sml      # build/33s.html
+    python3 build.py 33s                       # build/33s.html
 
 This also works from the source package, without git. `lite/pack.py` and `check.py` need the
 repository with its history.
@@ -56,7 +58,7 @@ repository with its history.
 All seven pages in one ZIP, `build/modern-emulators-1.0-lite.zip`, with the license and
 SHA256SUMS:
 
-    python3 lite/pack.py --rom33s A06.sml      # builds them first; --built packs what is in build/
+    python3 lite/pack.py                       # builds them first; --built packs what is in build/
 
 `--site` packs the web site below into `build/modern-emulators-1.0-site.zip` instead, and `--source`
 every file of the last commit into `build/modern-emulators-1.0-source.zip`. Each file in
@@ -64,7 +66,7 @@ them has the date and time of its last change: the newest commit among the files
 
 ## Web site
 
-    python3 build.py site --rom33s A06.sml
+    python3 build.py site
 
 writes `build/site/`: one page with every calculator, to be put on a web server
 (it does not work from a file). Choose the model at the top left; its core and
@@ -75,7 +77,6 @@ shape; a double click on it fits it to the window. Each model's state is kept in
 browser separately. Each calculator there is the one of its single-file page,
 with the same core, face and keys. The build needs what the six pages need, the
 Prime's files included.
-The 33s's firmware is not fetched: without `--rom33s` its page asks for the file.
 
 To try it on your own computer:
 
@@ -95,7 +96,7 @@ run last, one by one. `--release` also builds each model again from a
 fresh clone; run it before a release. Without a model it checks all seven and the web
 page. It ends with "All checks passed." only if everything asked for was tested; if a
 firmware or anything else was missing, it says "NOT COMPLETE", names it, and the
-exit code is not 0. The 33s's firmware has to be given with `--rom33s`.
+exit code is not 0.
 
 ## License
 

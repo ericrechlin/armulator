@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Get HP's 35s program image from hpcalc.org.
+"""Get HP's 35s or 33s program image from hpcalc.org.
 
-    python3 hp35s/tools/fetch_firmware.py OUT.bin
+    python3 hp35s/tools/fetch_firmware.py [33s] OUT.bin
 
 The repository holds no firmware. HP's 35s Virtual Calculator
 (https://www.hpcalc.org/details/9899) is a Windows installer, and the 35s's model file (35s.sml) is one of the
@@ -11,9 +11,14 @@ kept in ~/.cache/armulator. Only a download, a model file and an image with the 
 The installer is read, never run: its attached setup archive is unpacked here in Python (the installer's own
 stream format is a plain scrambling of each file's bytes, then a zlib stream), then the Windows installer
 database inside it (a compound file), then the cabinet in that, and a cabinet file in Python as well.
+
+The 33s's model file (A06.sml) is in HP's emulator (https://www.hpcalc.org/details/9900), a ZIP, of which only that
+file is read.
 """
+import io
 import struct
 import sys
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -24,10 +29,16 @@ from fetch import Refused, cached, checked  # noqa: E402
 import firmware  # noqa: E402
 
 PAGE = "https://www.hpcalc.org/details/9899"
+PAGE33 = "https://www.hpcalc.org/details/9900"
 URL = "https://www.hpcalc.org/other/pc/HP_35s_Virtual_Calculator_2012_12_10.exe"
 INSTALLER_SHA256 = "221e3bb4472f66622fbc1a89a6ed59f7f277e459c63b395085b55b4232dc709e"
 MODEL_SHA256 = "3d74da0a08cb446b52a6fef0fb8ec50f5243f326c4e41f9199be2bdf9c83229c"
 IMAGE_SHA256 = "4971ea1b07ff9db922c8b29bce41fab6b60af5d28bd81eebb330ceee22802526"
+URL33 = "https://www.hpcalc.org/other/pc/hp33s-emulator.zip"
+ZIP33_SHA256 = "4370922eccc65bd2ee1a97b39e3649c8e92875a216a94e443fd428c7e836e625"
+MODEL33 = "HP33S emulator & manual/Models/33S/A06.sml"
+MODEL33_SHA256 = "f8f0efbe6fbc574fc3b9a5069f7cd8100cf452a750f0381d0720ac16d649a00e"
+IMAGE33_SHA256 = "519430b19eab2579716e083b9c84aae15e93ec0044dcc2e7e4614d5f9801c36c"
 STREAM = b"ISSetupStream\0"
 MAGIC = bytes((0x13, 0x35, 0x86, 0x07))
 
@@ -109,21 +120,33 @@ def model():
         raise Refused(f"the installer's contents are not as expected: {error}") from error
 
 
-def image():
-    """The 256 KB program image, or Refused."""
+def model33():
+    """HP's A06.sml, or Refused."""
     try:
+        with zipfile.ZipFile(io.BytesIO(cached(URL33, ZIP33_SHA256))) as archive:
+            return checked(archive.read(MODEL33), MODEL33_SHA256, "A06.sml")
+    except (zipfile.BadZipFile, KeyError) as error:
+        raise Refused(f"the download's contents are not as expected: {error}") from error
+
+
+def image(name="35s"):
+    """The 256 KB program image of the 35s or the 33s, or Refused."""
+    try:
+        if name == "33s":
+            return checked(firmware.image(model33(), "33s"), IMAGE33_SHA256, "the 33s program image")
         return checked(firmware.image(model()), IMAGE_SHA256, "the 35s program image")
     except firmware.NotAnImage as error:
         raise Refused(str(error)) from error
 
 
 def main():
-    if len(sys.argv) != 2:
+    *name, out = sys.argv[1:] or [""]
+    if name not in ([], ["33s"]) or not out:
         sys.exit(__doc__)
     try:
-        Path(sys.argv[1]).write_bytes(image())
+        Path(out).write_bytes(image(*name))
     except Refused as error:
-        sys.exit(f"HP's 35s firmware could not be had from {PAGE}: {error}")
+        sys.exit(f"HP's {'33s' if name else '35s'} firmware could not be had from {PAGE33 if name else PAGE}: {error}")
 
 
 if __name__ == "__main__":

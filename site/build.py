@@ -7,8 +7,8 @@
 Each calculator is built as its Lite page is (the same core, face, scripts and
 firmware fetch) and packed into build/site/models/<model>.json, which the page
 loads only when that calculator is chosen. The Prime needs HP's files first
-(prime/tools/fetch-hp-files.py). The 33s's firmware is not fetched: with
---rom33s it is put in, else its page asks for the file.
+(prime/tools/fetch-hp-files.py). --rom33s takes your copy of the 33s's firmware
+instead of fetching it.
 
 --no-firmware builds the pages that ask for a firmware file instead (the Prime,
 which has no such form, is then left out).
@@ -81,8 +81,8 @@ def main():
         if name not in wanted or arguments.no_firmware and without is None:
             continue
         given = extra + (without if arguments.no_firmware else [])
-        if name == "33s" and not arguments.no_firmware:
-            given = extra + (["--firmware", str(arguments.rom33s.resolve())] if arguments.rom33s else without)
+        if name == "33s" and arguments.rom33s and not arguments.no_firmware:
+            given = extra + ["--firmware", str(arguments.rom33s.resolve())]
         lite.run(sys.executable, SITE / "capture.py", out / "models" / f"{name}.json", ROOT / folder / "build.py", *given)
         listed.append({"id": name, "group": group, "short": short, "full": full,
                        "size": (out / "models" / f"{name}.json").stat().st_size})
