@@ -20,7 +20,8 @@ from playwright.async_api import async_playwright
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "site/tests"))
 from served import mark, site  # noqa: E402
-from test import FAILURES, Calculator, check  # noqa: E402
+from test import FAILURES, check  # noqa: E402
+from test_lastcalc import Calc as Calculator, first_run  # noqa: E402
 
 PORTRAIT = {"width": 390, "height": 844}
 SIZES = ((900, 950), (390, 800), (1280, 620), (700, 500))
@@ -130,6 +131,8 @@ async def session(playwright, name, shots):
     browser = await getattr(playwright, name).launch()
     context = await browser.new_context(viewport={"width": 900, "height": 950}, offline=True)
     await calc.open(context)
+    # Until its first questions are answered the calculator switches itself off after half a minute.
+    await first_run(calc)
     page = calc.page
     plain = await state(calc)
     check("the page offers Compact, and no Rotate", plain["shown"] and await page.locator("#rotate").count() == 0)
@@ -202,6 +205,8 @@ async def rotated(playwright, name, address):
     browser = await getattr(playwright, name).launch()
     context = await browser.new_context(viewport={"width": 900, "height": 950})
     await calc.open(context, address)
+    # Until its first questions are answered the calculator switches itself off after half a minute.
+    await first_run(calc)
     page = calc.page
     check("Compact is next to Rotate", await calc.js(
         "document.getElementById('rotate').nextElementSibling === document.getElementById('compact-button')"))
