@@ -636,6 +636,26 @@
   // Set when saving must not happen: another tab owns this file's calculator,
   // or what is stored could not be read and must not be overwritten.
   let readOnly = "";
+  // Over plain http from another computer the browser has no locks, and two tabs do not know of each other. Then each
+  // save looks first: what is stored must be what this page opened or saved last (its time; null for nothing).
+  let owned = false, storedAt = null;
+  const CHANGED_ELSEWHERE = "The stored calculator was changed in another tab. What is done here is no longer saved. " +
+    "Use Save State As in Settings to keep your work.";
+  /** False when another tab has stored something since: that stays. */
+  async function put(record) {
+    let ours = true;
+    await store("readwrite", s => {
+      if (owned) return s.put(record, "current");
+      const look = s.get("current");
+      look.onsuccess = () => {
+        ours = (look.result?.saved ?? null) === storedAt;
+        if (ours) s.put(record, "current");
+      };
+      return look;
+    });
+    if (ours) storedAt = record.saved;
+    return ours;
+  }
   let saving = null, saveFailed = false;
   const timing = []; // milliseconds to snapshot and to store, and bytes stored, for the tests
 
@@ -651,7 +671,12 @@
         const began = performance.now();
         const record = await model.snapshot(calc, [...pressed.keys()]);
         const hashed = performance.now();
-        await store("readwrite", s => s.put(record, "current"));
+        if (!await put(record)) {
+          readOnly = "tab";
+          notice(CHANGED_ELSEWHERE, true);
+          remind(CHANGED_ELSEWHERE);
+          return;
+        }
         timing.push([Math.round(hashed - began), Math.round(performance.now() - hashed), model.size(record), Math.round(began)]);
         if (timing.length > 50) timing.shift();
         stage.dataset.saved = String(record.saved);
@@ -1192,7 +1217,7 @@
     unsaved = false;
     inputAt = 0;
     if (!second) {
-      try { await store("readwrite", s => s.delete("current")); }
+      try { await store("readwrite", s => s.delete("current")); storedAt = null; }
       catch (error) { console.warn("Could not erase the saved calculator", error); }
       if (readOnly) notice("");   // it said that this page does not save
       readOnly = "";
@@ -1350,6 +1375,7 @@
     let record = null, message = "";
     try {
       record = await store("readonly", s => s.get("current"));
+      storedAt = record?.saved ?? null;
     } catch (error) {
       readOnly ||= "storage";
       message = `This browser is not letting this page store data (${error?.message || error}). ` +
@@ -1464,6 +1490,7 @@
     unsaved = screenChanged = false;
     inputAt = 0;
     readOnly = "";
+    owned = true;
     delete stage.dataset.saved;
     try {
       await begin("The other tab was closed. This one goes on with its calculator, and saves it.");
@@ -1477,7 +1504,9 @@
   try {
     await model.load();
     // One calculator per file: a second tab must not overwrite the first.
-    if (navigator.locks && await claim() === false) readOnly = "tab";
+    const mine = navigator.locks ? await claim() : null;
+    if (mine === false) readOnly = "tab";
+    owned = !!mine;
     await begin();
     requestAnimationFrame(animate);
     if (readOnly === "tab") waitForOtherTab();

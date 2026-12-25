@@ -445,6 +445,7 @@ def main():
             page_test("loading the pages", sys.executable, "lite/tests/loading_test.py", "--models", ",".join(pages))
             page_test("settings of the pages", sys.executable, "lite/tests/settings_test.py", "--models", ",".join(pages))
             page_test("no line on the case", sys.executable, "lite/tests/lines_test.py", "--models", ",".join(pages))
+            page_test("two tabs over plain http", sys.executable, "lite/tests/tabs_test.py", "--models", ",".join(pages))
             if arguments.release:   # a compiler of another version makes another core of the same source
                 step("the pages open what version 1.0 saved", sys.executable, "lite/tests/marks_test.py", "--models", ",".join(pages))
             if "30b" in pages:
