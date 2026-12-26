@@ -49,8 +49,17 @@ def keyboard(browser, path, dest):
     page.clock.pause_at("2026-01-01T12:01:00Z")
     assert page.evaluate("!lite.booting() && lite.waiting()")
     taps = []
-    for key, code in [(key, i) for i, key in enumerate(main)] + aliases + keypad:
+    for key, code in [(key, i) for i, key in enumerate(main)] + aliases:
         page.keyboard.press(key)
+        taps.append(code)
+    # Playwright's physical Numpad1 sends End. Send the Num Lock characters explicitly.
+    for key, code in keypad:
+        page.evaluate("""([code, key]) => {
+          for (const type of ["keydown", "keyup"])
+            document.activeElement.dispatchEvent(new KeyboardEvent(type, {
+              code, key, location: 3, modifierNumLock: true, bubbles: true, cancelable: true
+            }));
+        }""", [key, main[code]])
         taps.append(code)
     for group, letters in enumerate(groups):
         for position, letter in enumerate(letters):
