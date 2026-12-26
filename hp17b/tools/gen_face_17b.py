@@ -85,8 +85,11 @@ def case(f):
 
 
 def title(f):
-    for label, y in (("HP 17bII+", 75), ("Financial Calculator", 112)):
-        f.text(70, y, 34, "#2e2b2b", label, "medium", "left")
+    # The font has its plus on the line of the small letters. On the case it
+    # is centred on the capitals beside it.
+    for x, y, label in ((70, 75, "HP 17bII"), (70 + 34 * G.advance("HP 17bII"), 75 - .0895 * 34, "+"),
+                        (70, 112, "Financial Calculator")):
+        f.text(x, y, 34, "#2e2b2b", label, "medium", "left")
     # The 35s emblem and its silver finish, beside the two lines. The dark
     # fold of the metal ends just above it.
     G.emblem(f, 532, 57, 104, 104 * 98 / 155, {
