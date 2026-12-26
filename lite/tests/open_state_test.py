@@ -165,6 +165,20 @@ async def one(browser, address, model, on_site):
             await loaded.js("document.getElementById('load-dialog').close()")
             asked, said = await loaded.open_state(data, False)
             check(f"{name}: a new calculator that a program was loaded to is asked for", done and asked == [QUESTION], f"{done} {asked} {said!r}")
+            if on_site:
+                # The file list and Settings can be open side by side. Only the second calculator has ONE.
+                with_one = await loaded.state()
+                other = {"name": "ONE.txt", "mimeType": "text/plain", "buffer": PROGRAM.replace(b"RETURN 1", b"RETURN 2")}
+                await calc.page.set_input_files("#load-input", other)
+                ready = await calc.until(f"{LOADING} === 'review' && !document.getElementById('load-send').disabled", 60)
+                asked, said = await calc.open_state(with_one, True)
+                check(f"{name}: changing calculators discards the pending file review", ready and asked == [QUESTION] and said is None
+                      and await calc.js("!document.getElementById('load-dialog').open && document.getElementById('load-send').disabled"))
+                await calc.page.set_input_files("#load-input", other)
+                conflict = await calc.until(f"{LOADING} === 'review' && document.getElementById('load-rows').textContent.includes('already on')", 60)
+                check(f"{name}: ONE on the second calculator needs permission to replace it",
+                      conflict and await calc.js("!document.getElementById('load-0-include').checked && document.getElementById('load-send').disabled"))
+                await calc.js("document.getElementById('load-dialog').close()")
         check(f"{name}: no errors", not calc.errors + new.errors, str((calc.errors + new.errors)[:3]))
     except Exception as error:
         check(f"{name}: ran", False, repr(error)[:400])

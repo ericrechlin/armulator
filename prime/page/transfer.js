@@ -252,7 +252,10 @@ function setupTransfer(host) {
         return;
       }
       say(loadStatus, "Looking at what is on the calculator…");
-      model.existing = await session((link) => link.backup(), { dialog, progress: (t) => say(loadStatus, t) });
+      const existing = await session((link) => link.backup(), { dialog, progress: (t) => say(loadStatus, t) });
+      if (round !== closed) return;
+      model.existing = existing;
+      model.version = host.driveVersion();
       // Items that would clash start unticked: they are known not to be stored.
       analyse();
       for (const item of items) item.include = !item.replaces && !item.python && !item.docs;
@@ -260,8 +263,8 @@ function setupTransfer(host) {
       for (const item of items) {
         const before = joining?.items.find((i) => i.type === item.type && i.source === item.source);
         if (!before) continue;
-        item.include = before.include;
         if (before.renamed) Object.assign(item, { name: before.name, renamed: true, unclear: false });
+        item.include = before.include && (joining.version === model.version || !existing.some(f => sameName(item, f)));
       }
       renderRows();
       if (needsReview()) {
@@ -272,6 +275,7 @@ function setupTransfer(host) {
         await send();
       }
     } catch (error) {
+      if (round !== closed) return;
       say(loadStatus, "");
       if (joining) {  // the list that was waiting is not lost
         model = joining;
@@ -287,12 +291,26 @@ function setupTransfer(host) {
   }
 
   async function send() {
+    if (!model || busy) return;
+    const round = closed;
     refused.hidden = true;
     const todo = model.items.filter((i) => i.include);
     showLoad("busy");
     say(loadStatus, "Sending…");
     const results = [];
     try {
+      // In the site's side panel the calculator can still change while a list waits for Send.
+      if (model.version !== host.driveVersion()) {
+        const existing = await session(link => link.backup(), { dialog });
+        if (round !== closed) return;
+        model.existing = existing;
+        model.version = host.driveVersion();
+        for (const item of todo) if (existing.some(f => sameName(item, f))) item.include = false;
+        renderRows();
+        say(loadStatus, "The files on the calculator changed. Check the list before sending.");
+        showLoad("review");
+        return;
+      }
       const apps = todo.filter((i) => i.type === TYPES.app);
       const others = todo.filter((i) => i.type !== TYPES.app);
       const state = new Map();
@@ -357,6 +375,7 @@ function setupTransfer(host) {
       results.push({ ok: false, text: friendly(error) });
       results.push({ ok: false, text: "Some of the files may have gone in; Save files shows what the calculator has." });
     }
+    if (round !== closed) return;
     for (const item of model.items.filter((i) => !i.include)) {
       results.push({ ok: null, text: `${item.name}: not sent${item.replaces ? " (you chose not to replace it)" : ""}.` });
     }
@@ -371,7 +390,7 @@ function setupTransfer(host) {
   }
 
   sendButton.onclick = () => send();
-  function loadClosed() { closed++; stopFor(dialog); model = null; refused.hidden = true; delete dialog.dataset.state; }
+  function loadClosed() { closed++; stopFor(dialog); model = null; sendButton.disabled = true; refused.hidden = true; delete dialog.dataset.state; }
   // Open again when the event comes: prepare() has done this already, and what runs now is newer.
   dialog.addEventListener("close", () => { if (!dialog.open) loadClosed(); });
 
@@ -517,5 +536,11 @@ function setupTransfer(host) {
   };
 
   for (const d of [dialog, saveDialog]) d.addEventListener("close", () => host.afterDialog());
-  return { cancel: (why) => busy?.cancel(why), busy: () => !!busy, session, load: (files) => prepare(async () => ({ files, problems: [] })) };
+  function cancel(why) {
+    busy?.cancel(why);
+    // A review and the user's choices belong to the calculator whose files were checked.
+    loadClosed();
+    if (dialog.open) dialog.close();
+  }
+  return { cancel, busy: () => !!busy, session, load: (files) => prepare(async () => ({ files, problems: [] })) };
 }

@@ -858,6 +858,7 @@ function createModel(host) {
       // only while someone asks; the rest of the time nothing of it is plugged in.
       transfer = setupTransfer({
         $, calc: host.calc, drive: () => host.calc()?.machine.saveDisk(), starting: () => !!host.booting(),
+        driveVersion: () => host.calc().machine.ex.prime_disk_version(),
         isOff: host.isOff, notice, releaseAll, changed,
         readOnly: () => host.readOnly() === "tab" ?
           "This calculator is open in another tab, so files loaded here would not be saved. Load them in the other tab." : "",
