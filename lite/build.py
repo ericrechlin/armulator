@@ -99,7 +99,7 @@ def toolchain_notices(compiler, sysroot, faces, mit):
     return [
         ("Jost fonts (SIL Open Font License 1.1)", read(faces / "FONTS.md") + "\n" + read(faces / "OFL.txt")),
         ("stb_truetype", stb),
-        ("Rust standard library", std_notice(sysroot, mit)),
+        *([("Rust standard library", std_notice(sysroot, mit))] if sysroot is not None else []),
         ("Emscripten runtime", read(sdk / "LICENSE")),
         ("musl C library", read(sdk / "system/lib/libc/musl/COPYRIGHT")),
         ("compiler-rt", read(sdk / "system/lib/compiler-rt/LICENSE.TXT")),

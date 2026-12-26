@@ -1,0 +1,13 @@
+HP SmartCalc 300s and HP 300s+
+
+The ePS6800 processor core, page and face drawings are licensed under the GNU General
+Public License, version 2 or (at your option) any later version. The C core follows
+ELAN Microelectronics' ePS6800 Product Specification v0.8. The calculator runs HP's
+firmware, supplied separately. The key matrix follows the electrical connections
+described by HP's Virtual Calculator.
+
+The fonts are derived from Jost by Owen Earl under the SIL Open Font License 1.1.
+The font notice and license appear under Jost fonts.
+
+HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.
+This project is not affiliated with or endorsed by HP.
