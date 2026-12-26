@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Exercise the built HP 17bII+ Lite page in Chromium and Firefox."""
+import argparse
+import tempfile
+import time
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+def run(browser, path, dest):
+    context = browser.new_context(viewport={"width": 940, "height": 1420})
+    page = context.new_page()
+    page.add_init_script("""
+      window.notes = [];
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        notes.push(this.frequency.value);
+        return start.apply(this, args);
+      };
+    """)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("dialog", lambda dialog: dialog.accept())
+
+    # Poll with evaluate. The page CSP forbids eval in the document.
+    def wait(condition, timeout=10000):
+        end = time.monotonic() + timeout / 1000
+        while not page.evaluate(condition):
+            assert not errors, errors
+            assert time.monotonic() < end, (condition, page.locator("#status").inner_text())
+            page.wait_for_timeout(45)
+
+    def ready():
+        wait("window.lite && !lite.booting() && lite.waiting()", timeout=20000)
+        page.wait_for_timeout(220)
+        assert not errors, errors
+
+    def keys(*codes):
+        page.evaluate("codes => codes.forEach(lite.press)", codes)
+        ready()
+
+    def type_keys(s):
+        page.locator("#face").focus()
+        page.keyboard.type(s)
+        ready()
+
+    def check(label, expected):
+        actual = page.evaluate("lite.text()")
+        print(label, repr(actual), flush=True)
+        assert expected in actual, (label, expected, actual)
+
+    page.goto(path.as_uri())
+    ready()
+    page.locator("#face").screenshot(path=dest / "main.png")
+    print("main", page.evaluate("lite.text()"), flush=True)
+    boxes = page.evaluate("lite.keys()")
+    assert sorted(b["code"] for b in boxes) == list(range(37))
+    for a in boxes:
+        for b in boxes:
+            if a["code"] < b["code"]:
+                assert (a["x"] + a["w"] <= b["x"] or b["x"] + b["w"] <= a["x"] or
+                        a["y"] + a["h"] <= b["y"] or b["y"] + b["h"] <= a["y"]), (a, b)
+
+    type_keys("1+2=")
+    check("algebraic", "3.00")
+    wait("!lite.unsaved()")
+    page.reload()
+    ready()
+    check("automatic reopen", "3.00")
+    # The first tab owns the calculator. Typing in another must not replace it.
+    other = page.context.new_page()
+    other.goto(path.as_uri())
+    for _ in range(200):
+        if other.evaluate("!!window.lite && !lite.booting() && lite.waiting()"):
+            break
+        other.wait_for_timeout(50)
+    assert other.evaluate("lite.text()") == "3.00"
+    other.keyboard.type("c47=")
+    other.wait_for_timeout(1700)
+    print("second tab", other.evaluate("lite.text()"), other.locator("#status").text_content(), flush=True)
+    assert other.evaluate("lite.text()") == "47.00"
+    other.close()
+    page.reload()
+    ready()
+    check("first tab preserved", "3.00")
+    page.click("#settings-link")
+    with page.expect_download() as download:
+        page.click("#state-save")
+    saved = dest / "number.17bstate"
+    download.value.save_as(saved)
+    page.keyboard.press("Escape")
+    type_keys("c9=")
+    check("changed", "9.00")
+    page.click("#settings-link")
+    page.set_input_files("#state-file", saved)
+    wait("!document.querySelector('#settings').open")
+    ready()
+    check("Open State", "3.00")
+    keys(27, 32)
+    assert page.evaluate("lite.off()")
+    keys(28)
+    assert page.evaluate("lite.off()")
+    keys(32)
+    assert not page.evaluate("lite.off()")
+    check("power cycle", "3.00")
+    page.click("#settings-link")
+    damaged = dest / "short.17bstate"
+    damaged.write_bytes(saved.read_bytes()[:-1])
+    page.set_input_files("#state-file", damaged)
+    wait("document.querySelector('#settings-status').textContent.includes('could not be opened')")
+    check("truncated state refused", "3.00")
+    page.keyboard.press("Escape")
+    keys(27)
+    assert page.evaluate("lite.annunciators()[1]") == 1
+    page.locator("#face").screenshot(path=dest / "shift.png")
+    page.evaluate("lite.paste('8*6=')")
+    ready()
+    check("paste with shift lit", "48.00")
+    page.evaluate("lite.paste('4q9')")
+    ready()
+    check("refused whole paste", "48.00")
+    keys(32)
+    page.evaluate("lite.paste('-1.2e2+3=')")
+    ready()
+    check("negative scientific notation", "-117.00")
+    type_keys("c123=p")
+    wait("document.querySelector('#paper').textContent.includes('123.00')")
+    page.click("#printer")
+    page.locator("#print-dialog").screenshot(path=dest / "printer.png")
+    page.keyboard.press("Escape")
+    page.click("#settings-link")
+    page.click("#restart")
+    ready()
+    check("reset", "123.00")
+    # Save while Backspace is down in the firmware. Both paths must replay
+    # the pending release, even after the browser loses the physical key.
+    type_keys("c1234")
+    page.keyboard.down("Backspace")
+    page.wait_for_timeout(130)
+    assert page.evaluate("lite.held()") == [16]
+    held = dest / "held.17bstate"
+    with page.expect_download() as download:
+        page.evaluate("""() => {
+          document.querySelector('#state-save').click();
+          dispatchEvent(new Event('pagehide'));
+        }""")
+    download.value.save_as(held)
+    wait("!lite.unsaved()")
+    page.reload()
+    page.keyboard.up("Backspace")
+    ready()
+    page.wait_for_timeout(800)
+    check("automatic reopen during Backspace", "123")
+    type_keys("5=")
+    check("automatic release", "1,235.00")
+    page.click("#settings-link")
+    page.set_input_files("#state-file", held)
+    wait("!document.querySelector('#settings').open")
+    ready()
+    page.wait_for_timeout(800)
+    check("Open State during Backspace", "123")
+    type_keys("6=")
+    check("file release", "1,236.00")
+    type_keys("c")
+    page.evaluate("notes.length = 0")
+    type_keys("c1/0=")
+    check("division by zero", "ERROR")
+    print("beeper frequencies", page.evaluate("notes"), flush=True)
+    assert page.evaluate("notes.length > 0")
+    page.click("#settings-link")
+    page.uncheck("#beep")
+    page.keyboard.press("Escape")
+    page.evaluate("notes.length = 0")
+    type_keys("cc1/0=")
+    check("muted", "ERROR")
+    assert page.evaluate("notes.length === 0")
+    type_keys("cc")
+
+    # Quick Start Guide, table 1-4. Monthly payments in END mode.
+    keys(27, 11, 0, 0)
+    check("payment settings", "END MODE")
+    page.locator("#face").screenshot(path=dest / "tvm.png")
+    type_keys("360")
+    keys(0)
+    type_keys("6.9")
+    keys(1)
+    type_keys("125000")
+    keys(2)
+    type_keys("0")
+    keys(4, 3)
+    payment = -125000 * (.069 / 12) / (1 - (1 + .069 / 12) ** -360)
+    wait("lite.text().includes('PMT')", timeout=5000)
+    check("loan payment", f"{payment:.2f}")
+    keys(27, 11, 32, 3, 3)
+    type_keys("4.032008")
+    keys(0)
+    check("date", "THU 04/03/08")
+    type_keys("21.0830")
+    keys(1)
+    check("time", "09:08:3")
+    then = page.evaluate("lite.text()")
+    page.wait_for_timeout(1250)
+    assert page.evaluate("lite.text()") != then
+    page.locator("#face").screenshot(path=dest / "time.png")
+    keys(27, 11, 32, 2)
+    for n in (28, 29, 30):
+        keys(n, 12)
+    keys(5)
+    check("sum", "6.00")
+    keys(27, 11, 32, 27, 9, 4)
+    check("RPN", "RPN MODE")
+    keys(11, 32)
+    type_keys("3i4+5i6+*")
+    check("RPN arithmetic", "77.00")
+    keys(27, 9, 3, 11, 32)
+    keys(4, 3, 0, 0, 36, 0, 1, 35, 0, 2, 12)
+    check("new equation", "A+B=C")
+    keys(0, 28, 0, 29, 1, 2)
+    check("solve", "C=3.00")
+    # Use real pointer events, including on the double-width INPUT key.
+    def keypad(layout):
+        bounds = page.locator("#face").bounding_box()
+        screen = page.locator("#lcd").bounding_box()
+        assert bounds["x"] < screen["x"] < screen["x"] + screen["width"] < bounds["x"] + bounds["width"]
+        boxes = page.evaluate("lite.keys()")
+        assert len(boxes) == 37
+        width, height = page.evaluate("[document.querySelector('#face').width, document.querySelector('#face').height]")
+        for key in boxes:
+            x = bounds["x"] + (key["x"] + key["w"] / 2) * bounds["width"] / width
+            y = bounds["y"] + (key["y"] + key["h"] / 2) * bounds["height"] / height
+            page.mouse.move(x, y)
+            page.mouse.down()
+            assert page.evaluate("lite.held()") == [key["code"]], (layout, key)
+            page.mouse.up()
+            assert not page.evaluate("lite.held()")
+        print(layout, "37 keys pressed and released", flush=True)
+
+    page.locator("#face").screenshot(path=dest / "solver.png")
+    page.click("#keyboard")
+    page.locator("#face").screenshot(path=dest / "labels.png")
+    page.click("#keyboard")
+    page.click("#compact-button")
+    page.wait_for_timeout(400)
+    page.locator("#face").screenshot(path=dest / "compact.png")
+    keypad("Compact")
+    page.click("#compact-button")
+    page.wait_for_timeout(400)
+    keypad("Full")
+    assert not errors, errors
+    context.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("page", type=Path)
+    parser.add_argument("--shots", type=Path)
+    args = parser.parse_args()
+    with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
+        for engine in (p.chromium, p.firefox):
+            folder = (args.shots or Path(tmp)) / engine.name
+            folder.mkdir(parents=True, exist_ok=True)
+            print(engine.name, flush=True)
+            with engine.launch() as browser:
+                run(browser, args.page.resolve(), folder)
+    print("17bII+ Lite passed in both browsers")

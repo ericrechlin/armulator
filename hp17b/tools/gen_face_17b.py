@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Draw the HP 17bII+ in face format. The output goes to the build folder."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "hp30b/tools"))
+import gen_face as G  # noqa: E402
+
+# Half photo units, straightened about the centre of the keyboard. The screen
+# and the key wells are measured independently, including the two key pitches.
+SIZE = (704, 1308)
+WINDOW = (70, 158, 564, 166)
+ROWS = (
+    (458, ("menu",) * 6),
+    (569, ("STO", "RCL", "%", "DSP", "PRT", "EXIT")),
+    (680, ("INPUT", "+/-", "(", ")", "<-")),
+    (791, ("up", "7", "8", "9", "/")),
+    (909, ("down", "4", "5", "6", "*")),
+    (1027, ("shift", "1", "2", "3", "-")),
+    (1145, ("CLR", "0", ".", "=", "+")),
+)
+FRONTS = {7: "RND", 8: "MATH", 9: "MODES", 10: "PRINTER", 11: "MAIN",
+          12: "CLR DATA", 13: "E", 14: "R down", 15: "x<>y", 21: "1/x",
+          26: "y^x", 31: "sqrt", 32: "OFF", 33: "MEM", 34: "SHOW", 35: "LAST", 36: "x^2"}
+
+
+def keys():
+    code = 0
+    for row, (top, labels) in enumerate(ROWS):
+        for slot, label in enumerate(labels):
+            if row < 3:
+                w, h = 74, 62
+                cx = 102 + 100 * slot
+                if row == 2:
+                    if slot == 0:
+                        w += 100
+                        cx += 50
+                    else:
+                        cx += 100
+            else:
+                w, h = 94, 70
+                cx = 112 + 120 * slot
+            yield code, (cx - w / 2, top, w, h), label, FRONTS.get(code, "")
+            code += 1
+
+
+PALETTE = G.MODELS["30b"]
+BRUSH = " texture brushed 90 13 2 17 phase shared"
+
+
+def case(f):
+    # The rounded black rails stop at the sides of the metal plate.
+    for x in (0, 632):
+        f.shade(x, 0, 72, 1308, "#161616", "#161517", 34, " texture grain 9 4 57")
+        f.across(x + 3, 16, 66, 1276, "#424041", "#111012", 28, " texture grain 10 4 53")
+        f.across(x + 5, 33, 10, 1244, "#ffffff22", "#ffffff00", 5)
+    f.shade(23, 0, 658, 1308, "#4a5055", "#888991", 18, BRUSH)
+    # A single brushed sheet folds under at the ends. The step casts a
+    # short shadow above the soft keys. These stops follow the photograph.
+    bands = [(0, "#393c40"), (16, "#555b61"), (32, "#e9e9ea"), (100, "#e0e2e3"),
+             (225, "#dcdedf"), (358, "#d3d7db"), (372, "#888d94"), (382, "#d9dbde"),
+             (399, "#e5e6e8"), (402, "#797d83"), (419, "#afb3b9"), (480, "#c7cbd1"),
+             (665, "#b6bbc1"), (870, "#9b9fa8"), (1060, "#868b95"), (1230, "#838893"),
+             (1281, "#686c77"), (1294, "#d2d5db"), (1308, "#c3c6cd")]
+    for (top, color), (bottom, under) in zip(bands, bands[1:]):
+        f.shade(24, top, 656, bottom - top, color, under, clauses=BRUSH)
+    f.across(24, 18, 260, 1256, "#ffffff36", "#ffffff00")
+    f.across(420, 18, 260, 1256, "#10141a00", "#10141a19")
+    f.across(24, 1, 16, 1306, "#13151870", "#13151800")
+    f.across(664, 1, 16, 1306, "#13151800", "#13151870")
+    f.shade(25, 398, 654, 2, "#f9fbfc80", "#ffffffca")
+    f.shade(25, 400, 654, 11, "#08090b4f", "#08090b00")
+    # Round the four corners where the metal curls under the black rails.
+    for x, dx in ((24, 1), (680, -1)):
+        for y, dy in ((0, 1), (1308, -1)):
+            f.path("#18171a", [("M", x, y), ("L", x + 18 * dx, y),
+                               ("Q", x, y, x, y + 18 * dy), ("L", x, y)])
+
+
+def title(f):
+    for label, y in (("HP 17bII+", 59), ("Financial Calculator", 96)):
+        f.text(70, y, 34, "#2e2b2b", label, "medium", "left")
+    # The 35s emblem and its silver finish.
+    G.emblem(f, 532, 42, 104, 104 * 98 / 155, {
+        "#121215": "#202022", "#535355": "#5c5c60", "#252527": "#101012", "#f3f0ed": "#f1f1f3",
+        "#a6a5a7": "#b4b5bb", "#f5f3f1": "#f3f3f5", "#77777a": "#828288", "#262628": "#101012"})
+
+
+def window(f):
+    f.fill(52, 141, 600, 202, "#fcfcfe80", 26)
+    f.fill(53, 141, 598, 200, "#101012", 25)
+    f.shade(55, 143, 594, 196, "#4b4a4e", "#262628", 23, " texture grain 6 4 85")
+    f.shade(63, 150, 578, 182, "#151416", "#454447", 15)
+    f.fill(67, 155, 570, 172, "#131516", 11)
+    f.fill(*WINDOW, "#b9c4ac", 8)
+
+
+def label(f, cx, cy, size, value, color, bg):
+    if value == "menu":
+        for dx in (-12, 12):
+            f.line(cx + dx, cy + 5, cx, cy - 5, 3.6, color)
+    elif value in ("(", ")"):
+        G.symbol(f, G.S.LPAREN if value == "(" else G.S.RPAREN, cx, cy, size * .82, color, bg)
+    elif value == "R down":
+        f.text(cx - 6, cy, size, color, "R", "medium")
+        f.fill(cx + 4, cy - 6, 4, 9, color)
+        G.triangle(f, cx + 6, cy + 4, 10, 6, color, "down")
+    elif value == "x<>y":
+        G.symbol(f, G.S.X, cx - 14, cy, 11, color, bg)
+        G.symbol(f, G.S.Y, cx + 14, cy + 2, 14, color, bg)
+        for dy, sign in [(-3, 1), (3, -1)]:
+            G.block_arrow(f, color, cx - 6 * sign, cx + 6 * sign, cy + dy, 4, 2, 6)
+    else:
+        G.legend(f, cx, cy, size, color, value, bg)
+
+
+def draw_key(f, code, box, primary, front):
+    # The 30b's well, edge heights and stroke sizes, with two different
+    # key heights here and a double-width INPUT.
+    x, y, w, h = box
+    u, cx = h / 72, x + w / 2
+    travel, band = 3 * u, h * PALETTE["front"]
+    f.key_width, f.white = w, PALETTE["white"]
+    top, bottom, edge = PALETTE["keys"]["well"]
+    f.rect(x - 4*u, y - 4*u, w + 8*u, h + 8*u, 10*u, f"gradient {top} {bottom}",
+           f" stroke {edge} {1.5 * u}")
+    for state, name in enumerate(("up", "down")):
+        c = PALETTE["keys"][name]
+        f.when = f"when key {code} {state} "
+        f.fill(x, y, w, h + state * travel, c["cap"], 7*u)
+        f.fill(x + u, y + 2*u, w - 2*u, 2.5*u, c["high"], 1.5*u)
+        f.fill(x + u, y + 3*u, 1.53*u, h - 6*u, c["left"], .7*u)
+        f.fill(x + w - 2.53*u, y + 3*u, 1.53*u, h - 6*u, c["right"], .7*u)
+        f.fill(x + u, y + h - band, w - 2*u, band + state * travel, c["front"], 4*u)
+        front_y = y + h - band / 2 + state * .75 * u
+        f.yscale, f.ycentre = (1.095 if state else None), front_y
+        if primary == "shift":
+            f.shade(x + w * .12, front_y - h * .12, w * .76, h * .24, *PALETTE["bar"], radius=3*u)
+        elif front:
+            label(f, cx, front_y, 18.5, front, PALETTE["blue"], c["front"])
+        f.yscale = f.ycentre = None
+        if primary != "shift":
+            size = 35 if primary.isdigit() else (30 if h > 62 else 25)
+            label(f, cx, y + .31*h, size, primary, f.white, c["cap"])
+    f.when = ""
+    return f"key {code} {f.box(*box)} cover {f.box(x-14, y-21, w+28, h+38)} travel {f.n(-travel)}"
+
+
+def face():
+    f = G.Face(2)
+    head = ["face 1", "# HP 17bII+. Generated by gen_face_17b.py", "size %d %d" % tuple(n * f.scale for n in SIZE),
+            "aspect free", "background #00000000"]
+    moves = {"screen": (-44, -129), "compact-plate": (-800, 0)}
+    for i, (top, _) in enumerate(ROWS):
+        moves[f"row{i}"] = (-44, 233 + 87*i - top)
+    crop, actions = G.compact_view((616, 873), f.scale, moves, ("case", "title"))
+    head += [crop] + [f'font {weight.lower()} "PrimeJost-{weight}.ttf"' for weight in ("Regular", "Medium", "Bold")]
+    f.group("screen", head)
+    head += [f"display {f.box(*WINDOW)} #b9c4ac #141a12", "matrix %d %d" % WINDOW[2:]]
+    f.group("case")
+    case(f)
+    f.group("compact-plate")
+    f.shade(800, 0, 616, 873, "#dfe1e4", "#838893", 22, BRUSH)
+    f.group("title")
+    title(f)
+    f.group("screen")
+    window(f)
+    for code, box, primary, front in keys():
+        group = "row%d" % next(i for i, (top, _) in enumerate(ROWS) if top == box[1])
+        f.group(group, head)
+        f.group(group)
+        head.append(draw_key(f, code, box, primary, front))
+        if code in (32, 35):
+            f.text(box[0] + box[2] / 2, 1236, 24, "#202023", "ON" if code == 32 else "ENTER")
+    return G.joined("\n".join(head + f.lines + actions) + "\n")
+
+
+if __name__ == "__main__":
+    sys.stdout.write(face())

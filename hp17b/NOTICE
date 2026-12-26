@@ -1,0 +1,11 @@
+HP 17bII+ Lite
+
+The emulator, faceplate and build tools are licensed under the GNU General
+Public License, version 2 or any later version. The SPLB31 processor and
+peripherals are shared with the HP 33s and 35s. The faceplate uses the
+Lite renderer and stb_truetype under their respective licenses, and fonts
+derived from Jost under the SIL Open Font License 1.1.
+
+HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.
+This project is not affiliated with or endorsed by HP. The firmware belongs
+to HP and is supplied separately.
