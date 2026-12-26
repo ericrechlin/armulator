@@ -34,7 +34,26 @@ def clearance(tab):
     }""")
 
 
-def test(engine, url, shots, work):
+def cap_bounds(page, code):
+    """Measure the white legend in the rendered key, in face pixels."""
+    return page.evaluate("""code => {
+        const {x,y,w,h} = lite.keys().find(k => k.code === code);
+        const face = document.querySelector("#face");
+        const data = face.getContext("2d").getImageData(x, y, w, h).data;
+        let left = w, right = 0, top = h, bottom = 0;
+        for (let j=0; j<h; ++j) for (let i=0; i<w; ++i) {
+            if (data[4*(j*w+i)] < 215) continue;
+            left = Math.min(left,i);
+            right = Math.max(right,i);
+            top = Math.min(top,j);
+            bottom = Math.max(bottom,j);
+        }
+        return [left, right, top, bottom];
+    }""", code)
+
+
+def test(engine, url, shots, work, model, other):
+    plus = model == "300splus"
     errors = []
     browser = engine.launch()
     ctx = browser.new_context(viewport={"width": 900, "height": 1400}, offline=True)
@@ -87,7 +106,7 @@ def test(engine, url, shots, work):
     try:
         page.goto(url)
         ready(page)
-        check("title", "HP SmartCalc 300s" in page.title())
+        check("title", ("HP 300s+" if plus else "HP SmartCalc 300s") in page.title())
         check("all physical keys", sorted(k["code"] for k in page.evaluate("lite.keys()")) == list(range(50)))
         boot = view("boot")
         check("screen after reset", any(boot) and not page.evaluate("lite.off()"))
@@ -121,7 +140,7 @@ def test(engine, url, shots, work):
         keyboard = view("keyboard")
         check("keyboard 1+2=3", result(keyboard) == three)
         page.locator("#face").blur()
-        mark("intermediate", 95, 984, 30, 36, 1, 14, 37, 45)
+        mark("intermediate", 95, 984, 30, 36, 1, 20 if plus else 14, 37, 45)
         tap(45)
         check("second statement", result(view("second")) == two)
         tap(30)
@@ -130,7 +149,8 @@ def test(engine, url, shots, work):
         tap(30)
         page.evaluate("lite.paste('-1+4=')")
         check("Paste with unary minus", result(view("negative")) == three)
-        tap(30, 9, 36, 39, 31, 45)
+        sign = (0, 20) if plus else (9,)
+        tap(30, *sign, 36, 39, 31, 45)
         expected = dots(view("keyed-negative"))
         for modifier, bit, label in ((0, 0, "SHIFT"), (1, 3, "ALPHA")):
             tap(30, modifier)
@@ -144,11 +164,21 @@ def test(engine, url, shots, work):
             check("Paste 1+2 with " + label, dots(view("add-" + label)) == dots(keyboard))
             tap(2, 36, 30, modifier, modifier)
             page.wait_for_timeout(220)
-            tap(9, 36, 39, 31, 45)
+            tap(*sign, 36, 39, 31, 45)
             check("keyed negative after cancelling " + label, dots(view("manual-" + label)) == expected)
         tap(30)
         page.evaluate("lite.paste('1e2÷50=')")
         check("Paste with exponent", result(view("exponent")) == two)
+        if plus:
+            tap(30)
+            page.evaluate("lite.paste('2e-1×10=')")
+            check("negative exponent", result(view("negative-exponent")) == two)
+            page.locator("#face").focus()
+            for text, label in (("_1+4=", "negative sign"), ("50%*6=", "percent")):
+                tap(30)
+                page.keyboard.type(text)
+                check("keyboard " + label, result(view(label.replace(" ", "-"))) == three)
+            page.locator("#face").blur()
         before = view("before")
         page.evaluate("lite.paste('123!')")
         check("unsupported paste is all or nothing", before == view("refused"))
@@ -162,10 +192,37 @@ def test(engine, url, shots, work):
         check("S-D changes the answer format", result(view("decimal")) != fraction)
         tap(7)
         check("S-D returns to the original fraction", result(view("exact")) == fraction)
-        # One-variable STAT mean of 1,2,3.
+        # One-variable STAT mean of 1,2,3. Var is option 4 on the 300s+.
         mark("statistics", 25, 324, 30, 2, 37, 36)
-        tap(36, 45, 37, 45, 38, 45, 30, 0, 36, 32, 37, 45)
+        tap(36, 45, 37, 45, 38, 45, 30, 0, 36, 31 if plus else 32, 37, 45)
         check("STAT mean is 2", result(view("stat")) == two)
+        if plus:
+            tap(2, 36, 36, 45)
+            one = result(view("one"))
+            check("distinct answer for 1", any(one) and one not in (two, three))
+            tap(2, 38)
+            menu = view("eqn")
+            check("EQN has only the first two choices", any(menu[196:294]) and not any(menu[:196]))
+            # Disp can blink independently of the menu text.
+            for key in (38, 31, 49, 46, 47, 48):
+                tap(key)
+                check(f"unchanged EQN text after key {key}", dots(view(f"eqn-{key}")) == dots(menu))
+            # x+y=5, x+2y=7. Check both answers against the digits above.
+            tap(36, 36, 45, 36, 45, 32, 45, 36, 45, 37, 45, 26, 45, 45)
+            check("EQN X = 3", result(view("eqn-x")) == three)
+            tap(45)
+            check("EQN Y = 2", result(view("eqn-y")) == two)
+            # x+y+z=6, x+2y+z=8, 2x+y+z=7.
+            tap(2, 38, 37)
+            for coefficient in (36,36,36,33, 36,37,36,27, 37,36,36,26):
+                tap(coefficient, 45)
+            view("eqn-three-rows")
+            for variable, digit in zip("XYZ", (one, two, three)):
+                tap(45)
+                if variable == "X":
+                    # The firmware solves the system before showing X.
+                    page.wait_for_timeout(650)
+                check(f"three-variable EQN {variable}", result(view("eqn-three-" + variable)) == digit)
         tap(30, 2, 36)
         tap(36, 39, 37, 45)
         saved()
@@ -188,6 +245,27 @@ def test(engine, url, shots, work):
             page.click("#state-save")
         file = work / "saved"
         event.value.save_as(file)
+        if other:
+            # Exchange real state files in both directions. The pages share a
+            # processor, but the program images and machine states differ.
+            tab = ctx.new_page()
+            tab.goto(other)
+            ready(tab)
+            check("independent tabs for the two models", "another tab" not in tab.locator("#status").inner_text())
+            tab.evaluate("[30,28,45].forEach(c => lite.press(c))")
+            tab.click("#settings-link")
+            with tab.expect_download() as event:
+                tab.click("#state-save")
+            foreign = work / "other"
+            event.value.save_as(foreign)
+            for target, source in ((tab, file), (page, foreign)):
+                screen = target.evaluate("lite.lcd()")
+                target.set_input_files("#state-file", source)
+                until(target, "document.querySelector('#settings-status').textContent.includes('not a saved state')")
+                check(target.title() + " rejects foreign state without losing the answer",
+                      target.evaluate("lite.lcd()") == screen)
+            tab.close()
+            page.bring_to_front()
         page.keyboard.press("Escape")
         tap(30, 37, 45)
         changed = view("changed")
@@ -261,7 +339,7 @@ def test(engine, url, shots, work):
         photo = view("photo")
         check("4 sqrt(3/4) + 8 sqrt(5/8) = 2 sqrt(10) + 2 sqrt(3)",
               result(photo) == result(simplified) and any(result(photo)) and result(photo) != three)
-        mark("memory", 7, 134, 30, 36, 21)
+        mark("memory", 7, 134, 30, 36, 22 if plus else 21)
         for compact in (False, True):
             if compact:
                 page.click("#compact-button")
@@ -276,8 +354,17 @@ def test(engine, url, shots, work):
             }""")
             for code, x, y in coords:
                 page.mouse.move(x, y)
+                measure = plus and code in (16, 33, 46)
+                if measure:
+                    rest = cap_bounds(page, code)
                 page.mouse.down()
                 assert code in page.evaluate("lite.held()"), (code, x, y)
+                if measure:
+                    held = cap_bounds(page, code)
+                    dx, right, dy, bottom = [a-b for a,b in zip(held, rest)]
+                    print("key", code, "rest", rest, "held", held)
+                    check(f"key {code} moves straight down", dy > 0 and bottom > 0 and
+                          abs(bottom - dy) <= 1 and abs(dx) <= 1 and abs(right) <= 1)
                 if shots and not compact and code in (1, 6, 19, 33, 46):
                     view(f"held-{code}")
                 page.mouse.up()
@@ -293,24 +380,34 @@ def test(engine, url, shots, work):
         browser.close()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path)
-    parser.add_argument("--shots", type=Path)
-    args = parser.parse_args()
-    if args.shots:
-        args.shots.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(args.archive) as z, sync_playwright() as p:
-        work = Path(folder)
+def unpack(path, work, model):
+    with zipfile.ZipFile(path) as z:
         root = "modern-emulators-lite/"
         for line in z.read(root + "SHA256SUMS").decode().splitlines():
             digest, name = line.split("  ")
             assert hashlib.sha256(z.read(root + name)).hexdigest() == digest
         assert "SIL OPEN FONT LICENSE" in z.read(root + "OFL.txt").decode().upper()
-        html = work / "300s.html"
+        html = work / (model + ".html")
         html.write_bytes(z.read(root + html.name))
+        return html.as_uri()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--model", choices=("300s", "300splus"), default="300s")
+    parser.add_argument("--other", type=Path, help="also exchange state files with the other model's Lite ZIP")
+    parser.add_argument("--shots", type=Path)
+    args = parser.parse_args()
+    if args.shots:
+        args.shots.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
+        work = Path(folder)
+        url = unpack(args.archive, work, args.model)
+        other_model = "300s" if args.model == "300splus" else "300splus"
+        other = unpack(args.other, work, other_model) if args.other else None
         for engine in (p.chromium, p.firefox):
-            test(engine, html.as_uri(), args.shots, work)
+            test(engine, url, args.shots, work, args.model, other)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,9 @@
 function createModel(host) {
   "use strict";
   const { $, payload } = host;
-  const WIDTH = 1060, HEIGHT = 420, PAPER = "#a4bc99", INK = "#1c2750";
+  const WIDTH = 1060, HEIGHT = 420;
+  const plus = MODEL.name === "300splus";
+  const PAPER = plus ? "#82a6ae" : "#a4bc99", INK = plus ? "#112542" : "#1c2750";
   const SPEEDS = [.25, .5, 1, 2, 4, 8, 16];
   let page, module, rom, grid, speed, last;
   const view = (core, at, size) => new Uint8Array(core.memory.buffer, at, size);
@@ -132,7 +134,8 @@ function createModel(host) {
         page.notice("Cannot type “" + ch + "”. Nothing was pasted.");
         return;
       }
-      codes.push(ch === "\n" ? 45 : sign && ch === "-" ? 9 : PC_CHARS[ch.toLowerCase()]);
+      if (sign && ch === "-") codes.push(...(plus ? PC_PAIRS["_"] : [9]));
+      else codes.push(ch === "\n" ? 45 : PC_CHARS[ch.toLowerCase()]);
       sign = "+-*/(=\neE".includes(ch);
     }
     if (!codes.length) { page.notice("There is no text on the clipboard."); return; }

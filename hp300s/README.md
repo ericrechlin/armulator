@@ -1,6 +1,6 @@
-# HP SmartCalc 300s
+# HP SmartCalc 300s and HP 300s+
 
-The calculator runs its own firmware on an emulated ELAN ePS6800 (8-bit RISC II).
+Each calculator runs its own firmware on an emulated ELAN ePS6800 (8-bit RISC II).
 Supply the ROM from HP's Virtual Calculator. No HP software is in this repository.
 
 ## Processor
@@ -45,25 +45,36 @@ From the top of the source tree, with Python 3 and Emscripten on the path, run
     python3 build.py 300s --rom SmartCalc300s.rom
     python3 hp300s/pack.py
 
-Open `build/300s.html` or unpack `build/hp-300s-lite.zip`. The build reads
+For the 300s+ use its own Virtual Calculator image and select the model when packing.
+
+    python3 build.py 300splus --rom HP_300s+.rom
+    python3 hp300s/pack.py --model 300splus
+
+Open `build/300s.html` or `build/300splus.html`, or unpack the corresponding
+`hp-300s-lite.zip` or `hp-300splus-lite.zip` from `build`. The build reads
 only the program image. The offline page includes it. Keep the image and
 the build products out of source control.
 
 The keyboard wiring follows the OutIn pairs in the Virtual Calculator's KML.
 Codes 0 through 45 follow the rows of physical keys, then up, left, right
 and down. The emblem on the case is not a physical key.
-The generator uses the same face drawing tools, emblem and single-story Jost
-as the other models. To regenerate the drawing, install fontTools and run
+The generators use the same face drawing tools and single-story Jost as
+the other models. To regenerate the drawings, install fontTools and run
 
     python3 -B hp300s/tools/gen_face_300s.py
+    python3 -B hp300s/tools/gen_face_300splus.py
 
-With Playwright for Python and its Chromium and Firefox browsers installed,
-check the packaged calculator from the root of the source tree with
+With Playwright, Chromium and Firefox installed, run the offline tests on
+the ZIPs directly.
 
     python3 hp300s/tests/page_test.py build/hp-300s-lite.zip
+    python3 hp300s/tests/page_test.py build/hp-300splus-lite.zip --model 300splus --other build/hp-300s-lite.zip
 
 The tests use examples from the HP SmartCalc 300s User's Guide and the
-expression shown in the product photo. The supplied program has an EQN
+expression shown in the SmartCalc photo. The supplied 300s program has an EQN
 entry at MODE 3 and TABLE at MODE 4. The printed guide lists TABLE at MODE 3.
+
+The supplied 300s+ image offers only linear systems in two or three
+unknowns under EQN (MODE 3).
 
 HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.

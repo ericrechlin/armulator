@@ -1,0 +1,566 @@
+face 1
+# HP 300s+
+size 1476 2868
+aspect free
+background #00000000
+compact 0 0 1320 2256
+font regular "PrimeJost-Regular.ttf"
+font medium "PrimeJost-Medium.ttf"
+font bold "PrimeJost-Bold.ttf"
+compact-group screen
+display 153.6 459.6 1160 460 #82a6ae #112542
+matrix 580 230
+compact-group keys
+key 0 124.5 1120.8 154.2 86.4 cover 106.5 1078.8 190.2 176.4 travel 5.7
+key 1 337.8 1120.8 154.2 86.4 cover 319.8 1078.8 190.2 176.4 travel 5.7
+key 2 551.1 1120.8 154.2 86.4 cover 533.1 1078.8 190.2 176.4 travel 5.7
+key 3 764.4 1120.8 154.2 86.4 cover 746.4 1078.8 190.2 176.4 travel 5.7
+key 4 124.5 1288.8 154.2 86.4 cover 106.5 1246.8 190.2 176.4 travel 5.7
+key 5 337.8 1288.8 154.2 86.4 cover 319.8 1246.8 190.2 176.4 travel 5.7
+key 6 551.1 1288.8 154.2 86.4 cover 533.1 1246.8 190.2 176.4 travel 5.7
+key 7 764.4 1288.8 154.2 86.4 cover 746.4 1246.8 190.2 176.4 travel 5.7
+key 8 124.5 1456.8 154.2 86.4 cover 106.5 1414.8 190.2 176.4 travel 5.7
+key 9 337.8 1456.8 154.2 86.4 cover 319.8 1414.8 190.2 176.4 travel 5.7
+key 10 551.1 1456.8 154.2 86.4 cover 533.1 1414.8 190.2 176.4 travel 5.7
+key 11 764.4 1456.8 154.2 86.4 cover 746.4 1414.8 190.2 176.4 travel 5.7
+key 12 977.7 1456.8 154.2 86.4 cover 959.7 1414.8 190.2 176.4 travel 5.7
+key 13 1191 1456.8 154.2 86.4 cover 1173 1414.8 190.2 176.4 travel 5.7
+key 14 124.5 1624.8 154.2 86.4 cover 106.5 1582.8 190.2 176.4 travel 5.7
+key 15 337.8 1624.8 154.2 86.4 cover 319.8 1582.8 190.2 176.4 travel 5.7
+key 16 551.1 1624.8 154.2 86.4 cover 533.1 1582.8 190.2 176.4 travel 5.7
+key 17 764.4 1624.8 154.2 86.4 cover 746.4 1582.8 190.2 176.4 travel 5.7
+key 18 977.7 1624.8 154.2 86.4 cover 959.7 1582.8 190.2 176.4 travel 5.7
+key 19 1191 1624.8 154.2 86.4 cover 1173 1582.8 190.2 176.4 travel 5.7
+key 20 124.5 1792.8 154.2 86.4 cover 106.5 1750.8 190.2 176.4 travel 5.7
+key 21 337.8 1792.8 154.2 86.4 cover 319.8 1750.8 190.2 176.4 travel 5.7
+key 22 551.1 1792.8 154.2 86.4 cover 533.1 1750.8 190.2 176.4 travel 5.7
+key 23 764.4 1792.8 154.2 86.4 cover 746.4 1750.8 190.2 176.4 travel 5.7
+key 24 977.7 1792.8 154.2 86.4 cover 959.7 1750.8 190.2 176.4 travel 5.7
+key 25 1191 1792.8 154.2 86.4 cover 1173 1750.8 190.2 176.4 travel 5.7
+key 26 137.4 1961.4 181.2 115.2 cover 119.4 1919.4 217.2 205.2 travel 5.7
+key 27 393 1961.4 181.2 115.2 cover 375 1919.4 217.2 205.2 travel 5.7
+key 28 648.6 1961.4 181.2 115.2 cover 630.6 1919.4 217.2 205.2 travel 5.7
+key 29 904.2 1961.4 181.2 115.2 cover 886.2 1919.4 217.2 205.2 travel 5.7
+key 30 1159.8 1961.4 181.2 115.2 cover 1141.8 1919.4 217.2 205.2 travel 5.7
+key 31 137.4 2168.4 181.2 115.2 cover 119.4 2126.4 217.2 205.2 travel 5.7
+key 32 393 2168.4 181.2 115.2 cover 375 2126.4 217.2 205.2 travel 5.7
+key 33 648.6 2168.4 181.2 115.2 cover 630.6 2126.4 217.2 205.2 travel 5.7
+key 34 904.2 2168.4 181.2 115.2 cover 886.2 2126.4 217.2 205.2 travel 5.7
+key 35 1159.8 2168.4 181.2 115.2 cover 1141.8 2126.4 217.2 205.2 travel 5.7
+key 36 137.4 2375.4 181.2 115.2 cover 119.4 2333.4 217.2 205.2 travel 5.7
+key 37 393 2375.4 181.2 115.2 cover 375 2333.4 217.2 205.2 travel 5.7
+key 38 648.6 2375.4 181.2 115.2 cover 630.6 2333.4 217.2 205.2 travel 5.7
+key 39 904.2 2375.4 181.2 115.2 cover 886.2 2333.4 217.2 205.2 travel 5.7
+key 40 1159.8 2375.4 181.2 115.2 cover 1141.8 2333.4 217.2 205.2 travel 5.7
+key 41 137.4 2582.4 181.2 115.2 cover 119.4 2540.4 217.2 205.2 travel 5.7
+key 42 393 2582.4 181.2 115.2 cover 375 2540.4 217.2 205.2 travel 5.7
+key 43 648.6 2582.4 181.2 115.2 cover 630.6 2540.4 217.2 205.2 travel 5.7
+key 44 904.2 2582.4 181.2 115.2 cover 886.2 2540.4 217.2 205.2 travel 5.7
+key 45 1159.8 2582.4 181.2 115.2 cover 1141.8 2540.4 217.2 205.2 travel 5.7
+key 46 1111.2 1068 117.6 84 cover 1092 1032 156 162 travel 5.7
+key 47 1026 1153.2 84 117.6 cover 990 1134 156 162 travel 5.7
+key 48 1230 1153.2 84 117.6 cover 1194 1134 156 162 travel 5.7
+key 49 1111.2 1272 117.6 84 cover 1092 1236 156 162 travel 5.7
+compact-group case
+rect 0 0 1476 2868 radius 126 gradient #6b6970 #55565e
+rect 3.6 3 1468.8 2862 radius 120 gradient #bcbcc0 #b9b9bb
+rect 9 6 1458 2856 radius 114 gradient #67676e #787a7f
+rect 18 16.2 1440 2835.6 radius 102 gradient #0c0d10 #111115
+rect 23.4 22.8 1429.2 2822.4 radius 96 gradient #46454b #35343b
+rect 27 27.6 1422 2812.8 radius 93 gradient #212126 #29282e texture grain 4 4 107
+rect 30 36 336 2796 radius 90 gradient #63657019 #63657000 horizontal
+rect 1080 36 366 2796 radius 90 gradient #10101500 #08080c28 horizontal
+rect 36 36 1404 96 radius 72 gradient #adadb10e #adadb100
+rect 36 2724 1404 114 radius 78 gradient #16141900 #1614195e
+rect 180 140.4 702 220.2 radius 19.8 gradient #67636a #111014
+rect 184.8 145.2 692.4 210.6 radius 16.8 fill #0a090c
+rect 192.6 157.2 168 191.4 radius 3 gradient #201a1d #130f13
+rect 362.7 157.2 168 191.4 radius 3 gradient #201a1d #130f13
+rect 532.8 157.2 168 191.4 radius 3 gradient #201a1d #130f13
+rect 702.9 157.2 168 191.4 radius 3 gradient #201a1d #130f13
+rect 196.8 151.2 668.4 9 radius 3.6 gradient #46404666 #46404600
+ellipse 1058.4 161.4 181.2 181.2 fill #131317
+ellipse 1063.5 166.5 171 171 fill #f8f9fd
+path #242429 M 1124.4 164.4 L 1145.4 164.4 L 1125 221.4 L 1144.2 221.4 L 1149 223.8 L 1151.4 229.8 L 1131 286.2 L 1110.6 286.2 L 1129.8 233.4 L 1120.2 233.4 L 1101 286.2 L 1081.2 286.2
+path #242429 M 1125 340.2 L 1168.2 221.4 L 1207.8 221.4 L 1213.2 224.4 L 1215 231 L 1197 280.2 L 1191.6 285 L 1185.6 286.8 L 1164 286.8 L 1145.4 340.2
+path #f8f9fd M 1168.2 275.4 L 1183.2 233.4 L 1193.4 233.4 L 1178.4 275.4
+text 147.6 416.4 66.04 #f8f9fd left medium "HP 300s+ Scientific Calculator"
+compact-group plate
+rect 1476 0 1320 2256 radius 39 fill #242429
+compact-group screen
+rect 147 451.2 1173 483.6 radius 13.2 gradient #899698 #0a0b0f
+rect 150 456 1167 474 radius 12 gradient #1c3137 #0f1014
+rect 153.6 459.6 1160 460 radius 9 fill #82a6ae
+rect 158.4 929.4 1149.6 4.2 radius 2.1 fill #98959c
+compact-group keys
+text 201.6 1087.2 36.6 #4ac5fb center medium "SHIFT"
+rect 117.9 1114.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 120.6 1116.9 162 97.2 radius 15 fill #0e0f12
+cap 0 rect 124.5 1120.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 0 rect 125.7 1121.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 0 rect 131.7 1122 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 0 rect 126 1128 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+text 414.9 1087.2 37.2 #e0ac63 center medium "ALPHA"
+rect 331.2 1114.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 333.9 1116.9 162 97.2 radius 15 fill #0e0f12
+cap 1 rect 337.8 1120.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 1 rect 339 1121.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 1 rect 345 1122 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 1 rect 339.3 1128 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+text 628.2 1087.2 36.6 #4ac5fb center medium "SET UP"
+rect 544.5 1114.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 547.2 1116.9 162 97.2 radius 15 fill #0e0f12
+cap 2 rect 551.1 1120.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 2 rect 552.3 1121.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 2 rect 558.3 1122 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 2 rect 552.6 1128 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 2 text 628.2 1162.2 48.73 #f8f9fd center medium "MODE"
+rect 757.8 1114.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 760.5 1116.9 162 97.2 radius 15 fill #0e0f12
+cap 3 rect 764.4 1120.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 3 rect 765.6 1121.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 3 rect 771.6 1122 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 3 rect 765.9 1128 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 3 text 841.5 1162.2 52.2 #f8f9fd center medium "ON"
+path #4ac5fb M 158.48 1251.08 Q 162.26 1248.3 165.99 1247.51 Q 167.35 1247.8 168.47 1250.04 L 171.45 1255.51 L 174.31 1251.23 Q 173.94 1249.92 171.83 1250.16 L 171.7 1248.3 Q 176.68 1247.18 180.65 1247.68 Q 181.9 1248.05 181.52 1249.42 Q 178.66 1253.52 172.95 1259.24 L 175.18 1263.46 Q 176.43 1266.2 177.92 1266.57 L 180.03 1265.95 Q 181.03 1266.7 180.53 1267.69 Q 176.92 1270.92 173.94 1271.3 Q 172.2 1271.3 170.71 1269.18 L 168.1 1264.58 L 164.49 1269.18 Q 163.75 1270.18 162.51 1270.13 L 157.78 1271.05 Q 156.54 1270.67 157.04 1269.68 Q 161.76 1265.7 166.73 1260.48 L 163.75 1253.52 Q 162.75 1252.15 161.01 1252.03
+path+ L 158.78 1252.53 Q 158.03 1251.78 158.48 1251.08
+text 194.92 1245.68 23.79 #4ac5fb center medium "3"
+text 257.4 1255.2 37.2 #e0ac63 center medium "A"
+rect 117.9 1282.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 120.6 1284.9 162 97.2 radius 15 fill #0e0f12
+cap 4 rect 124.5 1288.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 4 rect 125.7 1289.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 4 rect 131.7 1290 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 4 rect 126 1296 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 4 path #f8f9fd M 169.47 1320.77 Q 175.66 1316.2 181.77 1314.9 Q 184.01 1315.39 185.85 1319.06 L 190.74 1328.02 L 195.43 1321.01 Q 194.81 1318.85 191.35 1319.26 L 191.15 1316.2 Q 199.3 1314.37 205.82 1315.19 Q 207.85 1315.8 207.24 1318.04 Q 202.56 1324.76 193.18 1334.14 L 196.85 1341.06 Q 198.89 1345.55 201.33 1346.16 L 204.8 1345.14 Q 206.43 1346.36 205.61 1347.99 Q 199.7 1353.29 194.81 1353.9 Q 191.96 1353.9 189.52 1350.44 L 185.24 1342.9 L 179.33 1350.44 Q 178.11 1352.07 176.07 1351.98 L 168.32 1353.49 Q 166.29 1352.88 167.1 1351.25 Q 174.85 1344.73 183 1336.17 L 178.11 1324.76 Q 176.48 1322.52 173.62 1322.32
+path+ L 169.96 1323.13 Q 168.73 1321.91 169.47 1320.77
+cap 4 text 226.5 1314.6 39 #f8f9fd center medium "2"
+path #4ac5fb M 368.29 1253.29 Q 369.53 1251.44 372.62 1251.56 L 376.32 1252.06 L 381.27 1265.04 L 391.16 1242.17 Q 393.63 1239.69 398.27 1240.93 L 421.45 1240.93 Q 422.68 1242.78 420.83 1244.33 L 393.94 1245.26 L 382.51 1271.83 Q 380.34 1274.31 377.25 1273.07 L 371.69 1257 Q 370.76 1255.45 368.6 1255.15 L 368.29 1253.29
+rect 396.5 1252.79 21.53 20.12 fill #4ac5fb
+text 374.1 1248 24.89 #4ac5fb center medium "3"
+text 470.7 1255.2 37.2 #e0ac63 center medium "B"
+rect 331.2 1282.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 333.9 1284.9 162 97.2 radius 15 fill #0e0f12
+cap 5 rect 337.8 1288.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 5 rect 339 1289.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 5 rect 345 1290 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 5 rect 339.3 1296 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 5 path #f8f9fd M 383.53 1327.25 Q 385.11 1324.87 389.07 1325.03 L 393.83 1325.66 L 400.17 1342.3 L 412.85 1312.98 Q 416.02 1309.81 421.96 1311.4 L 451.68 1311.4 Q 453.26 1313.77 450.89 1315.75 L 416.41 1316.94 L 401.75 1351.02 Q 398.98 1354.19 395.02 1352.6 L 387.89 1332 Q 386.7 1330.02 383.92 1329.62 L 383.53 1327.25
+cap 5 rect 419.7 1326.6 27.6 25.8 fill #f8f9fd
+rect 568.8 1247.4 16.8 15.6 fill #4ac5fb
+rect 595.5 1252.95 37.8 4.5 fill #4ac5fb
+rect 603.06 1237.98 22.68 12.6 fill #4ac5fb
+rect 603.06 1259.82 22.68 12.6 fill #4ac5fb
+rect 606.36 1263.12 16.08 6 fill #242429
+text 684 1255.2 37.2 #e0ac63 center medium "C"
+rect 544.5 1282.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 547.2 1284.9 162 97.2 radius 15 fill #0e0f12
+cap 6 rect 551.1 1288.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 6 rect 552.3 1289.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 6 rect 558.3 1290 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 6 rect 552.6 1296 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 6 rect 601.2 1327.95 54 4.5 fill #f8f9fd
+cap 6 rect 612 1305.6 32.4 18 fill #f8f9fd
+cap 6 rect 612 1336.8 32.4 18 fill #f8f9fd
+cap 6 rect 615.3 1340.1 25.8 11.4 fill #999ba2
+text 757.5 1256.4 31.48 #4ac5fb center medium "a"
+text 780.3 1245.9 24.89 #4ac5fb center medium "b"
+text 780.3 1264.5 24.89 #4ac5fb center medium "c"
+rect 770.4 1253.94 19.8 2.52 fill #4ac5fb
+text 857.1 1245.9 24.89 #4ac5fb center medium "d"
+text 857.1 1264.5 24.89 #4ac5fb center medium "c"
+rect 847.2 1253.94 19.8 2.52 fill #4ac5fb
+path #4ac5fb M 807.8 1241.9 L 809.1 1241.2 L 810.6 1241.6 L 811.3 1242.9 L 810.9 1244.4 L 801.6 1256.4 L 800.3 1257.2 L 798.8 1256.8 L 798 1255.5 L 798.4 1254 M 810.9 1266 L 811.3 1267.5 L 810.6 1268.8 L 809.1 1269.2 L 807.8 1268.5 L 798.4 1256.4
+path+ L 798 1254.9 L 798.8 1253.6 L 800.3 1253.2 L 801.6 1254 M 833.5 1248.3 L 834.9 1248.9 L 835.5 1250.3 L 834.9 1251.7 L 833.5 1252.3 L 803.9 1252.3 L 802.5 1251.7 L 801.9 1250.3 L 802.5 1248.9 L 803.9 1248.3 M 826.5 1244.4 L 826.1 1242.9
+path+ L 826.8 1241.6 L 828.3 1241.2 L 829.6 1241.9 L 839 1254 L 839.4 1255.5 L 838.6 1256.8 L 837.1 1257.2 L 835.8 1256.4 M 829.6 1268.5 L 828.3 1269.2 L 826.8 1268.8 L 826.1 1267.5 L 826.5 1266 L 835.8 1254 L 837.1 1253.2 L 838.6 1253.6
+path+ L 839.4 1254.9 L 839 1256.4 M 833.5 1258.1 L 834.9 1258.7 L 835.5 1260.1 L 834.9 1261.5 L 833.5 1262.1 L 803.9 1262.1 L 802.5 1261.5 L 801.9 1260.1 L 802.5 1258.7 L 803.9 1258.1
+text 897.3 1255.2 37.2 #e0ac63 center medium "D"
+rect 757.8 1282.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 760.5 1284.9 162 97.2 radius 15 fill #0e0f12
+cap 7 rect 764.4 1288.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 7 rect 765.6 1289.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 7 rect 771.6 1290 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 7 rect 765.9 1296 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 7 text 800.7 1330.2 52.2 #f8f9fd center medium "S"
+cap 7 text 886.5 1330.2 52.2 #f8f9fd center medium "D"
+cap 7 path #f8f9fd M 828.2 1314 L 829.8 1313.1 L 831.6 1313.6 L 832.5 1315.2 L 832 1317 L 820.6 1331.7 L 819 1332.6 L 817.2 1332.1 L 816.3 1330.5 L 816.8 1328.7 M 832 1343.4 L 832.5 1345.2 L 831.6 1346.8 L 829.8 1347.3 L 828.2 1346.4 L 816.8 1331.7
+path+ L 816.3 1329.9 L 817.2 1328.3 L 819 1327.8 L 820.6 1328.7 M 859.5 1321.7 L 861.2 1322.5 L 862 1324.2 L 861.2 1325.9 L 859.5 1326.7 L 823.5 1326.7 L 821.8 1325.9 L 821 1324.2 L 821.8 1322.5 L 823.5 1321.7 M 851 1317 L 850.5 1315.2
+path+ L 851.4 1313.6 L 853.2 1313.1 L 854.8 1314 L 866.2 1328.7 L 866.7 1330.5 L 865.8 1332.1 L 864 1332.6 L 862.4 1331.7 M 854.8 1346.4 L 853.2 1347.3 L 851.4 1346.8 L 850.5 1345.2 L 851 1343.4 L 862.4 1328.7 L 864 1327.8 L 865.8 1328.3
+path+ L 866.7 1329.9 L 866.2 1331.7 M 859.5 1333.7 L 861.2 1334.5 L 862 1336.2 L 861.2 1337.9 L 859.5 1338.7 L 823.5 1338.7 L 821.8 1337.9 L 821 1336.2 L 821.8 1334.5 L 823.5 1333.7
+path #4ac5fb M 154.99 1421.29 Q 156.23 1419.44 159.32 1419.56 L 163.02 1420.06 L 167.97 1433.04 L 177.86 1410.17 Q 180.33 1407.69 184.97 1408.93 L 208.15 1408.93 Q 209.38 1410.78 207.53 1412.33 L 180.64 1413.26 L 169.21 1439.83 Q 167.04 1442.31 163.95 1441.07 L 158.39 1425 Q 157.46 1423.45 155.3 1423.15 L 154.99 1421.29
+rect 183.2 1420.79 21.53 20.12 fill #4ac5fb
+rect 186.5 1424.09 14.93 13.52 fill #242429
+rect 153.3 1408.8 15 13.2 fill #4ac5fb
+text 257.4 1423.2 37.2 #e0ac63 center medium "E"
+rect 117.9 1450.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 120.6 1452.9 162 97.2 radius 15 fill #0e0f12
+cap 8 rect 124.5 1456.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 8 rect 125.7 1457.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 8 rect 131.7 1458 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 8 rect 126 1464 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 8 path #f8f9fd M 167.2 1488.77 Q 173.4 1484.2 179.51 1482.9 Q 181.75 1483.39 183.59 1487.06 L 188.48 1496.02 L 193.16 1489.01 Q 192.55 1486.85 189.09 1487.26 L 188.88 1484.2 Q 197.03 1482.37 203.56 1483.19 Q 205.59 1483.8 204.98 1486.04 Q 200.29 1492.76 190.92 1502.14 L 194.59 1509.06 Q 196.63 1513.55 199.07 1514.16 L 202.54 1513.14 Q 204.17 1514.36 203.35 1515.99 Q 197.44 1521.29 192.55 1521.9 Q 189.7 1521.9 187.25 1518.44 L 182.98 1510.9 L 177.07 1518.44 Q 175.84 1520.07 173.81 1519.98 L 166.06 1521.49 Q 164.03 1520.88 164.84 1519.25 Q 172.58 1512.73 180.73 1504.17 L 175.84 1492.76 Q 174.21 1490.52 171.36 1490.32
+path+ L 167.69 1491.13 Q 166.47 1489.91 167.2 1488.77
+cap 8 rect 214.22 1470.91 24.57 24.57 fill #f8f9fd
+text 392.1 1423.2 36.6 #4ac5fb center medium "FACT"
+text 470.7 1423.2 37.2 #e0ac63 center medium "F"
+rect 331.2 1450.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 333.9 1452.9 162 97.2 radius 15 fill #0e0f12
+cap 9 rect 337.8 1456.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 9 rect 339 1457.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 9 rect 345 1458 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 9 rect 339.3 1464 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 9 rect 375.03 1494.91 36.54 6.58 radius 1.1 fill #f8f9fd
+cap 9 ellipse 389.28 1481.03 8.04 8.04 fill #f8f9fd
+cap 9 ellipse 389.28 1507.33 8.04 8.04 fill #f8f9fd
+cap 9 text 436.5 1498.2 52.2 #f8f9fd center medium "R"
+path #4ac5fb M 622.05 1420.13 L 600.28 1420.13 L 600.28 1413.59 L 587.47 1423.2 L 600.28 1432.81 L 600.28 1426.27 L 622.05 1426.27
+text 684 1423.2 37.2 #e0ac63 center medium "X"
+rect 544.5 1450.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 547.2 1452.9 162 97.2 radius 15 fill #0e0f12
+cap 10 rect 551.1 1456.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 10 rect 552.3 1457.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 10 rect 558.3 1458 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 10 rect 552.6 1464 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 10 ellipse 579.6 1484.1 20.4 20.4 fill #f8f9fd
+cap 10 ellipse 585.12 1489.62 9.36 9.36 fill #999ba2
+cap 10 path #f8f9fd M 611.7 1511.4 Q 618.6 1502.4 617.4 1497.6 Q 609.9 1497 609.9 1490.7 Q 610.2 1483.2 617.4 1483.2 Q 626.1 1483.2 625.5 1492.8 Q 625.2 1505.4 615.6 1514.4
+cap 10 path #f8f9fd M 639.9 1511.4 Q 646.8 1502.4 645.6 1497.6 Q 638.1 1497 638.1 1490.7 Q 638.4 1483.2 645.6 1483.2 Q 654.3 1483.2 653.7 1492.8 Q 653.4 1505.4 643.8 1514.4
+cap 10 path #f8f9fd M 665.1 1511.4 Q 672 1502.4 670.8 1497.6 Q 663.3 1497 663.3 1490.7 Q 663.6 1483.2 670.8 1483.2 Q 679.5 1483.2 678.9 1492.8 Q 678.6 1505.4 669 1514.4
+path #4ac5fb M 835.35 1420.13 L 813.58 1420.13 L 813.58 1413.59 L 800.77 1423.2 L 813.58 1432.81 L 813.58 1426.27 L 835.35 1426.27
+text 897.3 1423.2 37.2 #e0ac63 center medium "Y"
+rect 757.8 1450.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 760.5 1452.9 162 97.2 radius 15 fill #0e0f12
+cap 11 rect 764.4 1456.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 11 rect 765.6 1457.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 11 rect 771.6 1458 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 11 rect 765.9 1464 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 11 text 841.5 1498.2 52.2 #f8f9fd center medium "ENG"
+text 1054.8 1423.2 36.6 #4ac5fb center medium "%"
+rect 971.1 1450.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 973.8 1452.9 162 97.2 radius 15 fill #0e0f12
+cap 12 rect 977.7 1456.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 12 rect 978.9 1457.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 12 rect 984.9 1458 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 12 rect 979.2 1464 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 12 path #f8f9fd M 1056.81 1477.32 Q 1040.75 1497.97 1057.27 1519.08 L 1060.71 1516.33 Q 1046.48 1497.97 1060.48 1479.84
+text 1268.1 1423.2 36.6 #4ac5fb center medium ","
+rect 1184.4 1450.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 1187.1 1452.9 162 97.2 radius 15 fill #0e0f12
+cap 13 rect 1191 1456.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 13 rect 1192.2 1457.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 13 rect 1198.2 1458 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 13 rect 1192.5 1464 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 13 path #f8f9fd M 1265.81 1477.32 Q 1281.87 1497.97 1265.81 1519.08 L 1262.36 1516.33 Q 1276.13 1497.97 1262.59 1479.84
+path #4ac5fb M 184.83 1585.88 Q 188.61 1583.1 192.34 1582.3 Q 193.7 1582.6 194.82 1584.84 L 197.81 1590.31 L 200.67 1586.03 Q 200.29 1584.72 198.18 1584.96 L 198.05 1583.1 Q 203.03 1581.98 207 1582.48 Q 208.25 1582.85 207.87 1584.22 Q 205.02 1588.32 199.3 1594.04 L 201.54 1598.26 Q 202.78 1601 204.27 1601.37 L 206.38 1600.75 Q 207.38 1601.5 206.88 1602.49 Q 203.28 1605.72 200.29 1606.09 Q 198.55 1606.09 197.06 1603.98 L 194.45 1599.38 L 190.85 1603.98 Q 190.1 1604.98 188.86 1604.93 L 184.13 1605.85 Q 182.89 1605.47 183.39 1604.48 Q 188.11 1600.5 193.08 1595.28 L 190.1 1588.32 Q 189.11 1586.95 187.37 1586.83
+path+ L 185.13 1587.33 Q 184.38 1586.58 184.83 1585.88
+text 217.2 1591.2 36.6 #4ac5fb center medium "!"
+rect 117.9 1618.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 120.6 1620.9 162 97.2 radius 15 fill #0e0f12
+cap 14 rect 124.5 1624.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 14 rect 125.7 1625.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 14 rect 131.7 1626 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 14 rect 126 1632 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 14 path #f8f9fd M 167.81 1656.77 Q 174 1652.2 180.12 1650.9 Q 182.36 1651.39 184.19 1655.06 L 189.08 1664.02 L 193.77 1657.01 Q 193.16 1654.85 189.69 1655.26 L 189.49 1652.2 Q 197.64 1650.37 204.16 1651.19 Q 206.2 1651.8 205.59 1654.04 Q 200.9 1660.76 191.53 1670.14 L 195.19 1677.06 Q 197.23 1681.55 199.68 1682.16 L 203.14 1681.14 Q 204.77 1682.36 203.96 1683.99 Q 198.05 1689.29 193.16 1689.9 Q 190.3 1689.9 187.86 1686.44 L 183.58 1678.9 L 177.67 1686.44 Q 176.45 1688.07 174.41 1687.98 L 166.67 1689.49 Q 164.63 1688.88 165.44 1687.25 Q 173.19 1680.73 181.34 1672.17 L 176.45 1660.76 Q 174.82 1658.52 171.97 1658.32
+path+ L 168.3 1659.13 Q 167.08 1657.91 167.81 1656.77
+cap 14 text 226.5 1650.6 39 #f8f9fd center medium "-1"
+text 414.9 1591.2 36.6 #4ac5fb center medium "Abs"
+rect 331.2 1618.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 333.9 1620.9 162 97.2 radius 15 fill #0e0f12
+cap 15 rect 337.8 1624.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 15 rect 339 1625.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 15 rect 345 1626 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 15 rect 339.3 1632 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 15 text 414.9 1666.2 60 #f8f9fd center medium "hyp"
+text 617.6 1591.2 36.6 #4ac5fb center medium "sin"
+text 653.22 1581.68 23.79 #4ac5fb center medium "-1"
+rect 544.5 1618.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 547.2 1620.9 162 97.2 radius 15 fill #0e0f12
+cap 16 rect 551.1 1624.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 16 rect 552.3 1625.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 16 rect 558.3 1626 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 16 rect 552.6 1632 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 16 text 628.2 1666.2 60 #f8f9fd center medium "sin"
+text 830.9 1591.2 36.6 #4ac5fb center medium "cos"
+text 870.84 1581.68 23.79 #4ac5fb center medium "-1"
+rect 757.8 1618.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 760.5 1620.9 162 97.2 radius 15 fill #0e0f12
+cap 17 rect 764.4 1624.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 17 rect 765.6 1625.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 17 rect 771.6 1626 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 17 rect 765.9 1632 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 17 text 841.5 1666.2 60 #f8f9fd center medium "cos"
+text 1044.2 1591.2 36.6 #4ac5fb center medium "tan"
+text 1082.91 1581.68 23.79 #4ac5fb center medium "-1"
+rect 971.1 1618.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 973.8 1620.9 162 97.2 radius 15 fill #0e0f12
+cap 18 rect 977.7 1624.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 18 rect 978.9 1625.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 18 rect 984.9 1626 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 18 rect 979.2 1632 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 18 text 1054.8 1666.2 60 #f8f9fd center medium "tan"
+path #4ac5fb M 1231.25 1584.92 Q 1234.22 1580.34 1237.64 1579.49 L 1257.07 1579.77 L 1259.35 1580.92 L 1255.93 1585.77 L 1251.36 1586.06 Q 1250.21 1591.77 1251.36 1594.63 Q 1252.21 1596.63 1254.78 1595.2 L 1256.78 1596.63 Q 1253.07 1602.91 1248.5 1602.91 Q 1244.79 1602.06 1245.07 1598.06 Q 1245.64 1591.77 1246.79 1586.06 L 1242.5 1585.94 Q 1241.36 1592.91 1240.22 1599.2 Q 1235.93 1603.2 1232.22 1602.63 Q 1230.79 1601.48 1231.93 1600.06 Q 1235.93 1594.63 1237.64 1586.06 Q 1234.22 1585.77 1233.07 1586.34 Q 1231.07 1586.06 1231.25 1584.92
+text 1323.9 1591.2 37.2 #e0ac63 center medium "e"
+rect 1184.4 1618.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 1187.1 1620.9 162 97.2 radius 15 fill #0e0f12
+cap 19 rect 1191 1624.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 19 rect 1192.2 1625.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 19 rect 1198.2 1626 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 19 rect 1192.5 1632 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 19 path #f8f9fd M 1242.8 1678.4 C 1244.2 1679.8 1244.2 1681.9 1242.8 1683.3 C 1241.5 1684.7 1239.3 1684.7 1237.9 1683.3 L 1211.6 1657 C 1210.2 1655.6 1210.2 1653.5 1211.6 1652.1 C 1213 1650.7 1215.1 1650.7 1216.5 1652.1 M 1237.9 1652.1 C 1239.3 1650.7 1241.5 1650.7 1242.8 1652.1
+path+ C 1244.2 1653.5 1244.2 1655.6 1242.8 1657 L 1216.5 1683.3 C 1215.1 1684.7 1213 1684.7 1211.6 1683.3 C 1210.2 1681.9 1210.2 1679.8 1211.6 1678.4
+cap 19 text 1273.63 1667.7 52.2 #f8f9fd center medium "10"
+cap 19 path #f8f9fd M 1301.8 1645.8 Q 1305.14 1643.34 1308.44 1642.63 Q 1309.64 1642.9 1310.63 1644.87 L 1313.27 1649.71 L 1315.8 1645.93 Q 1315.47 1644.76 1313.6 1644.98 L 1313.49 1643.34 Q 1317.89 1642.35 1321.4 1642.79 Q 1322.5 1643.12 1322.17 1644.32 Q 1319.65 1647.95 1314.59 1653.01 L 1316.57 1656.74 Q 1317.67 1659.16 1318.99 1659.49 L 1320.86 1658.94 Q 1321.73 1659.6 1321.29 1660.48 Q 1318.11 1663.34 1315.47 1663.67 Q 1313.93 1663.67 1312.61 1661.8 L 1310.3 1657.73 L 1307.12 1661.8 Q 1306.46 1662.68 1305.36 1662.64 L 1301.18 1663.45 Q 1300.08 1663.12 1300.52 1662.24 Q 1304.7 1658.72 1309.09 1654.11 L 1306.46 1647.95 Q 1305.58 1646.74 1304.04 1646.63
+path+ L 1302.06 1647.07 Q 1301.4 1646.41 1301.8 1645.8
+text 178.8 1759.2 36.6 #4ac5fb center medium "(-)"
+text 257.4 1759.2 37.2 #e0ac63 center medium ":"
+rect 117.9 1786.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 120.6 1788.9 162 97.2 radius 15 fill #0e0f12
+cap 20 rect 124.5 1792.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 20 rect 125.7 1793.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 20 rect 131.7 1794 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 20 rect 126 1800 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 20 text 201.6 1834.2 52.2 #f8f9fd center medium "Simp"
+text 392.1 1759.2 36.6 #4ac5fb center medium "Around"
+rect 457.31 1751.13 26.77 5.72 radius 2.04 fill #e0ac63
+rect 457.31 1761.55 26.77 5.72 radius 2.04 fill #e0ac63
+rect 331.2 1786.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 333.9 1788.9 162 97.2 radius 15 fill #0e0f12
+cap 21 rect 337.8 1792.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 21 rect 339 1793.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 21 rect 345 1794 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 21 rect 339.3 1800 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 21 text 414.9 1834.2 52.2 #f8f9fd center medium "CALC"
+text 605.4 1759.2 36.6 #4ac5fb center medium "M-"
+text 684 1759.2 37.2 #e0ac63 center medium "M"
+rect 544.5 1786.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 547.2 1788.9 162 97.2 radius 15 fill #0e0f12
+cap 22 rect 551.1 1792.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 22 rect 552.3 1793.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 22 rect 558.3 1794 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 22 rect 552.6 1800 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 22 text 628.2 1834.2 52.2 #f8f9fd center medium "M+"
+text 841.5 1759.2 36.6 #4ac5fb center medium "RanInt"
+rect 757.8 1786.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 760.5 1788.9 162 97.2 radius 15 fill #0e0f12
+cap 23 rect 764.4 1792.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 23 rect 765.6 1793.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 23 rect 771.6 1794 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 23 rect 765.9 1800 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 23 text 821.7 1831.2 52.2 #f8f9fd center medium "log"
+cap 23 rect 857.7 1840.2 15.6 15.6 fill #f8f9fd
+cap 23 rect 877.5 1813.8 25.2 40.8 fill #f8f9fd
+cap 23 rect 880.8 1817.1 18.6 34.2 fill #999ba2
+text 1043.84 1759.2 36.6 #4ac5fb center medium "10"
+rect 1069.82 1742.56 14.99 14.99 fill #4ac5fb
+rect 971.1 1786.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 973.8 1788.9 162 97.2 radius 15 fill #0e0f12
+cap 24 rect 977.7 1792.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 24 rect 978.9 1793.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 24 rect 984.9 1794 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 24 rect 979.2 1800 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 24 text 1054.8 1834.2 60 #f8f9fd center medium "log"
+text 1257.14 1759.2 36.6 #4ac5fb center medium "e"
+rect 1272.87 1742.56 14.99 14.99 fill #4ac5fb
+rect 1184.4 1786.2 167.4 102 radius 17.4 gradient #101015 #424146
+rect 1187.1 1788.9 162 97.2 radius 15 fill #0e0f12
+cap 25 rect 1191 1792.8 154.2 86.4 radius 12.6 gradient #64666c #0e0f12
+cap 25 rect 1192.2 1793.4 151.8 80.7 radius 11.4 gradient #999ba2 #82858e
+cap 25 rect 1198.2 1794 139.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 25 rect 1192.5 1800 4.5 67.8 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 25 text 1268.1 1834.2 60 #f8f9fd center medium "ln"
+rect 130.8 1954.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 133.5 1957.5 189 126 radius 15 fill #0e0f12
+cap 26 rect 137.4 1961.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 26 rect 138.6 1962 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 26 rect 144.6 1962.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 26 rect 138.9 1968.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 26 text 228 2017.2 96 #f8f9fd center medium "7"
+text 483.6 1926 39.6 #4ac5fb center medium "CONV"
+rect 386.4 1954.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 389.1 1957.5 189 126 radius 15 fill #0e0f12
+cap 27 rect 393 1961.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 27 rect 394.2 1962 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 27 rect 400.2 1962.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 27 rect 394.5 1968.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 27 text 483.6 2017.2 96 #f8f9fd center medium "8"
+text 739.2 1926 39.6 #4ac5fb center medium "CLR"
+rect 642 1954.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 644.7 1957.5 189 126 radius 15 fill #0e0f12
+cap 28 rect 648.6 1961.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 28 rect 649.8 1962 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 28 rect 655.8 1962.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 28 rect 650.1 1968.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 28 text 739.2 2017.2 96 #f8f9fd center medium "9"
+text 994.8 1926 39.6 #4ac5fb center medium "INS"
+rect 897.6 1954.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 900.3 1957.5 189 126 radius 15 fill #0e0f12
+cap 29 rect 904.2 1961.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 29 rect 905.4 1962 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 29 rect 911.4 1962.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 29 rect 905.7 1968.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 29 text 994.8 2017.2 74.4 #f8f9fd center medium "DEL"
+text 1250.4 1926 39.6 #4ac5fb center medium "OFF"
+rect 1153.2 1954.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 1155.9 1957.5 189 126 radius 15 fill #0e0f12
+cap 30 rect 1159.8 1961.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 30 rect 1161 1962 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 30 rect 1167 1962.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 30 rect 1161.3 1968.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 30 text 1250.4 2017.2 74.4 #f8f9fd center medium "AC"
+text 228 2133 39.6 #4ac5fb center medium "GCD"
+rect 130.8 2161.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 133.5 2164.5 189 126 radius 15 fill #0e0f12
+cap 31 rect 137.4 2168.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 31 rect 138.6 2169 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 31 rect 144.6 2169.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 31 rect 138.9 2175.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 31 text 228 2224.2 96 #f8f9fd center medium "4"
+text 483.6 2133 39.6 #4ac5fb center medium "LCM"
+rect 386.4 2161.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 389.1 2164.5 189 126 radius 15 fill #0e0f12
+cap 32 rect 393 2168.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 32 rect 394.2 2169 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 32 rect 400.2 2169.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 32 rect 394.5 2175.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 32 text 483.6 2224.2 96 #f8f9fd center medium "5"
+text 739.2 2133 39.6 #4ac5fb center medium "Int"
+rect 642 2161.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 644.7 2164.5 189 126 radius 15 fill #0e0f12
+cap 33 rect 648.6 2168.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 33 rect 649.8 2169 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 33 rect 655.8 2169.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 33 rect 650.1 2175.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 33 text 739.2 2224.2 96 #f8f9fd center medium "6"
+text 968.85 2136.17 31.68 #4ac5fb left medium "n"
+text 986.11 2133 39.6 #4ac5fb left medium "P"
+text 1009 2136.17 31.68 #4ac5fb left medium "r"
+rect 897.6 2161.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 900.3 2164.5 189 126 radius 15 fill #0e0f12
+cap 34 rect 904.2 2168.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 34 rect 905.4 2169 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 34 rect 911.4 2169.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 34 rect 905.7 2175.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 34 path #f8f9fd M 1019.9 2241.4 C 1022.1 2243.6 1022.1 2247.1 1019.9 2249.3 C 1017.7 2251.5 1014.2 2251.5 1012 2249.3 L 969.7 2207 C 967.5 2204.8 967.5 2201.3 969.7 2199.1 C 971.9 2196.9 975.4 2196.9 977.6 2199.1 M 1012 2199.1 C 1014.2 2196.9 1017.7 2196.9 1019.9 2199.1
+path+ C 1022.1 2201.3 1022.1 2204.8 1019.9 2207 L 977.6 2249.3 C 975.4 2251.5 971.9 2251.5 969.7 2249.3 C 967.5 2247.1 967.5 2243.6 969.7 2241.4
+text 1222.21 2136.17 31.68 #4ac5fb left medium "n"
+text 1239.47 2133 39.6 #4ac5fb left medium "C"
+text 1266.84 2136.17 31.68 #4ac5fb left medium "r"
+rect 1153.2 2161.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 1155.9 2164.5 189 126 radius 15 fill #0e0f12
+cap 35 rect 1159.8 2168.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 35 rect 1161 2169 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 35 rect 1167 2169.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 35 rect 1161.3 2175.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 35 rect 1221 2218.91 58.8 10.58 radius 1.76 fill #f8f9fd
+cap 35 ellipse 1243.93 2196.56 12.94 12.94 fill #f8f9fd
+cap 35 ellipse 1243.93 2238.9 12.94 12.94 fill #f8f9fd
+text 228 2340 39.6 #4ac5fb center medium "STAT"
+path #4ac5fb M 174.5 2355.6 L 174 2356.9 L 172.7 2357.4 L 171.4 2356.9 L 170.9 2355.6 L 170.9 2324.4 L 171.4 2323.1 L 172.7 2322.6 L 174 2323.1 L 174.5 2324.4 M 185.3 2322.6 L 186.6 2323.1 L 187.1 2324.4 L 186.6 2325.7 L 185.3 2326.2 L 172.7 2326.2
+path+ L 171.4 2325.7 L 170.9 2324.4 L 171.4 2323.1 L 172.7 2322.6
+path #4ac5fb M 285.1 2355.6 L 284.6 2356.9 L 283.3 2357.4 L 282 2356.9 L 281.5 2355.6 L 281.5 2324.4 L 282 2323.1 L 283.3 2322.6 L 284.6 2323.1 L 285.1 2324.4 M 270.7 2326.2 L 269.4 2325.7 L 268.9 2324.4 L 269.4 2323.1 L 270.7 2322.6 L 283.3 2322.6
+path+ L 284.6 2323.1 L 285.1 2324.4 L 284.6 2325.7 L 283.3 2326.2
+rect 130.8 2368.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 133.5 2371.5 189 126 radius 15 fill #0e0f12
+cap 36 rect 137.4 2375.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 36 rect 138.6 2376 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 36 rect 144.6 2376.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 36 rect 138.9 2382.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 36 text 228 2431.2 96 #f8f9fd center medium "1"
+text 483.6 2340 39.6 #4ac5fb center medium "VERIFY"
+path #4ac5fb M 410.8 2355.6 L 410.3 2356.9 L 409 2357.4 L 407.7 2356.9 L 407.2 2355.6 L 407.2 2324.4 L 407.7 2323.1 L 409 2322.6 L 410.3 2323.1 L 410.8 2324.4 M 421.6 2322.6 L 422.9 2323.1 L 423.4 2324.4 L 422.9 2325.7 L 421.6 2326.2 L 409 2326.2
+path+ L 407.7 2325.7 L 407.2 2324.4 L 407.7 2323.1 L 409 2322.6
+path #4ac5fb M 560 2355.6 L 559.5 2356.9 L 558.2 2357.4 L 556.9 2356.9 L 556.4 2355.6 L 556.4 2324.4 L 556.9 2323.1 L 558.2 2322.6 L 559.5 2323.1 L 560 2324.4 M 545.6 2326.2 L 544.3 2325.7 L 543.8 2324.4 L 544.3 2323.1 L 545.6 2322.6 L 558.2 2322.6
+path+ L 559.5 2323.1 L 560 2324.4 L 559.5 2325.7 L 558.2 2326.2
+rect 386.4 2368.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 389.1 2371.5 189 126 radius 15 fill #0e0f12
+cap 37 rect 393 2375.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 37 rect 394.2 2376 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 37 rect 400.2 2376.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 37 rect 394.5 2382.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 37 text 483.6 2431.2 96 #f8f9fd center medium "2"
+text 739.2 2340 39.6 #4ac5fb center medium "IntG"
+rect 642 2368.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 644.7 2371.5 189 126 radius 15 fill #0e0f12
+cap 38 rect 648.6 2375.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 38 rect 649.8 2376 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 38 rect 655.8 2376.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 38 rect 650.1 2382.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 38 text 739.2 2431.2 96 #f8f9fd center medium "3"
+text 994.8 2340 39.6 #4ac5fb center medium "Pol"
+rect 897.6 2368.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 900.3 2371.5 189 126 radius 15 fill #0e0f12
+cap 39 rect 904.2 2375.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 39 rect 905.4 2376 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 39 rect 911.4 2376.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 39 rect 905.7 2382.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 39 rect 965.4 2425.32 58.8 11.76 radius 2.35 fill #f8f9fd
+cap 39 rect 988.92 2401.8 11.76 58.8 radius 2.35 fill #f8f9fd
+text 1250.4 2340 39.6 #4ac5fb center medium "Rec"
+rect 1153.2 2368.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 1155.9 2371.5 189 126 radius 15 fill #0e0f12
+cap 40 rect 1159.8 2375.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 40 rect 1161 2376 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 40 rect 1167 2376.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 40 rect 1161.3 2382.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 40 rect 1221 2425.32 58.8 11.76 radius 2.35 fill #f8f9fd
+text 228 2547 39.6 #4ac5fb center medium "Rnd"
+rect 130.8 2575.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 133.5 2578.5 189 126 radius 15 fill #0e0f12
+cap 41 rect 137.4 2582.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 41 rect 138.6 2583 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 41 rect 144.6 2583.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 41 rect 138.9 2589.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 41 text 228 2638.2 96 #f8f9fd center medium "0"
+text 483.6 2547 39.6 #4ac5fb center medium "Ran#"
+rect 386.4 2575.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 389.1 2578.5 189 126 radius 15 fill #0e0f12
+cap 42 rect 393 2582.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 42 rect 394.2 2583 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 42 rect 400.2 2583.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 42 rect 394.5 2589.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 42 ellipse 473.1 2627.7 21 21 fill #f8f9fd
+text 739.2 2547 39.6 #4ac5fb center medium "STO"
+rect 642 2575.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 644.7 2578.5 189 126 radius 15 fill #0e0f12
+cap 43 rect 648.6 2582.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 43 rect 649.8 2583 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 43 rect 655.8 2583.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 43 rect 650.1 2589.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 43 text 739.2 2638.2 74.4 #f8f9fd center medium "RCL"
+text 982.8 2547 39.6 #4ac5fb center medium "DRG"
+path #4ac5fb M 1030.8 2532 L 1048.8 2547 L 1030.8 2562
+rect 897.6 2575.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 900.3 2578.5 189 126 radius 15 fill #0e0f12
+cap 44 rect 904.2 2582.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 44 rect 905.4 2583 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 44 rect 911.4 2583.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 44 rect 905.7 2589.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 44 text 994.8 2638.2 74.4 #f8f9fd center medium "Ans"
+rect 1153.2 2575.8 194.4 130.8 radius 17.4 gradient #101015 #424146
+rect 1155.9 2578.5 189 126 radius 15 fill #0e0f12
+cap 45 rect 1159.8 2582.4 181.2 115.2 radius 12.6 gradient #1c1d22 #0e0f12
+cap 45 rect 1161 2583 178.8 109.5 radius 11.4 gradient #3d3c42 #343339
+cap 45 rect 1167 2583.6 166.8 3.9 radius 1.8 gradient #ffffff42 #ffffff00
+cap 45 rect 1161.3 2589.6 4.5 96.6 radius 1.5 gradient #ffffff1f #ffffff00 horizontal
+cap 45 rect 1220.17 2619.97 60.45 12.92 radius 4.61 fill #f8f9fd
+cap 45 rect 1220.17 2643.51 60.45 12.92 radius 4.61 fill #f8f9fd
+path #101014 M 1107.36 1103.04 Q 1086.48 1068.24 1170 1068.24 Q 1253.52 1068.24 1232.64 1103.04 L 1190.88 1146.19 Q 1170 1165.68 1149.12 1146.19 L 1107.36 1103.04
+cap 46 path #19191d M 1114.92 1103.88 Q 1096.56 1073.28 1170 1073.28 Q 1243.44 1073.28 1225.08 1103.88 L 1188.36 1141.82 Q 1170 1158.96 1151.64 1141.82 L 1114.92 1103.88
+cap 46 path #3c3b41 M 1119.24 1104.36 Q 1102.32 1076.16 1170 1076.16 Q 1237.68 1076.16 1220.76 1104.36 L 1186.92 1139.33 Q 1170 1155.12 1153.08 1139.33 L 1119.24 1104.36
+cap 46 path #f8f9fd M 1170 1092 L 1194 1122 L 1146 1122
+path #101014 M 1061.04 1274.64 Q 1026.24 1295.52 1026.24 1212 Q 1026.24 1128.48 1061.04 1149.36 L 1104.19 1191.12 Q 1123.68 1212 1104.19 1232.88 L 1061.04 1274.64
+cap 47 path #19191d M 1061.88 1267.08 Q 1031.28 1285.44 1031.28 1212 Q 1031.28 1138.56 1061.88 1156.92 L 1099.82 1193.64 Q 1116.96 1212 1099.82 1230.36 L 1061.88 1267.08
+cap 47 path #3c3b41 M 1062.36 1262.76 Q 1034.16 1279.68 1034.16 1212 Q 1034.16 1144.32 1062.36 1161.24 L 1097.33 1195.08 Q 1113.12 1212 1097.33 1228.92 L 1062.36 1262.76
+cap 47 path #f8f9fd M 1050 1212 L 1080 1188 L 1080 1236
+path #101014 M 1278.96 1149.36 Q 1313.76 1128.48 1313.76 1212 Q 1313.76 1295.52 1278.96 1274.64 L 1235.81 1232.88 Q 1216.32 1212 1235.81 1191.12 L 1278.96 1149.36
+cap 48 path #19191d M 1278.12 1156.92 Q 1308.72 1138.56 1308.72 1212 Q 1308.72 1285.44 1278.12 1267.08 L 1240.18 1230.36 Q 1223.04 1212 1240.18 1193.64 L 1278.12 1156.92
+cap 48 path #3c3b41 M 1277.64 1161.24 Q 1305.84 1144.32 1305.84 1212 Q 1305.84 1279.68 1277.64 1262.76 L 1242.67 1228.92 Q 1226.88 1212 1242.67 1195.08 L 1277.64 1161.24
+cap 48 path #f8f9fd M 1290 1212 L 1260 1236 L 1260 1188
+path #101014 M 1232.64 1320.96 Q 1253.52 1355.76 1170 1355.76 Q 1086.48 1355.76 1107.36 1320.96 L 1149.12 1277.81 Q 1170 1258.32 1190.88 1277.81 L 1232.64 1320.96
+cap 49 path #19191d M 1225.08 1320.12 Q 1243.44 1350.72 1170 1350.72 Q 1096.56 1350.72 1114.92 1320.12 L 1151.64 1282.18 Q 1170 1265.04 1188.36 1282.18 L 1225.08 1320.12
+cap 49 path #3c3b41 M 1220.76 1319.64 Q 1237.68 1347.84 1170 1347.84 Q 1102.32 1347.84 1119.24 1319.64 L 1153.08 1284.67 Q 1170 1268.88 1186.92 1284.67 L 1220.76 1319.64
+cap 49 path #f8f9fd M 1170 1332 L 1146 1302 L 1194 1302
+compact-hide case
+compact-move plate -1476 0
+compact-move screen -78 -408
+compact-move keys -78 -510
