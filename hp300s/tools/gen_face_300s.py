@@ -179,9 +179,10 @@ def legend(f, x, y, size, value, color, bg):
             G.symbol(f, G.S.COMMA, x+dx, y-.3, 7.3, color, bg)
     elif value.startswith("["):
         text(x, y, size, value[1:-1])
+        # Low half brackets on the foot of the letters, clear of the S and T.
         for d in (-1, 1):
-            f.line(x+d*18, y-4, x+d*18, y+3, 1, color)
-            f.line(x+d*18, y-4, x+d*13, y-4, 1, color)
+            f.polygon(color, *((x+.2+d*u, y+v) for u, v in (
+                (16.6, -1.85), (19.8, -1.85), (19.8, 4.45), (18.7, 4.45), (18.7, -.75), (16.6, -.75))))
     elif value == "DRG>":
         text(x-5.2, y, size, "DRG")
         f.polygon(color, (x+10.2, y-4), (x+16.2, y), (x+10.2, y+4))
