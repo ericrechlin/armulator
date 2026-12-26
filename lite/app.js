@@ -1400,6 +1400,13 @@
       : `The saved calculator could not be made a file. Erase it and ${restarted ? "save this one" : "start a new one"}?`);
   }
 
+  /** Asked by a model whose reset can only start with empty memory, which is then saved over the stored calculator. */
+  async function mayEmpty() {
+    await save();   // the newest one, unless it has frozen or stopped: then the stored one is better
+    if (readOnly) return confirm("The calculator could not be stopped. Start with empty memory on this page? What is stored is not erased.");
+    return mayGo();
+  }
+
   $("state-save").onclick = async () => {
     try {
       status("Saving…");
@@ -1466,7 +1473,7 @@
   $("restart").hidden = model.restartable === false;
   $("state-file").accept = `.${model.stateExtension}`;
   model.setup?.({ notice, afterStart, preference, remember, send, tap, releaseAll, changed, paintScreen,
-    drewScreen: () => { screenChanged = true; }, checkPower, isState, dropState, startOver,
+    drewScreen: () => { screenChanged = true; }, checkPower, isState, dropState, startOver, mayEmpty,
     // After the model has changed which face it names.
     reloadFace: () => { releaseAll(); loadFace(); layout(); } });
 

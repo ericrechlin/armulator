@@ -42,7 +42,8 @@ The calculators, settings and files saved with version 1.0 open in this one.
 * Up to 256 keys typed during a long calculation wait for its end. Before, only 16 could. They are saved with the
   calculator, too.
 * Paste takes long texts and does not lose keys.
-* Reset calculator says beforehand that programs and variables can be lost if the calculator does not stop.
+* Reset calculator says what can be lost if the calculator does not stop. Before it starts with empty memory, the page
+  sends the saved calculator to your downloads and asks again.
 
 ### HP 35s and 33s
 

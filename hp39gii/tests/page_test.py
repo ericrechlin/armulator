@@ -1214,7 +1214,7 @@ async def frozen(browser, page_path, firmware, engine):
                 get.onsuccess = () => { db.close(); let sum = 0; for (const byte of get.result.state) sum = (Math.imul(sum, 31) + byte) | 0;
                     done([get.result.saved, get.result.state.length, sum]); }; }; })"""
         await calc.saved()
-        good = await calc.js(stored)
+        good, working = await calc.js(stored), await calc.screen()
         freeze = """() => { const { core } = lite.calc(), at = core.core39_save(), n = core.core39_saved_len();
             const state = new Uint8Array(core.memory.buffer, at, n).slice(), view = new DataView(state.buffer);
             view.setUint32(68, 0, true); view.setUint32(72, 0, true);          // stack pointer and return address
@@ -1232,25 +1232,68 @@ async def frozen(browser, page_path, firmware, engine):
         check("Reset calculator is offered", await calc.js("() => !document.querySelector('#reset-now').hidden"))
         check("the page says so", "not being saved" in await calc.page.inner_text("#status"), await calc.page.inner_text("#status"))
         check("and leaving the page is not held up", await calc.js("() => dispatchEvent(new Event('beforeunload', { cancelable: true }))"))
-        # This one came in with core39_load, so there is no earlier point: it starts with empty memory, and the question says so.
-        asked = []
-        calc.page.once("dialog", lambda dialog: asked.append(dialog.message))
-        await calc.page.click("#reset-now")
-        # It first holds ON for the calculator, which takes some ten seconds of its time when nothing answers.
-        began = await calc.js("() => performance.now()")
-        await calc.page.wait_for_function("() => document.querySelector('#restart').disabled", timeout=5000)
-        await calc.page.wait_for_function("() => !document.querySelector('#restart').disabled", timeout=60000)
-        took = await calc.js("() => performance.now()") - began
+        # This one came in with core39_load, so there is no earlier point. Before it starts with empty memory the page makes
+        # the stored calculator a file and asks a second time.
+        files = []
+        calc.page.on("download", lambda download: files.append(download))
+        calc.page.remove_listener("dialog", calc.accept)
+
+        async def reset(*answers):
+            """The questions asked, each answered as given, and the seconds it took. It first holds ON for the
+            calculator, which takes some ten seconds of its time when nothing answers."""
+            asked, left = [], list(answers)
+
+            def reply(dialog):
+                asked.append(dialog.message)
+                asyncio.ensure_future(dialog.accept() if left and left.pop(0) else dialog.dismiss())
+            calc.page.on("dialog", reply)
+            files.clear()
+            began = await calc.js("() => performance.now()")
+            await calc.page.click("#reset-now")
+            await calc.page.wait_for_function("() => document.querySelector('#restart').disabled", timeout=5000)
+            await calc.page.wait_for_function("() => !document.querySelector('#restart').disabled", timeout=60000)
+            calc.page.remove_listener("dialog", reply)
+            return asked, (await calc.js("() => performance.now()") - began) / 1000
+
+        async def unchanged():
+            await calc.wait(2.5)
+            return (await calc.js("() => lite.calc() === window.stuck") and await calc.screen() == frozen
+                    and await calc.js(stored) == good and "not being saved" in await calc.page.inner_text("#status"))
+        await calc.js("() => { window.stuck = lite.calc(); }")
+        asked, took = await reset(True, False)
+        check("Reset says what can be lost, and asks again before it empties the memory", len(asked) == 2
+              and "is lost" in asked[0] and "asks again" in asked[0] and "sent to your downloads as" in asked[1], str(asked))
+        check("a no then leaves the calculator and the stored one", await unchanged() and len(files) == 1, f"{len(files)} files")
+        await calc.js("""() => { const store = IDBObjectStore.prototype; window.get = store.get;
+            store.get = () => { throw new Error('refused by the test'); }; }""")
+        asked, took = await reset(True, False)
+        await calc.js("() => { IDBObjectStore.prototype.get = window.get; }")
+        check("a stored calculator that cannot be read is said, and asked about", len(asked) == 2
+              and "could not be made a file" in asked[1] and not files, f"{asked} {len(files)} files")
+        check("and a no leaves both there, too", await unchanged())
+        told = [error for error in calc.errors if "refused by the test" in error]
+        check("the browser's console has the reason", len(told) == 1, str(calc.errors))
+        calc.errors[:] = [error for error in calc.errors if error not in told]
+        asked, took = await reset(True, True)
+        calc.page.on("dialog", calc.accept)
+        check("after two yes it goes on, with the file made", len(asked) == 2 and len(files) == 1, f"{asked} {len(files)} files")
         await calc.running()
         check("Reset calculator brings it back to life", await calc.js("() => lite.calc().core.core39_sound()") == 1
-              and "not being saved" not in await calc.page.inner_text("#status"), f"{took / 1000:.1f} s, {await calc.page.inner_text('#status')!r}")
-        check("the question said what can be lost", len(asked) == 1 and "empty memory" in asked[0] and "lose programs and variables" in asked[0], str(asked))
+              and "not being saved" not in await calc.page.inner_text("#status"), f"{took:.1f} s, {await calc.page.inner_text('#status')!r}")
         said = await calc.page.inner_text("#status")
         check("and the page says that the memory is empty", "started with empty memory" in said, said)
         await calc.press(32, wait=1)
         await calc.saved()
         reset = await calc.js(stored)
         check("and then it is saved as usual", reset != good, str(reset))
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / files[0].suggested_filename
+            await files[0].save_as(file)
+            await calc.page.set_input_files("#state-file", str(file))
+            await calc.wait(3)
+            check("the file has the calculator as it was stored", await calc.shows(working), await calc.page.inner_text("#status"))
+        await calc.press(32, wait=1)
+        check("and it works", not await calc.shows(working) and await calc.js("() => lite.calc().core.core39_sound()") == 1)
         await calc.press(ON, wait=.3)
         await calc.press(45, wait=1)
         await calc.saved()

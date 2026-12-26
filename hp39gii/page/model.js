@@ -525,8 +525,8 @@ function createModel(host) {
     stateExtension: "39giistate",
     // The core cannot reboot and keep the calculator's memory: see reset for what is lost when.
     resetQuestion: "Reset the calculator? This presses ON/C, which stops a running program and drops what is being entered. " +
-      "If the calculator does not stop, it goes back to an earlier point or starts with empty memory, " +
-      "and you can lose programs and variables.",
+      "If the calculator does not stop, it goes back to an earlier point, and what it stored since then is lost. " +
+      "If there is none, the page asks again before it starts with empty memory.",
     crashMessage: "The calculator stopped with an error. Reload the page to go back to what was last saved. Reset calculator in Settings can lose programs and variables.",
 
     async load() {
@@ -559,7 +559,8 @@ function createModel(host) {
     /** The reset button on the back. ON/C is held, which stops a running program and drops what is being
      * entered, and everything stored stays. Only a calculator that is still lost after that, or stopped with
      * an error, goes back to the core's checkpoint: before one of the last key presses it took while it waited for input.
-     * Without one, as after opening a saved calculator that never waited since, it starts with empty memory. */
+     * Without one, as after opening a saved calculator that never waited since, it starts with empty memory, but only after
+     * the stored calculator was made a file and the user has agreed; else null, and this one stays. */
     async reset(calc) {
       const later = ms => new Promise(done => setTimeout(done, ms));
       const { core } = calc;
@@ -587,6 +588,7 @@ function createModel(host) {
         page.afterStart("The calculator could not be stopped, so it went back to an earlier point. What it stored since then is gone.", true);
         return new Calculator39(core);
       }
+      if (!await page.mayEmpty()) return null;
       page.afterStart("There was nothing to go back to, so the calculator started with empty memory.", true);
       return new Calculator39(await start(firmware));
     },
