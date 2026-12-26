@@ -102,8 +102,8 @@
   /**
    * Draw the lit dots of a dot matrix. Its first dot is at (x, y), `pitch` is from dot to dot and
    * `size` one dot, across and down; what is left between two dots is the grid. Without the grid,
-   * dots that touch are one shape, with no seam. Straight on the window's canvas every dot is the
-   * same whole number of pixels.
+   * dots that touch are one shape, with no seam. On the window's canvas use a uniform whole
+   * pitch wherever the resulting block fits.
    */
   host.dots = (c, { x, y, columns, rows, pitch, size, grid }, lit) => {
     const whole = c === lcdPaint;
@@ -113,12 +113,17 @@
       return;
     }
     const at = c.getTransform();
-    const edges = (from, count, step) => {
-      if (!whole) return i => Math.round(from + i * step);
-      const even = Math.max(1, Math.round(step)), first = Math.round(from + count * (step - even) / 2);
-      return i => first + i * even;
+    const edges = (from, count, step, limit) => {
+      if (whole) {
+        const even = Math.max(1, Math.round(step)), first = Math.round(from + count * (step - even) / 2);
+        if (first >= 0 && first + count * even <= limit) return i => first + i * even;
+      }
+      // Smart may make only the other axis integral. Rounding the pitch up across
+      // a long row can push both ends off the glass. Round each boundary instead.
+      return i => Math.round(from + i * step);
     };
-    const left = edges(x * at.a + at.e, columns, pitch[0] * at.a), top = edges(y * at.d + at.f, rows, pitch[1] * at.d);
+    const left = edges(x * at.a + at.e, columns, pitch[0] * at.a, c.canvas.width);
+    const top = edges(y * at.d + at.f, rows, pitch[1] * at.d, c.canvas.height);
     const share = grid ? [size[0] / pitch[0], size[1] / pitch[1]] : [1, 1];
     c.save();
     c.resetTransform();

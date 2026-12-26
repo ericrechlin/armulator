@@ -465,6 +465,9 @@ def main():
             if "17b" in models and built:
                 step("17bII+ core tests", "cargo", "test", "--manifest-path", "hp17b/core/Cargo.toml", "--offline", "--release", "--locked")
                 test("17bII+ Lite page (both browsers)", sys.executable, "hp17b/tests/page_test.py", "build/17b.html")
+                if arguments.release:
+                    page_test("17bII+ LCD edge columns on the site", sys.executable, "lite/tests/lcd_test.py", "--site")
+                    page_test("17bII+ LCD edge columns in Lite", sys.executable, "lite/tests/lcd_test.py")
         if "prime" in models and fetched("prime", work) and step("build prime", sys.executable, "build.py", "prime"):
             step("prime core tests", "cargo", "test", "--offline", "--release", cwd=ROOT / "prime")
             step("prime test_fresh", sys.executable, "prime/page/test_fresh.py")   # it builds, so not beside the others

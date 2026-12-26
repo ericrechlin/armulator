@@ -18,6 +18,7 @@ def run(browser, url, lite, dest):
     context = browser.new_context(viewport={"width": 900, "height": 950})
     page = context.new_page()
     errors = []
+    incorrect = []
     page.on("pageerror", lambda e: errors.append(e.stack or str(e)))
     page.on("dialog", lambda d: d.accept())
     page.add_init_script("""
@@ -43,6 +44,28 @@ def run(browser, url, lite, dest):
         wait(f"lite.waiting() && lite.text().includes('{expected}')")
         print(page.url.split("/")[-1], page.evaluate("lite.text()"), flush=True)
 
+    def visible():
+        # At 900 by 950, Smart makes the rows four pixels high. Read the centre
+        # of every dot on the visible glass, including the menu below the answer.
+        # The firmware and the offscreen canvas can both have an intact answer
+        # when a digit is missing on the page.
+        page.wait_for_timeout(300)  # layout repaints the case after the panel moves
+        missed = page.evaluate("""() => {
+            const lcd = document.getElementById("lcd"), w = lcd.width, h = lcd.height;
+            const pixels = lcd.getContext("2d").getImageData(0, 0, w, h).data;
+            const wrong = [];
+            lite.dots().forEach((line, row) => {
+                const y = Math.floor((52 + (row + .5) * 6.2) * h / 166);
+                for (let col = 0; col < line.length; ++col) {
+                    const x = Math.floor((16 + (col + .5) * 4.06) * w / 564);
+                    if ((pixels[4 * (y * w + x)] < 110) !== (line[col] === "1")) wrong.push([col, row]);
+                }
+            });
+            return wrong;
+        }""")
+        if missed:
+            incorrect.append((page.evaluate("lite.text()"), len(missed), missed[:10]))
+
     def enter(keys):
         page.locator("#face").focus()
         page.keyboard.type(keys)
@@ -67,6 +90,7 @@ def run(browser, url, lite, dest):
     ready()
     enter("11+12=")
     result("23.00")
+    visible()
     save("lite.17bstate")
     page.goto(url + "#17bII+")
     ready()
@@ -99,6 +123,7 @@ def run(browser, url, lite, dest):
     wait("document.querySelector('#printer').hasAttribute('data-unread')")
     page.click("#printer")
     wait("document.querySelector('#paper').textContent.includes('56.00')")
+    visible()
     page.screenshot(path=dest / "printer.png")
     with page.expect_download() as dl:
         page.click("#save-paper")
@@ -124,6 +149,7 @@ def run(browser, url, lite, dest):
     speed = page.locator("#mips").text_content()
     print(speed, flush=True)
     assert "6.0 MHz" in speed and "NaN" not in speed
+    visible()
     page.screenshot(path=dest / "settings.png")
     page.uncheck("#beep")
     page.uncheck("#grid")
@@ -145,6 +171,7 @@ def run(browser, url, lite, dest):
     restore("site.17bstate")
     result("9.00")
     assert not errors, errors
+    assert not incorrect, ("incorrect dots on the glass", incorrect)
     context.close()
 
 
