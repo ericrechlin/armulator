@@ -160,7 +160,8 @@ def run(browser, url, lite, dest):
     wait(f"document.querySelector('#paper-status').textContent !== {before!r}")
     page.uncheck("#real-printer")
     assert page.is_visible("#paper") and not page.is_visible("#printer-vector")
-    assert page.evaluate("document.querySelector('#paper-bitmap').height > 10")
+    # Switching to the roll repaints the bitmap on the next animation frame.
+    wait("document.querySelector('#paper-bitmap').height >= 32")
     page.screenshot(path=dest / "paper.png")
     page.check("#real-printer")
     page.click("#paper-tear")
