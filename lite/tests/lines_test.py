@@ -37,7 +37,8 @@ def check(name, good, detail=""):
 
 
 async def picture(page):
-    return np.array(Image.open(io.BytesIO(await page.screenshot())).convert("RGB")).astype(int)
+    # Several full-size screenshots coexist at high DPI. Channel differences fit in -255..255.
+    return np.array(Image.open(io.BytesIO(await page.screenshot())).convert("RGB"), dtype=np.int16)
 
 
 async def one(browser, address, name, scale):
