@@ -23,6 +23,8 @@ function keyLabels() {
 function createModel(host) {
   "use strict";
   const { $, payload } = host;
+  // The core can also read the states written by the released 1.0 calculator.
+  const compatible = build => build === payload.build || MODEL.name === "35s" && build === "dafd8fd2fac657e0224cbeb2";
   const sourcePaint = host.screen.paint;
   // The glass is drawn from the dimension drawing of the calculator: its window is 388 by 132 units of the drawing
   // (the picture's pixels); the top 7 of them are the shade the frame casts, which the face draws, so the canvas
@@ -517,9 +519,9 @@ function createModel(host) {
       const state = new Uint8Array(calc.core.memory.buffer, at, length).slice();
       return { format: 1, build: payload.build, rom: romId, saved: Date.now(), state };
     },
-    usable: record => record.format === 1 && record.build === payload.build && record.rom === romId && !!record.state,
-    /** What a calculator saved by this version of the page needs and does not find here, or "". */
-    otherRom: record => record.build === payload.build && record.rom !== romId ? "firmware" : "",
+    usable: record => record.format === 1 && compatible(record.build) && record.rom === romId && !!record.state,
+    /** What a compatible saved calculator needs and does not find here, or "". */
+    otherRom: record => compatible(record.build) && record.rom !== romId ? "firmware" : "",
     async revive(record, calc) {
       fill(calc.core, record.state);
       if (calc.core.core35s_load() !== 0) throw new Error("the saved memory does not fit this calculator");

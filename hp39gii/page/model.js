@@ -4,6 +4,8 @@
 function createModel(host) {
   "use strict";
   const { $, payload } = host;
+  // The core can also read the states written by the released 1.0 calculator.
+  const compatible = build => build === payload.build || build === "3070b15d1f55a363334380ec";
   const sourcePaint = host.screen.paint;
   const WIDTH = 256, HEIGHT = 127;
   const IDLE_OFF = 10 * 60 * 1000;
@@ -633,9 +635,9 @@ function createModel(host) {
       const state = new Uint8Array(calc.core.memory.buffer, at, length).slice();
       return { format: 1, build: payload.build, firmware: firmwareId, saved: Date.now(), pending: calc.pending.slice(), state };
     },
-    usable: record => record.format === 1 && record.build === payload.build && record.firmware === firmwareId && !!record.state,
-    /** What a calculator saved by this version of the page needs and does not find here, or "". */
-    otherRom: record => record.build === payload.build && record.firmware !== firmwareId ? "firmware" : "",
+    usable: record => record.format === 1 && compatible(record.build) && record.firmware === firmwareId && !!record.state,
+    /** What a compatible saved calculator needs and does not find here, or "". */
+    otherRom: record => compatible(record.build) && record.firmware !== firmwareId ? "firmware" : "",
     async revive(record, calc) {
       const { pending = [] } = record;   // version 1.0 had only the core's queue
       if (!Array.isArray(pending) || pending.length > PENDING_MAX || pending.some(key => !Number.isInteger(key) || key < 0 || key > 50))
