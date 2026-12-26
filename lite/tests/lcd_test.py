@@ -170,7 +170,7 @@ def main():
             for name in args.browsers:
                 with getattr(playwright, name).launch() as browser:
                     for model in args.models.split(","):
-                        path = mark(model) if args.site else ("10biiplus" if model == "10bii" else model) + ".html"
+                        path = mark(model) if args.site else {"10bii": "10biiplus", "17b": "17biiplus"}.get(model, model) + ".html"
                         for dpr in (1, 1.25, 1.5, 2):
                             failed += run(browser, base + path, args.site, dpr, init, f"{name} {model}")
     finally:

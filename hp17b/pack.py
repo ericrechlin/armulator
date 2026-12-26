@@ -13,7 +13,7 @@ import times  # noqa: E402
 
 
 def main():
-    name = "17b.html"
+    name = "17biiplus.html"
     data = (build.OUT / name).read_bytes()
     if "rom.bin" not in build.payload_of(data.decode())["files"]:
         sys.exit("The page has no firmware.")

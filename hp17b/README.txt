@@ -1,6 +1,6 @@
 HP 17bII+ Lite
 
-Extract the ZIP, then open 17b.html in a current browser. The calculator
+Extract the ZIP, then open 17biiplus.html in a current browser. The calculator
 runs offline. Keep it in the same place so the browser can find your saved
 calculator when you return. Use Save State As in Settings to keep a copy
 outside the browser. Use Open State to bring one back.

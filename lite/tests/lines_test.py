@@ -24,7 +24,7 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "site/tests"))
 from served import mark  # noqa: E402
-PAGES = {"10bii": "10biiplus"}
+PAGES = {"10bii": "10biiplus", "17b": "17biiplus"}
 SCALES = (1, 1.1, 1.25, 1.5, 1.75, 2)
 HEIGHTS = (900, 850, 770, 640)
 failed = []

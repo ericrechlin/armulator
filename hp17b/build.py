@@ -71,7 +71,7 @@ def main():
     ] + lite.toolchain_notices(compiler, sysroot, fonts, ROOT / "hp30b/licenses/MIT.txt")
     page = HERE / "page"
     lite.assemble(
-        name="17b", title="HP 17bII+", namespace="17b-lite", parts=lite.fragments(page / "model.html"),
+        name="17b", output="17biiplus", title="HP 17bII+", namespace="17b-lite", parts=lite.fragments(page / "model.html"),
         scripts=[lite.read(page / name) for name in ("keys.js", "paste.js", "output.js", "model.js")], faces=faces,
         files={"core.wasm": core, "rom.bin": rom}, notices=notices, credits=lite.read(page / "credits.html"),
         build=hashlib.sha256(core).hexdigest()[:24], unchecked=("rom.bin",))

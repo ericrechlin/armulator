@@ -51,7 +51,7 @@ PATH, or `EMSDK`). Install fontTools for the 17bII+, 300s and 300s+ drawings.
     python3 build.py 39gii                     # build/39gii.html
     python3 build.py 30b                       # build/30b.html
     python3 build.py 20b                       # build/20b.html
-    python3 build.py 17b --rom FILE            # build/17b.html
+    python3 build.py 17b --rom FILE            # build/17biiplus.html
     python3 build.py 10bii                     # build/10biiplus.html
     python3 build.py 35s                       # build/35s.html
     python3 build.py 33s                       # build/33s.html

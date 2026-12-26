@@ -18,7 +18,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGES = {"10bii": "10biiplus"}
+PAGES = {"10bii": "10biiplus", "17b": "17biiplus"}
 SIDE_BY_SIDE = 4        # pages at a time
 LOADS = 4               # of one page, before a new one with nothing stored
 LEAST = 20              # fewer loads than this show nothing

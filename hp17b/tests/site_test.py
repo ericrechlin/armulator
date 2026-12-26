@@ -220,7 +220,7 @@ def run(browser, url, lite, dest):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("browsers", nargs="*", default=["chromium", "firefox"])
-    parser.add_argument("--lite", type=Path, default=ROOT / "build/17b.html")
+    parser.add_argument("--lite", type=Path, default=ROOT / "build/17biiplus.html")
     parser.add_argument("--shots", type=Path)
     args = parser.parse_args()
     with site("17b") as url, sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:

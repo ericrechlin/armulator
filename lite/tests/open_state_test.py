@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "site/tests"))
 from served import mark, site  # noqa: E402
 from site_test import FAILURES, Calculator, check, graphing39, prime  # noqa: E402
 
-PAGES = {"10bii": "10biiplus"}
+PAGES = {"10bii": "10biiplus", "17b": "17biiplus"}
 EQUALS = ("10bii", "30b", "20b", "17b", "300s", "300splus")   # the others have Enter
 LOADING = "document.getElementById('load-dialog').dataset.state"
 PROGRAM = b"EXPORT ONE()\r\nBEGIN\r\n  RETURN 1;\r\nEND;\r\n"

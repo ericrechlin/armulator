@@ -11,7 +11,7 @@ of the repository, run
 
     python3 build.py 17b --rom FILE
     cargo test --manifest-path hp17b/core/Cargo.toml
-    python3 hp17b/tests/page_test.py build/17b.html
+    python3 hp17b/tests/page_test.py build/17biiplus.html
 
 The last command needs Python Playwright with Chromium and Firefox.
 Add `--shots DIR` to keep pictures. To pack the page, use
