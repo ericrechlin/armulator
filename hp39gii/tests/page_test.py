@@ -1165,6 +1165,16 @@ async def typed_ahead(browser, page_path, firmware, engine):
         await until_idle()
         now = await calc.js(entry)
         check(f"ON/C after 20 waiting keys clears them, in its turn ({engine})", now == cleared, "" if now == cleared else "all are there" if now == want else "something else")
+        await calc.press(ON, wait=.5)
+        # Let the planner finish, then stop long before all the keys are typed.
+        status = await calc.js("""async () => {
+            const paste = lite.paste("A".repeat(150000));
+            const stop = setTimeout(() => document.getElementById("paste").click(), 200);
+            try { await paste; return document.getElementById("status").textContent; }
+            catch (error) { return String(error); }
+            finally { clearTimeout(stop); }
+        }""")
+        check(f"a paste of 150,000 letters starts and can be stopped ({engine})", status.startswith("Stopped after"), status)
         check(f"no page error while typing ahead ({engine})", not calc.errors, str(calc.errors))
 
 

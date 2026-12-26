@@ -69,7 +69,9 @@ function planPaste(text) {
       const start = capital(c) ? [ALPHA_KEY] : [SHIFT_KEY, ALPHA_KEY];
       // A run is typed with the letters locked, a short one letter by letter.
       if (end - i >= 3) {
-        keys.push(...start, ALPHA_KEY, ...characters.slice(i, end).map(x => PC_CHARS[x.toLowerCase()]), ALPHA_KEY);
+        keys.push(...start, ALPHA_KEY);
+        for (let j = i; j < end; j++) keys.push(PC_CHARS[characters[j].toLowerCase()]);
+        keys.push(ALPHA_KEY);
       } else {
         for (const x of characters.slice(i, end)) keys.push(...start, PC_CHARS[x.toLowerCase()]);
       }
