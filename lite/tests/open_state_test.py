@@ -21,7 +21,7 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "site/tests"))
 from served import mark, site  # noqa: E402
-from site_test import FAILURES, Calculator, check, graphing39, prime  # noqa: E402
+from site_test import FAILURES, Calculator, check, english17, graphing39, prime  # noqa: E402
 
 PAGES = {"10bii": "10biiplus", "17b": "17biiplus"}
 EQUALS = ("10bii", "30b", "20b", "17b", "300s", "300splus")   # the others have Enter
@@ -105,6 +105,8 @@ async def one(browser, address, model, on_site):
             await prime(calc)
         elif model == "39gii":
             await graphing39(calc)
+        elif model == "17b":
+            await english17(calc)
         await calc.keys("1", "2", end)
         await calc.stored()
         kept, data = await calc.screen(), await calc.state()

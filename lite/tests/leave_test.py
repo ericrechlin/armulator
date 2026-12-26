@@ -21,7 +21,7 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "site/tests"))
 from served import site  # noqa: E402
-from site_test import FAILURES, MODELS, Calculator, built_models, check, prime, graphing39, learn_five, shows  # noqa: E402
+from site_test import FAILURES, MODELS, Calculator, built_models, check, prime, graphing39, english17, learn_five, shows  # noqa: E402
 
 FOLDERS = {"10bii": "hp10bii", "35s": "hp35s", "33s": "hp33s", "30b": "hp30b", "20b": "hp30b", "17b": "hp17b",
            "300s": "hp300s", "300splus": "hp300s"}
@@ -144,6 +144,8 @@ async def prepare(calc, model):
         await prime(calc)
     elif model == "39gii":
         await graphing39(calc)
+    elif model == "17b":
+        await english17(calc)
     elif model in ("300s", "300splus"):
         await learn_five(calc)
     elif model == "10bii":

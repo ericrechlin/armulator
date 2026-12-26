@@ -130,6 +130,15 @@ async def financial(calc):
     await calc.keys("2", "+", "3", "=")
 
 
+async def english17(calc):
+    await calc.keys("F2", "Delete")   # its first screen asks for the language
+
+
+async def financial17(calc):
+    await english17(calc)
+    await financial(calc)
+
+
 async def number_is_five(calc):
     return (await calc.js("lite.display()") or {}).get("number") == "5.00"
 
@@ -215,7 +224,7 @@ async def history_prime(calc):
 
 MODELS = {"prime": (prime, history_prime), "39gii": (graphing39, history39), "35s": (scientific, line_is_five),
           "300s": (natural, dots_are_five), "300splus": (natural, dots_are_five),
-          "33s": (algebraic, line_is_five), "17b": (financial, top_is_five),
+          "33s": (algebraic, line_is_five), "17b": (financial17, top_is_five),
           "30b": (financial, number_is_five), "20b": (financial, number_is_five), "10bii": (business, cells_are_five)}
 
 

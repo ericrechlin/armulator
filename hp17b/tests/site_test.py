@@ -88,8 +88,16 @@ def run(browser, url, lite, dest):
         wait("!document.querySelector('#settings').open")
         ready()
 
+    def english():
+        assert page.evaluate("lite.text()") == "SELECT LANGUAGE"
+        page.wait_for_timeout(300)
+        box = page.locator("#lcd").bounding_box()
+        page.mouse.click(box["x"] + box["width"] * (16 + 4.06 * 32.5) / 564, box["y"] + box["height"] * (52 + 6.2 * 12.5) / 166)
+        result("MEMORY LOST")
+
     page.goto(lite.as_uri())
     ready()
+    english()
     enter("11+12=")
     result("23.00")
     visible()
@@ -99,6 +107,10 @@ def run(browser, url, lite, dest):
     assert page.url == url + mark("17b")
     assert page.locator("#model").input_value() == "17b"
     assert page.locator('optgroup[label="Financial"] option:checked').inner_text() == "HP 17bII+ Financial Calculator"
+    wait("!lite.unsaved()")
+    page.reload()
+    ready()
+    english()
     restore("lite.17bstate")
     result("23.00")
     wait("!lite.unsaved()")

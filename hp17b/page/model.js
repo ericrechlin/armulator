@@ -130,6 +130,8 @@ function createModel(host) {
     }
     /** How long a press or a release takes to reach the firmware, in processor cycles. */
     pause(code, down) { return Math.round(this.clock * (down && code === ON_KEY ? .17 : .065)); }
+    /** A new calculator waits at this screen, and the first key of a paste could choose for the user. */
+    asksLanguage() { return text(this.display(), 0) === "SELECT LANGUAGE"; }
     shifted() { return !!this.display()[DOTS + 1]; }
     display() {
       const at = this.core.display();
@@ -202,8 +204,11 @@ function createModel(host) {
     labelAt(calc, x, y) {
       const column = (x / K - 16) / 4.06, row = (y / K - 52) / 6.2, slot = Math.floor(column / 22);
       if (row < 9 || row >= 16 || slot < 0 || slot > 5 || column >= COLS) return undefined;
-      const shown = calc.display(), full = line => shown.subarray(line * COLS + 22 * slot, line * COLS + 22 * slot + 21).every(Boolean);
-      return full(9) && full(15) ? slot : undefined;
+      // Its edge is dark, except where the tilde of ESPAÑ meets the top.
+      const at = 9 * COLS + 22 * slot, shown = calc.display();
+      for (let i = 0; i < 21; i++) if (!shown[at + 6 * COLS + i]) return undefined;
+      for (let y = 0; y < 6; y++) if (!shown[at + y * COLS] || !shown[at + y * COLS + 20]) return undefined;
+      return slot;
     },
     placed() { $("lcd").style.borderRadius = `${8 * $("lcd").getBoundingClientRect().width / 564}px`; },
     async load() {
@@ -217,15 +222,8 @@ function createModel(host) {
       return new Calculator(core);
     },
     boot(calc) {
-      if (!calc.started) {
-        calc.run(4 * calc.clock);
-        if (text(calc.display(), 0).includes("LANGUAGE")) {
-          for (const code of [1, ON_KEY]) {
-            calc.key(code, true); calc.key(code, false);
-            calc.run(calc.clock);
-          }
-        }
-      }
+      // To the screen where a new calculator waits for a language.
+      if (!calc.started) calc.run(4 * calc.clock);
       calc.started = true;
       return { shown: paint(calc, true), done: true };
     },

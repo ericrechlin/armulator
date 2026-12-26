@@ -96,8 +96,8 @@ def keyboard(browser, path, dest):
 
 
 class Page:
-    """A page of its own, with the calculator at its first screen."""
-    def __init__(self, browser, path, init="", **options):
+    """A page of its own, with a calculator that has just been given English, or still asks for a language."""
+    def __init__(self, browser, path, init="", english=True, **options):
         self.context = browser.new_context(viewport={"width": 800, "height": 1000}, **options)
         self.page = self.context.new_page()
         self.errors = []
@@ -108,6 +108,8 @@ class Page:
         self.page.goto(path.as_uri())
         self.ready()
         self.page.locator("#face").focus()
+        if english:
+            self.press(1, 32)   # ENGL and CLR
 
     def ready(self):
         end = time.monotonic() + 20
@@ -141,6 +143,80 @@ class Page:
     def close(self):
         assert not self.errors, self.errors
         self.context.close()
+
+
+LANGUAGES = ("SPEICHERVERLUST", "MEMORY LOST", "SE BORRO LA MEMORIA", "MEMOIRE PERDUE", "PERDITA DELLA MEMORIA", "MEMORIA APAGADA")
+
+
+def language(browser, path):
+    """A new calculator shows the firmware's own first screen and waits there for the user."""
+    asks = "SELECT LANGUAGE"
+    for touch in (False, True):
+        if touch and browser.browser_type.name != "chromium":
+            continue
+        for slot, lost in enumerate(LANGUAGES):
+            it = Page(browser, path, english=False, has_touch=touch)
+            assert it.text() == asks, it.text()
+            it.speed((0, 1, 2, 3, 5, 6)[slot])
+            box = it.page.locator("#lcd").bounding_box()
+            at = (box["x"] + box["width"] * (16 + 4.06 * (22 * slot + 10.5)) / 564, box["y"] + box["height"] * (52 + 6.2 * 12.5) / 166)
+            (it.page.touchscreen.tap if touch else it.page.mouse.click)(*at)
+            end = time.monotonic() + 15
+            while it.text() == asks and time.monotonic() < end:
+                it.page.wait_for_timeout(100)
+            it.ready()
+            assert it.text() == lost, (slot, it.text())
+            it.speed(2)
+            it.type("1+2=")
+            assert it.text().replace(",", ".") == "3.00", (slot, it.text())   # some languages come with a decimal comma
+            it.close()
+    for speed in (0, 2, 6):
+        it = Page(browser, path, english=False, accept_downloads=True)
+        it.speed(speed)
+        it.page.wait_for_timeout(1500)
+        assert it.text() == asks
+        # Neither a paste nor a reload, a reset or a saved file answers for the user.
+        it.page.evaluate("lite.paste('2+3=')")
+        it.ready()
+        assert it.text() == asks and "Choose a language" in it.page.locator("#status").text_content()
+        with it.page.expect_download() as download:
+            it.page.evaluate("document.getElementById('state-save').click()")
+        state = {"name": "new.17bstate", "mimeType": "application/octet-stream", "buffer": download.value.path().read_bytes()}
+        it.page.evaluate("document.getElementById('restart').click()")
+        it.ready()
+        end = time.monotonic() + 15
+        while (it.text() != asks or it.page.evaluate("lite.off() || lite.unsaved()")) and time.monotonic() < end:
+            it.page.wait_for_timeout(100)
+        assert it.text() == asks, it.text()
+        it.page.reload()
+        it.ready()
+        assert it.text() == asks, it.text()
+        it.page.locator("#face").focus()
+        it.page.keyboard.press("F2")
+        it.page.wait_for_timeout(1500)
+        it.speed(2)
+        it.ready()
+        assert it.text() == "MEMORY LOST", it.text()
+        it.type("7*8=")
+        assert it.text() == "56.00", it.text()
+        it.page.evaluate("document.getElementById('reset').click()")   # Factory reset makes a new calculator
+        end = time.monotonic() + 15
+        while it.text() != asks and time.monotonic() < end:
+            it.page.wait_for_timeout(100)
+        it.page.wait_for_timeout(1000)
+        it.ready()
+        assert it.text() == asks, it.text()
+        it.page.locator("#face").focus()
+        it.page.keyboard.press("F3")
+        it.page.wait_for_timeout(1500)
+        assert it.text() == "SE BORRO LA MEMORIA", it.text()
+        it.page.set_input_files("#state-file", state)
+        end = time.monotonic() + 15
+        while it.text() != asks and time.monotonic() < end:
+            it.page.wait_for_timeout(100)
+        assert it.text() == asks, it.text()
+        it.close()
+    print("a new calculator asks for the language and waits; all six can be chosen", flush=True)
 
 
 def alarm_tones(browser, path):
@@ -362,6 +438,9 @@ def run(browser, path, dest):
 
     page.goto(path.as_uri())
     ready()
+    page.locator("#face").screenshot(path=dest / "language.png")
+    check("new", "SELECT LANGUAGE")
+    keys(1, 32)
     # At fractional Fit sizes the subpixel gaps need area coverage. Letting
     # the browser shrink the large source canvas can lose entire grid lines.
     page.set_viewport_size({"width": 454, "height": 1024})
@@ -671,6 +750,7 @@ if __name__ == "__main__":
             print(engine.name, flush=True)
             with engine.launch() as browser:
                 keyboard(browser, args.page.resolve(), folder)
+                language(browser, args.page.resolve())
                 changed_part(browser, args.page.resolve())
                 overlapping_letters(browser, args.page.resolve())
                 menu_labels(browser, args.page.resolve())

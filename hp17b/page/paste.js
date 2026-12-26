@@ -44,6 +44,10 @@ function setupPaste(host, page) {
       page.notice("Paste a number or calculation using a decimal point and up to 12 significant digits. Nothing was typed.");
       return;
     }
+    if (calc.asksLanguage()) {
+      page.notice("Choose a language on the calculator first. Nothing was typed.");
+      return;
+    }
     const token = active = {};
     $("paste").setAttribute("aria-pressed", "true");
     try {

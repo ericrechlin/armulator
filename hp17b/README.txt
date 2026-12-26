@@ -5,6 +5,9 @@ runs offline. Keep it in the same place so the browser can find your saved
 calculator when you return. Use Save State As in Settings to keep a copy
 outside the browser. Use Open State to bring one back.
 
+A new calculator first asks for the language. Click a label on the display or
+press F1 to F6. Paste types nothing there.
+
 F1 through F6 press the menu keys. In a text-entry menu, letters press
 their group key and then their position within ABCDE, FGHI, JKLM, NOPQ,
 RSTUV or WXYZ. F7 through F12 press STO, RCL, %, DSP, PRT and EXIT.
