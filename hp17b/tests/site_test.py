@@ -162,6 +162,10 @@ def run(browser, url, lite, dest):
     assert still == page.locator("#printer-vector").screenshot()
     printed = page.locator("#paper").text_content()
     enter("78='", clear=1)
+    # Until the calculator has sent the whole line, as its printer sign tells: a printer that is switched
+    # on before that, the real one too, prints the rest of it.
+    wait("lite.annunciators()[2]")
+    wait("!lite.annunciators()[2]")
     assert page.locator("#paper").text_content() == printed
     page.click("#printer-power")
     assert page.is_enabled("#paper-feed")
