@@ -52,6 +52,16 @@ def keyboard(browser, path, dest):
     for key, code in [(key, i) for i, key in enumerate(main)] + aliases:
         page.keyboard.press(key)
         taps.append(code)
+    # Physical presses here report the Num Lock off codes. Like the 17BII,
+    # only Down, Up and Delete reach calculator keys.
+    page.evaluate("""() => {
+        window.padCodes = [];
+        addEventListener("keydown", e => padCodes.push(e.keyCode));
+    }""")
+    for key, _ in keypad[:10] + keypad[-1:]:
+        page.keyboard.press(key)
+    assert page.evaluate("padCodes") == [45, 35, 40, 34, 37, 12, 39, 36, 38, 33, 46]
+    taps.extend([22, 17, 32])
     # Playwright's physical Numpad1 sends End. Send the Num Lock characters explicitly.
     for key, code in keypad:
         page.evaluate("""([code, key]) => {

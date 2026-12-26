@@ -8,6 +8,16 @@ const PC_CODES = {
   Tab: SHIFT_KEY, Escape: ON_KEY, Delete: ON_KEY, Backspace: BACKSPACE_KEY,
   ArrowUp: 17, ArrowDown: 22, Enter: 12, NumpadEnter: 12,
 };
+// With Num Lock off the 17BII accepts the navigation codes 38, 40 and 46.
+// The physical codes stay the same when the pad types digits. Resolve
+// these three aliases before the shared key handler, leaving keyup to it.
+addEventListener("keydown", event => {
+  if (event.code === "Numpad2" || event.code === "Numpad8" || event.code === "NumpadDecimal") {
+    // Keep aliases out of the lists of shortcuts. With Num Lock on the
+    // undefined value leaves the digit or decimal character to PC_CHARS.
+    Object.defineProperty(PC_CODES, event.code, { configurable: true, value: PC_CODES[event.key] });
+  }
+}, true);
 const PC_CHARS = {
   "[": 6, "]": 7, "%": 8, ";": 9, "'": 10, "`": 11,
   "\\": 13, "(": 14, ")": 15,
