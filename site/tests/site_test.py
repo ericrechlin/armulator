@@ -143,6 +143,10 @@ async def learn_five(calc):
     # rows of a single digit as the reference for an arithmetic result.
     await calc.keys("5", "=")
     calc.five = await calc.js("lite.lcd().slice(0, 96)")
+    await calc.keys("Delete", "4", "=")
+    model = await calc.js("document.getElementById('model').value")
+    check(f"{model}: the LCD test distinguishes 4 from 5",
+          any(calc.five) and any(await calc.js("lite.lcd().slice(0, 96)")) and not await dots_are_five(calc))
     await calc.keys("Delete")
 
 
