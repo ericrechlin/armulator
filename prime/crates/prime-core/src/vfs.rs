@@ -219,26 +219,26 @@ impl Vfs {
                 // a README would change what the disks contain.
                 continue;
             }
-            let key = if rel.is_empty() {
-                normalise(&name)
-            } else {
-                normalise(&format!("{rel}\\{name}"))
-            };
-            let Some(key) = key else {
+            // Symlinks and devices do not occupy a DOS name.
+            if !kind.is_dir() && !kind.is_file() { continue; }
+            let Some(key) = normalise(&format!("{rel}\\{name}")) else {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
                     format!("workspace entry {name:?} in {} is not a DOS name", abs.display()),
                 ));
             };
+            // Files and directories share one case-insensitive namespace.
+            if self.names.contains_key(&key) {
+                return Err(io::Error::new(io::ErrorKind::InvalidData, format!("duplicate DOS name {key}")));
+            }
             self.names.insert(key.clone(), name);
             if kind.is_dir() {
                 self.dirs.insert(key.clone());
                 self.walk(&entry.path(), &key)?;
-            } else if kind.is_file() {
+            } else {
                 let bytes = std::fs::read(entry.path())?;
                 self.files.insert(key, bytes);
             }
-            // Anything else (a symlink, a device) is not part of a DOS disk.
         }
         Ok(())
     }

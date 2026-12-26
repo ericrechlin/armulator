@@ -2003,7 +2003,10 @@ fn main() {
                 }
                 let out = args.next().expect("--pack-disk needs an output path");
                 let mut vfs = prime_core::Vfs::from_dir(std::path::Path::new(&dir))
-                    .unwrap_or_else(|e| panic!("cannot read {dir}: {e}"));
+                    .unwrap_or_else(|err| {
+                        eprintln!("cannot read {dir}: {err}");
+                        std::process::exit(2);
+                    });
                 vfs.forget_settings();
                 let archive = vfs.to_archive(None);
                 if let Err(err) = write_output(Path::new(&out), &archive) {

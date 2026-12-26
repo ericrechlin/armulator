@@ -56,3 +56,25 @@ fn failed_write_keeps_the_previous_image() {
     disk.check_image(&old);
     assert!(disk.good_image().len() > 4096);
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn ambiguous_dos_names_do_not_replace_the_disk() {
+    for (case, first, second) in [
+        ("files", "Test.hpprgm", "test.hpprgm"),
+        ("mixed", "Plot/one", "plot"),
+        ("dirs", "Plot/one", "plot/two"),
+    ] {
+        let disk = Disk::new(case);
+        let old = disk.good_image();
+        for name in [first, second] {
+            let path = disk.0.join("tree/C").join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, name).unwrap();
+        }
+        let result = disk.pack().output().unwrap();
+        assert!(!result.status.success(), "{case} packed despite name collision");
+        assert!(String::from_utf8_lossy(&result.stderr).contains("duplicate DOS name"));
+        disk.check_image(&old);
+    }
+}
