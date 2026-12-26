@@ -5,6 +5,7 @@ import argparse
 import json
 import tempfile
 import time
+from decimal import Decimal
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -143,6 +144,33 @@ class Page:
     def close(self):
         assert not self.errors, self.errors
         self.context.close()
+
+
+def pasted(browser, path):
+    """The number that arrives is the number that was pasted, exactly, or nothing is typed."""
+    mantissas = ("1", "1.5", "9.99999999999", "123456789012", "1234567890.12", "0.00123456789012", "100000000000", ".5", "5.",
+                 "0.0000000000000000001", "0.000000000000000000000123456789012", "000000000000000000123")
+    table = [(sign + number + power,) * 2 for number in mantissas for sign in ("", "-") for power in ("", "e-5", "E+10", "e-10", "e-470")]
+    table += [("+7e5", "7e5"), ("0", "0"), ("-0", "0"), ("0e-999", "0"), ("9.99999999999e499", "9.99999999999e499"), ("1e-499", "1e-499"),
+              ("-1e-499", "-1e-499"), ("12345e-503", "12345e-503"), ("0.01e501", "1e499"), ("0." + 40 * "0" + "1", "1e-41"),
+              ("2*-3e-5", "-6e-5"), ("1e-3/4", "2.5e-4"), ("(1e-5)*2", "2e-5"), ("1e5-3", "99997"), ("1e-5-3e-5", "-2e-5"),
+              ("-1.5e-3*-2e-2", "3e-5"), ("123456789012e-10+1e-10", "12.3456789013"), ("−4×2e−3", "-8e-3")]
+    it = Page(browser, path)
+    it.speed(6)
+    it.press(9, 1, 32)   # DSP ALL
+    for text, exact in table:
+        it.page.evaluate("lite.press(32)")
+        it.page.evaluate("text => lite.paste(text)", text + "=")
+        it.ready()
+        shown = it.text().replace(",", "")
+        assert Decimal(shown) == Decimal(exact), (text, shown)
+    it.type("42=")
+    for text in ("1e500", "1e-500", "0.1e-499", "12345e-504", "-10e499", "1234567890123", "1.234567890123e-3", "1e", "1e-", "1e5.5", "1 2"):
+        it.page.evaluate("text => lite.paste(text)", text + "=")
+        it.ready()
+        assert it.text() == "42" and "Nothing was typed" in it.page.locator("#status").inner_text(), (text, it.text())
+    it.close()
+    print(f"{len(table)} pasted numbers and calculations are exact, 11 refused", flush=True)
 
 
 LANGUAGES = ("SPEICHERVERLUST", "MEMORY LOST", "SE BORRO LA MEMORIA", "MEMOIRE PERDUE", "PERDITA DELLA MEMORIA", "MEMORIA APAGADA")
@@ -751,6 +779,7 @@ if __name__ == "__main__":
             with engine.launch() as browser:
                 keyboard(browser, args.page.resolve(), folder)
                 language(browser, args.page.resolve())
+                pasted(browser, args.page.resolve())
                 changed_part(browser, args.page.resolve())
                 overlapping_letters(browser, args.page.resolve())
                 menu_labels(browser, args.page.resolve())

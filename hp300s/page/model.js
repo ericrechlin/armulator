@@ -111,18 +111,26 @@ function createModel(host) {
   }
 
   const magic = "HP" + MODEL.name.toUpperCase() + "STATE1\n";
-  function checksum(bytes) {
+  /** Over all that is saved, not only the memory. */
+  function checksum({ format, build, rom, saved, state }) {
     let hash = 2166136261;
-    for (const x of bytes) hash = Math.imul(hash ^ x, 16777619) >>> 0;
+    for (const part of [new TextEncoder().encode(JSON.stringify([format, build, rom, saved])), state])
+      for (const x of part) hash = Math.imul(hash ^ x, 16777619) >>> 0;
     return hash;
   }
+  const intact = item => item.state instanceof Uint8Array && item.sum === checksum(item);
   async function readState(file) {
     const bytes = new Uint8Array(await file.arrayBuffer()), text = new TextDecoder();
     const end = bytes.indexOf(10, magic.length);
     if (text.decode(bytes.subarray(0, magic.length)) !== magic || end < 0)
       throw new Error("this is not a saved state of this calculator");
-    const { format, build, rom, saved, sum } = JSON.parse(text.decode(bytes.subarray(magic.length, end)));
-    return { format, build, rom, saved, sum, state: bytes.slice(end + 1) };
+    let item = {};
+    try {
+      const { format, build, rom, saved, sum } = JSON.parse(text.decode(bytes.subarray(magic.length, end)));
+      item = { format, build, rom, saved, sum, state: bytes.slice(end + 1) };
+    } catch { /* it is damaged */ }
+    if (!intact(item)) throw new Error("the file is damaged");
+    return item;
   }
 
   let typing = null, clipboardRequest = null;
@@ -214,13 +222,14 @@ function createModel(host) {
 
     async snapshot(calc) {
       const state = view(calc.core, calc.core.state(), calc.core.length()).slice();
-      return {format: 1, build: payload.build, rom: MODEL.rom, saved: Date.now(), sum: checksum(state), state};
+      const item = {format: 1, build: payload.build, rom: MODEL.rom, saved: Date.now(), state};
+      return {...item, sum: checksum(item)};
     },
     usable: item => item.format === 1 && item.build === payload.build && item.rom === MODEL.rom,
-    otherRom: item => item.rom !== MODEL.rom ? "firmware" : "",
+    otherRom: item => item.rom !== MODEL.rom && intact(item) ? "firmware" : "",
     async revive(item, calc) {
       const { core } = calc;
-      if (!(item.state instanceof Uint8Array) || item.state.length !== core.length() || checksum(item.state) !== item.sum)
+      if (!intact(item) || item.state.length !== core.length())
         throw new Error("the saved memory is damaged");
       view(core, core.state(), core.length()).set(item.state);
       if (!core.restore()) throw new Error("invalid processor state");

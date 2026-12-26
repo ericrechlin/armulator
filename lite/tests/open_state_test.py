@@ -7,10 +7,12 @@
 It drives the pages in build/, opened as files, or with --site the web site in build/site/. A calculator is saved to a
 file and goes on; then the file is opened. A no (Cancel, or Esc) leaves the calculator as it is, also in the browser's
 storage; so does a damaged file, which is refused without a question. A yes opens it. A calculator that nothing was done
-with yet has nothing to lose and is replaced without a question; one that was loaded again is not such a one.
+with yet has nothing to lose and is replaced without a question; one that was loaded again is not such a one. The files
+of the 17bII+, 300s and 300s+ have a sum over all of them: any changed bit is refused, in the browser's storage as well.
 """
 import argparse
 import asyncio
+import base64
 import json
 import sys
 from pathlib import Path
@@ -28,6 +30,47 @@ EQUALS = ("10bii", "30b", "20b", "17b", "300s", "300splus")   # the others have 
 LOADING = "document.getElementById('load-dialog').dataset.state"
 PROGRAM = b"EXPORT ONE()\r\nBEGIN\r\n  RETURN 1;\r\nEND;\r\n"
 QUESTION = "Open this saved calculator? It replaces the one on this page."
+SUMMED = ("17b", "300s", "300splus")
+# Opens the file once for each changed bit: every bit of the two lines before the memory, and one in 2000 places in it.
+FLIPS = """async text => {
+    const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0)), input = document.getElementById("state-file");
+    const said = document.getElementById("settings-status"), ask = window.confirm, taken = [];
+    const body = bytes.indexOf(10, bytes.indexOf(10) + 1) + 1, step = Math.max(1, Math.floor((bytes.length - body) / 2000));
+    const bits = [];
+    for (let at = 0; at < body; at++) for (let bit = 0; bit < 8; bit++) bits.push([at, bit]);
+    for (let at = body, n = 0; at < bytes.length; at += step) bits.push([at, n++ % 8]);
+    let asked = 0;
+    window.confirm = () => { asked++; return false; };
+    for (const [at, bit] of bits) {
+        const changed = bytes.slice(), files = new DataTransfer();
+        changed[at] ^= 1 << bit;
+        files.items.add(new File([changed], "x.state"));
+        said.textContent = "";
+        const before = asked;
+        input.files = files.files;
+        input.dispatchEvent(new Event("change"));
+        const end = performance.now() + 5000;
+        while (asked === before && !said.textContent.includes("could not be opened") && performance.now() < end)
+            await new Promise(done => setTimeout(done));
+        if (!said.textContent.includes("could not be opened")) taken.push([at, bit, said.textContent]);
+    }
+    window.confirm = ask;
+    said.textContent = "";
+    return [bits.length, taken.length, taken.slice(0, 5)];
+}"""
+# The calculator in the browser's storage: with `flip` one bit of its memory is changed. Its time and all its bytes.
+STORAGE = """async flip => {
+    const wait = request => new Promise((done, failed) => { request.onsuccess = () => done(request.result); request.onerror = () => failed(request.error); });
+    const names = (await indexedDB.databases()).map(d => d.name).filter(name => /^(17b|300s|300splus)-lite:/.test(name));
+    if (names.length !== 1) throw new Error("databases " + names);
+    const db = await wait(indexedDB.open(names[0])), record = await wait(db.transaction("state").objectStore("state").get("current"));
+    if (flip) {
+        record.state[record.state.length >> 1] ^= 1;
+        await wait(db.transaction("state", "readwrite").objectStore("state").put(record, "current"));
+    }
+    db.close();
+    return [record.saved, record.sum, Array.from(record.state).join()].join();
+}"""
 PUBLIC = {"10bii": "0a45e8a1d9e5efdaadd74500", "35s": "dafd8fd2fac657e0224cbeb2",
           "33s": "b9ccd39f77cea01ea54c4f18", "39gii": "3070b15d1f55a363334380ec"}
 
@@ -154,6 +197,19 @@ async def one(browser, address, model, on_site):
         await new.keys("3", "4", "5", end)
         asked, said = await new.open_state(data, False)
         check(f"{name}: and the one that came is asked for again", asked == [QUESTION], str(asked))
+        if model in SUMMED:
+            tried, taken, which = await new.js(f"({FLIPS})({json.dumps(base64.b64encode(data).decode())})")
+            check(f"{name}: a file with one changed bit is refused, wherever it is", tried > 2000 and not taken, f"{taken} of {tried} opened: {which}")
+            await calc.stored()
+            damaged = await calc.js(f"({STORAGE})(true)")
+            await calc.again()
+            said = await calc.js("document.getElementById('status').textContent")
+            check(f"{name}: a stored calculator with one changed bit is not opened", "could not be opened" in said and "kept" in said, said)
+            await calc.keys("6", "7", "8", end)
+            await asyncio.sleep(4)
+            check(f"{name}: and is not saved over", await calc.js(f"({STORAGE})(false)") == damaged)
+            await calc.again()
+            check(f"{name}: nor after another reload", await calc.js(f"({STORAGE})(false)") == damaged)
         if model == "10bii":
             # The old processor stops getting frames after Open State. Its reset returns after ten seconds.
             new.answer = True

@@ -173,6 +173,15 @@ function createModel(host) {
     dispose() {}
   }
 
+  /** Over all that is saved, so that a file with even one changed bit is refused and not a wrong number recalled. */
+  function checksum({ format, build, saved, queue, delay, state }) {
+    let hash = 2166136261;
+    for (const part of [new TextEncoder().encode(JSON.stringify([format, build, saved, queue, delay])), state])
+      for (const byte of part) hash = Math.imul(hash ^ byte, 16777619) >>> 0;
+    return hash;
+  }
+  const intact = record => record.state instanceof Uint8Array && record.sum === checksum(record);
+
   // Keep pending taps with the processor state, including a release still
   // waiting for the end of the firmware's debounce interval.
   function snapshot(calc, pressed = []) {
@@ -180,7 +189,8 @@ function createModel(host) {
     const state = new Uint8Array(calc.core.memory.buffer, at, calc.core.size()).slice();
     const queue = calc.queue.map(([code, down]) => [code, down]);
     for (const code of pressed) queue.push([code, false]);
-    return { format: 1, build: payload.build, saved: Date.now(), state, queue, delay: calc.delay };
+    const record = { format: 1, build: payload.build, saved: Date.now(), state, queue, delay: calc.delay };
+    return { ...record, sum: checksum(record) };
   }
   function writeState({ state, ...header }) {
     return new Blob([MAGIC, JSON.stringify(header), "\n", state]);
@@ -191,8 +201,13 @@ function createModel(host) {
     const end = bytes.indexOf(10, MAGIC.length);
     if (end < 0 || decoder.decode(bytes.subarray(0, MAGIC.length)) !== MAGIC)
       throw new Error("this is not an HP 17bII+ state");
-    const { format, build, saved, queue, delay } = JSON.parse(decoder.decode(bytes.subarray(MAGIC.length, end)));
-    return { format, build, saved, queue, delay, state: bytes.slice(end + 1) };
+    let record = {};
+    try {
+      const { format, build, saved, queue, delay, sum } = JSON.parse(decoder.decode(bytes.subarray(MAGIC.length, end)));
+      record = { format, build, saved, queue, delay, sum, state: bytes.slice(end + 1) };
+    } catch { /* it is damaged */ }
+    if (!intact(record)) throw new Error("the file is damaged");
+    return record;
   }
 
   return {
@@ -236,6 +251,7 @@ function createModel(host) {
     snapshot, writeState, readState, size: record => record.state.length,
     usable: record => record.format === 1 && record.build === payload.build && record.state instanceof Uint8Array,
     async revive(record, calc) {
+      if (!intact(record)) throw new Error("the saved calculator is damaged");
       if (!Number.isInteger(record.delay) || record.delay < 0 || record.delay > calc.clock ||
           !Array.isArray(record.queue) || record.queue.length > 20000 ||
           !record.queue.every(t => Array.isArray(t) && Number.isInteger(t[0]) && t[0] >= 0 && t[0] < 37 && typeof t[1] === "boolean"))

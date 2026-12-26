@@ -18,13 +18,18 @@ function numberKeys(text) {
     const number = /^([+-]?)((?:\d+\.?\d*|\.\d+))(?:[eE]([+-]?)(\d{1,3}))?/.exec(input.slice(i));
     if (!number) return null;
     const [, sign, digits, exponentSign, exponent] = number;
-    if (digits.replace(".", "").replace(/^0+/, "").length > 12) return null;
+    const significant = digits.replace(".", "").replace(/^0+/, "");
+    if (significant.length > 12) return null;
+    // The first digit that counts stands between 10^-499 and 10^499: beyond that the calculator makes it 0 or 1E500.
+    const place = (digits.split(".")[1] ?? "").length, power = significant.length - 1 - place + Number((exponentSign ?? "") + (exponent ?? 0));
+    if (/[1-9]/.test(digits) && Math.abs(power) > 499) return null;
     for (const digit of digits) result.push(PC_CHARS[digit]);
     if (sign === "-") result.push(13);
     if (exponent) {
+      // The sign key would turn the sign of the whole number: after E the exponent's sign is the minus key.
       result.push(SHIFT_KEY, 13);
+      if (exponentSign === "-") result.push(PC_CHARS["-"]);
       for (const digit of exponent) result.push(PC_CHARS[digit]);
-      if (exponentSign === "-") result.push(13);
     }
     operand = false;
     i += number[0].length;
@@ -41,7 +46,7 @@ function setupPaste(host, page) {
     if (!calc || host.booting() || host.isOff() || active) return;
     const keys = text.length <= 4096 && numberKeys(text);
     if (!keys) {
-      page.notice("Paste a number or calculation using a decimal point and up to 12 significant digits. Nothing was typed.");
+      page.notice("Paste a number or calculation using a decimal point, up to 12 significant digits and exponents from -499 to 499. Nothing was typed.");
       return;
     }
     if (calc.asksLanguage()) {
