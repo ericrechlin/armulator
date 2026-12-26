@@ -26,7 +26,7 @@ def exercise(browser, url, models, lite, dest):
 
     def ready():
         page.wait_for_selector("#stage[data-running]")
-        until(page, "window.lite && !lite.booting() && lite.waiting()")
+        until(page, "window.lite && !lite.booting() && lite.keys().length === 50")
 
     def glass():
         ready()
@@ -38,7 +38,7 @@ def exercise(browser, url, models, lite, dest):
         page.locator("#face").focus()
         page.keyboard.press("Delete")
         page.keyboard.type(text)
-        until(page, "lite.waiting()")
+        until(page, "!lite.unsaved()")
         return glass()
 
     def save(model, origin):
@@ -62,10 +62,10 @@ def exercise(browser, url, models, lite, dest):
 
     def select(model):
         count = len(fetched)
-        page.select_option("#model", model)
+        with page.expect_event("load"):
+            page.select_option("#model", model)
         page.wait_for_url(url + "#" + model)
         page.wait_for_selector(f'#model option[value="{model}"]:checked', state="attached")
-        until(page, f"performance.getEntriesByType('resource').some(r => r.name.includes('/models/{model}-'))")
         ready()
         assert all(f"/models/{model}-" in path for path in fetched[count:])
 
