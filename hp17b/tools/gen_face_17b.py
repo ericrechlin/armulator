@@ -51,37 +51,42 @@ BRUSH = " texture brushed 90 9 1 17 phase shared"
 
 
 def case(f):
-    # The rounded black rails stop at the sides of the metal plate.
+    # The metal starts 17 units below the top of the case and stops 20
+    # short of the bottom. The black shell shows between the rails too.
+    top_edge, bottom_edge = 17, 1288
+    f.shade(0, 0, 704, 1308, "#151517", "#252427", 34, " texture grain 9 4 57")
+    f.shade(34, 1, 636, top_edge, "#534f4e", "#161517", clauses=" texture grain 8 4 57")
+    f.shade(34, bottom_edge, 636, 19, "#141315", "#5b5759", clauses=" texture grain 8 4 57")
     for x in (0, 632):
         f.shade(x, 0, 72, 1308, "#161616", "#161517", 34, " texture grain 9 4 57")
         f.across(x + 3, 16, 66, 1276, "#424041", "#111012", 28, " texture grain 10 4 53")
         f.across(x + 5, 33, 10, 1244, "#ffffff22", "#ffffff00", 5)
-    f.shade(23, 0, 658, 1308, "#4a5055", "#888991", 18, BRUSH)
+    f.shade(23, top_edge, 658, bottom_edge - top_edge, "#4a5055", "#888991", 18, BRUSH)
     # A single brushed sheet folds under at the ends. The step casts a
     # short shadow above the soft keys. These stops follow the photograph.
-    bands = [(0, "#393c40"), (16, "#555b61"), (32, "#e9e9ea"), (100, "#e0e2e3"),
+    bands = [(top_edge, "#393c40"), (37, "#555b61"), (49, "#e9e9ea"), (100, "#e0e2e3"),
              (225, "#dcdedf"), (358, "#d3d7db"), (372, "#888d94"), (382, "#d9dbde"),
              (399, "#e5e6e8"), (402, "#797d83"), (419, "#afb3b9"), (480, "#c7cbd1"),
              (665, "#b6bbc1"), (870, "#9b9fa8"), (1060, "#868b95"), (1230, "#838893"),
-             (1281, "#686c77"), (1294, "#d2d5db"), (1308, "#c3c6cd")]
+             (1261, "#686c77"), (1274, "#d2d5db"), (bottom_edge, "#c3c6cd")]
     # Let the next band cover the antialiased lower edge at fractional zoom.
     for (top, color), (bottom, under) in zip(bands, bands[1:]):
-        f.shade(24, top, 656, min(1308, bottom + 3) - top, color, under, clauses=BRUSH)
+        f.shade(24, top, 656, min(bottom_edge, bottom + 3) - top, color, under, clauses=BRUSH)
     f.across(24, 18, 260, 1256, "#ffffff36", "#ffffff00")
     f.across(420, 18, 260, 1256, "#10141a00", "#10141a19")
-    f.across(24, 1, 16, 1306, "#13151870", "#13151800")
-    f.across(664, 1, 16, 1306, "#13151800", "#13151870")
+    f.across(24, top_edge, 16, bottom_edge - top_edge, "#13151870", "#13151800")
+    f.across(664, top_edge, 16, bottom_edge - top_edge, "#13151800", "#13151870")
     f.shade(25, 398, 654, 2, "#f9fbfc80", "#ffffffca")
     f.shade(25, 400, 654, 11, "#08090b4f", "#08090b00")
     # Round the four corners where the metal curls under the black rails.
     for x, dx in ((24, 1), (680, -1)):
-        for y, dy in ((0, 1), (1308, -1)):
+        for y, dy in ((top_edge, 1), (bottom_edge, -1)):
             f.path("#18171a", [("M", x, y), ("L", x + 18 * dx, y),
                                ("Q", x, y, x, y + 18 * dy), ("L", x, y)])
 
 
 def title(f):
-    for label, y in (("HP 17bII+", 59), ("Financial Calculator", 96)):
+    for label, y in (("HP 17bII+", 75), ("Financial Calculator", 112)):
         f.text(70, y, 34, "#2e2b2b", label, "medium", "left")
     # The 35s emblem and its silver finish.
     G.emblem(f, 532, 42, 104, 104 * 98 / 155, {
@@ -111,6 +116,8 @@ def label(f, cx, cy, size, value, color, bg):
         f.text(cx - 6, cy, size, color, "R", "medium")
         f.fill(cx + 4, cy - 6, 4, 9, color)
         G.triangle(f, cx + 6, cy + 4, 10, 6, color, "down")
+    elif value == ".":
+        G.symbol(f, G.S.DOT, cx, cy - 3.7, 9.5, color, bg)
     elif value == "x<>y":
         G.symbol(f, G.S.X, cx - 17, cy, 11, color, bg)
         G.symbol(f, G.S.Y, cx + 17, cy + 1, 14, color, bg)
