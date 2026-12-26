@@ -120,8 +120,11 @@ def exercise(browser, url, models, lite, dest):
             # All remaining actions on the open calculator must work offline.
             context.set_offline(True)
             page.click("#keys-button")
-            until(page, "document.querySelectorAll('#key-list tr').length > 30")
-            assert "F8" in page.locator("#key-list").inner_text()
+            until(page, "document.querySelectorAll('#key-list tr').length > 0")
+            rows = page.locator("#key-list tr").evaluate_all("""rows => rows
+                .filter(row => row.querySelectorAll("canvas").length === 1)
+                .map(row => row.cells[0].textContent)""")
+            assert len(rows) == 50 and {"F8", "Tab", "`", "S", "C", "T", "L", "N"} <= set(rows), rows
             page.screenshot(path=dest / (model + "-keys.png"))
             page.click("#keys-button")
             page.click("#reset-button")

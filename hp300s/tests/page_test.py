@@ -52,6 +52,78 @@ def cap_bounds(page, code):
     }""", code)
 
 
+def keyboard_test(browser, url, model, shots):
+    """Press each shortcut and the centre of its cap on two independent calculators."""
+    plus = model == "300splus"
+    shortcuts = [
+        "Tab", "Backquote", "F8", "Escape",
+        "q", "r", "f", "d",
+        "^", "v" if plus else "_", "o", "g", "(", ")",
+        "i" if plus else "u", "h", "s", "c", "t", "e",
+        *(("p", "k", "m") if plus else ("i", "m", "v")), "b", "l", "n",
+        "7", "8", "9", "Backspace", "Delete",
+        "4", "5", "6", "*", "/",
+        "1", "2", "3", "+", "-",
+        "0", ".", "j", "a", "Enter",
+        "ArrowUp", "ArrowLeft", "ArrowRight", "ArrowDown",
+    ]
+    assert len(set(shortcuts)) == len(shortcuts) == 50
+    labels = {"Backquote": "`", "Escape": "Esc", "Backspace": "Bksp", "Delete": "Del",
+              "ArrowUp": "↑", "ArrowLeft": "←", "ArrowRight": "→", "ArrowDown": "↓"}
+    errors = []
+
+    def start():
+        tab = browser.new_page(viewport={"width": 920, "height": 1440}, offline=True)
+        tab.on("pageerror", lambda error: errors.append(str(error)))
+        # Keep both processors in step, including the blinking cursor and Disp indicator.
+        tab.clock.install(time="2026-01-01T12:00:00Z")
+        tab.clock.pause_at("2026-01-01T12:00:01Z")
+        tab.goto(url)
+        until(tab, "!!document.querySelector('#stage[data-running]')")
+        tab.clock.run_for(320)
+        assert tab.evaluate("!lite.booting() && !lite.off() && lite.lcd().some(Boolean)")
+        return tab
+
+    keyboard, mouse = start(), start()
+    try:
+        keyboard.evaluate("document.getElementById('keyboard').click()")
+        marks = keyboard.evaluate("""() => Object.fromEntries([...document.querySelectorAll('.mapped-key')]
+            .map(key => [key.dataset.key, key.textContent]))""")
+        assert len(marks) == 50, marks
+        if shots:
+            keyboard.screenshot(path=shots / f"{browser.browser_type.name}-keyboard-labels.png")
+        keyboard.evaluate("document.getElementById('face').focus()")
+        centers = mouse.evaluate("""() => {
+            const face = document.getElementById('face'), rect = face.getBoundingClientRect();
+            return Object.fromEntries(lite.keys().map(k => [k.code, [
+                rect.left + (k.x + k.w / 2) * rect.width / face.width,
+                rect.top + (k.y + k.h / 2) * rect.height / face.height]]));
+        }""")
+        for code, shortcut in enumerate(shortcuts):
+            label = labels.get(shortcut, shortcut.upper() if len(shortcut) == 1 else shortcut)
+            assert marks[str(code)] == label, (code, label, marks)
+            # Start a new entry with 2. Even DEL, AC and the unary functions have input.
+            for tab in (keyboard, mouse):
+                tab.evaluate("() => { lite.press(3); lite.press(37); }")
+            keyboard.keyboard.down(shortcut)
+            mouse.mouse.move(*centers[str(code)])
+            mouse.mouse.down()
+            for tab in (keyboard, mouse):
+                assert tab.evaluate("lite.held()") == [code], (code, shortcut, tab.evaluate("lite.held()"))
+            keyboard.keyboard.up(shortcut)
+            mouse.mouse.up()
+            for tab in (keyboard, mouse):
+                tab.clock.run_for(160)
+                assert tab.evaluate("!lite.off() && lite.held().length === 0"), (code, shortcut)
+            lcd = keyboard.evaluate("lite.lcd()")
+            assert len(lcd) == 392 and lcd == mouse.evaluate("lite.lcd()"), (code, shortcut)
+        assert not errors, errors
+        print("PASS", browser.browser_type.name, model, "50 shortcuts, labels, clicks and identical LCDs", flush=True)
+    finally:
+        keyboard.close()
+        mouse.close()
+
+
 def test(engine, url, shots, work, model, other):
     plus = model == "300splus"
     errors = []
@@ -104,8 +176,10 @@ def test(engine, url, shots, work, model, other):
         print("PASS", engine.name, description, flush=True)
 
     try:
+        keyboard_test(browser, url, model, shots)
         page.goto(url)
         ready(page)
+        check("starts at Fit", page.locator("#zoom").input_value() == "fit")
         check("title", ("HP 300s+" if plus else "HP SmartCalc 300s") in page.title())
         check("all physical keys", sorted(k["code"] for k in page.evaluate("lite.keys()")) == list(range(50)))
         boot = view("boot")
