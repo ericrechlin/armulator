@@ -340,7 +340,8 @@ cap 22 rect 479.41 1617.89 134.14 75.16 radius 10.96 gradient #64666c #0e0f12
 cap 22 rect 480.46 1618.41 132.05 70.2 radius 9.92 gradient #999ba2 #82858e
 cap 22 rect 485.68 1618.94 121.61 3.39 radius 1.57 gradient #ffffff42 #ffffff00
 cap 22 rect 480.72 1624.16 3.91 58.98 radius 1.3 gradient #ffffff1f #ffffff00 horizontal
-cap 22 text 546.48 1653.91 53.24 #f8f9fd center medium "M+"
+cap 22 text 507.03 1653.91 53.24 #f8f9fd left medium "M"
+cap 22 text 551.91 1649.14 53.24 #f8f9fd left medium "+"
 text 732.04 1588.66 41.76 #4ac5fb center medium "RanInt"
 rect 659.22 1612.15 145.62 88.73 radius 15.14 gradient #101015 #424146
 rect 661.57 1614.5 140.93 84.56 radius 13.05 fill #0e0f12

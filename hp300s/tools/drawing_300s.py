@@ -22,7 +22,14 @@ def lettering(f, x, y, size, ink, value, width):
         # The face format has a height scale. Restore just the vertical
         # dimension after squeezing the text to its available width.
         f.yscale = (old or 1) / across
-    f.text(x, y, size * across, ink, value)
+    if value == "M+":
+        # The font has its plus on the line of the small letters. Centre
+        # the bar and the upright on the M instead.
+        left = x - advance(value)*size*across/2
+        f.text(left, y, size*across, ink, "M", align="left")
+        f.text(left + advance("M")*size*across, y-.0895*size, size*across, ink, "+", align="left")
+    else:
+        f.text(x, y, size * across, ink, value)
     f.yscale = old
 
 
@@ -43,12 +50,14 @@ def comma(f, x, y, height, ink):
         ("L", -.2, .4), ("Q", .06, .24, .09, .1), ("Q", .04, .13, -.02, .13), ("Q", -.33, .13, -.33, -.18))])
 
 
-def minus(f, x, y, size, ink, memory):
-    """Full horizontal stroke centred on the capitals, between parentheses or after M."""
+def minus(f, x, y, size, ink, memory, length=.68):
+    """Horizontal stroke centred on the capitals, between parentheses or after M."""
     if memory:
+        # A shorter stroke keeps its distance to the M, and the pair its middle.
+        x += (.68-length)*size/2
         f.text(x-.37*size, y, size, ink, "M")
-        x += .47*size
+        x += (.13+length/2)*size
     else:
         for sign, shape in ((-1, G.S.LPAREN), (1, G.S.RPAREN)):
             G.symbol(f, shape, x+sign*.52*size, y, .86*size, ink, ink)
-    f.fill(x-.34*size, y-.05*size, .68*size, .1*size, ink)
+    f.fill(x-length*size/2, y-.05*size, length*size, .1*size, ink)

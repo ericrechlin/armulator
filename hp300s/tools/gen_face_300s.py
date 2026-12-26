@@ -140,7 +140,12 @@ def legend(f, x, y, size, value, color, bg):
     elif value == ",":
         comma(f, x, y+.8, 5.75, color)
     elif value == "M-":
-        minus(f, x, y, size, color, True)
+        minus(f, x, y, size, color, True, .59)
+    elif value == "(-)":
+        # Between the long stroke of M− and the hyphen of the font.
+        for side, shape in ((-1, "("), (1, ")")):
+            lettering(f, x+side*5.4, y, size, color, shape, .84*size*advance(shape))
+        f.fill(x-3.2, y-.35, 6.4, 1.5, color)
     elif value == "X!":
         variable(f, x-2.2, y, size*.69, color)
         text(x+5.4, y, size, "!")
