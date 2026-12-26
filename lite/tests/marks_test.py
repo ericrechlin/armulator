@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The built pages open what version 1.0 saved.
+"""Check the built pages against the cores tested with saved calculators.
 
     python3 lite/tests/marks_test.py [--models 20b,prime,...]
 
-A saved calculator opens only on a page with the same mark, a checksum of the core (the Prime's: of its core, firmware
-and files). So the cores have to stay as they were in version 1.0, byte for byte. Who has to change one makes the new
-page open the states of the old one first (the Prime's is an image of its core's whole memory, which no other core can
-take as it is), and then puts the new mark here.
+Change a mark only after testing browser saves and files made by the released pages.
+The Prime saves a raw memory image. Its core, firmware and disks must stay identical.
 """
 import argparse
-import re
+import base64
+import gzip
+import hashlib
 import sys
 from pathlib import Path
 
-BUILD = Path(__file__).resolve().parents[2] / "build"
-MARKS = {"prime": "cb1bfd8de2aab3b6595c03da", "39gii": "3070b15d1f55a363334380ec", "30b": "da4a28afd93fd3b9f1d6af82",
-         "20b": "da4a28afd93fd3b9f1d6af82", "10bii": "0a45e8a1d9e5efdaadd74500", "35s": "dafd8fd2fac657e0224cbeb2",
-         "33s": "b9ccd39f77cea01ea54c4f18"}
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build import OUT, payload_of  # noqa: E402
+
+RELEASED = {"prime": "cb1bfd8de2aab3b6595c03da", "39gii": "3070b15d1f55a363334380ec", "30b": "da4a28afd93fd3b9f1d6af82",
+            "20b": "da4a28afd93fd3b9f1d6af82", "10bii": "0a45e8a1d9e5efdaadd74500", "35s": "dafd8fd2fac657e0224cbeb2",
+            "33s": "b9ccd39f77cea01ea54c4f18"}
+# Only these four have new cores that read their own 1.0 data formats.
+MARKS = {**RELEASED, "39gii": "ed66a0dbb8a6e92022b3e08c", "10bii": "7c46b41bb11587f225b6ab10",
+         "35s": "f88cad707ca0b6da93d0774a", "33s": "a1b80497437d7f3dce981e4f"}
 PAGES = {"10bii": "10biiplus"}
 
 
@@ -26,11 +31,16 @@ def main():
     parser.add_argument("--models", default=",".join(MARKS))
     failed = 0
     for model in parser.parse_args().models.split(","):
-        page = BUILD / f"{PAGES.get(model, model)}.html"
-        marks = set(re.findall(r'"build":"([0-9a-f]{24})"', page.read_text(encoding="utf-8")))
-        good = marks == {MARKS[model]}
+        page = OUT / f"{PAGES.get(model, model)}.html"
+        payload = payload_of(page.read_text(encoding="utf-8"))
+        names = ["core.wasm", "firmware.elf", "disk.bin"] if model == "prime" else ["core.wasm"]
+        digest = hashlib.sha256()
+        for name in names:
+            digest.update(gzip.decompress(base64.b64decode(payload["files"][name])))
+        actual = digest.hexdigest()[:24]
+        good = actual == payload["build"] == MARKS[model]
         failed += not good
-        print(f"{'ok  ' if good else 'FAIL'}  {model}: the page has the mark of version 1.0: {' '.join(sorted(marks)) or 'none'}")
+        print(f"{'ok  ' if good else 'FAIL'}  {model}: core {actual}, page {payload['build']}, expected {MARKS[model]}")
     print(f"{failed} FAILED" if failed else "all passed")
     return 1 if failed else 0
 
