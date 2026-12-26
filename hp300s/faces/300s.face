@@ -1039,4 +1039,4 @@ when key 49 1 path #70747a M 1014 1149 L 996 1118.4 L 1032 1118.4
 compact-hide case
 compact-move plate -1284 0
 compact-move screen -93 -333
-compact-move keys -93 -453
+compact-move keys -93 -387

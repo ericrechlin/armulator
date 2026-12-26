@@ -19,6 +19,21 @@ def until(tab, expression):
     raise AssertionError(expression)
 
 
+def clearance(tab):
+    # The SET UP text and the surround of the top arrow extend above
+    # the clickable caps. Measure space for both in the displayed page.
+    return tab.evaluate("""() => {
+        const face = document.querySelector('#face'), box = face.getBoundingClientRect();
+        const edge = document.querySelector('#lcd').getBoundingClientRect().bottom;
+        const top = (edge - box.top) * face.height / box.height;
+        const space = code => {
+            const k = lite.keys().find(k => k.code === code);
+            return (k.y - top) / k.h;
+        };
+        return space(2) > .6 && space(46) > .15;
+    }""")
+
+
 def test(engine, url, shots, work):
     errors = []
     browser = engine.launch()
@@ -252,6 +267,7 @@ def test(engine, url, shots, work):
                 page.click("#compact-button")
                 page.wait_for_timeout(300)
                 view("compact")
+            check(f"SET UP and pad clear the display, compact={compact}", clearance(page))
             # A real pointer event must reach each key, including the pad.
             coords = page.evaluate("""() => {
                 const face = document.querySelector('#face'), box = face.getBoundingClientRect();

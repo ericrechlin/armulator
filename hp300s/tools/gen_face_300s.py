@@ -225,7 +225,7 @@ def pad(f):
 def face():
     f = G.Face(SCALE)
     crop, moves = G.compact_view((366, 682), SCALE, {
-        "plate": (-WIDTH, 0), "screen": (-31, -111), "keys": (-31, -151)}, ["case"])
+        "plate": (-WIDTH, 0), "screen": (-31, -111), "keys": (-31, -129)}, ["case"])
     head = ["face 1", "# HP SmartCalc 300s", f"size {WIDTH*SCALE} {HEIGHT*SCALE}",
             "aspect free", "background #00000000", crop]
     head += [f'font {style.lower()} "PrimeJost-{style}.ttf"' for style in ("Regular", "Medium", "Bold")]
