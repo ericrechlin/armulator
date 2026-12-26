@@ -93,10 +93,20 @@
   /** The blank glass: the model's own way if it has one (a shadow that lies on the glass whether or not it is lit), else a flat color. */
   function clearScreen(paint = sourcePaint) {
     cleared = true;
+    if (paint === sourcePaint) host.screen.touch(0, 0, SCREEN_W, SCREEN_H);
     if (model.clear) { model.clear(paint); return; }
     paint.fillStyle = blank();
     paint.fillRect(0, 0, SCREEN_W, SCREEN_H);
   }
+  /** A model that knows it says which part of the screen its paint can have changed, before it is drawn; without that it is all of it. */
+  let touched = null;
+  host.screen.touch = (x, y, w, h) => {
+    const right = Math.min(SCREEN_W, Math.max(Math.ceil(x + w), touched ? touched.x + touched.w : 0));
+    const bottom = Math.min(SCREEN_H, Math.max(Math.ceil(y + h), touched ? touched.y + touched.h : 0));
+    x = Math.max(0, Math.min(Math.floor(x), touched?.x ?? SCREEN_W));
+    y = Math.max(0, Math.min(Math.floor(y), touched?.y ?? SCREEN_H));
+    touched = { x, y, w: right - x, h: bottom - y };
+  };
   let cleared = true;   // the glass shows nothing: clearScreen drew it last, not the model
 
   /**
@@ -316,6 +326,7 @@
       width: `${100 * glass.w / width}%`, height: `${100 * glass.h / height}%`,
     });
     direct = whole && !!model.redraw;
+    if (direct) scaler = null;
     // The area-averaged grid already contains the subpixel gaps. Even on
     // aligned edges, nearest-neighbour CSS can drop a row at half a CSS
     // pixel (for example 211 device pixels at a ratio of two).
@@ -327,8 +338,7 @@
       // One canvas pixel for each of the window's, so the browser resamples nothing.
       lcd.width = glass.w;
       lcd.height = glass.h;
-      columns = spans(SCREEN_W, glass.w);
-      rows = spans(SCREEN_H, glass.h);
+      if (scaler?.width !== glass.w || scaler.height !== glass.h) scaler = makeScaler(glass.w, glass.h);
     } else {
       // Whole multiples with hard edges, then a smooth reduction to the glass.
       const multiple = Math.max(1, Math.ceil(glass.w / SCREEN_W - .01));
@@ -338,7 +348,7 @@
     model.placed?.(width, height, glass);
     placeNotice();
     if (!document.querySelector("link[rel=icon][sizes]")) setIcon();
-    drawScreen();
+    drawScreen(true);
     for (const code of pressed.keys()) drawKey(code, true);
     drawLabels();
     stage.setAttribute("data-ready", "");
@@ -346,44 +356,117 @@
 
   // Area scaling: each pixel drawn is the average of the dots it covers, by how much
   // of each it covers. Dots stay even at any size; only their edges are blended.
-  let columns = null, rows = null;
+  // Its tables and its pictures are kept for as long as the size stays the same.
+  let scaler = null;
 
-  /** For each of `to` pixels along one side of `from` dots: the dots and their shares. */
-  const spans = (from, to) => Array.from({ length: to }, (_, i) => {
-    const start = i * from / to, end = (i + 1) * from / to, list = [];
-    for (let dot = Math.floor(start); dot < end - 1e-9; dot++)
-      list.push(dot, (Math.min(end, dot + 1) - Math.max(start, dot)) * to / from);
-    return list;
-  });
-
-  function areaScale() {
-    const source = sourcePaint.getImageData(0, 0, SCREEN_W, SCREEN_H).data;
-    const width = columns.length, height = rows.length;
-    // Across first, one line of dots at a time, then down.
-    const wide = new Float32Array(SCREEN_H * width * 3);
-    for (let y = 0, at = 0; y < SCREEN_H; y++) for (const list of columns) {
-      for (let n = 0; n < list.length; n += 2) {
-        const from = 4 * (y * SCREEN_W + list[n]);
-        for (let c = 0; c < 3; c++) wide[at + c] += source[from + c] * list[n + 1];
+  /** For each of `to` pixels along one side of `from` dots, its entries: from at[i] up to at[i + 1], the dots and their shares. */
+  function spans(from, to) {
+    const at = new Int32Array(to + 1), dots = [], shares = [];
+    for (let i = 0; i < to; i++) {
+      const start = i * from / to, end = (i + 1) * from / to;
+      for (let dot = Math.floor(start); dot < end - 1e-9; dot++) {
+        dots.push(dot);
+        shares.push((Math.min(end, dot + 1) - Math.max(start, dot)) * to / from);
       }
-      at += 3;
+      at[i + 1] = dots.length;
     }
-    const image = lcdPaint.createImageData(width, height), line = new Float32Array(width * 3);
-    rows.forEach((list, y) => {
-      line.fill(0);
-      for (let n = 0; n < list.length; n += 2)
-        for (let i = 0, from = list[n] * width * 3; i < line.length; i++) line[i] += wide[from + i] * list[n + 1];
-      for (let x = 0, to = 4 * y * width; x < width; x++, to += 4) {
-        for (let c = 0; c < 3; c++) image.data[to + c] = Math.round(line[3 * x + c]);
-        image.data[to + 3] = 255;
+    return { at, dots: Int32Array.from(dots), shares: Float64Array.from(shares) };
+  }
+
+  function makeScaler(width, height) {
+    return {
+      width, height, columns: spans(SCREEN_W, width), rows: spans(SCREEN_H, height),
+      seen: new Uint8ClampedArray(4 * SCREEN_W * SCREEN_H),   // the screen that `image` shows
+      empty: true,                                            // it shows none yet
+      changed: new Uint8Array(SCREEN_H),                      // its lines that are new
+      wide: new Float32Array(SCREEN_H * width * 3),           // its lines, averaged across
+      line: new Float32Array(width * 3), image: lcdPaint.createImageData(width, height),
+    };
+  }
+
+  /** `all`: the canvas is blank, so everything goes on it; else only the part that changed. */
+  function areaScale(all) {
+    const { width, height, columns, rows, seen, changed, wide, line, image } = scaler, pixels = new Uint32Array(seen.buffer);
+    const { x, y: above, w, h } = !scaler.empty && touched || { x: 0, y: 0, w: SCREEN_W, h: SCREEN_H };
+    const now = new Uint32Array(sourcePaint.getImageData(x, above, w, h).data.buffer);
+    // The lines that changed, and from which dot to which.
+    let left = SCREEN_W, right = -1;
+    changed.fill(0);
+    for (let y = 0; y < h; y++) {
+      const from = y * w, to = from + w, there = (above + y) * SCREEN_W + x - from;
+      let at = from, end = to - 1;
+      if (!scaler.empty) {
+        while (at < to && now[at] === pixels[at + there]) at++;
+        if (at === to) continue;
+        while (now[end] === pixels[end + there]) end--;
       }
-    });
-    lcdPaint.putImageData(image, 0, 0);
+      changed[above + y] = 1;
+      left = Math.min(left, x + at - from);
+      right = Math.max(right, x + end - from);
+      pixels.set(now.subarray(from, to), from + there);
+    }
+    scaler.empty = false;
+    // The pixels across that take part in it: x0 up to x1.
+    let x0 = 0, x1 = width;
+    while (x0 < x1 && columns.dots[columns.at[x0 + 1] - 1] < left) x0++;
+    while (x1 > x0 && columns.dots[columns.at[x1 - 1]] > right) x1--;
+    const length = 3 * width, low = 3 * x0, high = 3 * x1, { fround } = Math;
+    let top = height, bottom = 0;
+    // Across first, one line of dots at a time, then down.
+    if (x0 < x1) for (let y = 0; y < SCREEN_H; y++) {
+      if (!changed[y]) continue;
+      const from = y * SCREEN_W, to = from + SCREEN_W, put = y * length;
+      // Most lines are the same as the one above.
+      let same = y ? from : to + 1;
+      while (same < to && pixels[same] === pixels[same - SCREEN_W]) same++;
+      if (same === to) { wide.copyWithin(put + low, put - length + low, put - length + high); continue; }
+      for (let x = x0, n = columns.at[x0], i = put + low; x < x1; x++) {
+        let r = 0, g = 0, b = 0;
+        for (const end = columns.at[x + 1]; n < end; n++) {
+          const dot = 4 * (from + columns.dots[n]), share = columns.shares[n];
+          r = fround(r + seen[dot] * share);
+          g = fround(g + seen[dot + 1] * share);
+          b = fround(b + seen[dot + 2] * share);
+        }
+        wide[i++] = r;
+        wide[i++] = g;
+        wide[i++] = b;
+      }
+    }
+    const { data } = image;
+    if (x0 < x1) for (let y = 0; y < height; y++) {
+      const start = rows.at[y], end = rows.at[y + 1];
+      let some = false;
+      for (let n = start; n < end; n++) if (changed[rows.dots[n]]) some = true;
+      if (!some) continue;
+      if (y < top) top = y;
+      bottom = y + 1;
+      line.fill(0, low, high);
+      for (let n = start; n < end; n++) {
+        const share = rows.shares[n];
+        for (let i = low, from = rows.dots[n] * length + low; i < high; i++, from++) line[i] += wide[from] * share;
+      }
+      for (let i = low, to = 4 * (y * width + x0); i < high; to += 4) {
+        data[to] = line[i++] + .5 | 0;
+        data[to + 1] = line[i++] + .5 | 0;
+        data[to + 2] = line[i++] + .5 | 0;
+        data[to + 3] = 255;
+      }
+    }
+    if (all) lcdPaint.putImageData(image, 0, 0);
+    else if (top < bottom) lcdPaint.putImageData(image, 0, 0, x0, top, x1 - x0, bottom - top);
   }
 
   let direct = false;   // the model draws straight in the window's pixels, not on the screen's own canvas first
 
-  function drawScreen() {
+  /** `fresh`: the canvas has just got its size, and with it lost its picture. */
+  function drawScreen(fresh = false) {
+    paintNow(fresh);
+    touched = null;
+    // What follows a blank glass is all new, whatever the model last drew.
+    if (cleared) host.screen.touch(0, 0, SCREEN_W, SCREEN_H);
+  }
+  function paintNow(fresh) {
     if (direct) {
       lcdPaint.setTransform(lcd.width / SCREEN_W, 0, 0, lcd.height / SCREEN_H, 0, 0);
       if (cleared) clearScreen(lcdPaint);
@@ -392,7 +475,7 @@
       return;
     }
     if (model.areaScaled) {
-      if (columns) areaScale();
+      if (scaler) areaScale(fresh);
       return;
     }
     lcdPaint.imageSmoothingEnabled = false;

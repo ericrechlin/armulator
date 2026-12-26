@@ -87,7 +87,20 @@ function createModel(host) {
 
   function paint(calc, force = false) {
     const shown = calc.display();
-    if (!force && last && shown.every((b, i) => b === last[i])) return false;
+    const { touch } = host.screen;
+    if (force || !last) touch(0, 0, W, H);
+    else {
+      // The dots that changed, with a margin for their soft edges; an annunciator can be anywhere.
+      let left = COLS, right = -1, top = 16, bottom = -1;
+      for (let i = 0; i < DOTS; i++) if (shown[i] !== last[i]) {
+        const x = i % COLS, y = (i - x) / COLS;
+        left = Math.min(left, x); right = Math.max(right, x);
+        top = Math.min(top, y); bottom = Math.max(bottom, y);
+      }
+      if (shown.some((b, i) => i >= DOTS && b !== last[i])) touch(0, 0, W, H);
+      else if (right < 0) return false;
+      else touch(K * (16 + 4.06 * left) - 3, K * (52 + 6.2 * top) - 3, K * 4.06 * (right + 1 - left) + 6, K * 6.2 * (bottom + 1 - top) + 6);
+    }
     last = shown;
     glass(host.screen.paint, shown);
     return true;

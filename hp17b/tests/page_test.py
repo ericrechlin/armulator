@@ -86,6 +86,85 @@ def keyboard(browser, path, dest):
     print("37 keys, labels, aliases, numeric keypad and both cases of all menu letters passed", flush=True)
 
 
+class Page:
+    """A page of its own, with the calculator at its first screen."""
+    def __init__(self, browser, path, init="", **options):
+        self.context = browser.new_context(viewport={"width": 800, "height": 1000}, **options)
+        self.page = self.context.new_page()
+        self.errors = []
+        self.page.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.page.on("dialog", lambda dialog: dialog.accept())
+        if init:
+            self.page.add_init_script(init)
+        self.page.goto(path.as_uri())
+        self.ready()
+        self.page.locator("#face").focus()
+
+    def ready(self):
+        end = time.monotonic() + 20
+        while not self.page.evaluate("!!window.lite && !lite.booting() && lite.waiting()"):
+            assert time.monotonic() < end and not self.errors, self.errors
+            self.page.wait_for_timeout(45)
+        self.page.wait_for_timeout(220)
+
+    def press(self, *codes):
+        for code in codes:
+            self.page.evaluate("code => lite.press(code)", code)
+            self.ready()
+
+    def type(self, text):
+        self.page.keyboard.type(text)
+        self.ready()
+
+    def speed(self, index):
+        self.page.evaluate("""index => {
+            const slider = document.getElementById("speed");
+            slider.value = index;
+            slider.dispatchEvent(new Event("input"));
+        }""", index)
+
+    def text(self):
+        return self.page.evaluate("lite.text()")
+
+    def menu(self):
+        return self.page.evaluate("lite.dots().slice(8).join()")
+
+    def close(self):
+        assert not self.errors, self.errors
+        self.context.close()
+
+
+def changed_part(browser, path):
+    """Only the part of the glass that changed is drawn again: the picture is the one that is drawn afresh."""
+    for ratio in (1, 1.25, 3):
+        it = Page(browser, path, device_scale_factor=ratio)
+
+        def pictures():
+            """Each screen that shows within a second, for the cursor blinks, with its picture."""
+            seen = {}
+            for _ in range(12):
+                dots, picture = it.page.evaluate("""[lite.dots().join() + lite.annunciators(),
+                    document.getElementById("lcd").toDataURL()]""")
+                assert seen.setdefault(dots, picture) == picture, ratio
+                it.page.wait_for_timeout(90)
+            return seen
+        width = it.page.evaluate("document.getElementById('lcd').width")
+        for step in ("123", "+4", "5=", None):
+            it.type(step) if step else it.press(4)
+            parts = pictures()
+            for smaller in (True, False):
+                it.page.set_viewport_size({"width": 700, "height": 800} if smaller else {"width": 800, "height": 1000})
+                end = time.monotonic() + 15
+                while (it.page.evaluate("document.getElementById('lcd').width") != width) != smaller:
+                    assert time.monotonic() < end
+                    it.page.wait_for_timeout(100)
+            afresh = pictures()
+            both = parts.keys() & afresh.keys()
+            assert both and all(parts[dots] == afresh[dots] for dots in both), (ratio, step)
+        it.close()
+    print("the parts drawn again make the same picture", flush=True)
+
+
 def run(browser, path, dest):
     context = browser.new_context(viewport={"width": 940, "height": 1420})
     page = context.new_page()
@@ -289,6 +368,8 @@ def run(browser, path, dest):
     assert page.evaluate("notes.length === 0")
     type_keys(clear=2)
 
+    type_keys(clear=2)
+
     # Quick Start Guide, table 1-4. Monthly payments in END mode.
     keys(27, 11, 0, 0)
     check("payment settings", "END MODE")
@@ -394,5 +475,6 @@ if __name__ == "__main__":
             print(engine.name, flush=True)
             with engine.launch() as browser:
                 keyboard(browser, args.page.resolve(), folder)
+                changed_part(browser, args.page.resolve())
                 run(browser, args.page.resolve(), folder)
     print("17bII+ Lite passed in both browsers")
