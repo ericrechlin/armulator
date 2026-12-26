@@ -24,3 +24,24 @@ def lettering(f, x, y, size, ink, value, width):
         f.yscale = (old or 1) / across
     f.text(x, y, size * across, ink, value)
     f.yscale = old
+
+
+def exchange(f, x, y, scale, ink):
+    """One open double arrow, as on both S/D keys."""
+    for side in (-1, 1):
+        tip = x + side*3.8*scale
+        wing = x + side*1.9*scale
+        for sign in (-1, 1):
+            f.line(tip, y, wing, y+sign*2.45*scale, .82*scale, ink)
+        f.line(x-3*scale, y+side*scale, x+3*scale, y+side*scale, .82*scale, ink)
+
+
+def minus(f, x, y, size, ink, memory):
+    """Full horizontal stroke centred on the capitals, between parentheses or after M."""
+    if memory:
+        f.text(x-.37*size, y, size, ink, "M")
+        x += .47*size
+    else:
+        for sign, shape in ((-1, G.S.LPAREN), (1, G.S.RPAREN)):
+            G.symbol(f, shape, x+sign*.52*size, y, .86*size, ink, ink)
+    f.fill(x-.34*size, y-.05*size, .68*size, .1*size, ink)

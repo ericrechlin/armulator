@@ -7,7 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from drawing_300s import G, LANDSCAPE, UPRIGHT, advance, lettering  # noqa: E402
+from drawing_300s import G, LANDSCAPE, UPRIGHT, advance, exchange, lettering, minus  # noqa: E402
 
 SCALE = 3
 WIDTH, HEIGHT = (n // SCALE for n in UPRIGHT)
@@ -84,6 +84,15 @@ def header(f):
     f.text(53, 116.5, 257/advance(title), WHITE, title, "medium", "left")
 
 
+def variable(f, x, y, height, color):
+    """The SmartCalc has a capital X with four flat serifs and a lighter rising stroke."""
+    outline = [(-3.7, -4.1), (-5, -4.3), (-5, -5), (-.7, -5), (-.7, -4.3), (-2.1, -4.1), (.25, -.8),
+               (3, -4.1), (1.7, -4.3), (1.7, -5), (5.5, -5), (5.5, -4.3),
+               (4.25, -4.1), (.8, 0)]
+    outline += [(-a, -b) for a, b in outline]
+    f.polygon(color, *((x + a*height/10, y + b*height/10) for a, b in outline))
+
+
 def legend(f, x, y, size, value, color, bg):
     def text(cx, cy, h, string):
         f.text(cx, cy, h, color, string)
@@ -93,52 +102,58 @@ def legend(f, x, y, size, value, color, bg):
         if not solid:
             f.fill(cx-w/2+1, cy-h/2+1, w-2, h-2, bg)
 
-    def arrow(cx, cy, direction):
-        f.line(cx-4, cy, cx+4, cy, 1, color)
-        f.polygon(color, (cx+5*direction, cy), (cx+direction, cy-2.3), (cx+direction, cy+2.3))
-
     if value in ("+", "-", "*", "/", "=", ".", "<-", "nPr", "nCr"):
         G.legend(f, x, y-4 if value == "." else y, size, color, value, bg)
     elif value in ("root", "cube", "nth"):
         x += 1 if value != "root" else 0
         for a, b in zip([(-8, 0), (-5, 4), (-2, -5)], [(-5, 4), (-2, -5), (7, -5)]):
             f.line(x+a[0], y+a[1], x+b[0], y+b[1], 1.5, color)
-        box(x+3, y+1.6, 7.5, 6)
+        box(x+3, y+1.6, 7.5, 6, value != "nth")
         if value == "cube":
             text(x-7, y-4, 8, "3")
         if value == "nth":
             box(x-7, y-4, 5, 4, True)
     elif value in ("frac", "mixed"):
         if value == "mixed":
-            box(x-7, y, 5, 4, True)
-            x += 3
-        # Extend the bar into the whole-number box to avoid a hairline at the join.
-        overlap = 2 if value == "mixed" else 0
-        box(x-overlap/2, y, 15+overlap, 1.45, True)
+            box(x-7.5, y, 5, 4, True)
+            x += 4
+        box(x, y, 15, 1.45, True)
         for sign in (-1, 1):
-            box(x, y+4.6*sign, 9, 4.5, sign < 0)
+            box(x, y+4.6*sign, 9, 4.5, sign < 0 and value == "frac")
     elif value == "S-D":
         text(x-10, y, size, "S")
         text(x+11, y, size, "D")
-        arrow(x, y-1.6, 1)
-        arrow(x, y+1.6, -1)
+        exchange(f, x, y, 1.3, color)
     elif value == "convert":
         for dx, ch in [(-17, "a"), (-11, "b"), (10, "d")]:
             text(x+dx, y if ch == "a" else y-3, 9, ch)
             if ch != "a":
                 text(x+dx, y+4, 9, "c")
                 box(x+dx, y, 6, .8, True)
-        arrow(x, y-1.6, 1)
-        arrow(x, y+1.6, -1)
+        exchange(f, x, y, 1.22, color)
+    elif value in ("(-)", "M-"):
+        minus(f, x, y, size, color, value == "M-")
+    elif value == "X!":
+        variable(f, x-2.2, y, size*.69, color)
+        text(x+5.4, y, size, "!")
+    elif value == "e":
+        G.symbol(f, G.S.E, x, y, size*.64, color, bg)
     elif "^" in value:
         base, exponent = value.split("^")
         small = .68*size
-        main = 1.28*size if base == "x" else size
-        extent = advance(base)*main
+        extent = .76*size if base == "x" else advance(base)*size
         w = 6 if exponent == "box" else advance(exponent)*small
-        text(x-w/2-1, y-.25 if base == "x" else y+.5, main, base)
+        cx = x-w/2-1
+        if base == "x":
+            variable(f, cx, y+.6, size*.69, color)
+        elif base == "e":
+            G.symbol(f, G.S.E, cx, y+1, size*.61, color, bg)
+        else:
+            text(cx, y+.5, size, base)
         if exponent == "box":
             box(x+extent/2+1, y-3, 5, 5, True)
+        elif exponent == "x":
+            variable(f, x+extent/2+1, y-3.4, small*.65, color)
         else:
             text(x+extent/2+1, y-.26*size, small, exponent)
     elif value == "logbase":
@@ -152,9 +167,8 @@ def legend(f, x, y, size, value, color, bg):
     elif value == "dms":
         f.ellipse(x-8, y-2, 2.2, 2.2, color)
         f.ellipse(x-8, y-2, 1, 1, bg)
-        for dx in (-2, 5, 8):
-            f.ellipse(x+dx, y-2, 1.25, 1.25, color)
-            f.line(x+dx+.6, y-2, x+dx-1, y+1, 1.2, color)
+        for dx in (-2, 3.6, 9.2):
+            G.symbol(f, G.S.COMMA, x+dx, y-.3, 7.3, color, bg)
     elif value.startswith("["):
         text(x, y, size, value[1:-1])
         for d in (-1, 1):

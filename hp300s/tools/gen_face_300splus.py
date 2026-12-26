@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from drawing_300s import G, LANDSCAPE, UPRIGHT, advance, lettering  # noqa: E402
+from drawing_300s import G, LANDSCAPE, UPRIGHT, advance, exchange, lettering, minus  # noqa: E402
 
 # Reference photograph, with 5 pixels of margin at the left and 14 at the top removed.
 WIDTH, HEIGHT = 246, 478
@@ -108,15 +108,6 @@ def legend(f, x, y, size, name, ink, bg, width=None):
         if hollow:
             f.fill(x+dx-w/2+.55, y+dy-h/2+.55, w-1.1, h-1.1, bg)
 
-    def swap(scale):
-        # The two heads share an outlined shaft, open at both ends.
-        for side in (-1, 1):
-            tip = x + side*3.8*scale
-            wing = x + side*1.9*scale
-            for sign in (-1, 1):
-                f.line(tip, y, wing, y+sign*2.45*scale, .82*scale, ink)
-            f.line(x-3*scale, y+side*scale, x+3*scale, y+side*scale, .82*scale, ink)
-
     def variable(dx, dy, h):
         G.symbol(f, G.S.X, x+dx, y+dy, h, ink, bg)
 
@@ -161,14 +152,18 @@ def legend(f, x, y, size, name, ink, bg, width=None):
     elif name == "S-D":
         text(-6.8, 0, "S")
         text(7.5, 0, "D")
-        swap(1)
+        exchange(f, x, y, 1, ink)
     elif name == "convert":
         text(-10.2, .2, "a", .86)
         for dx, numerator in ((-6.4, "b"), (6.4, "d")):
             text(dx, -1.55, numerator, .68)
             text(dx, 1.55, "c", .68)
             square(dx, 0, 3.3, .42)
-        swap(.82)
+        exchange(f, x, y, .82, ink)
+    elif name == "e":
+        G.symbol(f, G.S.E, x, y, size*.68, ink, bg)
+    elif name in ("(-)", "M-"):
+        minus(f, x, y, size, ink, name == "M-")
     elif name == "logbase":
         text(-4, -.5, "log")
         square(4.6, 2.3, 2.6, 2.6)
@@ -183,9 +178,10 @@ def legend(f, x, y, size, name, ink, bg, width=None):
         ew = sup*.72 if exp in ("box", "x") else advance(exp)*sup
         if base == "x":
             variable(-ew/2-.45, .7, size*.65)
+        elif base == "e":
+            G.symbol(f, G.S.E, x-ew/2-.4, y+.6, size*.64, ink, bg)
         elif base == "x10":
-            G.legend(f, x-ew/2-advance("10")*size/2, y+.25, size, ink, "*", bg)
-            text(size*.34-ew/2, .25, "10")
+            text(-ew/2-.4, .25, base)
         else:
             text(-ew/2-.4, 0, base)
         sx = bw/2+.4
@@ -217,9 +213,9 @@ def key(f, code, cx, cy, name):
     # All coloured printing is on the plate between rows.
     blue, gold = SHIFT[code], ALPHA.get(code)
     line_y = y-(5.9 if large else 5.6)
-    legend(f, cx-(3.8 if gold else 0), line_y, SECONDARY, blue, BLUE, PLATE, w-6 if gold else w)
+    legend(f, cx-(4 if gold else 0), line_y, SECONDARY, blue, BLUE, PLATE, w-6 if gold else w)
     if gold:
-        legend(f, cx+(9.3 if blue else 0), line_y, SECONDARY, gold, GOLD, PLATE)
+        legend(f, cx+(11.5 if blue else 0), line_y, SECONDARY, gold, GOLD, PLATE)
 
     # A stationary socket and one flat moving cap, including its lettering.
     f.shade(x-1.1, y-1.1, w+2.2, h+2.6, "#101015", "#424146", 2.9)
