@@ -34,8 +34,8 @@ DROP = """([files, selector, types]) => {
 }"""
 
 
-def program(name):
-    return utf16(f"EXPORT {name}F()\r\nBEGIN\r\n  RETURN 1;\r\nEND;\r\n")
+def program(name, value=1):
+    return utf16(f"EXPORT {name}F()\r\nBEGIN\r\n  RETURN {value};\r\nEND;\r\n")
 
 
 async def drop(calc, names, selector):
@@ -125,6 +125,25 @@ async def session(playwright, name, shots):
         await calc.saved()
         stored = {p.rsplit("\\", 1)[-1].lower() for p in await calc.disk()}
         check("all on the drive", {"one.hpprgm", "two.hpprgm", "renamed.hpprgm", "more.hpprgm"} <= stored and "late.hpprgm" not in stored)
+
+        # Both replacements were approved. Only TWO changes while another drop is prepared.
+        await drop(calc, ["ONE", "TWO"], "#stage-area")
+        await calc.wait_state("review", 60)
+        for index in (0, 1):
+            await calc.page.locator(f"#load-{index}-include").check()
+        await calc.page.evaluate("""async bytes => {
+            await primeLite.files().session(link => link.sendFile({
+                type: 6, name: 'TWO', data: new Uint8Array(bytes)
+            }), {write: true});
+        }""", list(program("TWO", 2)))
+        await asyncio.sleep(2)
+        await drop(calc, ["THREE"], "#load-rows")
+        await calc.wait_state("review", 60)
+        ticked = await calc.js("[...document.querySelectorAll('#load-rows input[type=checkbox]')].map(i => i.checked)")
+        two = (await calc.drive_names()).get("two.hpprgm", b"")
+        check("a further drop asks again for just the changed file",
+              utf16("RETURN 2;", mark=False) in two and ticked == [True, False, True], str(ticked))
+        await calc.close_dialogs()
 
         # The calculator itself still takes a drop.
         await drop(calc, ["FACE"], "#stage-area")

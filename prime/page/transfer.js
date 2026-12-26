@@ -259,12 +259,16 @@ function setupTransfer(host) {
       // Items that would clash start unticked: they are known not to be stored.
       analyse();
       for (const item of items) item.include = !item.replaces && !item.python && !item.docs;
-      // What was ticked or renamed in the waiting list stays so.
+      // A backup can advance the disk version even when the file the user
+      // agreed to replace is unchanged. Compare that file with the one reviewed.
       for (const item of items) {
         const before = joining?.items.find((i) => i.type === item.type && i.source === item.source);
         if (!before) continue;
         if (before.renamed) Object.assign(item, { name: before.name, renamed: true, unclear: false });
-        item.include = before.include && (joining.version === model.version || !existing.some(f => sameName(item, f)));
+        const target = existing.find(f => sameName(item, f));
+        const old = before.replaces;
+        item.include = before.include && (!target || !!old && sameName(old, target) &&
+          old.data.length === target.data.length && old.data.every((byte, i) => byte === target.data[i]));
       }
       renderRows();
       if (needsReview()) {
