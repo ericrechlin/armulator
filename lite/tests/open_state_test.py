@@ -134,6 +134,27 @@ async def one(browser, address, model, on_site):
         await new.keys("3", "4", "5", end)
         asked, said = await new.open_state(data, False)
         check(f"{name}: and the one that came is asked for again", asked == [QUESTION], str(asked))
+        if model == "10bii":
+            # The old processor stops getting frames after Open State. Its reset returns after ten seconds.
+            new.answer = True
+            await new.js("""() => {
+              const speed = document.getElementById("speed");
+              speed.value = 0; speed.oninput();
+              document.getElementById("restart").click();
+            }""")
+            asked, said = await new.open_state(data, True)
+            check(f"{name}: Open State during a slow reset", asked == [QUESTION] and said is None and
+                  await new.js("document.getElementById('restart').disabled") and await looks(new, kept, work))
+            await new.js("() => { const speed = document.getElementById('speed'); speed.value = 3; speed.oninput(); }")
+            await new.keys("7", "8", end)
+            await new.stored()
+            entered = await new.screen()
+            finished = await new.until("!document.getElementById('restart').disabled", 25)
+            await asyncio.sleep(3)
+            check(f"{name}: finishing reset leaves the new entry alone", finished and apart(entered, kept) > 20
+                  and await looks(new, entered, kept))
+            await new.again()
+            check(f"{name}: and the entry survives a reload", await looks(new, entered, kept))
         if model == "prime":   # what comes onto its drive counts, too, as the first thing done with a new one
             loaded = await fresh()
             await loaded.js("document.getElementById('load-link').click()")

@@ -1194,17 +1194,17 @@
     // A model resets itself with what it stored kept (model.reset); else a new processor on the same files.
     if (!confirm(model.resetQuestion ?? "Reset the calculator? This stops a running program and drops what is being entered. What it has stored is kept.")) return;
     settings.close();
-    const files = model.files(calc);
+    const original = calc, files = model.files(original);
     // A model's reset can take a few seconds: no second reset meanwhile.
     $("restart").disabled = $("reset").disabled = true;
     let next = null;
     try {
       // A model's reset returns null when it leaves the calculator as it is.
-      next = model.reset ? await model.reset(calc) : await model.create(files);
+      next = model.reset ? await model.reset(original) : await model.create(files);
     } finally {
       $("restart").disabled = $("reset").disabled = false;
     }
-    if (!next) return;
+    if (!next || calc !== original) return;   // Open State took its place while the reset was running
     install(next);
     startBoot();
     changed();
