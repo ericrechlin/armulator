@@ -7,7 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from drawing_300s import G, LANDSCAPE, UPRIGHT, advance, exchange, lettering, minus  # noqa: E402
+from drawing_300s import G, LANDSCAPE, UPRIGHT, advance, comma, exchange, lettering, minus  # noqa: E402
 
 SCALE = 3
 WIDTH, HEIGHT = (n // SCALE for n in UPRIGHT)
@@ -77,8 +77,14 @@ def header(f):
     f.fill(64, 49, 189, 55, "#000204", 4)
     f.shade(67, 42, 184, 3, "#94c1e6aa", "#136dd477", 1.5)
     f.shade(64, 49, 189, 4, "#000203", "#070d11", 2)
-    f.shade(303, 51, 64, 43, "#387eb6", "#123365", 7)
-    f.fill(310, 49, 49, 1, "#aadfff78", .5)
+    # Light on the edge of the shallow recess round the badge, tapering
+    # into the corners. The plate itself has the same blue on both sides.
+    f.path("#5f82b8", [("M", 305, 51.3), ("Q", 307.5, 47.2, 315, 47.2), ("L", 357.5, 47.2),
+                       ("Q", 365.5, 47.2, 368, 52.3), ("Q", 364, 49.5, 357.5, 49.5),
+                       ("L", 315, 49.5), ("Q", 309, 49.5, 305, 51.3)])
+    f.path("#788fb4", [("M", 303.7, 86), ("Q", 304.2, 91.5, 310.5, 91.5), ("L", 360, 91.5),
+                       ("Q", 366, 91.5, 366.7, 86), ("Q", 367.6, 92.9, 360, 92.9),
+                       ("L", 310.5, 92.9), ("Q", 303, 92.9, 303.7, 86)])
     G.emblem(f, 305, 53, 60, 60*98/155, BADGE)
     title = "HP SmartCalc 300s Scientific Calculator"
     f.text(53, 116.5, 257/advance(title), WHITE, title, "medium", "left")
@@ -131,6 +137,8 @@ def legend(f, x, y, size, value, color, bg):
                 text(x+dx, y+4, 9, "c")
                 box(x+dx, y, 6, .8, True)
         exchange(f, x, y, 1.22, color)
+    elif value == ",":
+        comma(f, x, y+.8, 5.75, color)
     elif value == "M-":
         minus(f, x, y, size, color, True)
     elif value == "X!":
@@ -175,8 +183,8 @@ def legend(f, x, y, size, value, color, bg):
             f.line(x+d*18, y-4, x+d*18, y+3, 1, color)
             f.line(x+d*18, y-4, x+d*13, y-4, 1, color)
     elif value == "DRG>":
-        text(x-4, y, size, "DRG")
-        f.polygon(color, (x+9, y-4), (x+15, y), (x+9, y+4))
+        text(x-5.2, y, size, "DRG")
+        f.polygon(color, (x+10.2, y-4), (x+16.2, y), (x+10.2, y+4))
     else:
         width = {"SHIFT": 31, "ALPHA": 38, "MODE": 36}.get(value, f.key_width-4)
         if (size == SECONDARY or size == FUNCTION) and value not in ("ALPHA", "MODE"):
@@ -197,19 +205,23 @@ def key(f, index, cx, cy, w, h, value):
         legend(f, cx, y-offset, SECONDARY, SHIFT[index], GOLD, "#002e77")
     for pressed in (0, 1):
         f.when = f"when key {index} {pressed} "
-        front = h*.29
+        # The two planes meet in a straight line. Put it on a whole pixel
+        # of the drawing, 34.5% of the cap above its foot as in the photograph.
+        band = round((y+h*.655)*SCALE)/SCALE
+        front = y+h-band
         lower = front+pressed*travel
-        band = y+h-front
         f.shade(x, y, w, h+pressed*travel, "#353942", "#090a0e", 4)
-        f.shade(x+.65, y+.45, w-1.3, h-front+2, "#1d2026", "#14161a", 3.6)
+        f.shade(x+.65, y+.45, w-1.3, h-front+5, "#1d2026", "#14161a", 3.6)
         f.shade(x+2, y+.6, w-4, 1.5, "#525966", "#282b31", .7)
         f.fill(x+w-1.4, y+2.5, .75, h-5, "#54545a99", .4)
-        f.shade(x+.6, band, w-1.2, lower-.6, "#1e1e22", "#292b33" if pressed else "#25272c", 2.4)
+        edge, foot = "#303237", "#2c2e34" if pressed else "#292b30"
+        f.shade(x+.6, band, w-1.2, lower-.6, edge, foot, 2.4)
+        f.shade(x+.6, band, w-1.2, 4, edge, G._mix(edge, foot, 4/(lower-.6)))
         f.shade(x+2, y+h+pressed*travel-1.8, w-4, 1, "#292a2d00", "#b7c8d680", .5)
         if index in ALPHA:
             f.yscale = 1.1 if pressed else None
-            f.ycentre = band+lower/2
-            legend(f, cx, f.ycentre-.55, FRONT, ALPHA[index], AMBER, "#1f2027")
+            f.ycentre = y+h*.855+pressed*travel/2
+            legend(f, cx, f.ycentre-.55, FRONT, ALPHA[index], AMBER, edge)
             f.yscale = f.ycentre = None
         size = FUNCTION
         if index >= 26:

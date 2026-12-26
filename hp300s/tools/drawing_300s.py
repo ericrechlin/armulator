@@ -36,6 +36,13 @@ def exchange(f, x, y, scale, ink):
         f.line(x-3*scale, y+side*scale, x+3*scale, y+side*scale, .82*scale, ink)
 
 
+def comma(f, x, y, height, ink):
+    """The comma above the right parenthesis, a round ball with a tail curving to its foot."""
+    f.path(ink, [(c, *(at + v*height for at, v in zip((x, y)*2, points))) for c, *points in (
+        ("M", -.33, -.18), ("Q", -.33, -.5, 0, -.5), ("Q", .33, -.5, .33, -.12), ("Q", .33, .28, -.12, .5),
+        ("L", -.2, .4), ("Q", .06, .24, .09, .1), ("Q", .04, .13, -.02, .13), ("Q", -.33, .13, -.33, -.18))])
+
+
 def minus(f, x, y, size, ink, memory):
     """Full horizontal stroke centred on the capitals, between parentheses or after M."""
     if memory:
