@@ -85,9 +85,11 @@ function createModel(host) {
   class Calculator10 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, events: [], since: 1, dark: 0,
-        waking: false, onHeld: false, shown: null, sum: "", elapsed: 0, credit: 0 });
+        waking: false, onHeld: false, shown: null, sum: "", elapsed: 0, credit: 0, down: new Set() });   // down: the keys that are held
     }
     key(code, down) {
+      if (down) this.down.add(code);
+      else this.down.delete(code);
       if (this.off) {
         // ON wakes it; another key goes to the firmware too, without waking it.
         if (code !== ON_KEY) this.events.push([code, down]);
@@ -131,14 +133,16 @@ function createModel(host) {
       const shown = this.display();
       return shown.cells.some(cell => cell) || shown.lit.size > 0;
     }
-    /** Run `seconds` of the calculator's time, in steps of up to 5 ms; returns how much of it was run. */
-    run(seconds, most = 6e6) {
+    /** Run `seconds` of the calculator's time, in steps of up to 5 ms, or only until the last key event is through;
+     * returns how much of it was run. */
+    run(seconds, most = 6e6, untilDelivered = false) {
       let done = 0, unread = 0, ran = 0;
       this.clock ??= this.core.core10b_clock();
       for (let left = seconds; left > 0 && done < most;) {
         if (this.events.length && this.ready(this.events[0][1])) {
           this.apply(...this.events.shift());
           this.since = 0;
+          if (untilDelivered && !this.events.length) break;
         }
         const step = Math.max(1, Math.min(20000, Math.ceil(left * this.clock)));   // processor cycles; not past what was asked
         const before = this.core.core10b_time();
@@ -163,8 +167,12 @@ function createModel(host) {
       const passed = Math.min(now - (this.last ?? now), 100) / 1000;
       this.last = now;
       // what the wall clock gave, at the chosen speed; what a frame could not run waits for the next
-      this.credit = Math.min(this.credit + passed * speedFactor(), 2);
-      if (this.credit > 0) this.credit -= this.run(this.credit);
+      // The firmware repeats a key held for about half a second of its own time, so while one is held no more than real
+      // time passes, nor any that was left over: an ordinary press would repeat at the higher speeds.
+      const held = this.down.size > 0 && speedFactor() > 1, coming = this.events.length > 0;
+      if (held && !coming) this.credit = Math.min(this.credit, 0) + passed;
+      else this.credit = Math.min(this.credit + passed * speedFactor(), 2);
+      if (this.credit > 0) this.credit -= this.run(this.credit, 6e6, held && coming);
       if (now - (this.looked ?? 0) > 250) { this.looked = now; this.lookAtMode(); }
       return passed > 0;
     }

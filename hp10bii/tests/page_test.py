@@ -794,7 +794,25 @@ async def speed_and_auto_off(engine, arguments):
     await slide("ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowLeft")
     slow = await rate()
     check("two steps below the real speed it runs a quarter as many", abs(slow - .25) < .02 and (await ev("lite.speed()"))["mhz"] == 1, f"{slow:.3f}")
-    await slide("ArrowRight", "ArrowRight")
+    # an ordinary press acts once at the highest speed too
+    await slide(*["ArrowRight"] * 6)
+    check("the highest speed is 16 times the real one", (await ev("lite.speed()"))["factor"] == 16, str(await ev("lite.speed()")))
+    await page.click("#face", position={"x": 2, "y": 2})
+    for ms in (40, 90, 150, 300):
+        await page.keyboard.press("c")
+        await page.clock.run_for(300)
+        for digit in "12345678":
+            await page.keyboard.press(digit)
+            await page.clock.run_for(60)
+        await page.clock.run_for(300)
+        before = await glass(page)
+        await page.keyboard.down("Backspace")
+        await page.clock.run_for(ms)
+        await page.keyboard.up("Backspace")
+        await page.clock.run_for(500)
+        after = await glass(page)
+        check(f"there a backspace of {ms} ms takes back one digit", [re.sub(r"\D", "", text or "") for text in (before, after)] == ["12345678", "1234567"], f"{before} then {after}")
+    await slide(*["ArrowLeft"] * 4)
     check("back at the real speed", abs(await rate() - 1) < .05)
 
     async def idle_until_off():
