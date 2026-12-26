@@ -180,7 +180,43 @@ def label(f, cx, cy, size, value, color, bg):
         for dx in (-12, 12):
             f.line(cx + dx, cy + 5, cx, cy - 5, 3.6, color)
     elif value in ("(", ")"):
-        G.symbol(f, G.S.LPAREN if value == "(" else G.S.RPAREN, cx, cy, size * .82, color, bg)
+        # This and the signs below: sizes, strokes and gaps as on the photograph.
+        way = 1 if value == "(" else -1
+        f.path(color, [(c, *[cx + way * n if i % 2 == 0 else cy + n for i, n in enumerate(v)]) for c, *v in (
+            ("M", -.4, -10), ("Q", -5.2, 0, -.4, 10), ("L", 2.8, 10), ("Q", -1.2, 0, 2.8, -10), ("L", -.4, -10))])
+    elif value == "+/-":
+        # The plus, the slash and the minus stand on one middle line.
+        f.fill(cx - 22.2, cy - 1.75, 16, 3.5, color, .5)
+        f.fill(cx - 15.95, cy - 7.9, 3.5, 15.8, color, .5)
+        f.polygon(color, (cx + 1.8, cy - 9.9), (cx + 5.3, cy - 9.9), (cx - 1.6, cy + 9.9), (cx - 5.1, cy + 9.9))
+        f.fill(cx + 6.2, cy - 1.75, 16, 3.5, color, .5)
+    elif value == "<-":
+        G.block_arrow(f, color, cx + 16.3, cx - 16.3, cy, 13, 7, 16.4)
+    elif value in ("up", "down"):
+        G.triangle(f, cx, cy + (value == "down"), 32, 14.8, color, value)
+    elif value == "/":
+        f.fill(cx - 13.9, cy - 2.1, 27.8, 4.2, color, .6)
+        for dy in (-8.4, 8.4):
+            f.ellipse(cx, cy + dy, 2.8, 2.8, color)
+    elif value == "-":
+        f.fill(cx - 13.3, cy - 2.3, 26.6, 4.6, color, .7)
+    elif value == "=":
+        for dy in (-4.2, 4.2):
+            f.fill(cx - 12.9, cy + dy - 2.4, 25.8, 4.8, color, .7)
+    elif value == "+":
+        f.fill(cx - 11.9, cy - 2, 23.8, 4, color, .7)
+        f.fill(cx - 2, cy - 11.9, 4, 23.8, color, .7)
+    elif value == "*":
+        f.polygon(color, *((cx + dx, cy + dy) for dx, dy in (
+            (-2.8, 0), (-9.6, -7.4), (-6.7, -10.3), (0, -3), (6.7, -10.3), (9.6, -7.4),
+            (2.8, 0), (9.6, 7.4), (6.7, 10.3), (0, 3), (-6.7, 10.3), (-9.6, 7.4))))
+    elif value == "x^2":
+        G.symbol(f, G.S.X, cx - 3.9, cy + 1, 10.4, color, bg)
+        f.text(cx + 8.8, cy - 4.3, 10.4, color, "2", "bold")
+    elif value == "1/x":
+        f.text(cx - 13, cy, 15.7, color, "1", "bold")
+        f.polygon(color, (cx + .1, cy - 7.6), (cx + 2.5, cy - 7.6), (cx - 4.9, cy + 7.6), (cx - 7.3, cy + 7.6))
+        G.symbol(f, G.S.X, cx + 8.8, cy + .6, 11.2, color, bg)
     elif value == "sqrt":
         G.symbol(f, G.SQRT_LONG, cx, cy, size * .84, color, bg)
         G.symbol(f, G.S.X, cx + 6, cy + 2, size * .48, color, bg)
@@ -189,7 +225,7 @@ def label(f, cx, cy, size, value, color, bg):
         f.fill(cx + 4, cy - 6, 4, 9, color)
         G.triangle(f, cx + 6, cy + 4, 10, 6, color, "down")
     elif value == ".":
-        G.symbol(f, G.S.DOT, cx, cy - 3.7, 9.5, color, bg)
+        G.symbol(f, G.S.DOT, cx, cy, 9.6, color, bg)
     elif value == "x<>y":
         G.symbol(f, G.S.X, cx - 17, cy, 11, color, bg)
         G.symbol(f, G.S.Y, cx + 17, cy + 1, 14, color, bg)

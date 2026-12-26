@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The sides of the HP 17bII+ are curved as on the photograph, and the case has no gaps.
+"""The sides of the HP 17bII+ are curved and the signs on its keys are as large as on the photograph, and the case has no gaps.
 
     python3 hp17b/tests/face_test.py FOLDER
 
@@ -18,6 +18,11 @@ ROOT = Path(__file__).resolve().parents[2]
 # its units. The photograph has 1425, 1439, 1451, 1442, 1430 and 1337, 1351,
 # 1340, 1319 pixels there, at 2.057 to the unit.
 WIDTHS = {164: 692.8, 327: 699, 654: 704, 981: 699, 1144: 692.8}
+# The middle, width and height of the white signs on the keys, as on the photograph.
+SIGNS = {"+/-": (302, 699.2, 44.4, 19.8), "(": (402, 699.2, 5.6, 20), ")": (502, 699.2, 5.6, 20), "<-": (602, 699.2, 32.6, 16.4),
+         "up": (112, 812.7, 32, 14.8), "down": (112, 931.7, 32, 14.8), "/": (592, 812.7, 27.8, 22.4), "*": (592, 930.7, 19.2, 20.6),
+         "-": (592, 1048.7, 26.6, 4.6),
+         ".": (352, 1166.7, 9.6, 9.6), "=": (472, 1166.7, 25.8, 13.2), "+": (592, 1166.7, 23.8, 23.8)}
 METAL = {200: 649.3, 370: 655.2, 654: 650.4, 1144: 639.2}
 
 
@@ -43,6 +48,12 @@ def main():
             left = next(x for x in range(74, 30, -1) if x not in inner) + 1
             right = next(x for x in range(1333, 1380) if x not in inner)
             assert abs((right - left) / 2 - width) < 1.6, ("metal", y, (right - left) / 2, width)
+        for sign, (x, y, width, height) in SIGNS.items():
+            part = picture[round(2 * y) - 28:round(2 * y) + 28, round(2 * x) - 56:round(2 * x) + 56, :3].min(axis=2) > 150
+            rows, columns = np.flatnonzero(part.any(axis=1)), np.flatnonzero(part.any(axis=0))
+            found = [(columns[0] + columns[-1] + 1) / 4 - 28 + round(2 * x) / 2, (rows[0] + rows[-1] + 1) / 4 - 14 + round(2 * y) / 2,
+                     (columns[-1] + 1 - columns[0]) / 2, (rows[-1] + 1 - rows[0]) / 2]
+            assert np.abs(np.subtract(found, (x, y, width, height))).max() < .9, (sign, found)
         wide = draw("17b-wide.face", 2616, 1408)[:, :, 3] / 510
         assert abs(wide[704].sum() - 1308) < .4 and abs(wide[200].sum() - (1308 - 10.77 * (504 / 704) ** 2)) < .4, "landscape"
         # Inside the outline nothing of the page may show through, at any size.
@@ -58,7 +69,7 @@ def main():
                 assert alpha[0, width // 2] == alpha[-1, width // 2] == 255, (name, scale, "an end")
             compact = (616, 1038) if across < down else (1216, 669)
             assert (draw(name, *compact, "--compact")[:, :, 3] == 255).all(), (name, "Compact")
-    print("ok: the outline, the metal and the solid case of both 17bII+ faces")
+    print("ok: the signs, the outline, the metal and the solid case of both 17bII+ faces")
 
 
 if __name__ == "__main__":
