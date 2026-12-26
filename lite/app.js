@@ -642,19 +642,25 @@
   let owned = false, storedAt = null;
   const CHANGED_ELSEWHERE = "The stored calculator was changed in another tab. What is done here is no longer saved. " +
     "Use Save State As in Settings to keep your work.";
-  /** False when another tab has stored something since: that stays. */
-  async function put(record) {
+  /** Also check the time for Factory reset (null), in the same transaction as the deletion. */
+  async function updateStored(record) {
     let ours = true;
     await store("readwrite", s => {
-      if (owned) return s.put(record, "current");
+      const write = () => record ? s.put(record, "current") : s.delete("current");
+      if (owned) return write();
       const look = s.get("current");
       look.onsuccess = () => {
         ours = (look.result?.saved ?? null) === storedAt;
-        if (ours) s.put(record, "current");
+        if (ours) write();
       };
       return look;
     });
-    if (ours) storedAt = record.saved;
+    if (ours) storedAt = record?.saved ?? null;
+    else {
+      readOnly = "tab";
+      notice(CHANGED_ELSEWHERE, true);
+      remind(CHANGED_ELSEWHERE);
+    }
     return ours;
   }
   let saving = null, saveFailed = false;
@@ -672,12 +678,7 @@
         const began = performance.now();
         const record = await model.snapshot(calc, [...pressed.keys()]);
         const hashed = performance.now();
-        if (!await put(record)) {
-          readOnly = "tab";
-          notice(CHANGED_ELSEWHERE, true);
-          remind(CHANGED_ELSEWHERE);
-          return;
-        }
+        if (!await updateStored(record)) return;
         timing.push([Math.round(hashed - began), Math.round(performance.now() - hashed), model.size(record), Math.round(began)]);
         if (timing.length > 50) timing.shift();
         stage.dataset.saved = String(record.saved);
@@ -1225,14 +1226,15 @@
       : ERASE)) return;
     settings.close();
     await saving;
-    unsaved = false;
-    inputAt = 0;
     if (!second) {
-      try { await store("readwrite", s => s.delete("current")); storedAt = null; }
+      if (readOnly === "tab") return;   // the last save found a change
+      try { if (!await updateStored(null)) return; }
       catch (error) { console.warn("Could not erase the saved calculator", error); }
       if (readOnly) notice("");   // it said that this page does not save
       readOnly = "";
     }
+    unsaved = false;
+    inputAt = 0;
     delete stage.dataset.saved;
     install(await model.create(null));
     untouched = true;

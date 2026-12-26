@@ -118,10 +118,21 @@ async def one(browser, address, name):
         a = await first.saved(opened)
         check(f"{name}: and after opening a state file", opened is not None and a is not None and "another tab" not in await first.says(),
               f"{opened} {a} {await first.says()}")
+        stale = await Tab().open(context, address) if name == "35s" else None
         second = await Tab().open(context, address)
         await second.type("222")
         b = await second.saved(a)
         check(f"{name}: a second tab goes on with it and saves", b is not None and "another tab" not in await second.says(), await second.says())
+        if stale:
+            await stale.page.bring_to_front()
+            await stale.page.evaluate("document.getElementById('reset').click()")
+            for _ in range(40):
+                if "another tab" in await stale.says() or not await stale.own():
+                    break
+                await asyncio.sleep(.1)
+            check(f"{name}: Factory reset in an idle tab leaves the newer save alone",
+                  "changed in another tab" in await stale.says() and await whose(stale, second) == "the second", await stale.says())
+            await stale.page.close()
         await first.type("3")
         await asyncio.sleep(5)
         writer = await whose(first, second)
