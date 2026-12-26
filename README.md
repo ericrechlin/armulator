@@ -3,7 +3,7 @@
 Emulators of HP's later calculators, with ARM and other processors. Each runs HP's own firmware on an
 emulated processor, in one HTML page that works offline.
 
-Version 1.1.
+Version 1.1. [CHANGES.md](CHANGES.md) says what is new.
 
 | Model | Folder | What it needs to build |
 | --- | --- | --- |

@@ -1,4 +1,4 @@
-# hp35s core (work in progress)
+# HP 35s
 
 A 6502 core plus the SPLB31A peripherals needed to run the HP 35s firmware (not included; the
 firmware image is never committed). GPL-2.0-or-later.
