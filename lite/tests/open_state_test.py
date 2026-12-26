@@ -28,7 +28,8 @@ EQUALS = ("10bii", "30b", "20b")   # the others have Enter
 LOADING = "document.getElementById('load-dialog').dataset.state"
 PROGRAM = b"EXPORT ONE()\r\nBEGIN\r\n  RETURN 1;\r\nEND;\r\n"
 QUESTION = "Open this saved calculator? It replaces the one on this page."
-PUBLIC = {"10bii": "0a45e8a1d9e5efdaadd74500", "35s": "dafd8fd2fac657e0224cbeb2", "39gii": "3070b15d1f55a363334380ec"}
+PUBLIC = {"10bii": "0a45e8a1d9e5efdaadd74500", "35s": "dafd8fd2fac657e0224cbeb2",
+          "33s": "b9ccd39f77cea01ea54c4f18", "39gii": "3070b15d1f55a363334380ec"}
 
 
 class Asked(Calculator):
@@ -114,22 +115,21 @@ async def one(browser, address, model, on_site):
         asked, said = await calc.open_state(data[:len(data) * 2 // 3], True)
         check(f"{name}: a damaged file is refused without a question", not asked and "could not be opened" in (said or ""), f"{asked} {said!r}")
         check(f"{name}: and changes nothing", await looks(calc, work, kept))
-        if model in PUBLIC or model == "33s":
+        if model in PUBLIC:
             # Exercise the build and firmware checks independently of the core's state reader.
             magic, header, body = data.split(b"\n", 2)
 
             def marked(**fields):
                 return b"\n".join((magic, json.dumps(json.loads(header) | fields).encode(), body))
 
-            wrong = PUBLIC["35s" if model != "35s" else "10bii"]
+            wrong = PUBLIC["33s" if model == "35s" else "35s"]
             asked, said = await calc.open_state(marked(build=wrong), True)
             check(f"{name}: another model's 1.0 mark is refused", not asked and "another version" in (said or ""))
-            if model in PUBLIC:
-                old = PUBLIC[model]
-                asked, said = await calc.open_state(marked(build=old, rom="other", firmware="other"), True)
-                check(f"{name}: the 1.0 mark still requires the same firmware", not asked and "another firmware" in (said or ""))
-                asked, said = await calc.open_state(marked(build=old), False)
-                check(f"{name}: this calculator's own 1.0 mark reaches confirmation", asked == [QUESTION] and said == "")
+            old = PUBLIC[model]
+            asked, said = await calc.open_state(marked(build=old, rom="other", firmware="other"), True)
+            check(f"{name}: the 1.0 mark still requires the same firmware", not asked and "another firmware" in (said or ""))
+            asked, said = await calc.open_state(marked(build=old), False)
+            check(f"{name}: this calculator's own 1.0 mark reaches confirmation", asked == [QUESTION] and said == "")
         asked, said = await calc.open_state(data, False)
         check(f"{name}: Open State asks, once", asked == [QUESTION], str(asked))
         check(f"{name}: after a no Settings is still there and says nothing", said == "", repr(said))

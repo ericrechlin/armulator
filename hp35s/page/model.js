@@ -24,7 +24,9 @@ function createModel(host) {
   "use strict";
   const { $, payload } = host;
   // The core can also read the states written by the released 1.0 calculator.
-  const compatible = build => build === payload.build || MODEL.name === "35s" && build === "dafd8fd2fac657e0224cbeb2";
+  const compatible = build => build === payload.build ||
+    MODEL.name === "35s" && build === "dafd8fd2fac657e0224cbeb2" ||
+    MODEL.name === "33s" && build === "b9ccd39f77cea01ea54c4f18";
   const sourcePaint = host.screen.paint;
   // The glass is drawn from the dimension drawing of the calculator: its window is 388 by 132 units of the drawing
   // (the picture's pixels); the top 7 of them are the shade the frame casts, which the face draws, so the canvas
