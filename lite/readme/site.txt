@@ -1,8 +1,12 @@
 Modern Emulators, the web site
 
 One page with seven calculators: HP Prime, 39gII, 35s, 33s, 30b, 20b and 10bII+.
-It has to come from a web server; opened as a file it does not work. Put
-index.html, site.js and the folder models together into a folder of the server.
+It has to come from a web server; opened as a file it does not work. Put all
+files, with the folder models, together into a folder of the server.
+
+A new version: unzip it over the old one, in the same folder. The old files,
+whose names have other sums than SHA256SUMS lists, may be deleted later, after
+a week or so: until then a browser may still have the old page and ask for them.
 
 To try it on your own computer, run this in the folder with index.html and open
 http://localhost:8000 in a browser:

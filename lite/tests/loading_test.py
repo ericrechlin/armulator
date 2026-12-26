@@ -22,7 +22,7 @@ from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "site/tests"))
-from served import mark  # noqa: E402
+from served import file_of, mark  # noqa: E402
 
 PAGES = {"10bii": "10biiplus"}
 failed = []
@@ -194,11 +194,12 @@ async def site_fails(browser, address, model):
         check(f"{what}: and Try again brings the calculator", now and now["running"] and not set(now["said"]) - {"", "Starting the calculator…"}, str(now))
         await context.close()
     # The page is cut behind its own watcher: before that there is nothing to say it.
-    await one("the site's script is missing", "/site.js", 0, True, ["site.js could not be loaded"])
-    await one("the site's script breaks off", "/site.js", .5, True, ["did not load completely", "site.js could not be loaded"])   # which one is up to the browser
+    script = f"/{next((ROOT / 'build/site').glob('site-*.js')).name}"
+    await one("the site's script is missing", script, 0, True, [f"{script[1:]} could not be loaded"])
+    await one("the site's script breaks off", script, .5, True, ["did not load completely", f"{script[1:]} could not be loaded"])   # which one is up to the browser
     await one("the site's page breaks off", "/", .9, True, ["did not load completely"])
-    await one(f"{model}'s file is missing", f"models/{model}.json", 0, True, ["answered 404"])
-    await one(f"{model}'s download stands still", f"models/{model}.json", .5, False, ["has stopped"])
+    await one(f"{model}'s file is missing", f"models/{file_of(model).name}", 0, True, ["answered 404"])
+    await one(f"{model}'s download stands still", f"models/{file_of(model).name}", .5, False, ["has stopped"])
 
 
 async def goes_on(browser, address, name, slow):
@@ -252,7 +253,7 @@ async def main():
             print(f"== {engine}", flush=True)
             browser = await getattr(playwright, engine).launch()
             for model in arguments.models.split(","):
-                Slow.slow = f"models/{model}.json" if arguments.site else f"{PAGES.get(model, model)}.html"
+                Slow.slow = f"models/{file_of(model).name}" if arguments.site else f"{PAGES.get(model, model)}.html"
                 size = (folder / Slow.slow).stat().st_size
                 address = f"http://127.0.0.1:{server.server_port}/" + (mark(model) if arguments.site else Slow.slow)
                 name = f"{model}{' on the site' if arguments.site else ''}"

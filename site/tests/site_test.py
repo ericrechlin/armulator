@@ -24,7 +24,7 @@ from PIL import Image
 from playwright.async_api import async_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from served import SITE, mark, serve  # noqa: E402
+from served import SITE, file_of, mark, serve  # noqa: E402
 FAILURES = []
 UNTESTED = []   # what this run left out
 
@@ -45,7 +45,7 @@ class Calculator:
         self.page = await self.context.new_page()
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
         self.page.on("console", lambda message: message.type == "error" and self.errors.append(message.text))
-        self.page.on("request", lambda request: "/models/" in request.url and self.fetched.append(request.url.rsplit("/", 1)[1]))
+        self.page.on("request", lambda request: "/models/" in request.url and self.fetched.append(request.url.rsplit("/", 1)[1].partition("-")[0]))
         self.page.on("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
         await self.page.goto(self.address + (mark(model) if model else ""))
         await self.ready()
@@ -67,7 +67,7 @@ class Calculator:
 
     async def loaded(self, model):
         """Until the page that was started anew with this model runs. (The address changes before the page goes.)"""
-        await self.until(f"performance.getEntriesByName(new URL('models/{model}.json', location.href).href).length > 0", 30)
+        await self.until(f"performance.getEntriesByType('resource').some(entry => entry.name.includes('/models/{model}-'))", 30)
         await self.ready()
 
     async def ready(self):
@@ -195,7 +195,7 @@ MODELS = {"prime": (prime, history_prime), "39gii": (graphing39, history39), "35
 
 def asks_for_firmware(model):
     """Whether it was built without its firmware: its page then waits for the file."""
-    files = json.loads((SITE / "models" / f"{model}.json").read_text(encoding="utf-8"))["payload"]["files"]
+    files = json.loads(file_of(model).read_text(encoding="utf-8"))["payload"]["files"]
     return not {"rom.bin", "firmware.sb", "firmware.elf"} & set(files)
 
 
@@ -212,7 +212,7 @@ async def model_test(browser, address, model, other, shots, engine):
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
     calc = await Calculator(context, address).open(model)
     enter, right = MODELS[model]
-    check(f"{model}: starts, fetching only its own files", calc.fetched == [f"{model}.json"], str(calc.fetched))
+    check(f"{model}: starts, fetching only its own files", calc.fetched == [model], str(calc.fetched))
     await enter(calc)
     check(f"{model}: 2 + 3 is 5", await shows(calc, right))
     if shots:
@@ -613,7 +613,7 @@ async def toolbar_on_a_phone(engine, address):
         options = {"viewport": {"width": width, "height": 720}, "has_touch": True}
         context = await browser.new_context(**options, **({"is_mobile": True} if engine.name == "chromium" else {}))
         for model in ("prime", "39gii", "30b"):
-            if not (SITE / "models" / f"{model}.json").exists() or asks_for_firmware(model):
+            if not file_of(model) or asks_for_firmware(model):
                 continue
             calc = await Calculator(context, address).open(model)
             out = await calc.js("""[...document.getElementById('toolbar').querySelectorAll("button, select, a")].map(e => [e.id, e.getBoundingClientRect()])
@@ -644,7 +644,7 @@ async def speed_text_fits_the_panel(engine, address):
 async def model_file_cannot_be_loaded(engine, address):
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
-    await context.route("**/models/30b.json", lambda route: route.abort())
+    await context.route("**/models/30b-*.json", lambda route: route.abort())
     calc = Calculator(context, address)
     calc.page = page = await context.new_page()
     await page.goto(address + mark("30b"))
@@ -662,7 +662,7 @@ async def model_file_cannot_be_loaded(engine, address):
     await page.click("#theme")
     check("no model file: the theme button works", await calc.js("document.documentElement.dataset.theme") == "dark"
           and await calc.js("document.getElementById('theme').title") == "Theme: Dark")
-    await context.unroute("**/models/30b.json")
+    await context.unroute("**/models/30b-*.json")
     if await page.locator("#retry").count():
         await page.click("#retry")
         check("no model file: Try again starts it", await calc.until("globalThis.lite && lite.booting() === false", 60))
@@ -791,7 +791,7 @@ async def dragging_an_enlarged_calculator(engine, address):
     check("drag: one finger beside the calculator moves it", 100 < out < 200, str(out))
     await context.close()
 
-    if (SITE / "models" / "prime.json").exists():   # the one touch screen
+    if file_of("prime"):   # the one touch screen
         context, calc, swipe, moved = await start("prime", {"width": 390, "height": 844})
         await calc.page.select_option("#zoom", "0.5")
         await asyncio.sleep(1)
@@ -1076,7 +1076,7 @@ async def message_names_a_button_that_is_there(engine, address):
                  "Use Save State As in Settings to keep your work."):
         await rewritten("status", text)
     await calc.page.close()
-    if (SITE / "models/prime.json").exists():
+    if file_of("prime"):
         calc = await Calculator(context, address).open("prime")
         for line in ("load-refused", "save-status"):
             await rewritten(line, "The calculator is not running. Use Reset calculator in Settings.")
@@ -1115,7 +1115,7 @@ async def main():
     parser.add_argument("--faults", nargs="*", metavar="NAME", help="only the tests of faults found in use (all, or those named)")
     arguments = parser.parse_args()
     models = arguments.models.split(",") if arguments.models else list(MODELS)
-    listed = [path.stem for path in (SITE / "models").glob("*.json")]
+    listed = [path.stem.partition("-")[0] for path in (SITE / "models").glob("*.json")]
     missing = set(models) - set(listed)
     if missing:
         raise SystemExit(f"build/site has no {', '.join(sorted(missing))}: python3 build.py site")

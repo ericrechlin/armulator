@@ -60,10 +60,21 @@ with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.String
         (work / name).write_text(f"page {name}\n" * 50)
     site = work / "site"
     (site / "models").mkdir(parents=True)
-    for name in ("index.html", "site.js", "LICENSE"):
-        (site / name).write_text(name)
-    for model in pack.PAGES:
-        (site / "models" / f"{model}.json").write_text(json.dumps({"payload": {"files": {"core.wasm": "", "rom.bin": "", "faces/a.face": ""}}}))
+    (site / "LICENSE").write_text("LICENSE")
+
+    def put(name, text):
+        """A file of the site, by the name with its sum."""
+        stem, dot, suffix = name.partition(".")
+        name = f"{stem}-{hashlib.sha256(text.encode()).hexdigest()[:16]}{dot}{suffix}"
+        (site / name).write_text(text)
+        return name
+
+    def index(script, models):
+        (site / "index.html").write_text(f'<script>const SITE_MODELS = {json.dumps([{"id": model, "file": file} for model, file in models.items()])};</script>\n<script src="{script}"></script>')
+
+    script = put("site.js", "script")
+    models = {model: put(f"models/{model}.json", json.dumps({"payload": {"files": {"core.wasm": "", "rom.bin": model, "faces/a.face": ""}}})) for model in pack.PAGES}
+    index(script, models)
     pack.pack(work, work / "one.zip")
     pack.pack_site(site, work / "site-one.zip")
     pack.pack_source(work / "source-one.zip")
@@ -80,7 +91,18 @@ with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.String
     with zipfile.ZipFile(work / "source-one.zip") as archive:
         programs = {entry.filename.partition("/")[2] for entry in archive.infolist() if entry.external_attr >> 16 & 0o100}
     (work / "33s.html").rename(work / "33s-nofw.html")
-    (site / "models/33s.json").write_text(json.dumps({"payload": {"files": {"core.wasm": "", "faces/a.face": ""}}}))
+    (site / script).write_text("another script")
+    names = [refused(pack.pack_site, site, work / "three.zip")]      # a name that is not that of the content
+    (site / script).write_text("script")
+    left = put("models/33s.json", "{}")
+    names.append(refused(pack.pack_site, site, work / "three.zip"))  # a file that the page does not name
+    (site / left).unlink()
+    index(script, {model: file for model, file in models.items() if model != "20b"})
+    names.append(refused(pack.pack_site, site, work / "three.zip"))  # a model that the page does not name
+    (site / models["33s"]).unlink()
+    index(script, models)
+    names.append(refused(pack.pack_site, site, work / "three.zip"))  # a file that is not there
+    index(script, {**models, "33s": put("models/33s.json", json.dumps({"payload": {"files": {"core.wasm": "", "faces/a.face": ""}}}))})
     said = refused(pack.pack, work, work / "three.zip"), refused(pack.pack_site, site, work / "three.zip")
     third = (work / "three.zip").exists()
     subprocess.run(["git", "clone", "-q", "--depth", "1", ROOT.as_uri(), work / "shallow"], check=True, capture_output=True)
@@ -91,7 +113,11 @@ check("the seven pages, the license and the sums, in one folder",
       set(files) == {*pack.PAGES.values(), "LICENSE", "README.txt", "SHA256SUMS"} and {name.partition("/")[0] for name in lite} == {pack.FOLDER})
 sums = dict(reversed(line.split("  ")) for line in files["SHA256SUMS"][0].decode().splitlines())
 check("the sums are right and leave none out", sums == {name: hashlib.sha256(entry[0]).hexdigest() for name, entry in files.items() if name != "SHA256SUMS"})
-check("the site's page, script, license, read me and seven calculators", set(web) == {"index.html", "site.js", "LICENSE", "README.txt", *(f"models/{model}.json" for model in pack.PAGES)})
+check("the site's page, script, license, read me, sums and seven calculators", set(web) == {"index.html", script, "LICENSE", "README.txt", "SHA256SUMS", *models.values()})
+web_sums = dict(reversed(line.split("  ")) for line in web["SHA256SUMS"][0].decode().splitlines())
+check("the site's sums are right and leave none out", web_sums == {name: hashlib.sha256(entry[0]).hexdigest() for name, entry in web.items() if name != "SHA256SUMS"})
+check("a site whose files are not those its page names is not packed",
+      script in names[0] and left in names[1] and models["20b"] in names[2] and models["33s"] in names[3], names)
 check("the same pages give the same ZIP", all(same), same)
 check("a missing page is named, and there is no ZIP", "33s" in said[0] and "33s" in said[1] and not third, said)
 check("without the whole history there are no dates", "history" in shallow, shallow)
@@ -119,18 +145,18 @@ early, now = [], last(".")
 for model, page in pack.PAGES.items():
     needs = last(*under(*own[model], *shared))
     for name, exact, least in ((page, files[page][2], needs),
-                               (f"models/{model}.json", web[f"models/{model}.json"][2], max(needs, last("site/capture.py")))):
+                               (models[model], web[models[model]][2], max(needs, last("site/capture.py")))):
         if not least <= exact <= now:
             early.append(f"{name} {exact}, but {least} to {now}")
 check("no page is dated before its newest source or after the last commit", not early, early)
-check("the license and the site's script have their own time", files["LICENSE"][2] == web["LICENSE"][2] == last("LICENSE") and web["site.js"][2] == last("site/site.js"))
+check("the license and the site's script have their own time", files["LICENSE"][2] == web["LICENSE"][2] == last("LICENSE") and web[script][2] == last("site/site.js"))
 texts = {kind: (ROOT / f"lite/readme/{kind}.txt").read_bytes() for kind in ("lite", "site")}
 check("each has its own read me, with its own time", files["README.txt"][0] == texts["lite"] and web["README.txt"][0] == texts["site"]
       and files["README.txt"][2] == last("lite/readme/lite.txt") and web["README.txt"][2] == last("lite/readme/site.txt"))
 check("the pages' read me names every page", all(page in texts["lite"].decode() for page in pack.PAGES.values()))
 check("the sums and the site's page are as new as what they list",
       files["SHA256SUMS"][2] == max(entry[2] for name, entry in files.items() if name != "SHA256SUMS")
-      and web["index.html"][2] >= max(entry[2] for name, entry in web.items() if name.startswith("models/")))
+      and web["index.html"][2] >= max(web[name][2] for name in (script, *models.values())) and web["SHA256SUMS"][2] == max(entry[2] for entry in web.values()))
 committed = subprocess.run(["git", "ls-tree", "-r", "-z", "HEAD"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.split("\0")[:-1]
 committed = {line.partition("\t")[2]: line.split()[:3] for line in committed}
 sources = {name.partition("/")[2]: entry for name, entry in source.items()}

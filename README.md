@@ -70,7 +70,9 @@ them has the date and time of its last change: the newest commit among the files
 
 writes `build/site/`: one page with every calculator, to be put on a web server
 (it does not work from a file). Choose the model at the top left; its core and
-firmware are loaded only then, from `models/`. The address names the
+firmware are loaded only then, from `models/`. The names of the script and of the models' files
+have a sum of their content, so a browser never mixes two versions: a new version goes over the old
+one, and the old files may be deleted a week or so later. The address names the
 model after the `#`: `#35s`, `#10biiplus`. The name at the top left is that of the folder
 the page is in. Drag the calculator's lower right corner to resize it, with Ctrl to any
 shape; a double click on it fits it to the window. Each model's state is kept in the

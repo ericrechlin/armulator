@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # What every page is made with, besides its model's own folders.
-SHARED = ["lite", "LICENSE", ":(exclude)lite/pack.py", ":(exclude)lite/times.py"]
+SHARED = ["lite", "LICENSE", ":(exclude)lite/pack.py", ":(exclude)lite/times.py", ":(exclude)lite/readme"]
 # In a model's folder, but in no page.
 LEFT_OUT = [":(exclude,glob)**/tests/**", ":(exclude,glob)*/README.md", ":(exclude,glob)*/docs/**",
             ":(exclude,glob)*/golden/**", ":(exclude,glob)prime/web/**", ":(exclude,glob)prime/page/test*",
@@ -49,5 +49,5 @@ def site_model(model):
 
 
 def site_index(models):
-    """The web site's page, which holds the size of every model's file."""
-    return max(newest("site", ":(exclude)site/site.js", *SHARED, *LEFT_OUT), *map(site_model, models))
+    """The web site's page, which names every file with its sum, and the version."""
+    return max(newest("site", "lite/pack.py", *LEFT_OUT), newest(*SHARED, *LEFT_OUT), *map(site_model, models))

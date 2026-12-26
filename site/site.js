@@ -688,7 +688,7 @@
     };
     try {
       wait();
-      const response = await fetch(`models/${id}.json`, { signal: given.signal });
+      const response = await fetch(entry.file, { signal: given.signal });
       if (!response.ok) throw new Error(`the server answered ${response.status}`);
       const parts = [], reader = response.body.getReader();
       for (let here = 0; ;) {
@@ -703,7 +703,7 @@
       if (location.protocol === "file:")
         throw new Error("this page was opened from disk, and the browser does not let it read the calculators' files. " +
           "Run python3 -m http.server in the folder with index.html, then open http://localhost:8000.");
-      throw new Error(`its file, models/${id}.json, could not be loaded (${error.message})`);
+      throw new Error(`its file, ${entry.file}, could not be loaded (${error.message})`);
     } finally {
       clearTimeout(timer);
     }

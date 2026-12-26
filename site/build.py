@@ -5,8 +5,10 @@
     python3 build.py site [--models 30b,35s,...] [--rom33s FILE] [--no-firmware]
 
 Each calculator is built as its Lite page is (the same core, face, scripts and
-firmware fetch) and packed into build/site/models/<model>.json, which the page
-loads only when that calculator is chosen. The Prime needs HP's files first
+firmware fetch) and packed into build/site/models/<model>-<sum>.json, which the
+page loads only when that calculator is chosen. The sum of a file's bytes is in
+its name, as in site-<sum>.js: a page that a browser kept from an earlier
+version never gets a file of this one, nor this page one of the earlier. The Prime needs HP's files first
 (prime/tools/fetch-hp-files.py). --rom33s takes your copy of the 33s's firmware
 instead of fetching it.
 
@@ -14,6 +16,7 @@ instead of fetching it.
 which has no such form, is then left out).
 """
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -25,6 +28,7 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 sys.path.insert(0, str(ROOT / "lite"))
 import build as lite  # noqa: E402
+import pack  # noqa: E402
 
 # name in the address, group in the list, label when shut, label in the list,
 # folder of its build.py and that build's arguments, and those that leave the firmware out
@@ -37,6 +41,11 @@ MODELS = [
     ("20b", "Financial", "HP 20b", "HP 20b Business Consultant", "hp30b", ["--model", "20b"], ["--no-rom"]),
     ("10bii", "Financial", "HP 10bII+", "HP 10bII+ Financial Calculator", "hp10bii", [], ["--no-rom"]),
 ]
+
+
+def named(path):
+    """Give the file the name with its sum."""
+    return path.rename(path.with_stem(f"{path.stem}-{hashlib.sha256(path.read_bytes()).hexdigest()[:pack.DIGITS]}"))
 
 
 def options(listed):
@@ -84,24 +93,26 @@ def main():
         if name == "33s" and arguments.rom33s and not arguments.no_firmware:
             given = extra + ["--firmware", str(arguments.rom33s.resolve())]
         lite.run(sys.executable, SITE / "capture.py", out / "models" / f"{name}.json", ROOT / folder / "build.py", *given)
+        file = named(out / "models" / f"{name}.json")
         listed.append({"id": name, "group": group, "short": short, "full": full,
-                       "size": (out / "models" / f"{name}.json").stat().st_size})
+                       "file": f"models/{file.name}", "size": file.stat().st_size})
 
     drawings = icons()
+    (out / "site.js").write_text(lite.read(SITE / "site.js"), encoding="utf-8")
+    script = named(out / "site.js")
     index = lite.read(SITE / "index.html")
     fields = {"STYLE": styles(), "SITESTYLE": lite.read(SITE / "site.css"), "MODELS": json.dumps(listed),
               "OPTIONS": options(listed), "LOADING": lite.read(ROOT / "lite/loading.html").rstrip("\n"),
-              "NOTICEVIEWER": lite.read(ROOT / "lite/notices.js"), "KEPT": lite.read(ROOT / "lite/kept.js")}
+              "NOTICEVIEWER": lite.read(ROOT / "lite/notices.js"), "KEPT": lite.read(ROOT / "lite/kept.js"),
+              "SCRIPT": script.name, "VERSION": pack.VERSION}
     index = re.sub(r"@ICON:([a-z-]+)@", lambda match: drawings[match[1]], index)
     index = re.sub(r"@([A-Z]+)@", lambda match: fields[match[1]], index)
-    script = lite.read(SITE / "site.js")
     private = lite.private_text()
-    for label, text in (("index.html", index), ("site.js", script)):
+    for label, text in (("index.html", index), ("site.js", lite.read(script))):
         found = private.search(text.encode())
         if found:
             sys.exit(f"Private text in {label}: {found[0]!r}")
     (out / "index.html").write_text(index, encoding="utf-8")
-    (out / "site.js").write_text(script, encoding="utf-8")
     shutil.copyfile(ROOT / "LICENSE", out / "LICENSE")
 
     print()

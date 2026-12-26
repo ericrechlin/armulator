@@ -11,7 +11,7 @@ build/modern-emulators-VERSION-site.zip, or the sources into build/modern-emulat
 
 The pages' ZIP holds one folder with the pages, README.txt, the license and
 SHA256SUMS over all of them; the site's holds what goes into a folder of the web
-server, and a README.txt; the
+server, with a README.txt and SHA256SUMS too; the
 sources' holds one folder with every file of the last commit. Every
 file has the date and time of its last change (lite/times.py), so the same pages
 give the same ZIP. A page that asks for its firmware is never packed: without
@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import io
 import json
+import re
 import struct
 import subprocess
 import sys
@@ -37,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build"
 VERSION = "1.1"
 NAME = f"modern-emulators-{VERSION}"
+DIGITS = 16   # of the sum in the names of the web site's files
 FOLDER = "modern-emulators-lite"   # without the version: a page's saved calculator belongs to the folder it is in
 # the model as build.py knows it, and the page it writes
 PAGES = {"prime": "prime.html", "39gii": "39gii.html", "35s": "35s.html", "33s": "33s.html",
@@ -62,6 +64,12 @@ def readme(kind):
     return (ROOT / name).read_bytes(), times.newest(name)
 
 
+def listing(files):
+    """SHA256SUMS: every file with its sum, as new as the newest of them."""
+    sums = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, (data, _) in sorted(files.items()))
+    return sums.encode(), max(changed for _, changed in files.values())
+
+
 def pack(folder, output):
     """Write the ZIP `output` from the pages in `folder`."""
     missing = [model for model in PAGES if not (folder / PAGES[model]).is_file()]
@@ -70,25 +78,42 @@ def pack(folder, output):
     files = {name: ((folder / name).read_bytes(), times.page(model)) for model, name in PAGES.items()}
     files["LICENSE"] = ((ROOT / "LICENSE").read_bytes(), times.newest("LICENSE"))
     files["README.txt"] = readme("lite")
-    sums = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, (data, _) in sorted(files.items()))
-    files["SHA256SUMS"] = (sums.encode(), max(changed for _, changed in files.values()))
-    print(sums, end="")
+    files["SHA256SUMS"] = listing(files)
+    print(files["SHA256SUMS"][0].decode(), end="")
     write(output, files, f"{FOLDER}/")
+
+
+def named(index):
+    """The files that the web site's page names: its script, and each model's file by model."""
+    script = re.search(r'<script src="(site-[0-9a-f]+[.]js)"', index)
+    models = re.search(r"const SITE_MODELS = (.*);</script>", index)
+    if not script or not models:
+        sys.exit("index.html does not name its files.")
+    return script[1], {model["id"]: model["file"] for model in json.loads(models[1])}
 
 
 def pack_site(folder, output):
     """Write the ZIP `output` from the web site in `folder`."""
-    changed = {"index.html": times.site_index(PAGES), "site.js": times.newest("site/site.js"), "LICENSE": times.newest("LICENSE"),
-               **{f"models/{model}.json": times.site_model(model) for model in PAGES}}
     there = {path.relative_to(folder).as_posix(): path.read_bytes() for path in folder.rglob("*") if path.is_file()}
-    if set(there) != set(changed):
-        sys.exit(f"Not as the site is built: {', '.join(sorted(set(there) ^ set(changed)))}")
+    if "index.html" not in there:
+        sys.exit(f"No index.html in {folder.name}/")
+    script, models = named(there["index.html"].decode())
+    changed = {"index.html": times.site_index(PAGES), script: times.newest("site/site.js"), "LICENSE": times.newest("LICENSE"),
+               **{file: times.site_model(model) for model, file in models.items() if model in PAGES}}
+    if set(there) != set(changed) or set(models) != set(PAGES):
+        sys.exit(f"Not as the site is built: {', '.join(sorted(set(there) ^ set(changed) | set(models) ^ set(PAGES)))}")
+    # The sum in a name keeps a browser from mixing versions, so it must be the file's.
+    for name, stem in ((script, "site"), *((file, f"models/{model}") for model, file in models.items())):
+        if name != f"{stem}-{hashlib.sha256(there[name]).hexdigest()[:DIGITS]}{Path(name).suffix}":
+            sys.exit(f"The name of {name} is not that of its content.")
     # A model's own files are its core and its firmware.
     asking = [model for model in PAGES if not [
-        name for name in json.loads(there[f"models/{model}.json"])["payload"]["files"] if "/" not in name and not name.endswith(".wasm")]]
+        name for name in json.loads(there[models[model]])["payload"]["files"] if "/" not in name and not name.endswith(".wasm")]]
     if asking:
         sys.exit(f"Built without firmware: {', '.join(asking)}")
-    write(output, {**{name: (data, changed[name]) for name, data in there.items()}, "README.txt": readme("site")})
+    files = {**{name: (data, changed[name]) for name, data in there.items()}, "README.txt": readme("site")}
+    files["SHA256SUMS"] = listing(files)
+    write(output, files)
 
 
 def pack_source(output, root=ROOT):

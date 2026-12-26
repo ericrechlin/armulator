@@ -362,6 +362,8 @@ def check_site(rom33, work):
         for model in there:
             if model != "prime":
                 page_test(f"{model} layouts on the site", sys.executable, "hp30b/tests/layout_test.py", "--model", model, "--site")
+        if len(there) > 1:
+            page_test("a new version of the site", sys.executable, "site/tests/update_test.py", "--models", ",".join([model for model in ("33s", "30b", *there) if model in there][:2]))
         page_test("loading the site", sys.executable, "lite/tests/loading_test.py", "--site", "--models", ",".join(there))
         page_test("a key let go as the page is left", sys.executable, "lite/tests/leave_test.py", "--models", ",".join(there))
         page_test("a calculator loaded while it is off", sys.executable, "lite/tests/off_test.py", "--models", ",".join(there))

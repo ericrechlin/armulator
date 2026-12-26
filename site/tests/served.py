@@ -9,6 +9,14 @@ from pathlib import Path
 SITE = Path(__file__).resolve().parents[2] / "build" / "site"
 
 
+def file_of(model, folder=SITE):
+    """The model's file on the site, whose name has the sum of its content; None if there is none."""
+    found = [path for path in (folder / "models").glob(f"{model}-*.json")]
+    if len(found) > 1:
+        raise SystemExit(f"{folder} has more than one {model}: python3 build.py site")
+    return found[0] if found else None
+
+
 def mark(model):
     """What the address says for a model."""
     return "#" + {"10bii": "10biiplus"}.get(model, model)
@@ -28,7 +36,7 @@ def serve(folder):
 @contextlib.contextmanager
 def site(*models):
     """The site's address while the block runs. The models must be in it."""
-    missing = [model for model in models if not (SITE / "models" / f"{model}.json").is_file()]
+    missing = [model for model in models if not file_of(model)]
     if missing:
         raise SystemExit(f"build/site has no {', '.join(missing)}: python3 build.py site")
     server = serve(SITE)
