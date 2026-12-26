@@ -10,6 +10,7 @@ test gets the instrumentation, when the calculator unpacks its scripts.
 """
 import argparse
 import base64
+import html
 import json
 import subprocess
 import sys
@@ -105,17 +106,14 @@ def run(browser, url, site, dpr, init, name):
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.route("**/lcd-test-frame", lambda route: route.fulfill(content_type="text/html",
-               body="<!doctype html><style>body{margin:0}iframe{border:none}</style>"))
+    # Load the child as part of the document. With a dynamically appended
+    # frame Firefox can still report just the parent when append returns.
+    outer = ('<!doctype html><style>body{margin:0}iframe{border:none}</style>'
+             f'<iframe width="900" height="950" src="{html.escape(url)}"></iframe>')
+    page.route("**/lcd-test-frame", lambda route: route.fulfill(content_type="text/html", body=outer))
     page.goto(url.split("#")[0].rsplit("/", 1)[0] + "/lcd-test-frame")
-    page.evaluate("""url => {
-        const frame = document.createElement("iframe");
-        frame.width = 900;
-        frame.height = 950;
-        frame.src = url;
-        document.body.append(frame);
-    }""", url)
-    frame = page.frames[-1]
+    frame = page.locator("iframe").element_handle().content_frame()
+    assert frame and frame.parent_frame == page.main_frame, (url, errors)
     frame.wait_for_function("""() => document.querySelector("#stage[data-running]") &&
         (globalThis.primeLite ?? globalThis.lite)?.booting() === false""", timeout=90000)
     assert frame.evaluate("devicePixelRatio") == dpr
