@@ -18,10 +18,11 @@ function setupOutput({ $ }, page) {
   };
   for (const name of ["pointerdown", "keydown"]) addEventListener(name, enableAudio, true);
 
-  function tone(halfPeriod, ticks) {
-    if (!sound.checked || context?.state !== "running" || !ticks) return;
+  /** Sounds one tone, not before the time `after`; returns when it ends. */
+  function tone(halfPeriod, ticks, after) {
+    if (!sound.checked || context?.state !== "running" || !ticks) return after;
     const oscillator = context.createOscillator(), volume = context.createGain();
-    const start = context.currentTime, end = start + ticks / 512;
+    const start = Math.max(context.currentTime, after), end = start + ticks / 512;
     oscillator.type = "square";
     oscillator.frequency.value = 32768 / (2 * halfPeriod);
     volume.gain.setValueAtTime(.035, start);
@@ -29,12 +30,15 @@ function setupOutput({ $ }, page) {
     oscillator.connect(volume).connect(context.destination);
     oscillator.start(start);
     oscillator.stop(end);
+    return end;
   }
 
   return events => {
+    // At a high speed one frame can hold several tones: one after the other.
+    let after = 0;
     for (let i = 0; i < events.length; i += 2) {
       const period = events[i], value = events[i + 1];
-      if (period) tone(period, value);
+      if (period) after = tone(period, value, after);
     }
   };
 }

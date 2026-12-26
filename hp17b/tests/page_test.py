@@ -134,6 +134,38 @@ class Page:
         self.context.close()
 
 
+def alarm_tones(browser, path):
+    """At 16 times the speed one frame holds several tones of an alarm: they sound one after the other."""
+    it = Page(browser, path, """
+      window.tones = [];
+      let frame = 0;
+      (function next() { frame++; requestAnimationFrame(next); })();
+      const { start, stop } = OscillatorNode.prototype;
+      OscillatorNode.prototype.start = function (at) { tones.push({frame, at}); return start.call(this, at); };
+      OscillatorNode.prototype.stop = function (at) { tones.at(-1).end = at; return stop.call(this, at); };
+    """)
+    # Set the clock to 9:08:50 PM and an appointment for 9:09 PM.
+    it.type("1")
+    # Without a sound card Firefox starts its audio only after a dialog.
+    it.page.evaluate("confirm('Start the audio')")
+    it.press(32, 32, 27, 11, 32, 3, 3)
+    it.type("4.032008")
+    it.press(0)
+    it.type("21.0850")
+    it.press(1, 11, 1, 0)
+    it.type("21.09")
+    it.press(1, 11, 11)
+    it.page.evaluate("tones.length = 0")
+    it.speed(6)
+    it.page.wait_for_timeout(6000)
+    tones = it.page.evaluate("tones")
+    pairs = [(a, b) for a, b in zip(tones, tones[1:]) if a["frame"] == b["frame"]]
+    over = [pair for pair in pairs if pair[1]["at"] < pair[0]["end"] - 1e-6]
+    print("alarm tones", len(tones), "in the frame of the one before", len(pairs), "over it", len(over), flush=True)
+    assert len(tones) >= 10 and pairs and not over
+    it.close()
+
+
 def changed_part(browser, path):
     """Only the part of the glass that changed is drawn again: the picture is the one that is drawn afresh."""
     for ratio in (1, 1.25, 3):
@@ -522,5 +554,6 @@ if __name__ == "__main__":
             with engine.launch() as browser:
                 keyboard(browser, args.page.resolve(), folder)
                 changed_part(browser, args.page.resolve())
+                alarm_tones(browser, args.page.resolve())
                 run(browser, args.page.resolve(), folder)
     print("17bII+ Lite passed in both browsers")
