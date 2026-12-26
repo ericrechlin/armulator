@@ -22,7 +22,7 @@ from served import file_of, mark, site  # noqa: E402
 PAGES = {"prime": "prime", "39gii": "39gii", "35s": "35s", "33s": "33s", "30b": "30b", "20b": "20b", "10bii": "10biiplus"}
 OPTIONAL = ("17b", "300s", "300splus")
 PAGES.update({m: m for m in OPTIONAL})
-SMART = {"35s", "33s", "30b", "20b", "10bii", *OPTIONAL}
+SMART = {"35s", "33s", "30b", "20b", "10bii"}
 # A block of dots in the screen's own units: its first dot, the dots across and down, from dot to dot.
 SCIENTIFIC = {"x": (91 + 24.9 * 6 - 72) * 3, "y": (197 - 116) * 3, "across": 5, "down": 7, "pitch": [9, 17.7], "screen": [1164, 396]}
 FINANCIAL = {"x": (396 - 280) * 2 / 3, "y": (508 - 450) * 2 / 3, "across": 43, "down": 6, "pitch": [14.6, 16.8], "screen": [1170, 310]}

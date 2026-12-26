@@ -194,7 +194,7 @@ function createModel(host) {
       return true;
     },
     timing: calc => ({time: calc.seconds, clock: MODEL.hz}),
-    zoom: "smart", dots: [10,10], paint, redraw: draw, clear,
+    dots: [10,10], paint, redraw: draw, clear,
     // Automatic power-off changes the saved calculator without a keypress.
     blank: () => PAPER, off: calc => calc.off, version: calc => Number(calc.off),
     placed() { $("lcd").style.borderRadius = "1.8% / 4.5%"; },
