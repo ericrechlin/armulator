@@ -17,9 +17,7 @@ def main():
     data = (build.OUT / name).read_bytes()
     if "rom.bin" not in build.payload_of(data.decode())["files"]:
         sys.exit("The page has no firmware.")
-    changed = times.newest(*times.SHARED, "hp17b", "hp35s/core", "hp35s/tools/firmware.py",
-                           "hp30b/tools", *times.FONTS, "prime/faces/tools/symbols.py", *times.LEFT_OUT,
-                           ":(exclude)hp17b/pack.py", ":(exclude)hp17b/README.txt")
+    changed = times.page("17b")
     files = {name: (data, changed), "LICENSE": ((ROOT / "LICENSE").read_bytes(), times.newest("LICENSE")),
              "README.txt": ((HERE / "README.txt").read_bytes(), times.newest("hp17b/README.txt"))}
     files["SHA256SUMS"] = pack.listing(files)

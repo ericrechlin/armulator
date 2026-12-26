@@ -22,6 +22,8 @@ MODELS = {
     "30b": ["hp30b", "armcpu", ":(exclude,glob)hp30b/faces/20b*.face"],
     "20b": ["hp30b", "armcpu", ":(exclude,glob)hp30b/faces/30b*.face"],
     "10bii": ["hp10bii", "cortexm", *FONTS, "hp30b/tools"],
+    "17b": ["hp17b", "hp35s/core", "hp35s/tools/firmware.py", "hp30b/tools", *FONTS,
+            "prime/faces/tools/symbols.py", ":(exclude)hp17b/pack.py", ":(exclude)hp17b/README.txt"],
 }
 
 

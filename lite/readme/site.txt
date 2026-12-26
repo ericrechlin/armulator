@@ -1,6 +1,7 @@
 Modern Emulators, the web site
 
-One page with seven calculators: HP Prime, 39gII, 35s, 33s, 30b, 20b and 10bII+.
+One page with the HP Prime, 39gII, 35s, 33s, 30b, 20b and 10bII+.
+The HP 17bII+ is also available when built with its firmware.
 It has to come from a web server; opened as a file it does not work. Put all
 files, with the folder models, together into a folder of the server.
 
@@ -13,9 +14,19 @@ http://localhost:8000 in a browser:
 
     python3 -m http.server
 
+With the site on your computer you can use it without an Internet connection.
+Keep the local server running when opening the page or changing calculators.
+
 Choose the calculator at the top left, or by the address: #prime, #39gii, #35s,
 #33s, #30b, #20b, #10biiplus. The visitor's browser keeps each calculator. It
 belongs to the address: put a new version in the same place.
+
+If the HP 17bII+ is in the list, its address ends in #17biiplus. Rotate
+turns it sideways. F1 through F6 press the menu keys. See Keyboard labels
+for the other keys. Paste accepts arithmetic such as 3.5*2=. Press P to
+print the calculator line. Open Printer and use Save Text before leaving
+the page. In Settings you can mute beeps and save and open .17bstate files
+shared with the 17bII+ Lite page.
 
 License: GNU General Public License, version 2 or later, see LICENSE; About in
 the page names the parts with terms of their own.

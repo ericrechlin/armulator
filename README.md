@@ -11,6 +11,7 @@ Version 1.1.
 | HP 39gII | `hp39gii/` | HP's `firmware.sb`, which the build fetches from hpcalc.org |
 | HP 30b | `hp30b/` | HP's ROM, which the build fetches from hpcalc.org |
 | HP 20b | `hp30b/` | HP's ROM, which the build fetches from hpcalc.org |
+| HP 17bII+ | [hp17b/](hp17b/README.md) | Your copy of the firmware or HP Virtual Calculator ZIP |
 | HP 10bII+ | `hp10bii/` | The version of the firmware by José González Divassón that adds RPN, which the build fetches from hpcalc.org |
 | HP 35s | `hp35s/` | HP's program image, which the build fetches from hpcalc.org |
 | HP 33s | `hp33s/`, `hp35s/` | HP's program image, which the build fetches from hpcalc.org |
@@ -48,6 +49,7 @@ PATH, or `EMSDK`).
     python3 build.py 39gii                     # build/39gii.html
     python3 build.py 30b                       # build/30b.html
     python3 build.py 20b                       # build/20b.html
+    python3 build.py 17b --rom FILE            # build/17b.html
     python3 build.py 10bii                     # build/10biiplus.html
     python3 build.py 35s                       # build/35s.html
     python3 build.py 33s                       # build/33s.html
@@ -55,10 +57,11 @@ PATH, or `EMSDK`).
 This also works from the source package, without git. `lite/pack.py` and `check.py` need the
 repository with its history.
 
-All seven pages in one ZIP, `build/modern-emulators-1.1-lite.zip`, with a README.txt, the
+The seven pages with downloadable firmware in one ZIP, `build/modern-emulators-1.1-lite.zip`, with a README.txt, the
 license and SHA256SUMS:
 
     python3 lite/pack.py                       # builds them first; --built packs what is in build/
+    python3 hp17b/pack.py                      # packs the 17bII+ page once built, separately
 
 `--site` packs the web site below into `build/modern-emulators-1.1-site.zip` instead, and `--source`
 every file of the last commit into `build/modern-emulators-1.1-source.zip`. Each file in
@@ -68,7 +71,9 @@ them has the date and time of its last change: the newest commit among the files
 
     python3 build.py site
 
-writes `build/site/`: one page with every calculator, to be put on a web server
+writes `build/site/` with the same seven models. Add `--rom17b FILE` to include
+the HP 17bII+ at `#17biiplus`. To build and pack all eight together, use
+`python3 lite/pack.py --site --rom17b FILE`. The web page needs a web server
 (it does not work from a file). Choose the model at the top left; its core and
 firmware are loaded only then, from `models/`. The names of the script and of the models' files
 have a sum of their content, so a browser never mixes two versions: a new version goes over the old
@@ -77,7 +82,7 @@ model after the `#`: `#35s`, `#10biiplus`. The name at the top left is that of t
 the page is in. Drag the calculator's lower right corner to resize it, with Ctrl to any
 shape; a double click on it fits it to the window. Each model's state is kept in the
 browser separately. Each calculator there is the one of its single-file page,
-with the same core, face and keys. The build needs what the six pages need, the
+with the same core, face and keys. The build needs what the individual pages need, the
 Prime's files included.
 
 To try it on your own computer:
@@ -86,9 +91,9 @@ To try it on your own computer:
 
 ## Check
 
-    python3 check.py [prime|39gii|30b|10bii|35s|33s|site] [--firmware firmware.sb]
+    python3 check.py [prime|39gii|30b|10bii|17b|35s|33s|site] [--firmware firmware.sb]
                      [--rom30b HP30B.bin] [--rom20b HP20B.bin] [--rom33s FILE]
-                     [--release] [--jobs N]
+                     [--rom17b FILE] [--release] [--jobs N]
 
 builds, runs the cores' tests and the pages' tests in Chromium and Firefox
 (Playwright), looks for names and paths of the person building, and prints how
@@ -96,7 +101,7 @@ long each step took. The pages' tests run side by side, `--jobs` at a time
 (8 unless you say, and never more than there are processors); those that measure time
 run last, one by one. `--release` also builds each model again from a
 fresh clone; run it before a release. Without a model it checks all seven and the web
-page. It ends with "All checks passed." only if everything asked for was tested; if a
+page, plus the HP 17bII+ when you supply `--rom17b FILE`. It ends with "All checks passed." only if everything asked for was tested; if a
 firmware or anything else was missing, it says "NOT COMPLETE", names it, and the
 exit code is not 0.
 

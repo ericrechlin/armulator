@@ -1,7 +1,7 @@
-# HP 17bII+ Lite
+# HP 17bII+
 
-The single-file version builds separately from the other calculators and
-the web site. Supply your copy of the HP Virtual Calculator ZIP, its
+Both the standalone page and the web site use the same calculator.
+Supply your copy of the HP Virtual Calculator ZIP, its
 `Models/17BIII.sml`, the model's memory file or the 256 KiB program
 image. The build checks the image by SHA-256. It does not download or run
 the simulator.
@@ -17,6 +17,26 @@ The last command needs Python Playwright with Chromium and Firefox.
 Add `--shots DIR` to keep pictures. To pack the page, use
 `python3 hp17b/pack.py` in a full checkout. The resulting
 `build/hp17bii-plus-lite.zip` includes the firmware.
+
+## Web site
+
+Build just this model, run the release check or serve the result locally
+with the following commands.
+
+    python3 build.py site --models 17b --rom17b FILE
+    python3 check.py 17b --rom17b FILE --release
+    python3 -m http.server -d build/site
+
+Open <http://localhost:8000/#17biiplus>. The calculator works offline
+while the local server supplies the files. To include the other models,
+follow the main README for the Prime's files and run
+`python3 lite/pack.py --site --rom17b FILE`.
+
+The site remembers one calculator per model at its address. In Settings,
+Save state as and Open state exchange `.17bstate` files with Lite. Printer
+shows the text sent by PRT. Save Text keeps a copy of that roll before
+you switch models. Keyboard labels shows the keys, and About has a
+short guide and the licenses.
 
 ## Hardware
 

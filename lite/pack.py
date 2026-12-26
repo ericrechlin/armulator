@@ -6,6 +6,7 @@ build/modern-emulators-VERSION-site.zip, or the sources into build/modern-emulat
     python3 lite/pack.py                         builds the seven pages, then packs them
     python3 lite/pack.py --built                 packs the pages that are in build/ already
     python3 lite/pack.py --site                  the same for the web site (build/site/)
+    python3 lite/pack.py --site --rom17b FILE    include the HP 17bII+ on the site
     python3 lite/pack.py --site --built
     python3 lite/pack.py --source                the sources; builds nothing
 
@@ -92,22 +93,25 @@ def named(index):
     return script[1], {model["id"]: model["file"] for model in json.loads(models[1])}
 
 
-def pack_site(folder, output):
+def pack_site(folder, output, require17b=False):
     """Write the ZIP `output` from the web site in `folder`."""
     there = {path.relative_to(folder).as_posix(): path.read_bytes() for path in folder.rglob("*") if path.is_file()}
     if "index.html" not in there:
         sys.exit(f"No index.html in {folder.name}/")
     script, models = named(there["index.html"].decode())
-    changed = {"index.html": times.site_index(PAGES), script: times.newest("site/site.js"), "LICENSE": times.newest("LICENSE"),
-               **{file: times.site_model(model) for model, file in models.items() if model in PAGES}}
-    if set(there) != set(changed) or set(models) != set(PAGES):
-        sys.exit(f"Not as the site is built: {', '.join(sorted(set(there) ^ set(changed) | set(models) ^ set(PAGES)))}")
+    expected = set(PAGES)
+    if require17b or "17b" in models:
+        expected.add("17b")
+    changed = {"index.html": times.site_index(expected), script: times.newest("site/site.js"), "LICENSE": times.newest("LICENSE"),
+               **{file: times.site_model(model) for model, file in models.items() if model in expected}}
+    if set(there) != set(changed) or set(models) != expected:
+        sys.exit(f"Not as the site is built: {', '.join(sorted(set(there) ^ set(changed) | set(models) ^ expected))}")
     # The sum in a name keeps a browser from mixing versions, so it must be the file's.
     for name, stem in ((script, "site"), *((file, f"models/{model}") for model, file in models.items())):
         if name != f"{stem}-{hashlib.sha256(there[name]).hexdigest()[:DIGITS]}{Path(name).suffix}":
             sys.exit(f"The name of {name} is not that of its content.")
     # A model's own files are its core and its firmware.
-    asking = [model for model in PAGES if not [
+    asking = [model for model in models if not [
         name for name in json.loads(there[models[model]])["payload"]["files"] if "/" not in name and not name.endswith(".wasm")]]
     if asking:
         sys.exit(f"Built without firmware: {', '.join(asking)}")
@@ -134,7 +138,10 @@ def main():
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--rom33s", type=Path, help="your copy of the 33s's firmware, instead of fetching it")
     source.add_argument("--built", action="store_true", help="build nothing")
+    parser.add_argument("--rom17b", type=Path, help="your 17bII+ firmware for the site")
     arguments = parser.parse_args()
+    if arguments.rom17b and (not arguments.site or arguments.built):
+        parser.error("--rom17b is for building with --site")
     if arguments.source:
         OUT.mkdir(exist_ok=True)
         pack_source(OUT / f"{NAME}-source.zip")
@@ -142,9 +149,11 @@ def main():
     if not arguments.built:
         for model in ["site"] if arguments.site else PAGES:
             given = ["--rom33s", str(arguments.rom33s.resolve())] if arguments.rom33s and model in ("33s", "site") else []
+            if arguments.rom17b:
+                given += ["--rom17b", str(arguments.rom17b.resolve())]
             subprocess.run([sys.executable, str(ROOT / "build.py"), model, *given], check=True)
     if arguments.site:
-        pack_site(OUT / "site", OUT / f"{NAME}-site.zip")
+        pack_site(OUT / "site", OUT / f"{NAME}-site.zip", require17b=bool(arguments.rom17b))
     else:
         pack(OUT, OUT / f"{NAME}-lite.zip")
 
