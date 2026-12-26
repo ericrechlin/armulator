@@ -53,10 +53,10 @@ function createModel(host) {
       c.scale(K, K);
       c.fillStyle = INK;
       marks(c, shown);
-      for (let line = 0; line < 2; line++) {
-        host.dots(c, { x: 16, y: 52 + 55 * line, columns: COLS, rows: line ? 7 : 8, pitch: [4.06, 6.2],
-          size: [3.76, 5.86], grid }, (x, y) => shown[(9 * line + y) * COLS + x]);
-      }
+      // Menu labels start one dot below the second text line. Keep row
+      // eight too: TOTAL and the Solver use both full character rows.
+      host.dots(c, { x: 16, y: 52, columns: COLS, rows: 16, pitch: [4.06, 6.2],
+        size: [3.76, 5.86], grid }, (x, y) => shown[y * COLS + x]);
     }
     c.restore();
   }
@@ -68,10 +68,10 @@ function createModel(host) {
     for (let cell = 0; cell < 22; ++cell) {
       const cols = Array.from({ length: 5 }, (_, i) => {
         let bits = 0;
-        for (let y = 0; y < (row ? 7 : 8); y++) bits |= shown[(row + y) * COLS + 6 * cell + i] << y;
+        for (let y = 0; y < 8; y++) bits |= shown[(row + y) * COLS + 6 * cell + i] << y;
         return bits;
       });
-      if (cols.every(b => b === 0 || b === 127) && cols.every(b => b === cols[0])) { result += " "; continue; }
+      if (cols.every(b => b === 0 || b === 127 || b === 255) && cols.every(b => b === cols[0])) { result += " "; continue; }
       let glyph = "?";
       for (let c = 33; c <= 95; ++c) {
         const index = 0x3e2cf + 2 * rom[0x3e7a9 + c - 30];
@@ -253,7 +253,7 @@ function createModel(host) {
     hooks: () => ({
       press: code => page.tap(code),
       paste: text => paste.type(text),
-      text: (row = 0) => text(host.calc().display(), row ? 9 : 0),
+      text: (row = 0) => text(host.calc().display(), row ? 8 : 0),
       dots: () => {
         const d = host.calc().display();
         return Array.from({ length: 16 }, (_, y) => d.slice(y * COLS, (y + 1) * COLS).join(""));

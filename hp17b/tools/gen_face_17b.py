@@ -47,7 +47,7 @@ def keys():
 
 
 PALETTE = G.MODELS["30b"]
-BRUSH = " texture brushed 90 13 2 17 phase shared"
+BRUSH = " texture brushed 90 9 1 17 phase shared"
 
 
 def case(f):
@@ -64,8 +64,9 @@ def case(f):
              (399, "#e5e6e8"), (402, "#797d83"), (419, "#afb3b9"), (480, "#c7cbd1"),
              (665, "#b6bbc1"), (870, "#9b9fa8"), (1060, "#868b95"), (1230, "#838893"),
              (1281, "#686c77"), (1294, "#d2d5db"), (1308, "#c3c6cd")]
+    # Let the next band cover the antialiased lower edge at fractional zoom.
     for (top, color), (bottom, under) in zip(bands, bands[1:]):
-        f.shade(24, top, 656, bottom - top, color, under, clauses=BRUSH)
+        f.shade(24, top, 656, min(1308, bottom + 3) - top, color, under, clauses=BRUSH)
     f.across(24, 18, 260, 1256, "#ffffff36", "#ffffff00")
     f.across(420, 18, 260, 1256, "#10141a00", "#10141a19")
     f.across(24, 1, 16, 1306, "#13151870", "#13151800")

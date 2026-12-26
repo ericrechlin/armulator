@@ -208,7 +208,11 @@ def run(browser, path, dest):
     for n in (28, 29, 30):
         keys(n, 12)
     keys(5)
-    check("sum", "6.00")
+    total = page.evaluate("lite.text(1)")
+    print("SUM lower line", repr(total), flush=True)
+    assert "6.00" in total
+    page.locator("#face").screenshot(path=dest / "sum.png")
+    keys(32)
     keys(27, 11, 32, 27, 9, 4)
     check("RPN", "RPN MODE")
     keys(11, 32)
@@ -218,6 +222,7 @@ def run(browser, path, dest):
     keys(4, 3, 0, 0, 36, 0, 1, 35, 0, 2, 12)
     check("new equation", "A+B=C")
     keys(0, 28, 0, 29, 1, 2)
+    wait("lite.text().includes('C=3.00')")
     check("solve", "C=3.00")
     # Use real pointer events, including on the double-width INPUT key.
     def keypad(layout):
