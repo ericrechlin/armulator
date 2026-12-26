@@ -98,6 +98,26 @@ def run(browser, path, dest):
     wait("!document.querySelector('#settings').open")
     ready()
     check("Open State", "3.00")
+    # Reset uses the same processor, so comparing calculator objects alone
+    # cannot identify a clipboard request from before the power cycle.
+    page.evaluate("""() => {
+      Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+        readText: () => new Promise((ok, fail) => {
+          window.deliver = denied => denied ? fail(new Error('denied')) : ok('19=');
+        })
+      }});
+    }""")
+    for denied in (False, True):
+        page.click("#paste")
+        page.click("#settings-link")
+        page.click("#restart")
+        ready()
+        page.evaluate("denied => deliver(denied)", denied)
+        page.wait_for_timeout(800)
+        ready()
+        assert not page.locator("#paste-dialog").is_visible()
+        check("late clipboard rejection" if denied else "late paste after reset", "3.00")
+    page.evaluate("delete navigator.clipboard")
     keys(27, 32)
     assert page.evaluate("lite.off()")
     keys(28)

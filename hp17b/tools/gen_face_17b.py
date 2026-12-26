@@ -104,6 +104,9 @@ def label(f, cx, cy, size, value, color, bg):
             f.line(cx + dx, cy + 5, cx, cy - 5, 3.6, color)
     elif value in ("(", ")"):
         G.symbol(f, G.S.LPAREN if value == "(" else G.S.RPAREN, cx, cy, size * .82, color, bg)
+    elif value == "sqrt":
+        G.symbol(f, G.SQRT_LONG, cx, cy, size * .84, color, bg)
+        G.symbol(f, G.S.X, cx + 6, cy + 2, size * .48, color, bg)
     elif value == "R down":
         f.text(cx - 6, cy, size, color, "R", "medium")
         f.fill(cx + 4, cy - 6, 4, 9, color)

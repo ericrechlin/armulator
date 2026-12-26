@@ -64,13 +64,25 @@ function setupPaste(host, page) {
   $("paste").onclick = async () => {
     if (active) { cancel(); return; }
     const calc = host.calc();
+    if (!calc || host.booting() || calc.off) return;
+    // Reset reuses the processor. Invalidate the pending request even
+    // when the current calculator has the same identity as before.
+    const request = active = {};
+    $("paste").setAttribute("aria-pressed", "true");
+    let text;
     try {
-      const text = await navigator.clipboard.readText();
-      if (calc === host.calc()) await type(text);
+      text = await navigator.clipboard.readText();
     } catch {
+      if (request !== active) return;
+      cancel();
+      if (calc !== host.calc()) return;
       $("paste-text").value = "";
       $("paste-dialog").showModal();
+      return;
     }
+    if (request !== active) return;
+    cancel();
+    if (calc === host.calc()) await type(text);
   };
   $("paste-type").onclick = () => { $("paste-dialog").close(); type($("paste-text").value); };
   addEventListener("paste", event => {
