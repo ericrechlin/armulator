@@ -133,6 +133,17 @@ def run(browser, path, dest):
 
     page.goto(path.as_uri())
     ready()
+    # At fractional Fit sizes the subpixel gaps need area coverage. Letting
+    # the browser shrink the large source canvas can lose entire grid lines.
+    page.set_viewport_size({"width": 454, "height": 1024})
+    wait("""(() => {
+        const lcd = document.getElementById("lcd"), box = lcd.getBoundingClientRect();
+        return lcd.width < 400 && Math.abs(lcd.width - box.width * devicePixelRatio) < 1 &&
+               Math.abs(lcd.height - box.height * devicePixelRatio) < 1;
+    })()""")
+    page.locator("#lcd").screenshot(path=dest / "fit.png")
+    page.set_viewport_size({"width": 940, "height": 1420})
+    ready()
     page.locator("#face").screenshot(path=dest / "main.png")
     print("main", page.evaluate("lite.text()"), flush=True)
     boxes = page.evaluate("lite.keys()")
@@ -346,8 +357,22 @@ def run(browser, path, dest):
     page.click("#keyboard")
     page.locator("#face").screenshot(path=dest / "labels.png")
     page.click("#keyboard")
+
+    def row_offsets(height):
+        positions = {key["code"]: key["y"] for key in page.evaluate("lite.keys()")}
+        scale = height / page.evaluate("document.getElementById('face').height")
+        return [(positions[code] - positions[0]) * scale for code in (6, 12, 17, 22, 27, 32)]
+
+    full_rows = row_offsets(1308)
     page.click("#compact-button")
     page.wait_for_timeout(400)
+    compact_rows = row_offsets(1038)
+    assert all(abs(a-b) <= 2 for a, b in zip(full_rows, compact_rows)), (full_rows, compact_rows)
+    assert page.evaluate("""() => {
+        const face = document.getElementById("face"), c = face.getContext("2d");
+        return [1, face.width - 2].every(x => [1, face.height - 2].every(y =>
+            c.getImageData(x, y, 1, 1).data[3] === 255));
+    }""")
     page.locator("#face").screenshot(path=dest / "compact.png")
     keypad("Compact")
     page.click("#compact-button")

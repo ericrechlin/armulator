@@ -170,6 +170,7 @@ function createModel(host) {
   return {
     namespace: "17b-lite", face: "17b", stateName: "hp-17b", stateExtension: "17bstate",
     screen: [W, H], dots: [4.06 * K, 6.2 * K],
+    areaScaled: true,
     blank: () => PAPER, clear: c => glass(c, null), redraw: c => glass(c, last), paint,
     placed() { $("lcd").style.borderRadius = `${8 * $("lcd").getBoundingClientRect().width / 564}px`; },
     async load() {

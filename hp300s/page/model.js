@@ -167,6 +167,7 @@ function createModel(host) {
 
   return {
     namespace: MODEL.name + "-lite", face: MODEL.name, screen: [WIDTH, HEIGHT],
+    areaScaled: true,
     stateName: "hp-" + MODEL.name, stateExtension: MODEL.name + "state",
     async load() {
       module = await WebAssembly.compile(await host.asset("core.wasm"));

@@ -372,6 +372,7 @@ function createModel(host) {
   return {
     namespace: `${NAME}-lite`,
     screen: [WIDTH, HEIGHT],
+    areaScaled: true,
     get face() { return overlay ? `${NAME}-overlay` : NAME; },
     stateName: `hp-${NAME}`,
     stateExtension: `${NAME}state`,
