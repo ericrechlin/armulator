@@ -66,8 +66,10 @@ def run(browser, url, lite, dest):
         if missed:
             incorrect.append((page.evaluate("lite.text()"), len(missed), missed[:10]))
 
-    def enter(keys):
+    def enter(keys, clear=0):
         page.locator("#face").focus()
+        for _ in range(clear):
+            page.keyboard.press("Delete")
         page.keyboard.type(keys)
         ready()
 
@@ -119,7 +121,7 @@ def run(browser, url, lite, dest):
     page.fill("#paste-text", "7 × 8 =")
     page.click("#paste-type")
     result("56.00")
-    enter("p")
+    enter("'")
     wait("document.querySelector('#printer').hasAttribute('data-unread')")
     page.click("#printer")
     wait("document.querySelector('#paper').textContent.includes('56.00')")
@@ -140,7 +142,7 @@ def run(browser, url, lite, dest):
     page.keyboard.press("Escape")
     print("offline keyboard, Paste, Printer and notices passed", flush=True)
 
-    enter("c1/0=")
+    enter("1/0=", clear=1)
     result("ERROR")
     wait("notes.length > 0")
     page.click("#settings-link")
@@ -155,10 +157,10 @@ def run(browser, url, lite, dest):
     page.uncheck("#grid")
     page.click("#settings-link")
     page.evaluate("notes.length = 0")
-    enter("cc1/0=")
+    enter("1/0=", clear=2)
     result("ERROR")
     assert page.evaluate("notes.length === 0")
-    enter("cc7+2=")
+    enter("7+2=", clear=2)
     result("9.00")
     save("site.17bstate")
     context.set_offline(False)
