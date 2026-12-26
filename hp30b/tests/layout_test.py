@@ -130,19 +130,22 @@ async def start(browser, arguments, **options):
     return page, errors
 
 
-async def rpn(page, arguments):
+async def rpn(browser, arguments):
     """RPN mode has a face with legends of its own, in every layout: the blue shift and ON go to the next mode."""
     async def press(code):
         key = next(key for key in await page.evaluate(KEYS_AT) if key["code"] == code)
         await page.mouse.click(key["x"], key["y"], delay=100)
         await page.wait_for_timeout(300)
-    await page.reload()                      # every key was pressed: from the memory as it is, but with nothing half typed
-    await page.wait_for_selector("#stage[data-running]", timeout=90000)
-    await page.wait_for_timeout(500)
+    # A reload keeps the keys still to be read from the layout checks. Start a new
+    # calculator in the same layout so that blue shift and ON are its first keys.
+    page, errors = await start(browser, arguments, viewport=DESKTOP)
+    check("the new calculator has the last layout", await turn(page, *layouts(arguments)[-1]))
+    await until(page, "lite.waiting()")
+    check("the calculator starts without the RPN legends", await page.evaluate("lite.face()") == "10b")
     drawn = "() => { const c = document.getElementById('face'); return c.toDataURL(); }"
+    before = await page.evaluate(drawn)
     for _ in range(6):
         if await page.evaluate("lite.face()") != "10b-rpn":
-            before = await page.evaluate(drawn)
             await press(20)
             await press(35)
             await page.wait_for_timeout(1500)
@@ -150,6 +153,8 @@ async def rpn(page, arguments):
     check("RPN mode's legends are there in this layout too", await page.evaluate("lite.face()") == "10b-rpn"
           and await page.evaluate(drawn) != before and shown["turned"] == arguments.site and shown["compact"], str(shown))
     await every_key(page, "10bii", f"{called(*layouts(arguments)[-1])}, with RPN mode's legends")
+    check("no page error in the RPN test", not errors, str(errors))
+    await page.context.close()
 
 
 async def number(page):
@@ -199,8 +204,6 @@ async def session(playwright, engine, arguments):
         kept = await page.evaluate(SHOWN)
         check("the programming overlay keeps the layout", kept["turned"] == arguments.site and kept["compact"])
         await every_key(page, model, f"{called(*layouts(arguments)[-1])}, with the programming overlay")
-    if model == "10bii":
-        await rpn(page, arguments)
     if arguments.site:
         await until(page, f"localStorage.getItem('armulator:orientation:{model}') === 'landscape'")
     await until(page, "Object.entries(localStorage).some(([k, v]) => k.endsWith(':compact') && v === '1')")
@@ -210,6 +213,8 @@ async def session(playwright, engine, arguments):
     check(f"after a reload it is still {'landscape and ' if arguments.site else ''}Compact", again["turned"] == arguments.site and again["compact"], str(again))
     check("no page error", not errors, str(errors))
     await page.context.close()
+    if model == "10bii":
+        await rpn(browser, arguments)
     if shots and engine == "chromium":
         for scheme in ("light", "dark"):
             for device, size in (("desktop", None), ("phone", True)):
