@@ -5,6 +5,7 @@ import argparse
 import sys
 import tempfile
 import time
+from datetime import datetime
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -253,6 +254,19 @@ def run(browser, url, lite, dest):
             page.click("#compact-button")
         page.click("#rotate")
         page.wait_for_timeout(400)
+    # The clock has the computer's time, also in a calculator that is opened again.
+    page.evaluate("[27, 11, 32, 3].forEach(code => lite.press(code))")
+    for opened in range(2):
+        ready()
+        page.wait_for_timeout(1500)
+        shown = page.evaluate("lite.text()")
+        off = datetime.strptime(shown + "M", "%a %m/%d/%y %I:%M:%S%p") - datetime.now()
+        assert abs(off.total_seconds()) < 2, (shown, off)
+        if not opened:
+            wait("!lite.unsaved()")
+            page.goto("about:blank")
+            page.wait_for_timeout(3000)
+            page.goto(url + "#17bII+")
     page.goto(lite.as_uri())
     ready()
     restore("site.17bstate")

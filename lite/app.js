@@ -813,15 +813,13 @@
     if (!unsaved || saving || saveFailed || pressed.size || finger !== null) return;
     if (performance.now() - inputAt > 300 && waiting) save();
   }, 100);
-  // A model whose own clock has run on without a key has something new to save, too.
-  const leaving = () => { if (unsaved || screenChanged && inputAt || calc && model.clockRuns?.(calc)) save(); };
   addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       releaseAll();
-      leaving();
+      if (unsaved || screenChanged && inputAt) save();
     } else if (calc) model.tick?.(calc);
   });
-  addEventListener("pagehide", leaving);
+  addEventListener("pagehide", () => { if (unsaved || screenChanged && inputAt) save(); });
   addEventListener("beforeunload", event => {
     // Ask only while something typed is not yet stored, and can be.
     if (!readOnly && !crashed && !frozen() && (unsaved && inputAt || saving)) {

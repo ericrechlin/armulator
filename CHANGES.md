@@ -4,7 +4,8 @@
 
 Three calculators are new, each as a page of its own and on the web site:
 
-* **HP 17bII+**, with its tones. On the web site it also prints, on a drawn HP 82240B with paper to tear off or save.
+* **HP 17bII+**, with its tones and its appointments. Its clock always shows the computer's date
+  and time. On the web site it also prints, on a drawn HP 82240B with paper to tear off or save.
 * **HP SmartCalc 300s** and **HP 300s+**.
 
 The calculators, settings and files saved with version 1.0 open in this one.

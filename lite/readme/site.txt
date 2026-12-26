@@ -29,8 +29,10 @@ calculator line. Printer shows the HP 82240B. Use Save PNG or
 Save text to keep the roll before changing models or leaving the page.
 In Settings you can mute beeps and save and open .17bstate files
 shared with the 17bII+ Lite page.
-Its clock stops while the page is closed or in the background. Set it again when
-you need it.
+Its clock always shows the computer's date and time, also after a pause. A time
+you set on the calculator lasts only until the page corrects it, at once. When
+you return, an appointment due in the current minute rings. Missed appointments
+from earlier minutes appear as past due.
 
 On the HP SmartCalc 300s and HP 300s+ press Escape for ON, Delete
 for AC and Enter for equals. Press SHIFT then AC to switch off. On the 300s+ use SHIFT Simp or type

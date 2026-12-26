@@ -176,107 +176,455 @@ def pasted(browser, path):
     print(f"{len(table)} pasted numbers and calculations are exact, 19 refused", flush=True)
 
 
-def clock(browser, path):
-    """The calculator's clock goes on where the page was left, also when no key was pressed since it was opened."""
-    it = Page(browser, path)
-    it.press(27, 11, 32, 3, 3)   # TIME, SET
-    it.type("4.032008")
-    it.press(0)
-    it.type("21.0850")
-    it.press(1)
-    it.press(11, 1, 0)           # an appointment at 9:09
-    it.type("21.09")
-    it.press(1, 11, 11)
-    first = it.page
+# A computer clock that the test sets, frames that it can hold back as in a hidden tab, and the running core.
+COMPUTER = """{
+    const Real = Date;
+    window.ahead = AHEAD;
+    window.Date = class extends Real {
+        constructor(...given) { given.length ? super(...given) : super(Real.now() + window.ahead); }
+        static now() { return Real.now() + window.ahead; }
+    };
+    const frame = window.requestAnimationFrame.bind(window);
+    let held = [];
+    window.hidden = false;
+    window.requestAnimationFrame = next => window.hidden ? held.push(next) : frame(next);
+    window.show = () => { window.hidden = false; for (const next of held.splice(0)) frame(next); };
+    const { instantiate } = WebAssembly;
+    WebAssembly.instantiate = async (...given) => {
+        const made = await instantiate.apply(WebAssembly, given);
+        if (made.exports?.output && made.exports?.off) window.core = made.exports;
+        return made;
+    };
+}"""
+TIME = (27, 11, 32, 3)   # MAIN, TIME
 
-    def time_shown():
-        return datetime.strptime(it.text() + "M", "%a %m/%d/%y %I:%M:%S%p")
 
-    def saved():
-        return int(it.page.evaluate("document.getElementById('stage').dataset.saved ?? 0"))
+class Clocked(Page):
+    """A page on a computer with a clock of its own, which stands at `now` when the page opens."""
+    def __init__(self, browser, path, now, init="", **options):
+        self.path = path
+        self.at(now, False)
+        super().__init__(browser, path, COMPUTER.replace("AHEAD", str(self.ahead)) + init, **options)
 
-    def settled():
+    def at(self, now, live=True):
+        """Set the computer's clock."""
+        self.ahead = round((now - datetime.now()).total_seconds() * 1000)
+        if live:
+            self.page.evaluate("ahead => { window.ahead = ahead; }", self.ahead)
+
+    def now(self):
+        return datetime.now() + timedelta(milliseconds=self.ahead)
+
+    def shown(self):
+        return datetime.strptime(self.text() + "M", "%a %m/%d/%y %I:%M:%S%p")
+
+    def right(self, within=5):
+        """The clock on the glass gets to the computer's second."""
+        end = time.monotonic() + within
+        while True:
+            text = self.text()
+            try:
+                off = abs((self.shown() - self.now()).total_seconds())
+            except ValueError:
+                off = None
+            if off is not None and off < 1.3:
+                return
+            assert time.monotonic() < end, (text, self.now())
+            self.page.wait_for_timeout(30)
+
+    def settled(self):
         end = time.monotonic() + 15
-        while it.page.evaluate("lite.unsaved()"):
+        while self.page.evaluate("lite.unsaved()"):
             assert time.monotonic() < end, "not saved"
-            it.page.wait_for_timeout(50)
+            self.page.wait_for_timeout(50)
+        self.page.wait_for_timeout(100)
 
-    def reopen():
-        old, it.page = it.page, it.context.new_page()
+    def saved(self):
+        return int(self.page.evaluate("document.getElementById('stage').dataset.saved ?? 0"))
+
+    def reopen(self, now):
+        """Open the page again at another time of the computer."""
+        old, self.page = self.page, self.context.new_page()
         old.close()
-        it.page.on("pageerror", lambda e: it.errors.append(str(e)))
-        it.page.on("dialog", lambda dialog: dialog.accept())
-        it.page.goto(path.as_uri())
-        it.ready()
+        self.at(now, False)
+        self.page.add_init_script(COMPUTER.replace("AHEAD", str(self.ahead)))
+        self.page.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.page.on("dialog", lambda dialog: dialog.accept())
+        self.page.goto(self.path.as_uri())
+        end = time.monotonic() + 20
+        while not self.page.evaluate("window.lite && !lite.booting() && document.getElementById('stage').hasAttribute('data-running')"):
+            assert time.monotonic() < end and not self.errors, self.errors
+            self.page.wait_for_timeout(20)
+        self.page.locator("#face").focus()
 
-    assert time_shown().hour == 21, it.text()
-    settled()
-    it.speed(6)
-    end = time.monotonic() + 20
-    while not it.page.evaluate("lite.annunciators()[3]"):
-        assert time.monotonic() < end, it.text()
-        it.page.wait_for_timeout(100)
-    it.page.wait_for_timeout(500)
-    it.press(18)                 # answers it
-    assert not it.page.evaluate("lite.annunciators()[3]"), it.text()
-    it.speed(2)
-    it.page.wait_for_timeout(3500)
-    settled()
-    reopen()
-    it.page.wait_for_timeout(5000)
-    assert not it.page.evaluate("lite.annunciators()[3]"), it.text()
-    # Untouched for 12 seconds at 16 times real time, more than three minutes of its own.
-    start, stamp = time_shown(), saved()
-    it.speed(6)
-    it.page.wait_for_timeout(12000)
-    it.speed(2)
-    settled()
-    shown = time_shown()
-    assert shown - start > timedelta(minutes=2) and saved() > stamp, (start, shown)
-    cost = max(took[0] for took in it.page.evaluate("lite.timing()"))
-    assert cost < 100, f"{cost} ms to take the state"
-    it.page.goto("about:blank")
-    it.page.wait_for_timeout(15000)   # the clock stops while the page is closed
-    reopen()
-    again = time_shown()
-    assert timedelta(seconds=-90) <= again - shown <= timedelta(seconds=10), (shown, again)   # the last save was a few seconds ago
-    assert not it.page.evaluate("lite.annunciators()[3]"), it.text()
-    # Left before that: it is saved as the page is hidden.
-    it.speed(6)
-    it.page.wait_for_timeout(5000)
-    it.speed(2)
-    stamp, shown = saved(), time_shown()
-    assert shown - again > timedelta(minutes=1), (again, shown)
-    it.page.evaluate("""() => {
-        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
-        document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
-    }""")
+    def appointment(self, slot, at, repeat=None):
+        """Set one, from the TIME menu and back to it. `repeat`: 1 to 4 for a minute to a week."""
+        self.press(1, slot)
+        self.type(at.strftime("%H.%M"))
+        self.press(1)
+        self.type(at.strftime("%m.%d%Y"))
+        self.press(0)
+        if repeat is not None:
+            self.press(4)
+            self.type("1")
+            self.press(repeat)
+        self.press(11, 11)
+
+    def rings(self):
+        """An appointment that rings has its number before its date."""
+        return self.text()[1:3] == ": "
+
+    def alarm(self):
+        return bool(self.page.evaluate("lite.annunciators()[3]"))
+
+    def rang(self, within=5):
+        end = time.monotonic() + within
+        while not self.rings():
+            assert time.monotonic() < end, self.text()
+            self.page.wait_for_timeout(30)
+
+    def silent(self, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            assert not self.rings(), self.text()
+            self.page.wait_for_timeout(30)
+
+    def list(self):
+        """What the APPT menu says is set and past due, from anywhere and back to the TIME menu."""
+        self.press(*TIME, 1)
+        self.page.wait_for_timeout(200)
+        text = self.text()
+        self.press(*TIME)
+        return text
+
+
+def clock_opened(browser, path):
+    """The computer's time at the first start, in a saved calculator and in one opened from a file."""
+    it = Clocked(browser, path, datetime(2031, 2, 28, 23, 59, 40), accept_downloads=True)
+    it.press(*TIME)
+    it.right(1)
+    it.press(3, 4)   # 24 hours
+    it.type("9")     # a number on the entry line
+    it.settled()
+    with it.page.expect_download() as download:
+        it.page.evaluate("document.getElementById('state-save').click()")
+    state = {"name": "clock.17bstate", "mimeType": "application/octet-stream", "buffer": download.value.path().read_bytes()}
+    it.reopen(datetime(2032, 2, 29, 13, 5, 6))
+    assert it.text() == "9", it.text()
+    it.press(32)
+    assert it.text().startswith("SUN 02/29/32 13:05:"), it.text()
+    it.press(4)
+    it.right()
+    # The first picture after opening already has the time.
+    it.settled()
+    it.reopen(datetime(2030, 7, 4, 5, 6, 7))
+    first = it.shown()
+    assert abs(first - it.now()) < timedelta(seconds=4), first
+    it.at(datetime(2035, 12, 31, 23, 59, 57))
+    it.page.set_input_files("#state-file", state)
     end = time.monotonic() + 10
-    while saved() == stamp:
-        assert time.monotonic() < end, "not saved as the page was hidden"
+    while it.text() != "9":
+        assert time.monotonic() < end, it.text()
         it.page.wait_for_timeout(50)
-    reopen()
-    assert abs(time_shown() - shown) <= timedelta(seconds=10), (shown, time_shown())
-    # A second tab shows the calculator, but never writes.
-    other = it.context.new_page()
-    other.goto(path.as_uri())
-    other.wait_for_function("() => window.lite && !lite.booting() && lite.waiting()")
-    stamp = other.evaluate("document.getElementById('stage').dataset.saved")
-    other.wait_for_timeout(12000)
-    other.evaluate("dispatchEvent(new Event('pagehide'))")
-    other.wait_for_timeout(500)
-    assert other.evaluate("document.getElementById('stage').dataset.saved") == stamp
-    other.close()
+    it.press(32)
+    assert it.text().startswith(("MON 12/31/35 23:59:", "TUE 01/01/36 00:00:")), it.text()
     it.close()
-    assert first.is_closed()
-    # A new calculator that nobody has touched is not saved, however long it stands there.
-    it = Page(browser, path, english=False)
+
+
+def clock_changes(browser, path):
+    """Time zone, summer time, a sleeping computer and a hidden page."""
+    it = Clocked(browser, path, datetime(2026, 3, 29, 1, 59, 50))
+    it.press(*TIME)
+    it.right(1)
+    for now in (datetime(2026, 3, 29, 3, 0, 0), datetime(2026, 3, 28, 17, 0, 1), datetime(2026, 10, 25, 2, 59, 59), datetime(2026, 10, 25, 2, 0, 0),
+                datetime(2028, 2, 29, 12, 0, 0), datetime(2027, 12, 31, 23, 59, 59), datetime(2068, 12, 31, 11, 0, 0), datetime(2026, 4, 1, 8, 0, 3)):
+        it.at(now)
+        it.right(1)
+    it.page.evaluate("window.hidden = true")
+    it.page.wait_for_timeout(2500)
+    it.at(it.now() + timedelta(hours=8))
+    it.page.evaluate("show()")
+    it.right(1)
+    it.close()
+
+
+def clock_speeds(browser, path):
+    """Real time at every speed, also with a key held."""
+    it = Clocked(browser, path, datetime(2026, 5, 6, 7, 8, 9))
+    it.press(*TIME)
+    for speed in range(7):
+        it.speed(speed)
+        it.right(1.5)
+        for _ in range(8):
+            it.page.wait_for_timeout(200)
+            behind = (it.now() - it.shown()).total_seconds()
+            assert -.6 < behind < 1.7, (speed, behind)
+    it.page.keyboard.down("Tab")
+    it.page.wait_for_timeout(3000)
+    behind = (it.now() - it.shown()).total_seconds()
+    assert -.6 < behind < 1.7, behind
+    it.page.keyboard.up("Tab")
+    it.close()
+
+
+def clock_memory(browser, path):
+    """Setting the clock changes the clock's own bytes and nothing else, and it is not set in a calculation."""
+    it = Clocked(browser, path, datetime(2026, 6, 7, 8, 9, 10))
+    it.type("12+34=")
+    it.press(6, 28)                 # STO 1
+    it.press(4, 3)                  # the name of a new equation
+    it.type("ABC")
+    set_clock = """time => {
+        const take = () => { const at = core.save(); return new Uint8Array(core.memory.buffer, at, core.size()).slice(); };
+        const before = take(), at = core.input(7);
+        new Uint8Array(core.memory.buffer, at, 7).set(time);
+        const done = core.set_time(250), after = take(), changed = [];
+        for (let i = 0; i < before.length; i++) if (before[i] !== after[i]) changed.push(i);
+        return [done, changed];
+    }"""
+    ram = 163                       # where the memory starts in a snapshot; the interrupt's timer is at 9
+    own = {*range(9, 17), *range(ram + 0xfef, ram + 0xff7), ram + 0x1039, ram + 0x103b}
+    for entry in ("", "77"):
+        end = time.monotonic() + 10
+        while True:
+            done, changed = it.page.evaluate(set_clock, [20, 27, 1, 2, 3, 4, 5])
+            if done:
+                break
+            assert not changed and time.monotonic() < end
+            it.page.wait_for_timeout(20)
+        assert set(changed) <= own and len(changed) > 6, changed
+        name = it.text()
+        it.page.wait_for_timeout(1000)
+        assert it.text().replace("?", "") == name.replace("?", ""), (name, it.text())
+        it.press(11)
+        it.press(32, 32, 27, 11)
+        it.type("77")
+    assert it.text() == "77", it.text()
+    it.press(7, 28)                 # RCL 1
+    assert it.text().endswith("46.00"), it.text()
+    # In the middle of an instruction or a calculation the core refuses it.
+    it.page.evaluate("""() => { core.key(35, 1); core.run(3000); }""")
+    refused = it.page.evaluate("""time => {
+        let refused = 0;
+        for (let i = 0; i < 400; i++) {
+            core.run(500);
+            const at = core.input(7);
+            new Uint8Array(core.memory.buffer, at, 7).set(time);
+            refused += !core.set_time(0);
+        }
+        core.key(35, 0);
+        return refused;
+    }""", [20, 27, 1, 2, 3, 4, 5])
+    assert refused > 20, refused
+    it.press(32, 32, 27, 11)
+    it.type("5*6=")
+    assert it.text() == "30.00", it.text()
+    it.close()
+
+
+def clock_of_the_user(browser, path):
+    """Another time set on the calculator goes, the formats stay."""
+    it = Clocked(browser, path, datetime(2026, 8, 9, 14, 15, 16))
+    it.press(*TIME, 3)
+    it.type("1.012005")
+    it.press(0)
+    it.type("3.04")
+    it.press(1)
+    it.right(2)
+    it.press(3, 4)   # day.month.year and 24 hours
+    it.settled()
+    it.reopen(datetime(2026, 11, 30, 20, 21, 22))
+    assert it.text().startswith("MON 30.11.26 20:21:"), it.text()
+    it.close()
+
+
+def clock_missed(browser, path):
+    """An appointment that fell due while the page was closed or hidden is past due, once, and an answered one is gone."""
+    start = datetime(2026, 9, 10, 11, 12, 13)
+    for off in (False, True):
+        it = Clocked(browser, path, start)
+        it.press(*TIME)
+        it.appointment(0, datetime(2026, 9, 10, 12, 30))
+        it.appointment(2, datetime(2026, 9, 11, 7, 0), repeat=3)
+        it.appointment(3, datetime(2026, 9, 20, 9, 0))
+        assert it.list() == "SET:1,3,4", it.list()
+        if off:
+            it.press(27, 32)
+            it.page.wait_for_timeout(1500)
+            assert it.page.evaluate("lite.off()")
+        it.settled()
+        for opened in range(2):   # the second time nothing new has happened
+            it.reopen(datetime(2026, 9, 12, 10, opened, 30))
+            it.silent(3)
+            assert it.alarm(), it.text()
+            it.settled()
+        it.press(*TIME)
+        it.right()
+        assert it.list() == "DUE:1,3 SET:4", it.list()
+        for slot in (0, 2):          # looking at them answers them
+            it.press(1, slot, 11)
+            it.page.wait_for_timeout(1500)
+            it.press(*TIME)
+        assert not it.alarm() and it.list() == "SET:3,4", it.list()
+        it.press(1, 2)               # the daily one is on its next date
+        assert it.text().startswith("3: SUN 09/13/26") and "07:00A" in it.text(), it.text()
+        it.press(11, *TIME)          # the firmware forgets one that is left with MAIN instead of EXIT
+        it.settled()
+        it.reopen(datetime(2026, 9, 12, 10, 5, 0))
+        it.silent(1.5)
+        assert not it.alarm() and it.list() == "SET:3,4", it.list()
+        # Now the page is hidden meanwhile.
+        it.page.evaluate("window.hidden = true")
+        it.at(datetime(2026, 9, 13, 7, 30, 10))
+        it.page.evaluate("show()")
+        it.silent(2)
+        assert it.alarm() and it.list() == "DUE:3 SET:4", it.list()
+        it.right()
+        it.close()
+
+
+def clock_rings(browser, path):
+    """An appointment rings at its minute, whatever small corrections come then, and not again when the clock goes back."""
+    due = datetime(2026, 9, 10, 12, 30)
+    for before, after in ((-2, 1), (-1.5, 3), (-30, -3)):   # the clock is corrected over the minute, or to just before it
+        it = Clocked(browser, path, due - timedelta(minutes=30))
+        it.press(*TIME)
+        it.appointment(0, due)
+        it.at(due + timedelta(seconds=before - 3))
+        it.silent(2.5)
+        it.at(due + timedelta(seconds=after))
+        it.rang(6)
+        it.press(18)
+        it.page.wait_for_timeout(700)
+        assert not it.rings() and not it.alarm(), it.text()
+        for back in (timedelta(seconds=-4), timedelta(hours=-9)):
+            it.at(due + back)
+            it.silent(5.5)
+        assert not it.alarm() and it.list() == "SELECT AN APPOINTMENT", it.list()
+        it.settled()
+        it.reopen(due - timedelta(seconds=2))
+        it.silent(4)
+        it.close()
+    # A few seconds more or less ten minutes before it do nothing.
+    it = Clocked(browser, path, due - timedelta(minutes=10, seconds=3))
+    it.press(*TIME)
+    it.appointment(0, due)
+    for seconds in (4, -4, 2, -2):
+        it.at(it.now() + timedelta(seconds=seconds))
+        it.silent(1)
+    assert it.list() == "SET:1", it.list()
+    # It rings for a page that is opened in its minute. Not answered, it is past due and saved so without a key.
+    it.settled()
+    it.reopen(due + timedelta(seconds=5))
+    it.rang()
+    stamp = it.saved()
+    end = time.monotonic() + 40
+    while it.rings():
+        assert time.monotonic() < end
+        it.page.wait_for_timeout(100)
+    it.settled()
+    it.page.wait_for_timeout(1000)
+    assert it.alarm() and it.saved() > stamp
+    it.reopen(due + timedelta(minutes=5))
+    it.silent(2)
+    assert it.alarm()
+    it.close()
+
+
+# What appointments at 12:30 and 12:31 do when the page is left and comes back: which one rings then, and what the APPT menu
+# says after it was answered. One of the present minute rings, one of an earlier minute is past due.
+PAUSES = (
+    # appointments, page left, page back, rings, afterwards
+    (1, "12:30:02", "12:30:10", 1, "SELECT AN APPOINTMENT"),   # rang when the page was left
+    (1, "12:30:02", "12:30:40", None, "DUE:1"),
+    (1, "12:30:02", "12:31:30", None, "DUE:1"),
+    (1, "12:30:02", "18:45:06", None, "DUE:1"),
+    (1, "12:28:00", "12:30:10", 1, "SELECT AN APPOINTMENT"),   # fell due meanwhile
+    (1, "12:28:00", "12:31:05", None, "DUE:1"),
+    (1, "12:28:00", "18:45:06", None, "DUE:1"),
+    (1, "12:28:00", "12:29:30", None, "SET:1"),                # comes later
+    (2, "12:30:02", "12:30:40", None, "DUE:1 SET:2"),
+    (2, "12:30:57", "12:31:04", 2, "DUE:1"),
+    (2, "12:30:02", "12:31:10", 2, "DUE:1"),
+    (2, "12:28:00", "12:30:10", 1, "SET:2"),
+    (2, "12:28:00", "12:31:10", 2, "DUE:1"),
+    (2, "12:28:00", "18:45:06", None, "DUE:1,2"),
+)
+
+
+def clock_pauses(browser, path):
+    """The table above, for a hidden and for a closed page. The next key is taken for an answer only by one that rings."""
+    def time_of(text):
+        return datetime.strptime("2026-09-10 " + text, "%Y-%m-%d %H:%M:%S")
+
+    wrong = []
+    for count, left, back, ringing, afterwards in PAUSES:
+        for closed in (False, True):
+            it = Clocked(browser, path, time_of("12:20:00"))
+            it.press(*TIME)
+            for slot in range(count):
+                it.appointment(slot, time_of(f"12:3{slot}:00"))
+            it.press(27, 11, 32)
+            it.type("12+")
+            if left > "12:30":
+                it.at(time_of(left) - timedelta(seconds=2))
+                it.rang()
+            else:
+                it.at(time_of(left))
+                it.page.wait_for_timeout(200)
+            it.settled()
+            if closed:
+                it.reopen(time_of(back))
+            else:
+                it.page.evaluate("window.hidden = true")
+                it.at(time_of(back))
+                it.page.evaluate("show()")
+            it.page.wait_for_timeout(700)
+            found = int(it.text()[0]) if it.rings() else None
+            if found:
+                it.press(18)
+                it.page.wait_for_timeout(700)
+            it.type("3=")
+            result, menu = it.text(), it.list()
+            if (found, result, menu) != (ringing, "15.00", afterwards):
+                wrong.append((count, left, back, "closed" if closed else "hidden", found, result, menu))
+            it.close()
+    assert not wrong, wrong
+
+
+def clock_saved(browser, path):
+    """Nothing is written without a change: neither for a new calculator nor for a saved one that only stands there."""
+    it = Clocked(browser, path, datetime(2026, 9, 10, 11, 12, 13), english=False)
+    it.page.wait_for_timeout(3000)
+    it.at(datetime(2026, 9, 12, 11, 12, 13))
+    it.page.wait_for_timeout(1000)
+    it.page.evaluate("dispatchEvent(new Event('pagehide'))")
+    it.page.wait_for_timeout(500)
+    assert not it.saved() and not it.page.evaluate("lite.unsaved()")
+    it.press(1, 32, *TIME)
+    it.right()
+    it.settled()
+    stamp = it.saved()
+    it.reopen(datetime(2026, 9, 14, 1, 2, 3))
+    it.right()
+    it.at(datetime(2026, 9, 14, 2, 2, 3))
     it.page.wait_for_timeout(12000)
     it.page.evaluate("dispatchEvent(new Event('pagehide'))")
     it.page.wait_for_timeout(500)
-    assert not saved() and not it.page.evaluate("lite.unsaved()")
+    assert it.saved() == stamp and not it.page.evaluate("lite.unsaved()")
+    # A second tab shows the time, but never writes.
+    other = it.context.new_page()
+    other.goto(path.as_uri())
+    other.wait_for_timeout(2000)
+    assert other.evaluate("!lite.booting() && lite.waiting()")
+    other.evaluate("dispatchEvent(new Event('pagehide'))")
+    other.wait_for_timeout(500)
+    assert int(other.evaluate("document.getElementById('stage').dataset.saved")) == stamp
+    other.close()
     it.close()
-    print("the clock goes on after reopening without a key, the answered appointment stays gone", flush=True)
+
+
+CLOCK = (clock_opened, clock_changes, clock_speeds, clock_memory, clock_of_the_user, clock_missed, clock_rings, clock_pauses, clock_saved)
 
 
 LANGUAGES = ("SPEICHERVERLUST", "MEMORY LOST", "SE BORRO LA MEMORIA", "MEMOIRE PERDUE", "PERDITA DELLA MEMORIA", "MEMORIA APAGADA")
@@ -355,7 +703,7 @@ def language(browser, path):
 
 def alarm_tones(browser, path):
     """At 16 times the speed one frame holds several tones of an alarm: they sound one after the other."""
-    it = Page(browser, path, """
+    it = Clocked(browser, path, datetime(2026, 9, 10, 20, 0), """
       window.tones = [];
       let frame = 0;
       (function next() { frame++; requestAnimationFrame(next); })();
@@ -363,17 +711,12 @@ def alarm_tones(browser, path):
       OscillatorNode.prototype.start = function (at) { tones.push({frame, at}); return start.call(this, at); };
       OscillatorNode.prototype.stop = function (at) { tones.at(-1).end = at; return stop.call(this, at); };
     """)
-    # Set the clock to 9:08:50 PM and an appointment for 9:09 PM.
     it.type("1")
     # Without a sound card Firefox starts its audio only after a dialog.
     it.page.evaluate("confirm('Start the audio')")
-    it.press(32, 32, 27, 11, 32, 3, 3)
-    it.type("4.032008")
-    it.press(0)
-    it.type("21.0850")
-    it.press(1, 11, 1, 0)
-    it.type("21.09")
-    it.press(1, 11, 11)
+    it.press(32, 32, *TIME)
+    it.appointment(0, datetime(2026, 9, 10, 21, 9))
+    it.at(datetime(2026, 9, 10, 21, 8, 59))
     it.page.evaluate("tones.length = 0")
     it.speed(6)
     it.page.wait_for_timeout(6000)
@@ -886,7 +1229,9 @@ if __name__ == "__main__":
                 keyboard(browser, args.page.resolve(), folder)
                 language(browser, args.page.resolve())
                 pasted(browser, args.page.resolve())
-                clock(browser, args.page.resolve())
+                for check in CLOCK:
+                    check(browser, args.page.resolve())
+                    print(check.__name__.replace("_", " "), "passed", flush=True)
                 changed_part(browser, args.page.resolve())
                 overlapping_letters(browser, args.page.resolve())
                 menu_labels(browser, args.page.resolve())

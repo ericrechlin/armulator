@@ -47,8 +47,11 @@ A new calculator asks for the language first, as HP's does. Click a label
 on the display or its menu key, or press F1 to F6. Paste types nothing
 there, as its first key could choose a language.
 
-The HP 17bII+'s clock stops while the page is closed or in the background.
-Set it again when you need it.
+The HP 17bII+'s clock always shows the computer's local date and time, at every
+target speed. A time set on the calculator is corrected at once; the choice of
+12 or 24 hours and of the date format stays. When you return, an appointment due
+in the current minute rings. Missed appointments from earlier minutes appear as
+past due, as on a calculator that nobody answered.
 
 ## Hardware
 
@@ -60,6 +63,13 @@ strobes on $3b and $3c feed four returns on port A, plus the separate
 ON line. The firmware scans the keys, manages continuous memory and
 updates the clock on the half-second interrupt. The processor sleeps
 until a key or an enabled interrupt wakes it.
+
+The firmware counts century to half second in $0fef to $0ff6, one binary byte
+each and without a checksum. On a new minute it compares the appointments with
+the time, and one whose time has passed is due. The page (`keepTime` in
+`page/model.js`) changes these bytes only while the processor sleeps in the
+main loop, and sets the two flags the interrupt would have set. The timer of
+that interrupt keeps real time when the processor runs at another speed.
 
 The display has 131 columns in two halves wired in opposite directions.
 The page paints LCD RAM directly. The browser checks compare the dots

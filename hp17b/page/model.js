@@ -5,6 +5,7 @@ function createModel(host) {
   const { $, payload } = host;
   const K = 3, W = 564 * K, H = 166 * K, PAPER = "#b9c4ac", INK = "#141a12";
   const COLS = 131, DOTS = COLS * 16;
+  const PAST_DUE = 4;   // the firmware's state of an appointment that nobody answered
   const SPEEDS = [.25, .5, 1, 2, 4, 8, 16];
   let speed = 2;
   const MAGIC = "HP17BIISTATE1\n";
@@ -111,6 +112,14 @@ function createModel(host) {
     new Uint8Array(core.memory.buffer, at, bytes.length).set(bytes);
   }
 
+  /** The computer's local date and time, in milliseconds, as if they were UTC. */
+  const localTime = () => {
+    const now = new Date();
+    return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds(),
+      now.getMilliseconds());
+  };
+  const MINUTE = 60000;
+
   class Calculator {
     constructor(core) {
       this.core = core;
@@ -123,9 +132,7 @@ function createModel(host) {
       this.started = false;
       this.down = new Set();   // the keys that are held
       this.used = false;       // a new one that nobody has touched is not worth saving
-      this.open = 0;           // milliseconds this page has run it, and since the last key was through
-      this.since = Infinity;
-      this.changes = 0;
+      this.pace = 1;
     }
     key(code, down) {
       this.used = true;
@@ -141,6 +148,57 @@ function createModel(host) {
     display() {
       const at = this.core.display();
       return new Uint8Array(this.core.memory.buffer, at, DOTS + 7).slice();
+    }
+    /** The firmware's clock, and its ten appointments, 44 bytes each. The first byte is the state. */
+    time() {
+      const at = this.core.time(), bytes = new Uint8Array(this.core.memory.buffer, at, this.core.size()).slice();
+      const [century, year, month, day, hour, minute, second] = bytes.subarray(3);
+      const set = bytes[11] | bytes[12] << 8, list = bytes.subarray(13);
+      const states = Array.from({ length: 10 }, (_, i) => set >> i & 1 ? list[44 * i] : PAST_DUE);
+      return {
+        idle: !!bytes[0],
+        shown: Date.UTC(100 * century + year, month - 1, day, hour, minute, second, bytes[1] | bytes[2] << 8),
+        appointments: String([set, ...list]),
+        // One that is set and not past due waits, or it rings.
+        waits: states.some(state => state !== PAST_DUE),
+        rings: states.some(state => state === 2 || state === 3),
+        left: 1000 * bytes[10],   // milliseconds until those that ring are past due
+      };
+    }
+    setTime(time) {
+      const at = new Date(time), year = at.getUTCFullYear();
+      fill(this.core, [Math.floor(year / 100), year % 100, at.getUTCMonth() + 1, at.getUTCDate(),
+        at.getUTCHours(), at.getUTCMinutes(), at.getUTCSeconds()]);
+      return !!this.core.set_time(at.getUTCMilliseconds());
+    }
+    /**
+     * Put the clock on the computer's time when it has another. The firmware counts it up itself, so that is so only
+     * after a pause, a held key at a high speed, or a change of the computer's time. The core refuses it in the middle
+     * of a calculation; then it is done when that is over.
+     */
+    keepTime() {
+      if (!this.started || this.queue.length || this.delay > 0) return false;
+      const { idle, shown, waits, rings, left } = this.time(), now = localTime();
+      if (!idle || Math.abs(now - shown) < 250) return false;
+      // An appointment of the present minute rings. One of an earlier minute has rung for its 20 seconds unseen, as on
+      // a calculator that was switched off, and is past due, also when it had begun to ring before the pause. Let the
+      // firmware do that now, in silence, from the start of a minute, so that the next one is not reached.
+      const start = time => Math.floor(time / MINUTE) * MINUTE, before = start(now) - MINUTE;
+      const unseen = waits && before > shown;
+      if (unseen || rings && (now - shown >= left || start(now) > shown)) {
+        this.setTime(unseen ? before : start(shown));
+        this.core.pace(1 / 16);
+        let state, steps = 0;
+        do {
+          if (this.core.run(this.clock / 10)) throw new Error("The calculator stopped.");
+          state = this.time();
+        } while ((state.rings || !state.idle) && ++steps < 200);
+        this.core.output();
+        this.core.pace(this.pace);
+        this.off = !!this.core.off();
+      }
+      this.setTime(localTime());
+      return true;
     }
     run(cycles) {
       while (cycles > 0) {
@@ -162,21 +220,20 @@ function createModel(host) {
       const now = performance.now();
       const delta = Math.min(now - (this.last ?? now), 250);
       this.last = now;
-      this.open += delta;
-      // The first save after a key can come before the firmware is done with it, such as an answered appointment.
-      if (this.queue.length || this.delay) this.since = 0;
-      else if (this.since < 2000 && (this.since += delta) >= 2000) this.changes++;
-      // Run the processor and all four timers together. Key delays stay
-      // in processor cycles and beeper periods stay in crystal ticks.
-      let cycles = Math.round(this.clock * delta * SPEEDS[speed] / 1000);
+      // The clock's timer keeps real time at every speed. The processor and the other timers
+      // run together. Key delays stay in processor cycles and beeper periods in crystal ticks.
+      let cycles = Math.round(this.clock * delta * SPEEDS[speed] / 1000), pace = SPEEDS[speed];
       // The firmware repeats a key held for about half a second of its own
       // time. Once what was typed is through, a held key gets real time, or
       // an ordinary press would repeat at the higher speeds.
       if (this.down.size && SPEEDS[speed] > 1) {
         const typed = Math.min(cycles, this.queue.reduce((sum, key) => sum + this.pause(...key), this.delay));
+        if (typed < cycles) pace = 1;
         cycles = typed + Math.round((cycles - typed) / SPEEDS[speed]);
       }
+      if (this.pace !== pace) this.core.pace(this.pace = pace);
       this.run(cycles);
+      this.keepTime();
       return delta > 0;
     }
     dispose() {}
@@ -255,9 +312,10 @@ function createModel(host) {
     off: calc => calc.off,
     keysWhileOff: true,
     powered(on) { page.notice(on ? "" : "The calculator is off. Press ON.", !on); },
-    // Its clock and its appointments go on without a key: that is saved every 10 seconds, and when the page is left.
-    version: calc => calc.used ? 1 + calc.changes + Math.floor(calc.open / 10000) : 0,
-    clockRuns: calc => calc.used,
+    // An appointment can ring, become past due or be answered after the last save: that is saved, too.
+    version: calc => calc.used ? calc.time().appointments : "",
+    // Before the first picture, so that it shows the right time.
+    installed(calc) { if (calc.keepTime()) calc.run(calc.clock / 20); },
     waiting: calc => !calc.queue.length && !calc.delay,
     snapshot, writeState, readState, size: record => record.state.length,
     usable: record => record.format === 1 && record.build === payload.build && record.state instanceof Uint8Array,

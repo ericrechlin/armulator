@@ -23,8 +23,11 @@ warranty. The calculator firmware belongs to HP.
 
 HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.
 
-At a higher Target speed the clock runs faster, appointments come earlier
-and the calculator switches itself off sooner.
+The clock always shows the computer's date and time, at every Target speed. A
+time you set on the calculator lasts only until the page corrects it, at once.
+Your choice of 12 or 24 hours and of the date format stays. When you
+return, an appointment due in the current minute rings. Missed appointments
+from earlier minutes appear as past due.
 
 Paste accepts numbers and arithmetic with a decimal point. Include =
 to complete a calculation in algebraic mode. Press Escape to stop pasting.

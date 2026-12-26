@@ -35,11 +35,13 @@ one that cannot be opened is kept until you decide. On the HP 35s, 33s, 30b and
 A new HP 17bII+ first asks for the language: click a label on its display, or
 press F1 to F6. It plays its tones, and it can print on the web site. Paste
 types numbers and arithmetic, not letters.
-Its clock stops while the page is closed or in the background. Set it again when
-you need it.
+Its clock always shows the computer's date and time, also after a pause. A time
+you set on the calculator lasts only until the page corrects it, at once. When
+you return, an appointment due in the current minute rings. Missed appointments
+from earlier minutes appear as past due.
 
 Keyboard labels in each page shows the computer keys. At a higher Target speed
-the 17bII+, 300s and 300s+ also switch themselves off sooner.
+the 300s and 300s+ also switch themselves off sooner.
 
 SHA256SUMS has the checksums. License: GNU General Public License, version 2 or
 later, see LICENSE; About in each page names the parts with terms of their own.
