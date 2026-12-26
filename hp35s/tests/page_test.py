@@ -170,7 +170,15 @@ async def open_page(engine, arguments, clock=False):
 async def with_firmware(engine, arguments, work):
     browser, page, calc = await open_page(engine, arguments)
     await page.click("#face", position={"x": 2, "y": 2})
-    check("the firmware starts and shows 0", await calc.until("lite.waiting()") and (await calc.bottom() or "").replace(" ", "").startswith("0"), str(await calc.lines()))
+    check("a new calculator shows MEMORY CLEAR", await calc.until("lite.waiting()") and await calc.lines() == ["", "MEMORY CLEAR"], str(await calc.lines()))
+    await page.wait_for_timeout(2000)
+    check("and waits there for a key", await calc.lines() == ["", "MEMORY CLEAR"], str(await calc.lines()))
+    await page.reload()
+    await page.wait_for_selector("#stage[data-running]", timeout=90000)
+    check("also when it is loaded again", await calc.until("lite.waiting()") and await calc.lines() == ["", "MEMORY CLEAR"], str(await calc.lines()))
+    await page.locator("#face").focus()
+    await calc.type("Escape")
+    check("C then shows 0", (await calc.bottom() or "").replace(" ", "").startswith("0"), str(await calc.lines()))
     await calc.type("3", "Enter", "4", "+")
     check("3 ENTER 4 + gives 7", (await calc.bottom() or "").replace(" ", "").startswith("7"), str(await calc.lines()))
     if arguments.shots:

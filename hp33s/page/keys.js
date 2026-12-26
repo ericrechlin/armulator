@@ -12,7 +12,7 @@ const GLYPHS = [[45, "0123456789"], [55, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"], [81, "ab
 /** What the shared page code (hp35s/page/model.js) needs to know about this model. */
 const MODEL = {
   name: "33s",
-  boot: { cycles: 3e6, settle: .5, tap: false },    // it shows 0 by itself
+  boot: { cycles: 3e6, settle: .5 },    // it shows 0 by itself
   signs: [28, 29],          // the minus sign of each line is a segment of its own, left of the first character
   character(rom, columns) {           // the firmware's font: seven row bytes a glyph, bit 4 the left pixel
     if (columns.join() === "0,32,32,32,32") return "-";             // an exponent's sign

@@ -78,7 +78,7 @@ function createModel(host) {
   class Calculator35 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, events: [], since: 1, waking: false,
-        shown: null, sum: "", elapsed: 0, credit: 0, tapped: false, down: new Set() });   // down: the keys that are held
+        shown: null, sum: "", elapsed: 0, credit: 0, down: new Set() });   // down: the keys that are held
       this.clock = core.core35s_clock();
       speed.real = this.clock / 1e6;
     }
@@ -492,17 +492,10 @@ function createModel(host) {
       $("speed-value").textContent = speedText(speed.index);
       return calc;
     },
-    /** The start: MODEL.boot's cycles, then for a firmware that waits at a message (the 35s's MEMORY CLEAR) a tap on C. */
+    /** The start: MODEL.boot's cycles and what the first screen takes. No key is pressed: the 35s waits at MEMORY CLEAR. */
     boot(calc) {
-      const after = MODEL.boot.cycles / calc.clock;
       calc.run(.5);
-      if (MODEL.boot.tap && calc.elapsed >= after && !calc.tapped) {
-        calc.tapped = true;
-        calc.key(ON_KEY, true);
-        calc.key(ON_KEY, false);
-      }
-      const shown = paint(calc);
-      return { shown, done: (calc.tapped || !MODEL.boot.tap) && calc.elapsed >= after + MODEL.boot.settle && !calc.events.length };
+      return { shown: paint(calc), done: calc.elapsed >= MODEL.boot.cycles / calc.clock + MODEL.boot.settle };
     },
     paint,
     redraw: c => draw(last, c),
@@ -537,7 +530,6 @@ function createModel(host) {
       calc.allUp();
       calc.run(1);
       calc.elapsed = 99;
-      calc.tapped = true;
       return calc;
     },
     writeState: record => new Blob([MAGIC, JSON.stringify({ build: record.build, rom: record.rom, saved: record.saved }), "\n", record.state]),

@@ -5,7 +5,7 @@
 /** What the shared page code (model.js) needs to know about this model. */
 const MODEL = {
   name: "35s",
-  boot: { cycles: 20e6, settle: 1.5, tap: true },
+  boot: { cycles: 20e6, settle: 1.5 },      // it shows MEMORY CLEAR until a key
   signs: [],                // the minus sign is a character of the line
   character(rom, columns) {           // the firmware's font: five column bytes a character, from the space on
     for (let ch = 0x21; ch < 0x7F; ch++)
