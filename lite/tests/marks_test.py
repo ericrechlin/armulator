@@ -25,12 +25,12 @@ MARKS = {**RELEASED, "39gii": "ed66a0dbb8a6e92022b3e08c", "10bii": "7c46b41bb115
          "35s": "f88cad707ca0b6da93d0774a", "33s": "a1b80497437d7f3dce981e4f"}
 MARKS["17b"] = "4d01eaa21a7d85a05c650a07"   # first 17bII+ Lite page
 MARKS["300s"] = MARKS["300splus"] = "8e0598e0b53a8175d7d46720"
-PAGES = {"10bii": "10biiplus"}
+PAGES = {"10bii": "10biiplus", "17b": "17biiplus"}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--models", default=",".join(m for m in MARKS if m in RELEASED or (OUT / f"{m}.html").exists()))
+    parser.add_argument("--models", default=",".join(m for m in MARKS if m in RELEASED or (OUT / f"{PAGES.get(m, m)}.html").exists()))
     failed = 0
     for model in parser.parse_args().models.split(","):
         page = OUT / f"{PAGES.get(model, model)}.html"

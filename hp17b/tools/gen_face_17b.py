@@ -51,37 +51,41 @@ BRUSH = " texture brushed 90 9 1 17 phase shared"
 
 
 def case(f):
-    # The rounded black rails stop at the sides of the metal plate.
+    # The metal starts 17 units below the top of the case and stops 20
+    # short of the bottom. The black shell shows between the rails too.
+    top_edge, bottom_edge = 17, 1288
+    f.shade(0, 0, 704, 1308, "#151517", "#252427", 34, " texture grain 9 4 57")
+    f.shade(0, 0, 704, 68, "#3c3938", "#151517", 34, " texture grain 8 4 57")
+    f.shade(0, 1240, 704, 68, "#252427", "#454143", 34, " texture grain 8 4 57")
     for x in (0, 632):
-        f.shade(x, 0, 72, 1308, "#161616", "#161517", 34, " texture grain 9 4 57")
         f.across(x + 3, 16, 66, 1276, "#424041", "#111012", 28, " texture grain 10 4 53")
         f.across(x + 5, 33, 10, 1244, "#ffffff22", "#ffffff00", 5)
-    f.shade(23, 0, 658, 1308, "#4a5055", "#888991", 18, BRUSH)
+    f.shade(23, top_edge, 658, bottom_edge - top_edge, "#4a5055", "#888991", 18, BRUSH)
     # A single brushed sheet folds under at the ends. The step casts a
     # short shadow above the soft keys. These stops follow the photograph.
-    bands = [(0, "#393c40"), (16, "#555b61"), (32, "#e9e9ea"), (100, "#e0e2e3"),
+    bands = [(top_edge, "#393c40"), (37, "#555b61"), (49, "#e9e9ea"), (100, "#e0e2e3"),
              (225, "#dcdedf"), (358, "#d3d7db"), (372, "#888d94"), (382, "#d9dbde"),
              (399, "#e5e6e8"), (402, "#797d83"), (419, "#afb3b9"), (480, "#c7cbd1"),
              (665, "#b6bbc1"), (870, "#9b9fa8"), (1060, "#868b95"), (1230, "#838893"),
-             (1281, "#686c77"), (1294, "#d2d5db"), (1308, "#c3c6cd")]
+             (1261, "#686c77"), (1274, "#d2d5db"), (bottom_edge, "#c3c6cd")]
     # Let the next band cover the antialiased lower edge at fractional zoom.
     for (top, color), (bottom, under) in zip(bands, bands[1:]):
-        f.shade(24, top, 656, min(1308, bottom + 3) - top, color, under, clauses=BRUSH)
+        f.shade(24, top, 656, min(bottom_edge, bottom + 3) - top, color, under, clauses=BRUSH)
     f.across(24, 18, 260, 1256, "#ffffff36", "#ffffff00")
     f.across(420, 18, 260, 1256, "#10141a00", "#10141a19")
-    f.across(24, 1, 16, 1306, "#13151870", "#13151800")
-    f.across(664, 1, 16, 1306, "#13151800", "#13151870")
+    f.across(24, top_edge, 16, bottom_edge - top_edge, "#13151870", "#13151800")
+    f.across(664, top_edge, 16, bottom_edge - top_edge, "#13151800", "#13151870")
     f.shade(25, 398, 654, 2, "#f9fbfc80", "#ffffffca")
     f.shade(25, 400, 654, 11, "#08090b4f", "#08090b00")
     # Round the four corners where the metal curls under the black rails.
     for x, dx in ((24, 1), (680, -1)):
-        for y, dy in ((0, 1), (1308, -1)):
+        for y, dy in ((top_edge, 1), (bottom_edge, -1)):
             f.path("#18171a", [("M", x, y), ("L", x + 18 * dx, y),
                                ("Q", x, y, x, y + 18 * dy), ("L", x, y)])
 
 
 def title(f):
-    for label, y in (("HP 17bII+", 59), ("Financial Calculator", 96)):
+    for label, y in (("HP 17bII+", 75), ("Financial Calculator", 112)):
         f.text(70, y, 34, "#2e2b2b", label, "medium", "left")
     # The 35s emblem and its silver finish.
     G.emblem(f, 532, 42, 104, 104 * 98 / 155, {
@@ -111,11 +115,15 @@ def label(f, cx, cy, size, value, color, bg):
         f.text(cx - 6, cy, size, color, "R", "medium")
         f.fill(cx + 4, cy - 6, 4, 9, color)
         G.triangle(f, cx + 6, cy + 4, 10, 6, color, "down")
+    elif value == ".":
+        G.symbol(f, G.S.DOT, cx, cy - 3.7, 9.5, color, bg)
     elif value == "x<>y":
-        G.symbol(f, G.S.X, cx - 14, cy, 11, color, bg)
-        G.symbol(f, G.S.Y, cx + 14, cy + 2, 14, color, bg)
-        for dy, sign in [(-3, 1), (3, -1)]:
-            G.block_arrow(f, color, cx - 6 * sign, cx + 6 * sign, cy + dy, 4, 2, 6)
+        G.symbol(f, G.S.X, cx - 17, cy, 11, color, bg)
+        G.symbol(f, G.S.Y, cx + 17, cy + 1, 14, color, bg)
+        # The upper > and lower < on the blue front have no shafts.
+        for dy, sign in [(-3.4, 1), (3.4, -1)]:
+            outline = [(-5, -3.3), (5, -.85), (5, .85), (-5, 3.3), (-5, 1.45), (.6, 0), (-5, -1.45)]
+            f.polygon(color, *((cx+sign*dx, cy+dy+row) for dx, row in outline))
     else:
         G.legend(f, cx, cy, size, color, value, bg)
 
@@ -141,7 +149,8 @@ def draw_key(f, code, box, primary, front):
         front_y = y + h - band / 2 + state * .75 * u
         f.yscale, f.ycentre = (1.095 if state else None), front_y
         if primary == "shift":
-            f.shade(x + w * .12, front_y - h * .12, w * .76, h * .24, *PALETTE["bar"], radius=3*u)
+            # Leave a narrow black rim around the blue bar on the front of the key.
+            f.shade(x + w * .07, front_y - h * .125, w * .86, h * .25, *PALETTE["bar"], radius=3*u)
         elif front:
             label(f, cx, front_y, 18.5, front, PALETTE["blue"], c["front"])
         f.yscale = f.ycentre = None
@@ -159,19 +168,22 @@ def face(wide=False):
             "aspect free", "background #00000000"]
     # In landscape the menus stay below the display. The four rows of
     # arithmetic keys go beside them, with the metal step between 4 and 1.
-    compact = (1216, 482) if wide else (616, 873)
+    # Compact removes the frame and the empty space above the keyboard.
+    # Each bank of keys moves as one piece, retaining its full row pitch.
+    right = (73, 232, 431, 590)
+    compact = (1216, 28 + right[-1] - right[0] + 124) if wide else (616, 233 + ROWS[-1][0] - ROWS[0][0] + 118)
     park = 1400 if wide else 800
     moves = {"screen": (-44, -129), "compact-plate": (-park, 0)}
     rows = []
     for i, (top, _) in enumerate(ROWS):
         x, y = 0, top
-        small_x, small_y = -44, 233 + 87*i
+        small_x, small_y = -44, 233 + top - ROWS[0][0]
         if wide:
             if i < 3:
-                y, small_y = 432 + 88*i, 227 + 87*i
+                y, small_y = 432 + 88*i, 227 + 88*i
             else:
-                x, y = 604, (73, 232, 431, 590)[i - 3]
-                small_x, small_y = 560, 28 + 110*(i - 3)
+                x, y = 604, right[i - 3]
+                small_x, small_y = 560, 28 + y - right[0]
         rows.append(G.moved(x, y - top) if wide else None)
         moves[f"row{i}"] = (small_x - x, small_y - y)
     crop, actions = G.compact_view(compact, f.scale, moves, ("case", "title"))
@@ -184,7 +196,7 @@ def face(wide=False):
     case(f)
     f.place = None
     f.group("compact-plate")
-    f.shade(park, 0, *compact, "#dfe1e4", "#838893", 22, BRUSH)
+    f.shade(park, 0, *compact, "#dfe1e4", "#838893", clauses=BRUSH)
     f.group("title")
     title(f)
     f.group("screen")

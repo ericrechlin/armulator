@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "site/tests"))
 from served import mark, site  # noqa: E402
 KEYS = {"20b": 37, "30b": 37, "33s": 48, "35s": 43, "10bii": 40, "39gii": 51, "17b": 37, "300s": 50, "300splus": 50}
-PAGES = {"10bii": "10biiplus"}
+PAGES = {"10bii": "10biiplus", "17b": "17biiplus"}
 DESKTOP, PHONE, TURNED = {"width": 1280, "height": 800}, {"width": 390, "height": 844}, {"width": 844, "height": 390}
 failures = []
 

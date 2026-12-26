@@ -18,7 +18,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGES = {"10bii": "10biiplus"}
+PAGES = {"10bii": "10biiplus", "17b": "17biiplus"}
 NAME = "calculators.test"
 KNOWN = {"chromium": {"args": [f"--host-resolver-rules=MAP {NAME} 127.0.0.1"]},
          "firefox": {"firefox_user_prefs": {"network.dns.localDomains": NAME}}}

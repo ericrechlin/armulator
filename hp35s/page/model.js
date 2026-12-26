@@ -433,6 +433,7 @@ function createModel(host) {
   return {
     namespace: `${MODEL.name}-lite`,
     screen: [WIDTH, HEIGHT],
+    areaScaled: true,
     /** The glass has rounded corners, all four alike: the drawing's opening has a radius of CORNER units. */
     placed() {
       const lcd = $("lcd");

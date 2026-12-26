@@ -5,6 +5,8 @@ function createModel(host) {
   const { $, payload } = host;
   const K = 3, W = 564 * K, H = 166 * K, PAPER = "#b9c4ac", INK = "#141a12";
   const COLS = 131, DOTS = COLS * 16;
+  const SPEEDS = [.25, .5, 1, 2, 4, 8, 16];
+  let speed = 2;
   const MAGIC = "HP17BIISTATE1\n";
   let page, paste, output, module, rom, last, grid = true;
   // Annunciators above the dot matrix, in the same units as the LCD.
@@ -135,7 +137,9 @@ function createModel(host) {
       const now = performance.now();
       const delta = Math.min(now - (this.last ?? now), 250);
       this.last = now;
-      this.run(Math.round(this.clock * delta / 1000));
+      // Run the processor and all four timers together. Key delays stay
+      // in processor cycles and beeper periods stay in crystal ticks.
+      this.run(Math.round(this.clock * delta * SPEEDS[speed] / 1000));
       return delta > 0;
     }
     dispose() {}
@@ -159,12 +163,14 @@ function createModel(host) {
     const end = bytes.indexOf(10, MAGIC.length);
     if (end < 0 || decoder.decode(bytes.subarray(0, MAGIC.length)) !== MAGIC)
       throw new Error("this is not an HP 17bII+ state");
-    return { ...JSON.parse(decoder.decode(bytes.subarray(MAGIC.length, end))), state: bytes.slice(end + 1) };
+    const { format, build, saved, queue, delay } = JSON.parse(decoder.decode(bytes.subarray(MAGIC.length, end)));
+    return { format, build, saved, queue, delay, state: bytes.slice(end + 1) };
   }
 
   return {
     namespace: "17b-lite", face: "17b", stateName: "hp-17b", stateExtension: "17bstate",
     screen: [W, H], dots: [4.06 * K, 6.2 * K],
+    areaScaled: true,
     blank: () => PAPER, clear: c => glass(c, null), redraw: c => glass(c, last), paint,
     placed() { $("lcd").style.borderRadius = `${8 * $("lcd").getBoundingClientRect().width / 564}px`; },
     async load() {
@@ -242,6 +248,14 @@ function createModel(host) {
       page = given;
       paste = setupPaste(host, page);
       output = setupOutput(host, page);
+      const slider = $("speed");
+      slider.value = page.preference("speed", "2");
+      const update = () => {
+        speed = +slider.value;
+        $("speed-value").textContent = SPEEDS[speed] + " × real time";
+      };
+      update();
+      slider.oninput = () => { update(); page.remember("speed", slider.value); };
       $("keyboard").title = "Keyboard labels. Ctrl+Shift+Left Arrow leaves the keypad.";
       grid = $("grid").checked = page.preference("grid", "1") === "1";
       $("grid").onchange = () => {

@@ -464,7 +464,7 @@ def main():
                 check_300(series, work)
             if "17b" in models and built:
                 step("17bII+ core tests", "cargo", "test", "--manifest-path", "hp17b/core/Cargo.toml", "--offline", "--release", "--locked")
-                test("17bII+ Lite page (both browsers)", sys.executable, "hp17b/tests/page_test.py", "build/17b.html")
+                test("17bII+ Lite page (both browsers)", sys.executable, "hp17b/tests/page_test.py", "build/17biiplus.html")
             if arguments.release and roms and built:
                 edges = [sys.executable, "lite/tests/lcd_test.py", "--models", ",".join(roms)]
                 page_test("LCD edge columns on the site", *edges, "--site")

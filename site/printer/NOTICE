@@ -1,0 +1,16 @@
+The HP 82240B printer face and carriage artwork (Art/82240.face and
+Art/head.face), face parser and rasterizer, and printer drawing and motion
+code come from HP82240B+,
+commit 54c1ec3be3a9cb57a854ce64cba249e148d14cb4. Their source files retain
+the upstream GPL notices. The original vector artwork uses outlines and
+requires no font files. The web port uses the calculator's IR decoder and
+presents the native artwork and paper compositor in a browser canvas.
+
+Adapted for the Modern Emulators site from emu-web
+aac21e2d9a7df169ab472cc47eabdac872bbaf7c, targets/printer and
+web/printer82240.js. The calculator provides the decoded infrared bytes.
+The byte interpreter and character sets are the GPL v2 or later port
+of Régis Cosnier's PrinterSimulator.java (Emu48 for Android), based on
+Christoph Giesselink's HP 82240B simulator. See printer82240.js for
+the upstream revision. Distributed without warranty under the GNU
+General Public License, version 2 or later.

@@ -2,11 +2,88 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Exercise the built HP 17bII+ Lite page in Chromium and Firefox."""
 import argparse
+import json
 import tempfile
 import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+
+
+def keyboard(browser, path, dest):
+    """Compare actual host key events with the pending matrix transitions in a saved state."""
+    main = [
+        *(f"F{i}" for i in range(1, 13)),
+        "Enter", "\\", "(", ")", "Backspace",
+        "ArrowUp", "7", "8", "9", "/", "ArrowDown", "4", "5", "6", "*",
+        "Tab", "1", "2", "3", "-", "Escape", "0", ".", "=", "+",
+    ]
+    assert len(set(main)) == 37
+    aliases = [("[", 6), ("]", 7), ("%", 8), (";", 9), ("'", 10), ("`", 11),
+               ("NumpadEnter", 12), ("Delete", 32), (",", 34)]
+    groups = ["ABCDE", "FGHI", "JKLM", "NOPQ", "RSTUV", "WXYZ"]
+    keypad = list(zip(["Numpad" + str(i) for i in range(10)], [33, 28, 29, 30, 23, 24, 25, 18, 19, 20]))
+    keypad += [("Numpad" + op, code) for op, code in
+               zip(["Divide", "Multiply", "Subtract", "Add", "Decimal"], [21, 26, 31, 36, 34])]
+    page = browser.new_page(viewport={"width": 940, "height": 1420})
+    page.clock.install(time="2026-01-01T12:00:00Z")
+    page.goto(path.as_uri())
+    page.wait_for_selector("#stage[data-running]")
+    page.click("#keyboard")
+    page.screenshot(path=dest / "keyboard.png")
+    marks = page.evaluate("""() => Object.fromEntries([...document.querySelectorAll('.mapped-key')]
+        .map(key => [key.dataset.key, [...key.children].map(c => c.textContent)]))""")
+    short = {"ArrowUp": "↑", "ArrowDown": "↓", "Backspace": "Bksp", "Escape": "Esc"}
+    expected = [[short.get(key, key)] for key in main]
+    for i, letters in enumerate(groups):
+        expected[i].append(letters[0])
+    for key, code in aliases:
+        if code != 12:
+            if code == 32:
+                expected[code].append("Del")
+            else:
+                expected[code].insert(0, key)
+    assert marks == {str(i): keys for i, keys in enumerate(expected)}, marks
+    page.locator("#face").focus()
+    # Pause only the test clock. No taps can leave the queue between keydown and Save.
+    page.clock.pause_at("2026-01-01T12:01:00Z")
+    assert page.evaluate("!lite.booting() && lite.waiting()")
+    taps = []
+    for key, code in [(key, i) for i, key in enumerate(main)] + aliases:
+        page.keyboard.press(key)
+        taps.append(code)
+    # Physical presses here report the Num Lock off codes. Like the 17BII,
+    # only Down, Up and Delete reach calculator keys.
+    page.evaluate("""() => {
+        window.padCodes = [];
+        addEventListener("keydown", e => padCodes.push(e.keyCode));
+    }""")
+    for key, _ in keypad[:10] + keypad[-1:]:
+        page.keyboard.press(key)
+    assert page.evaluate("padCodes") == [45, 35, 40, 34, 37, 12, 39, 36, 38, 33, 46]
+    taps.extend([22, 17, 32])
+    # Playwright's physical Numpad1 sends End. Send the Num Lock characters explicitly.
+    for key, code in keypad:
+        page.evaluate("""([code, key]) => {
+          for (const type of ["keydown", "keyup"])
+            document.activeElement.dispatchEvent(new KeyboardEvent(type, {
+              code, key, location: 3, modifierNumLock: true, bubbles: true, cancelable: true
+            }));
+        }""", [key, main[code]])
+        taps.append(code)
+    for group, letters in enumerate(groups):
+        for position, letter in enumerate(letters):
+            for key in (letter, letter.lower()):
+                page.keyboard.press(key)
+                taps.extend((group, position))
+    with page.expect_download() as download:
+        page.evaluate("document.getElementById('state-save').click()")
+    state = download.value.path().read_bytes().split(b"\n", 2)
+    assert state[0] == b"HP17BIISTATE1"
+    queue = json.loads(state[1])["queue"]
+    assert queue == [[code, down] for code in taps for down in (True, False)], queue
+    page.close()
+    print("37 keys, labels, aliases, numeric keypad and both cases of all menu letters passed", flush=True)
 
 
 def run(browser, path, dest):
@@ -41,9 +118,12 @@ def run(browser, path, dest):
         page.evaluate("codes => codes.forEach(lite.press)", codes)
         ready()
 
-    def type_keys(s):
+    def type_keys(s="", clear=0):
         page.locator("#face").focus()
-        page.keyboard.type(s)
+        for _ in range(clear):
+            page.keyboard.press("Delete")
+        for key in s:
+            page.keyboard.press("Enter" if key == "\n" else key)
         ready()
 
     def check(label, expected):
@@ -52,6 +132,17 @@ def run(browser, path, dest):
         assert expected in actual, (label, expected, actual)
 
     page.goto(path.as_uri())
+    ready()
+    # At fractional Fit sizes the subpixel gaps need area coverage. Letting
+    # the browser shrink the large source canvas can lose entire grid lines.
+    page.set_viewport_size({"width": 454, "height": 1024})
+    wait("""(() => {
+        const lcd = document.getElementById("lcd"), box = lcd.getBoundingClientRect();
+        return lcd.width < 400 && Math.abs(lcd.width - box.width * devicePixelRatio) < 1 &&
+               Math.abs(lcd.height - box.height * devicePixelRatio) < 1;
+    })()""")
+    page.locator("#lcd").screenshot(path=dest / "fit.png")
+    page.set_viewport_size({"width": 940, "height": 1420})
     ready()
     page.locator("#face").screenshot(path=dest / "main.png")
     print("main", page.evaluate("lite.text()"), flush=True)
@@ -77,7 +168,8 @@ def run(browser, path, dest):
             break
         other.wait_for_timeout(50)
     assert other.evaluate("lite.text()") == "3.00"
-    other.keyboard.type("c47=")
+    other.keyboard.press("Delete")
+    other.keyboard.type("47=")
     other.wait_for_timeout(1700)
     print("second tab", other.evaluate("lite.text()"), other.locator("#status").text_content(), flush=True)
     assert other.evaluate("lite.text()") == "47.00"
@@ -91,7 +183,7 @@ def run(browser, path, dest):
     saved = dest / "number.17bstate"
     download.value.save_as(saved)
     page.keyboard.press("Escape")
-    type_keys("c9=")
+    type_keys("9=", clear=1)
     check("changed", "9.00")
     page.click("#settings-link")
     page.set_input_files("#state-file", saved)
@@ -145,18 +237,17 @@ def run(browser, path, dest):
     page.evaluate("lite.paste('-1.2e2+3=')")
     ready()
     check("negative scientific notation", "-117.00")
-    type_keys("c123=p")
-    wait("document.querySelector('#paper').textContent.includes('123.00')")
-    page.click("#printer")
-    page.locator("#print-dialog").screenshot(path=dest / "printer.png")
-    page.keyboard.press("Escape")
+    type_keys("123='", clear=1)
+    check("PRT leaves the result in Lite", "123.00")
+    assert not page.locator("#printer,#print-dialog,#paper,#save-paper,#clear-paper").count()
+    assert "printer" not in page.locator("body").inner_text().lower()
     page.click("#settings-link")
     page.click("#restart")
     ready()
     check("reset", "123.00")
     # Save while Backspace is down in the firmware. Both paths must replay
     # the pending release, even after the browser loses the physical key.
-    type_keys("c1234")
+    type_keys("1234", clear=1)
     page.keyboard.down("Backspace")
     page.wait_for_timeout(130)
     assert page.evaluate("lite.held()") == [16]
@@ -183,9 +274,9 @@ def run(browser, path, dest):
     check("Open State during Backspace", "123")
     type_keys("6=")
     check("file release", "1,236.00")
-    type_keys("c")
+    type_keys(clear=1)
     page.evaluate("notes.length = 0")
-    type_keys("c1/0=")
+    type_keys("1/0=", clear=1)
     check("division by zero", "ERROR")
     print("beeper frequencies", page.evaluate("notes"), flush=True)
     assert page.evaluate("notes.length > 0")
@@ -193,10 +284,10 @@ def run(browser, path, dest):
     page.uncheck("#beep")
     page.keyboard.press("Escape")
     page.evaluate("notes.length = 0")
-    type_keys("cc1/0=")
+    type_keys("1/0=", clear=2)
     check("muted", "ERROR")
     assert page.evaluate("notes.length === 0")
-    type_keys("cc")
+    type_keys(clear=2)
 
     # Quick Start Guide, table 1-4. Monthly payments in END mode.
     keys(27, 11, 0, 0)
@@ -236,7 +327,7 @@ def run(browser, path, dest):
     keys(27, 11, 32, 27, 9, 4)
     check("RPN", "RPN MODE")
     keys(11, 32)
-    type_keys("3i4+5i6+*")
+    type_keys("3\n4+5\n6+*")
     check("RPN arithmetic", "77.00")
     keys(27, 9, 3, 11, 32)
     keys(4, 3, 0, 0, 36, 0, 1, 35, 0, 2, 12)
@@ -266,8 +357,22 @@ def run(browser, path, dest):
     page.click("#keyboard")
     page.locator("#face").screenshot(path=dest / "labels.png")
     page.click("#keyboard")
+
+    def row_offsets(height):
+        positions = {key["code"]: key["y"] for key in page.evaluate("lite.keys()")}
+        scale = height / page.evaluate("document.getElementById('face').height")
+        return [(positions[code] - positions[0]) * scale for code in (6, 12, 17, 22, 27, 32)]
+
+    full_rows = row_offsets(1308)
     page.click("#compact-button")
     page.wait_for_timeout(400)
+    compact_rows = row_offsets(1038)
+    assert all(abs(a-b) <= 2 for a, b in zip(full_rows, compact_rows)), (full_rows, compact_rows)
+    assert page.evaluate("""() => {
+        const face = document.getElementById("face"), c = face.getContext("2d");
+        return [1, face.width - 2].every(x => [1, face.height - 2].every(y =>
+            c.getImageData(x, y, 1, 1).data[3] === 255));
+    }""")
     page.locator("#face").screenshot(path=dest / "compact.png")
     keypad("Compact")
     page.click("#compact-button")
@@ -288,5 +393,6 @@ if __name__ == "__main__":
             folder.mkdir(parents=True, exist_ok=True)
             print(engine.name, flush=True)
             with engine.launch() as browser:
+                keyboard(browser, args.page.resolve(), folder)
                 run(browser, args.page.resolve(), folder)
     print("17bII+ Lite passed in both browsers")

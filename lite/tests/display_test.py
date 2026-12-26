@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "site/tests"))
 from served import file_of, mark, site  # noqa: E402
 PAGES = {"prime": "prime", "39gii": "39gii", "35s": "35s", "33s": "33s", "30b": "30b", "20b": "20b", "10bii": "10biiplus"}
 OPTIONAL = ("17b", "300s", "300splus")
-PAGES.update({m: m for m in OPTIONAL})
+PAGES.update({"17b": "17biiplus", "300s": "300s", "300splus": "300splus"})
 SMART = {"35s", "33s", "30b", "20b", "10bii"}
 # A block of dots in the screen's own units: its first dot, the dots across and down, from dot to dot.
 SCIENTIFIC = {"x": (91 + 24.9 * 6 - 72) * 3, "y": (197 - 116) * 3, "across": 5, "down": 7, "pitch": [9, 17.7], "screen": [1164, 396]}
@@ -271,7 +271,7 @@ async def main():
     arguments = parser.parse_args()
     if not arguments.models:
         arguments.models = ",".join(m for m in PAGES if m not in OPTIONAL or
-                                    (file_of(m) if arguments.site else (BUILD / f"{m}.html").exists()))
+                                    (file_of(m) if arguments.site else (BUILD / f"{PAGES[m]}.html").exists()))
     if arguments.site:
         models = [model for model in arguments.models.split(",") if model in DOTS or model in OPTIONAL]
         with site(*models) as address:

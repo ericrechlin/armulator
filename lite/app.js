@@ -254,10 +254,13 @@
     const smart = zoom.value === "smart" ? smartScale(fit) : 0, scale = smart || fit;
     const ratio = devicePixelRatio || 1;
     whole = smart > 0;
-    // In whole pixels, and at one: the browser then resamples nothing.
-    const side = length => whole ? Math.round(length * scale * ratio) / ratio : length * scale;
+    // A dot matrix averaged to the device resolution needs both edges on
+    // pixel boundaries too. Otherwise the browser can duplicate or drop a
+    // row or column even though the backing canvas has the right size.
+    const align = whole || (model.areaScaled && !!model.redraw);
+    const side = length => align ? Math.round(length * scale * ratio) / ratio : length * scale;
     Object.assign(stage.style, { width: `${side(design[0])}px`, height: `${side(tall)}px`, left: "", top: "" });
-    if (whole) {
+    if (align) {
       const at = stage.getBoundingClientRect(), off = start => (Math.round(start * ratio) - start * ratio) / ratio;
       Object.assign(stage.style, { left: `${off(at.left)}px`, top: `${off(at.top)}px` });
     }
@@ -313,7 +316,10 @@
       width: `${100 * glass.w / width}%`, height: `${100 * glass.h / height}%`,
     });
     direct = whole && !!model.redraw;
-    lcd.style.imageRendering = whole || model.areaScaled ? "pixelated" : "";
+    // The area-averaged grid already contains the subpixel gaps. Even on
+    // aligned edges, nearest-neighbour CSS can drop a row at half a CSS
+    // pixel (for example 211 device pixels at a ratio of two).
+    lcd.style.imageRendering = whole || (model.areaScaled && !model.redraw) ? "pixelated" : "";
     if (direct) {
       lcd.width = glass.w;
       lcd.height = glass.h;

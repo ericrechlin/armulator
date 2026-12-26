@@ -51,7 +51,8 @@ def page(model):
 
 def site_model(model):
     """A model's file on the web site."""
-    return newest(*SHARED, "site/capture.py", *MODELS[model], *LEFT_OUT)
+    peripherals = ["site/printer"] if model == "17b" else []
+    return newest(*SHARED, "site/capture.py", *peripherals, *MODELS[model], *LEFT_OUT)
 
 
 def site_index(models):
