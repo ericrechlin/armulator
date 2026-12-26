@@ -178,6 +178,13 @@ impl Machine {
     }
     /// Restore a state saved by `save_state` from the same firmware (load the firmware first).
     pub fn load_state(&mut self, d: &[u8]) -> Result<(), String> {
+        self.restore(d)?;
+        self.checkpoint = None;
+        self.checkpoint_tick = 0;
+        Ok(())
+    }
+    // An internal rollback can use the same checkpoint again.
+    fn restore(&mut self, d: &[u8]) -> Result<(), String> {
         if d.len() < 4 || &d[..4] != b"S39\x02" { return Err("not a saved state".into()); }
         let mut r = state::R { d, p: 4 };
         if r.u64()? != fnv(&self.image) { return Err("saved with a different firmware".into()); }
@@ -276,7 +283,7 @@ impl Machine {
     /// no such state yet (nothing was pressed since the start): the page then starts afresh.
     pub fn warm_reset(&mut self) -> bool {
         let Some(saved) = self.checkpoint.clone() else { return false };
-        if self.load_state(&saved).is_err() { return false; }
+        if self.restore(&saved).is_err() { return false; }
         self.halted = false; self.bus.last_idle = self.bus.ticks; self.checkpoint_tick = self.bus.ticks;
         true
     }

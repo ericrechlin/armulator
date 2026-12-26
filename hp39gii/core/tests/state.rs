@@ -106,3 +106,34 @@ fn a_drive_transfer_that_was_under_way_when_saved_goes_to_its_sector() {
     assert_eq!(read(&mut other, sector), (0x1234_5678, 0x9ABC_DEF0));
     assert_eq!(read(&mut other, 0), first_sector, "and not to the first sector of the drive");
 }
+
+// A one-instruction image suffices to test the input and reset paths without firmware.
+fn at_tick(tick: u64) -> Machine {
+    let mut m = Machine::new();
+    m.load_image(&0xe1a0_0000u32.to_le_bytes()); // MOV r0,r0
+    m.cpu.pc = core39::IMAGE_BASE;
+    m.bus.ticks = tick;
+    m.bus.last_idle = tick;
+    m.chunk = 1;
+    m
+}
+
+#[test]
+fn reset_after_load_uses_only_the_new_calculator() {
+    let mut a = at_tick(2100);
+    a.bus.write32(0x10000, 111);
+    a.key_press_hold(50);
+    a.key_release(50);
+    assert!(a.load_state(b"bad").is_err());
+    assert!(a.warm_reset(), "a refused load keeps the checkpoint");
+    let mut b = at_tick(100);
+    b.bus.write32(0x10000, 222);
+    a.load_state(&b.save_state()).unwrap();
+    assert!(!a.warm_reset(), "the old checkpoint must be gone");
+    a.key_press_hold(50);
+    a.bus.write32(0x10000, 333);
+    for _ in 0..2 {
+        assert!(a.warm_reset());
+        assert_eq!((a.ticks(), a.bus.read32(0x10000)), (100, 222));
+    }
+}
