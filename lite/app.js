@@ -663,12 +663,12 @@
     }
     return ours;
   }
-  let saving = null, saveFailed = false;
+  let saving = null, saveFailed = false, erasing = false;
   const timing = []; // milliseconds to snapshot and to store, and bytes stored, for the tests
 
   const frozen = () => !!model.sound && !!calc && !model.sound(calc);
   function save() {
-    if (saving || readOnly || crashed || booting || !calc?.alive) return saving;
+    if (erasing || saving || readOnly || crashed || booting || !calc?.alive) return saving;
     // What is stored is better than a calculator that has frozen; the model tells the user.
     if (frozen()) return saving;
     unsaved = screenChanged = false;
@@ -1225,22 +1225,31 @@
     if (readOnly === "kept" ? !await mayGo() : !confirm(second ? "Start a new calculator in this tab? What is stored is not erased: the calculator is open in another tab."
       : ERASE)) return;
     settings.close();
-    await saving;
-    if (!second) {
-      if (readOnly === "tab") return;   // the last save found a change
-      try { if (!await updateStored(null)) return; }
-      catch (error) { console.warn("Could not erase the saved calculator", error); }
-      if (readOnly) notice("");   // it said that this page does not save
-      readOnly = "";
+    // Nothing, including pagehide, may queue another save behind the deletion.
+    // Keep this calculator and its unsaved changes until the transaction succeeds.
+    erasing = true;
+    $("restart").disabled = $("reset").disabled = $("state-open").disabled = true;
+    try {
+      await saving;
+      if (!second) {
+        if (readOnly === "tab") return;   // the last save found a change
+        try { if (!await updateStored(null)) return; }
+        catch {
+          notice("The saved calculator could not be erased. Try again in Settings.", true);
+          return;
+        }
+        readOnly = "";
+      }
+      delete stage.dataset.saved;
+      install(await model.create(null));
+      untouched = true;
+      startBoot();
+      unsaved = screenChanged = saveFailed = false;
+      inputAt = 0;
+    } finally {
+      erasing = false;
+      $("restart").disabled = $("reset").disabled = $("state-open").disabled = false;
     }
-    unsaved = false;
-    inputAt = 0;
-    delete stage.dataset.saved;
-    install(await model.create(null));
-    untouched = true;
-    startBoot();
-    unsaved = false;
-    inputAt = 0;
   };
 
   /** Returns the file's name. */
@@ -1291,6 +1300,7 @@
    * comes the question, as the calculator on the page is gone afterwards, unless nothing was done with it yet.
    */
   async function openState(file, say) {
+    const original = calc;
     try {
       say("Opening…");
       const record = await model.readState(file);
@@ -1298,6 +1308,7 @@
       if (other) throw new Error(`it belongs to another ${other}`);
       if (!model.usable(record)) throw new Error("it was saved by another version of this page");
       const next = await model.revive(record, await model.create(null));
+      if (erasing || calc !== original) { say(""); return; }
       if (!untouched && !confirm("Open this saved calculator? It replaces the one on this page.")) { say(""); return; }
       install(next);
       settings.close();

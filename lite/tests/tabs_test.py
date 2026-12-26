@@ -87,6 +87,43 @@ async def whose(first, second):
     return "the second" if stored in (before, after) else "the first" if stored == await first.own() else f"neither: {stored}"
 
 
+async def factory_reset(tab):
+    """A failed deletion and a retry while the page is being hidden."""
+    page = tab.page
+    stored, screen = await page.evaluate(STORED), await page.evaluate("lite.screen()")
+    await page.evaluate("""async () => {
+        const remove = IDBObjectStore.prototype.delete;
+        IDBObjectStore.prototype.delete = function(key) {
+            const request = remove.call(this, key);
+            this.transaction.abort();
+            return request;
+        };
+        try { await document.getElementById('reset').onclick(); }
+        finally { IDBObjectStore.prototype.delete = remove; }
+    }""")
+    check("35s: a failed Factory reset leaves the calculator and says so",
+          "could not be erased" in await tab.says() and await page.evaluate("lite.screen()") == screen
+          and stored is not None and stored == await tab.own() == await page.evaluate(STORED), await tab.says())
+    hidden = await page.evaluate("""async () => {
+        let hidden = false;
+        const remove = IDBObjectStore.prototype.delete;
+        IDBObjectStore.prototype.delete = function(key) {
+            const request = remove.call(this, key);
+            hidden = lite.unsaved();
+            dispatchEvent(new Event("pagehide"));
+            return request;
+        };
+        lite.press(1);
+        try { await document.getElementById('reset').onclick(); }
+        finally { IDBObjectStore.prototype.delete = remove; }
+        return hidden;
+    }""")
+    await tab.ready()
+    await asyncio.sleep(2)
+    check("35s: hiding the page during a retry cannot save the old calculator again",
+          hidden and await page.evaluate(STORED) is None and not await tab.own())
+
+
 async def one(browser, address, name):
     context = await browser.new_context(viewport={"width": 900, "height": 950}, accept_downloads=True)
     try:
@@ -162,6 +199,8 @@ async def one(browser, address, name):
         await first.type("4")
         check(f"{name}: loaded again, the first one goes on with what is stored, and saves", await first.saved(c) is not None
               and "another tab" not in await first.says(), await first.says())
+        if name == "35s":
+            await factory_reset(first)
     except Exception as error:
         check(f"{name}: ran", False, repr(error)[:400])
     finally:
