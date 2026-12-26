@@ -407,6 +407,13 @@ def run(browser, path, dest):
         held[index] = 12 - digits()
     print("digits taken by a Backspace held for 1.5 s, by speed", held, flush=True)
     assert held[2] >= 3 and all(abs(n - held[2]) <= 2 for n in held.values()), held
+    # A damaged setting means the real speed.
+    for saved_speed in ("abc", "", "9", "-1", "2.6"):
+        page.evaluate("value => kept.write(`17b-lite:${location.pathname}:speed`, value)", saved_speed)
+        page.reload()
+        ready()
+        assert page.input_value("#speed") == "2", saved_speed
+        assert page.locator("#speed-value").text_content() == "1 × real time", saved_speed
     type_keys(clear=2)
 
     # Quick Start Guide, table 1-4. Monthly payments in END mode.

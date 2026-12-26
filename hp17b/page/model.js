@@ -275,7 +275,8 @@ function createModel(host) {
       paste = setupPaste(host, page);
       output = setupOutput(host, page);
       const slider = $("speed");
-      slider.value = page.preference("speed", "2");
+      const saved = page.preference("speed", "2");
+      slider.value = /^[0-6]$/.test(saved) ? saved : "2";
       const update = () => {
         speed = +slider.value;
         $("speed-value").textContent = SPEEDS[speed] + " × real time";

@@ -427,6 +427,14 @@ def test(engine, url, shots, work, model, other):
             seen = after_left(0, slider, held)
             check(f"a left arrow of {held} ms at speed {slider} moves the cursor once",
                   [taps for taps, place in enumerate(places) if place & seen] == [1])
+        # A damaged setting means the real speed.
+        for value in ("abc", "", "9", "-1", "2.6"):
+            saved()
+            page.evaluate("([name, value]) => kept.write(`${name}-lite:${location.pathname}:speed`, value)", [model, value])
+            page.reload()
+            ready(page)
+            check(f"speed {value!r} from storage becomes the real one", page.input_value("#speed") == "2" and
+                  page.locator("#speed-value").text_content() == "1 × real time")
         # Let the firmware's power timer expire while the browser is idle.
         saved()
         stamp = page.locator("#stage").get_attribute("data-saved")
