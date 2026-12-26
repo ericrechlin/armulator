@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build the offline HP SmartCalc 300s page with a separately supplied program image."""
+"""Build the offline HP SmartCalc 300s or HP 300s+ page with a separately supplied program image."""
 import argparse
 import hashlib
 import json
@@ -15,6 +15,7 @@ import build as lite  # noqa: E402
 FONTS = HERE.parent / "hp30b/faces"
 IMAGES = {
     "300s": ("HP SmartCalc 300s", "7037da6e7c8cd31ce08bde0103415b574a57af026ea1b57796bc5a6961713f57"),
+    "300splus": ("HP 300s+", "fd6857898c78ddd84c8b2fd725fd9a68fdf3b70748f49ed2acc4f2e3f8d3ee12"),
 }
 
 

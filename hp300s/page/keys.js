@@ -26,6 +26,11 @@ const PC_CHARS = {
   s:16, c:17, t:18, e:19, r:5, f:6, l:24, n:25,
 };
 const PC_PAIRS = {",":[0,13], "%":[0,12]}, PC_NAVIGATION = {};
+// The 300s+ has ÷R in place of the separate negative sign key.
+if (MODEL.name === "300splus") {
+  Object.assign(PC_CHARS, {h:15, i:14, m:22, a:44});
+  PC_PAIRS["_"] = [SHIFT_KEY, 20]; // SHIFT Simp
+}
 
 function keyLabels() {
   const labels = new Map();
