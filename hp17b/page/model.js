@@ -5,6 +5,8 @@ function createModel(host) {
   const { $, payload } = host;
   const K = 3, W = 564 * K, H = 166 * K, PAPER = "#b9c4ac", INK = "#141a12";
   const COLS = 131, DOTS = COLS * 16;
+  const SPEEDS = [.25, .5, 1, 2, 4, 8, 16];
+  let speed = 2;
   const MAGIC = "HP17BIISTATE1\n";
   let page, paste, output, module, rom, last, grid = true;
   // Annunciators above the dot matrix, in the same units as the LCD.
@@ -135,7 +137,9 @@ function createModel(host) {
       const now = performance.now();
       const delta = Math.min(now - (this.last ?? now), 250);
       this.last = now;
-      this.run(Math.round(this.clock * delta / 1000));
+      // Run the processor and all four timers together. Key delays stay
+      // in processor cycles and beeper periods stay in crystal ticks.
+      this.run(Math.round(this.clock * delta * SPEEDS[speed] / 1000));
       return delta > 0;
     }
     dispose() {}
@@ -243,6 +247,14 @@ function createModel(host) {
       page = given;
       paste = setupPaste(host, page);
       output = setupOutput(host, page);
+      const slider = $("speed");
+      slider.value = page.preference("speed", "2");
+      const update = () => {
+        speed = +slider.value;
+        $("speed-value").textContent = SPEEDS[speed] + " × real time";
+      };
+      update();
+      slider.oninput = () => { update(); page.remember("speed", slider.value); };
       $("keyboard").title = "Keyboard labels. Ctrl+Shift+Left Arrow leaves the keypad.";
       grid = $("grid").checked = page.preference("grid", "1") === "1";
       $("grid").onchange = () => {
