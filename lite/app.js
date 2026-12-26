@@ -316,7 +316,10 @@
       width: `${100 * glass.w / width}%`, height: `${100 * glass.h / height}%`,
     });
     direct = whole && !!model.redraw;
-    lcd.style.imageRendering = whole || model.areaScaled ? "pixelated" : "";
+    // The area-averaged grid already contains the subpixel gaps. Even on
+    // aligned edges, nearest-neighbour CSS can drop a row at half a CSS
+    // pixel (for example 211 device pixels at a ratio of two).
+    lcd.style.imageRendering = whole || (model.areaScaled && !model.redraw) ? "pixelated" : "";
     if (direct) {
       lcd.width = glass.w;
       lcd.height = glass.h;
