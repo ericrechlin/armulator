@@ -7,8 +7,9 @@ setupOutput = function (host, page) {
   const art = $("printer-vector"), frame = $("printer-frame"), tear = $("paper-tear");
   const mode = $("printer-mode"), real = $("real-printer"), status = $("paper-status");
   const power = $("printer-power"), paper = $("paper"), bitmap = $("paper-bitmap");
-  let on = true, renderer, loading, pending, last = 0, reset = true, dirty = true;
-  let position = 1, switched = 0, start = 1;
+  let on = page.preference("printer-power", "1") === "1";
+  let renderer, loading, pending, last = 0, reset = true, dirty = true;
+  let position = Number(on), switched = 0, start = position;
 
   function request() {
     if (!pending && dialog.open && !document.hidden) pending = requestAnimationFrame(draw);
@@ -113,13 +114,19 @@ setupOutput = function (host, page) {
     dialog.showModal();
     view();
   };
+  function syncPower() {
+    power.setAttribute("aria-pressed", String(on));
+    $("paper-feed").disabled = $("paper-advance").disabled = !on;
+  }
+  syncPower();
   power.onclick = () => {
     start = position;
     switched = performance.now();
     on = !on;
-    power.setAttribute("aria-pressed", String(on));
-    $("paper-feed").disabled = $("paper-advance").disabled = !on;
+    syncPower();
     roll.reset();
+    reset = true;
+    page.remember("printer-power", on ? "1" : "0");
     request();
   };
   $("paper-advance").onclick = $("paper-feed").onclick = () => {
