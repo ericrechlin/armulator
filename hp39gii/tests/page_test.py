@@ -1119,6 +1119,15 @@ async def typed_ahead(browser, page_path, firmware, engine):
                 raise RuntimeError("the calculation did not end")
             await calc.wait(1)
 
+        ones = "1" * 16
+        followed = await slowly(ones + "5")
+        await calculating()
+        await typed(ones, 20)
+        check(f"the core alone holds sixteen keys before Paste ({engine})",
+              await calc.js("() => lite.calc().core.core39_queued() === 16 && !lite.calc().pending.length"))
+        await calc.js("() => lite.paste('5')")
+        await until_idle()
+        check(f"Paste follows the sixteen keys with one 5 ({engine})", await calc.js(entry) == followed)
         digits = "11223344556677889900"
         want, cleared = await slowly(digits), await slowly("42")
         # The core stores sixteen keys. Four more wait in the page when each save is made.

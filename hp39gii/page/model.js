@@ -137,9 +137,22 @@ function createModel(host) {
     const state = pasting = { stopped: false };
     $("paste").setAttribute("aria-pressed", "true");
     page.releaseAll();
-    let drawn = performance.now();
+    let drawn = performance.now(), why = "";
     /** Run until the key sent has been read and dealt with; the page gets its turn meanwhile. */
     const send = async code => {
+      // A full core silently drops a key. Keep the earlier keystrokes ahead of
+      // this one, including those that have not fitted in the core yet.
+      const started = performance.now();
+      while (calc.pending.length || core.core39_queued() >= CORE_QUEUE) {
+        if (state.stopped || !calc.alive) return false;
+        if (performance.now() - started >= 120000) {
+          why = "The calculator did not take the waiting keys.";
+          return false;
+        }
+        calc.deliver();
+        core.core39_run_ticks(1);
+        await breathe();
+      }
       core.core39_key(code);
       page.changed();  // typed, as by hand: saved soon after the last key
       for (let ticks = 0; core.core39_queued() && ticks < 3000 && !state.stopped; ticks++) {
@@ -148,6 +161,7 @@ function createModel(host) {
       }
       core.core39_run_ticks(1);
       await breathe();
+      return true;
     };
     const breathe = async () => {
       if (performance.now() - drawn < 15) return;
@@ -159,17 +173,11 @@ function createModel(host) {
       });
       drawn = performance.now();
     };
-    // Keys pressed before that still wait come first.
-    for (let ticks = 0; calc.pending.length && ticks < 3000 && !state.stopped; ticks++) {
-      calc.deliver();
-      core.core39_run_ticks(1);
-      await breathe();
-    }
     /** SHIFT and ALPHA off: the plan counts on it. Bit 0 SHIFT, 2 and 3 ALPHA. */
     const clear = async () => {
       const lit = () => { core.core39_run_ticks(5); return core.core39_annunciators(); };
-      if (lit() & 1) await send(SHIFT_KEY);
-      for (let i = 0; i < 2 && lit() & 12; i++) await send(ALPHA_KEY);
+      if (lit() & 1 && !await send(SHIFT_KEY)) return;
+      for (let i = 0; i < 2 && lit() & 12; i++) if (!await send(ALPHA_KEY)) return;
     };
     /** Home, by its only soft key, STO: "empty" when nothing but the cursor is on the entry line, or "used". */
     const entry = () => {
@@ -203,22 +211,21 @@ function createModel(host) {
       }
       return refusal(core);
     };
-    let why = "";
     try {
       await clear();
       const { keys, left } = planPaste(text);
       let done = 0, told = 0;
       for (const code of keys) {
-        if (state.stopped || !calc.alive) break;
+        if (why || state.stopped || !calc.alive) break;
         if (keys[done - 1] === PASTE_ENTER && (why = await stopsHere())) break;
-        await send(await signed(code, keys[done - 1]));
+        if (!await send(await signed(code, keys[done - 1]))) break;
         done++;
         if (performance.now() - told > 250) {
           told = performance.now();
           page.notice(`Typing: ${Math.floor(100 * done / keys.length)}% of ${keys.length.toLocaleString()} keys. Esc, or a click here, stops.`, true);
         }
       }
-      await clear();
+      if (!why) await clear();
       const missed = left.length ? ` Left out, no way to type them: ${left.join(" ")}` : "";
       page.notice(why ? `${why} Stopped after ${Math.floor(100 * done / keys.length)}%.${missed}` : state.stopped ? `Stopped after ${Math.floor(100 * done / keys.length)}%.${missed}` :
         `Typed ${[...text].length.toLocaleString()} characters.${missed}`, !!why || state.stopped || !!missed);
