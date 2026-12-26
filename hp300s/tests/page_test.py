@@ -90,6 +90,7 @@ def keyboard_test(browser, url, model, shots):
         marks = keyboard.evaluate("""() => Object.fromEntries([...document.querySelectorAll('.mapped-key')]
             .map(key => [key.dataset.key, key.textContent]))""")
         assert len(marks) == 50, marks
+        assert "Tab presses SHIFT and backtick presses ALPHA" in keyboard.locator("#keyboard").get_attribute("title")
         if shots:
             keyboard.screenshot(path=shots / f"{browser.browser_type.name}-keyboard-labels.png")
         keyboard.evaluate("document.getElementById('face').focus()")

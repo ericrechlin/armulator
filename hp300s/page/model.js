@@ -4,7 +4,8 @@ function createModel(host) {
   "use strict";
   const { $, payload } = host;
   const plus = MODEL.name === "300splus";
-  // Match each window's proportions (1160 by 460 and 960 by 384).
+  $("keyboard").title = "Keyboard labels. Tab presses SHIFT and backtick presses ALPHA. Ctrl+Shift+Left Arrow leaves the keypad.";
+  // Match each window's proportions.
   const WIDTH = 1060, HEIGHT = plus ? 420 : 424;
   const PAPER = plus ? "#82a6ae" : "#a4bc99", INK = plus ? "#112542" : "#1c2750";
   const SPEEDS = [.25, .5, 1, 2, 4, 8, 16];
