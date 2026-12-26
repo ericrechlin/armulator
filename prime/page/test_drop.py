@@ -143,6 +143,11 @@ async def session(playwright, name, shots):
         two = (await calc.drive_names()).get("two.hpprgm", b"")
         check("a further drop asks again for just the changed file",
               utf16("RETURN 2;", mark=False) in two and ticked == [True, False, True], str(ticked))
+        # A different incoming ONE with the same path also needs permission.
+        await calc.page.evaluate(DROP, [{"ONE.hpprgm": list(program("ONE", 3))}, "#load-rows", None])
+        await calc.wait_state("review", 60)
+        ticked = await calc.js("[...document.querySelectorAll('#load-rows input[type=checkbox]')].map(i => i.checked)")
+        check("a changed incoming program needs a new tick", ticked == [False, False, True], str(ticked))
         await calc.close_dialogs()
 
         # The calculator itself still takes a drop.

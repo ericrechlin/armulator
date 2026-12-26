@@ -141,6 +141,8 @@ function setupTransfer(host) {
   let closed = 0;   // how often the dialog was closed: closing it stops what was being prepared for it
 
   const sameName = (a, b) => a.type === b.type && a.name.toLowerCase() === b.name.toLowerCase();
+  const sameFile = (a, b) => sameName(a, b) && a.data.length === b.data.length &&
+    a.data.every((byte, i) => byte === b.data[i]);
 
   /** What is in the way of each item: the same thing already there, a program that exports a name another has. */
   function analyse() {
@@ -260,15 +262,14 @@ function setupTransfer(host) {
       analyse();
       for (const item of items) item.include = !item.replaces && !item.python && !item.docs;
       // A backup can advance the disk version even when the file the user
-      // agreed to replace is unchanged. Compare that file with the one reviewed.
+      // agreed to replace is unchanged. The approval is for that pair of files.
       for (const item of items) {
         const before = joining?.items.find((i) => i.type === item.type && i.source === item.source);
         if (!before) continue;
         if (before.renamed) Object.assign(item, { name: before.name, renamed: true, unclear: false });
         const target = existing.find(f => sameName(item, f));
-        const old = before.replaces;
-        item.include = before.include && (!target || !!old && sameName(old, target) &&
-          old.data.length === target.data.length && old.data.every((byte, i) => byte === target.data[i]));
+        item.include = before.include && (!target || !!before.replaces &&
+          sameFile(before.replaces, target) && sameFile(before, item));
       }
       renderRows();
       if (needsReview()) {
