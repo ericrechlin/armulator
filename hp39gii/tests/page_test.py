@@ -1266,14 +1266,15 @@ async def frozen(browser, page_path, firmware, engine):
         check("a no then leaves the calculator and the stored one", await unchanged() and len(files) == 1, f"{len(files)} files")
         await calc.js("""() => { const store = IDBObjectStore.prototype; window.get = store.get;
             store.get = () => { throw new Error('refused by the test'); }; }""")
+        before = len(calc.errors)
         asked, took = await reset(True, False)
         await calc.js("() => { IDBObjectStore.prototype.get = window.get; }")
         check("a stored calculator that cannot be read is said, and asked about", len(asked) == 2
               and "could not be made a file" in asked[1] and not files, f"{asked} {len(files)} files")
         check("and a no leaves both there, too", await unchanged())
-        told = [error for error in calc.errors if "refused by the test" in error]
-        check("the browser's console has the reason", len(told) == 1, str(calc.errors))
-        calc.errors[:] = [error for error in calc.errors if error not in told]
+        told = calc.errors[before:]   # Firefox gives only "Error"
+        check("the browser's console has the error", len(told) == 1 and "Error" in told[0], str(calc.errors))
+        del calc.errors[before:]
         asked, took = await reset(True, True)
         calc.page.on("dialog", calc.accept)
         check("after two yes it goes on, with the file made", len(asked) == 2 and len(files) == 1, f"{asked} {len(files)} files")
