@@ -484,8 +484,10 @@ impl Cpu {
         }
         if in_it_before && !is_it { self.it_advance(); }
         self.cycles += cost as u64;
-        self.advance_systick(cost);
-        cost
+        // An exception return also spends cycles unstacking the interrupted context.
+        let used = (self.cycles - before) as u32;
+        self.advance_systick(used);
+        used
     }
 
     // ------------------------------------------------------------------ 16-bit instructions

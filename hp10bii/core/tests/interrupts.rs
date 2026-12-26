@@ -71,3 +71,17 @@ fn pending_systick_wakes_even_when_the_counter_stops() {
     assert_eq!(m.cpu.ipsr, 15);
     assert!(!m.cpu.sleeping);
 }
+
+#[test]
+fn exception_return_advances_both_clocks() {
+    let mut rom = app();
+    code(&mut rom, 0x200, &[0x4770]); // BX LR
+    let mut m = start(&rom);
+    m.cpu.st32(&mut m.bus, 0xe000_e014, 63);
+    m.cpu.st32(&mut m.bus, 0xe000_e010, 5);
+    m.run(16);
+    assert_eq!(m.cpu.pc, 0x4102);
+    assert_eq!(m.cpu.cycles, 26);
+    assert_eq!(m.bus.cycles, m.cpu.cycles);
+    assert_eq!(m.cpu.ld32(&mut m.bus, 0xe000_e018), 64 - 26);
+}
