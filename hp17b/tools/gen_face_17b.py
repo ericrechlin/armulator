@@ -87,8 +87,9 @@ def case(f):
 def title(f):
     for label, y in (("HP 17bII+", 75), ("Financial Calculator", 112)):
         f.text(70, y, 34, "#2e2b2b", label, "medium", "left")
-    # The 35s emblem and its silver finish.
-    G.emblem(f, 532, 42, 104, 104 * 98 / 155, {
+    # The 35s emblem and its silver finish, beside the two lines. The dark
+    # fold of the metal ends just above it.
+    G.emblem(f, 532, 57, 104, 104 * 98 / 155, {
         "#121215": "#202022", "#535355": "#5c5c60", "#252527": "#101012", "#f3f0ed": "#f1f1f3",
         "#a6a5a7": "#b4b5bb", "#f5f3f1": "#f3f3f5", "#77777a": "#828288", "#262628": "#101012"})
 
