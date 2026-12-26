@@ -179,6 +179,21 @@ async def one(browser, address, model, on_site):
                 check(f"{name}: ONE on the second calculator needs permission to replace it",
                       conflict and await calc.js("!document.getElementById('load-0-include').checked && document.getElementById('load-send').disabled"))
                 await calc.js("document.getElementById('load-dialog').close()")
+                await loaded.js("document.getElementById('save-link').click()")
+                listed = await loaded.until("document.getElementById('save-list').textContent.includes('ONE')", 90)
+                await loaded.js("document.getElementById('save-dialog').close()")
+                asked, said = await loaded.open_state(data, True)
+                reading = await loaded.js("""() => {
+                  const get = id => document.getElementById(id);
+                  get("save-link").click();
+                  get("save-all-items").click();
+                  return [(globalThis.primeLite ?? globalThis.lite).files().busy(), get("save-zip").disabled,
+                          get("save-list").childElementCount];
+                }""")
+                check(f"{name}: no download from the last calculator while reading the next one",
+                      listed and asked == [QUESTION] and said is None and reading == [True, True, 0], str(reading))
+                check(f"{name}: the new list has no ONE", await loaded.until(f"!{loaded.hooks()}.files().busy()", 90)
+                      and not await loaded.js("document.getElementById('save-list').textContent.includes('ONE')"))
         check(f"{name}: no errors", not calc.errors + new.errors, str((calc.errors + new.errors)[:3]))
     except Exception as error:
         check(f"{name}: ran", False, repr(error)[:400])

@@ -500,20 +500,28 @@ function setupTransfer(host) {
     $("save-zip").disabled = !list.length;
   }
 
+  function clearSave() {
+    have = [];
+    drive = null;
+    renderSave();
+  }
+
   async function openSave() {
     if (busy) { host.notice("A transfer is running; wait for it to finish."); return; }
     host.releaseAll();
     say(saveStatus, "Reading the calculator…");
-    saveList.replaceChildren();
-    $("save-empty").hidden = true;
-    $("save-zip").disabled = true;
+    clearSave();
     if (!saveDialog.open) saveDialog.showModal();
+    const calc = host.calc();
     try {
-      have = await session((link) => link.backup(), { dialog: saveDialog, progress: (t) => say(saveStatus, t) });
+      const files = await session((link) => link.backup(), { dialog: saveDialog, progress: (t) => say(saveStatus, t) });
+      if (calc !== host.calc() || !saveDialog.open) return;
       drive = driveFiles(host.drive());
+      have = files;
       say(saveStatus, "");
       renderSave();
     } catch (error) {
+      clearSave();
       say(saveStatus, friendly(error));
     }
   }
@@ -541,6 +549,8 @@ function setupTransfer(host) {
     // A review and the user's choices belong to the calculator whose files were checked.
     loadClosed();
     if (dialog.open) dialog.close();
+    clearSave();
+    if (saveDialog.open) saveDialog.close();
   }
   return { cancel, busy: () => !!busy, session, load: (files) => prepare(async () => ({ files, problems: [] })) };
 }
