@@ -232,7 +232,7 @@ function createModel(host) {
       slider.value = page.preference("speed", "2");
       const update = () => {
         speed = +slider.value;
-        $("speed-value").textContent = (SPEEDS[speed] * MODEL.hz / 1e6) + " MHz";
+        $("speed-value").textContent = SPEEDS[speed] + " × real time";
       };
       update();
       slider.oninput = () => { update(); page.remember("speed", slider.value); };

@@ -60,6 +60,26 @@ def exercise(browser, url, models, lite, dest):
         until(page, "!lite.unsaved()")
         ready()
 
+    def speeds(model):
+        # Read the selected multiplier and allow the meter two new
+        # samples after a change. The processor clock stays the same.
+        slider = page.locator("#speed")
+        clock = page.evaluate("MODEL.hz / 1e6")
+        for step, target in ((0, .25), (4, 4), (2, 1)):
+            slider.fill(str(step))
+            value = page.locator("#speed-value").text_content()
+            assert value == f"{target} × real time", value
+            until(page, f"""(() => {{
+                const measured = document.querySelector('#mips').textContent;
+                const rate = parseFloat(measured.split(': ')[1]);
+                return measured.includes('× real time') && Math.abs(rate / {target} - 1) < .2;
+            }})()""")
+            line = page.locator("#mips").text_content()
+            assert f"{clock:.1f} MHz" in line, line
+            print(model, "target", value, line, flush=True)
+            if target != 1:
+                page.screenshot(path=dest / f"{model}-speed-{target}.png")
+
     def select(model):
         count = len(fetched)
         with page.expect_event("load"):
@@ -130,13 +150,11 @@ def exercise(browser, url, models, lite, dest):
             answers[model] = enter("8*7=" if plus else "4*5=")
             assert answers[model] != entered
             files[model] = save(model, "site")
-            until(page, "document.querySelector('#mips').textContent.includes('× real time')")
-            measured = page.locator("#mips").text_content()
-            assert "NaN" not in measured and "MHz" in measured
+            speeds(model)
             page.uncheck("#grid")
             page.screenshot(path=dest / (model + "-settings.png"))
             until(page, "!lite.unsaved()")
-            print(model, "offline layouts, Paste, licenses and save passed", measured, flush=True)
+            print(model, "offline layouts, Paste, licenses and save passed", flush=True)
             context.set_offline(False)
             page.reload()
             assert glass() == answers[model] and not page.is_checked("#grid")
