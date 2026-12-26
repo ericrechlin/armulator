@@ -295,11 +295,12 @@ function createModel(host) {
     new Uint8Array(core.memory.buffer, at, bytes.length).set(bytes);
   }
 
+  const CORE_QUEUE = 16;   // KEY_QUEUE_MAX in the core
   const PENDING_MAX = 240;
   class Calculator39 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, debt: 0, sum: null,
-        pending: [], full: Infinity, lastKey: -1, onHeld: false, onUsed: false, idle: 0, booted: 0, still: 0, bootSum: null });
+        pending: [], lastKey: -1, onHeld: false, onUsed: false, idle: 0, booted: 0, still: 0, bootSum: null });
       this.held = new Set();  // keys the core has been told are down (a program can ask with ISKEYDOWN)
     }
     /** A key goes down for the core when it goes down here and up when it comes up, so ISKEYDOWN sees it as long as it is held. */
@@ -352,12 +353,11 @@ function createModel(host) {
       // The core lets only so many keys wait: one that found no place (a program that asks which keys are down has seen
       // it all the same) waits here. Far more than anyone types; but presses in a game must not all be typed after it.
       if (this.core.core39_queued() > before || this.pending.length >= PENDING_MAX) return;
-      this.full = before;
       this.pending.push(code);
     }
     /** Hand over the keys that had to wait, in order, as the firmware takes those before them. */
     deliver() {
-      while (this.pending.length && this.core.core39_queued() < this.full) this.core.core39_key(this.pending.shift());
+      while (this.pending.length && this.core.core39_queued() < CORE_QUEUE) this.core.core39_key(this.pending.shift());
     }
     touched() {
       clearTimeout(this.idle);
@@ -497,7 +497,7 @@ function createModel(host) {
     if (decoder.decode(data.subarray(0, MAGIC.length)) !== MAGIC || end < 0)
       throw new Error("this is not a saved state of this calculator");
     const header = JSON.parse(decoder.decode(data.subarray(MAGIC.length, end)));
-    return { format: 1, build: header.build, firmware: header.firmware, saved: header.saved, state: data.slice(end + 1) };
+    return { format: 1, build: header.build, firmware: header.firmware, saved: header.saved, pending: header.pending, state: data.slice(end + 1) };
   }
 
   // ------------------------------------------------------------ the model
@@ -623,20 +623,24 @@ function createModel(host) {
     async snapshot(calc) {
       const at = calc.core.core39_save(), length = calc.core.core39_saved_len();
       const state = new Uint8Array(calc.core.memory.buffer, at, length).slice();
-      return { format: 1, build: payload.build, firmware: firmwareId, saved: Date.now(), state };
+      return { format: 1, build: payload.build, firmware: firmwareId, saved: Date.now(), pending: calc.pending.slice(), state };
     },
     usable: record => record.format === 1 && record.build === payload.build && record.firmware === firmwareId && !!record.state,
     /** What a calculator saved by this version of the page needs and does not find here, or "". */
     otherRom: record => record.build === payload.build && record.firmware !== firmwareId ? "firmware" : "",
     async revive(record, calc) {
+      const { pending = [] } = record;   // version 1.0 had only the core's queue
+      if (!Array.isArray(pending) || pending.length > PENDING_MAX || pending.some(key => !Number.isInteger(key) || key < 0 || key > 50))
+        throw new Error("invalid keys in the saved calculator");
       fill(calc.core, record.state);
       if (calc.core.core39_load() !== 0) throw new Error("the saved memory does not fit this calculator");
+      calc.pending = pending.slice();
       calc.touched();
       calc.core.core39_speed(speed.mips);
       return calc;
     },
     writeState: record => new Blob([MAGIC,
-      JSON.stringify({ build: record.build, firmware: record.firmware, saved: record.saved }), "\n", record.state]),
+      JSON.stringify({ build: record.build, firmware: record.firmware, saved: record.saved, pending: record.pending }), "\n", record.state]),
     readState,
     size: record => record.state.length,
     files: () => null,

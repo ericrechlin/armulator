@@ -1121,6 +1121,24 @@ async def typed_ahead(browser, page_path, firmware, engine):
 
         digits = "11223344556677889900"
         want, cleared = await slowly(digits), await slowly("42")
+        # The core stores sixteen keys. Four more wait in the page when each save is made.
+        await calculating()
+        await typed(digits, 20)
+        async with calc.page.expect_download() as download:
+            await calc.js("() => document.getElementById('state-save').click()")
+        state = await (await download.value).path()
+        await calc.saved()
+        check(f"both saves made with four keys still in the page ({engine})",
+              await calc.js("() => lite.calc().pending.length") == 4)
+        await calc.reload()
+        await until_idle()
+        check(f"reload keeps all twenty keys in order ({engine})", await calc.js(entry) == want)
+        await calc.press(ON, wait=.5)
+        await calc.page.set_input_files("#state-file", str(state))
+        await calc.wait(1)
+        await until_idle()
+        check(f"the state file keeps all twenty keys in order ({engine})", await calc.js(entry) == want)
+        await calc.press(ON, wait=.5)
         await calculating()
         await typed(digits, 20)
         await calc.press(SHIFT, ON, wait=.1)
