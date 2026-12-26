@@ -131,8 +131,8 @@ def legend(f, x, y, size, value, color, bg):
                 text(x+dx, y+4, 9, "c")
                 box(x+dx, y, 6, .8, True)
         exchange(f, x, y, 1.22, color)
-    elif value in ("(-)", "M-"):
-        minus(f, x, y, size, color, value == "M-")
+    elif value == "M-":
+        minus(f, x, y, size, color, True)
     elif value == "X!":
         variable(f, x-2.2, y, size*.69, color)
         text(x+5.4, y, size, "!")

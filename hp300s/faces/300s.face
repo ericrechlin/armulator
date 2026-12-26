@@ -341,9 +341,7 @@ when key 9 0 rect 446.25 1245 2.25 78 radius 1.2 fill #54545a99
 when key 9 0 rect 314.25 1303.53 134.4 25.17 radius 7.2 gradient #1e1e22 #25272c
 when key 9 0 rect 318.45 1325.1 126 3 radius 1.5 gradient #292a2d00 #b7c8d680
 when key 9 0 text 381.45 1315.37 27.75 #c5863b center medium "A"
-when key 9 0 path #d9e4ee M 359.91 1253.49 Q 345.03 1272.63 360.34 1292.19 L 363.53 1289.64 Q 350.34 1272.63 363.31 1255.83
-when key 9 0 path #d9e4ee M 402.72 1253.49 Q 417.61 1272.63 402.72 1292.19 L 399.53 1289.64 Q 412.29 1272.63 399.75 1255.83
-when key 9 0 rect 366.15 1270.59 30.6 4.5 fill #d9e4ee
+when key 9 0 text 381.45 1272.84 37.8 #d9e4ee center medium yscale 1.19048 "(-)"
 when key 9 1 rect 312.45 1237.5 138 97.19 radius 12 gradient #353942 #090a0e
 when key 9 1 rect 314.4 1238.85 134.1 72.03 radius 10.8 gradient #1d2026 #14161a
 when key 9 1 rect 318.45 1239.3 126 4.5 radius 2.1 gradient #525966 #282b31
@@ -351,9 +349,7 @@ when key 9 1 rect 446.25 1245 2.25 78 radius 1.2 fill #54545a99
 when key 9 1 rect 314.25 1303.53 134.4 29.36 radius 7.2 gradient #1e1e22 #292b33
 when key 9 1 rect 318.45 1329.28 126 3 radius 1.5 gradient #292a2d00 #b7c8d680
 when key 9 1 text 381.45 1317.29 27.75 #c5863b center medium yscale 1.1 "A"
-when key 9 1 path #d9e4ee M 359.91 1253.49 Q 345.03 1272.63 360.34 1292.19 L 363.53 1289.64 Q 350.34 1272.63 363.31 1255.83
-when key 9 1 path #d9e4ee M 402.72 1253.49 Q 417.61 1272.63 402.72 1292.19 L 399.53 1289.64 Q 412.29 1272.63 399.75 1255.83
-when key 9 1 rect 366.15 1270.59 30.6 4.5 fill #d9e4ee
+when key 9 1 text 381.45 1272.84 37.8 #d9e4ee center medium yscale 1.19048 "(-)"
 rect 482.4 1231.5 150 105 radius 18 gradient #01061a #1d5080
 rect 483.9 1233 147 102 radius 15 fill #04060d
 path #d7b850 M 574.8 1212.39 L 552.05 1212.39 L 552.05 1205.56 L 538.66 1215.6 L 552.05 1225.64 L 552.05 1218.81 L 574.8 1218.81
