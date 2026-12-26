@@ -1095,6 +1095,14 @@ async def typed_ahead(browser, page_path, firmware, engine):
             for name in text:
                 await keyboard.press(name, delay=delay)
 
+        async def matches(wanted):
+            # The cursor blinks. Compare the whole entry with the same blink phase.
+            for _ in range(12):
+                if await calc.js(entry) == wanted:
+                    return True
+                await calc.wait(.15)
+            return False
+
         async def slowly(text):
             await calc.press(ON, wait=.5)
             await typed(text, 120)
@@ -1132,12 +1140,12 @@ async def typed_ahead(browser, page_path, firmware, engine):
               await calc.js("() => lite.calc().pending.length") == 4)
         await calc.reload()
         await until_idle()
-        check(f"reload keeps all twenty keys in order ({engine})", await calc.js(entry) == want)
+        check(f"reload keeps all twenty keys in order ({engine})", await matches(want))
         await calc.press(ON, wait=.5)
         await calc.page.set_input_files("#state-file", str(state))
         await calc.wait(1)
         await until_idle()
-        check(f"the state file keeps all twenty keys in order ({engine})", await calc.js(entry) == want)
+        check(f"the state file keeps all twenty keys in order ({engine})", await matches(want))
         await calc.press(ON, wait=.5)
         await calculating()
         await typed(digits, 20)
@@ -1147,7 +1155,7 @@ async def typed_ahead(browser, page_path, firmware, engine):
         await calc.press(ON, wait=.5)
         await until_idle()
         check(f"switched off with 20 keys waiting, and on again: they are there, and Shift is not lit ({engine})",
-              off and await calc.js(entry) == want and not await calc.js("() => lite.annunciators() & 1"), f"off {off}")
+              off and await matches(want) and not await calc.js("() => lite.annunciators() & 1"), f"off {off}")
         await calc.press(ON, wait=.5)
         await calculating()
         await typed(digits, 20)
@@ -1155,7 +1163,7 @@ async def typed_ahead(browser, page_path, firmware, engine):
         await typed("42", 20)
         await until_idle()
         now = await calc.js(entry)
-        check(f"ON/C after 20 waiting keys clears them, in its turn ({engine})", now == cleared, "" if now == cleared else "all are there" if now == want else "something else")
+        check(f"ON/C after 20 waiting keys clears them, in its turn ({engine})", await matches(cleared), "all are there" if now == want else "something else")
         await calc.press(ON, wait=.5)
         # Let the planner finish, then stop long before all the keys are typed.
         status = await calc.js("""async () => {
@@ -1175,7 +1183,7 @@ async def typed_ahead(browser, page_path, firmware, engine):
               await calc.js("() => lite.calc().core.core39_queued() === 16 && !lite.calc().pending.length"))
         await calc.js("() => lite.paste('5')")
         await until_idle()
-        check(f"Paste follows the sixteen keys with one 5 ({engine})", await calc.js(entry) == followed)
+        check(f"Paste follows the sixteen keys with one 5 ({engine})", await matches(followed))
         await calc.press(ON, wait=.5)
         await calculating()
         await typed(ones, 20)
@@ -1183,7 +1191,7 @@ async def typed_ahead(browser, page_path, firmware, engine):
         check(f"Shift waits behind sixteen keys ({engine})", await calc.js("() => lite.calc().pending.length") == 1)
         await calc.js("() => lite.paste('5')")
         await until_idle()
-        check(f"Paste clears the waiting Shift before typing 5 ({engine})", await calc.js(entry) == followed)
+        check(f"Paste clears the waiting Shift before typing 5 ({engine})", await matches(followed))
         await calc.press(ON, wait=.5)
         check(f"ON/C after Paste does not switch off ({engine})", not await calc.js("() => lite.off()"))
         check(f"no page error while typing ahead ({engine})", not calc.errors, str(calc.errors))
