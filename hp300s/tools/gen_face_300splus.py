@@ -74,7 +74,12 @@ def header(f):
     f.shade(32.8, 25.2, 111.4, 1.5, "#46404666", "#46404600", .6)
     badge(f, 191.5, 42)
     title = "HP 300s+ Scientific Calculator"
-    f.text(24.6, 69.4, 151 / advance(title), WHITE, title, "medium", "left")
+    # The font has its plus on the line of the small letters. On the case it
+    # is centred on the digits.
+    size, before = 151 / advance(title), "HP 300s"
+    f.text(24.6, 69.4, size, WHITE, before, "medium", "left")
+    f.text(24.6 + size*advance(before), 69.4 - .0895*size, size, WHITE, "+", "medium", "left")
+    f.text(24.6 + size*advance("HP 300s+ "), 69.4, size, WHITE, title[9:], "medium", "left")
 
 
 def badge(f, x, y):
