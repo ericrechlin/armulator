@@ -600,6 +600,23 @@ async def speed_and_auto_off(engine, arguments):
     await slide("ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight")
     check("at the top the factor is 16", (await ev("lite.speed()"))["factor"] == 16, str(await ev("lite.speed()")))
     await page.click("#face", position={"x": 2, "y": 2})
+    # an ordinary press acts once there too, and a held key repeats as at the real speed
+    for ms, least, most in ((40, 1, 1), (90, 1, 1), (150, 1, 1), (250, 1, 1), (1000, 3, 6)):
+        await page.keyboard.press("Escape")
+        await page.clock.run_for(500)
+        for digit in "123456789012":
+            await page.keyboard.press(digit)
+            await page.clock.run_for(40)
+        await page.clock.run_for(300)
+        start = await count()
+        await page.keyboard.down("Backspace")
+        await page.clock.run_for(ms)
+        await page.keyboard.up("Backspace")
+        await page.clock.run_for(500)
+        taken = start - await count()
+        check(f"at 16 times the speed a backspace of {ms} ms takes back " + (f"{least} to {most} digits" if most > 1 else "one digit"), start == 12 and least <= taken <= most, f"{taken} of {start}")
+    await page.keyboard.press("Escape")
+    await page.clock.run_for(500)
     await page.keyboard.press("5")
     await page.clock.run_for(1500)
     waited = 0

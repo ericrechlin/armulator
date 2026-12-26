@@ -78,11 +78,13 @@ function createModel(host) {
   class Calculator35 {
     constructor(core) {
       Object.assign(this, { core, alive: true, off: false, last: null, events: [], since: 1, waking: false,
-        shown: null, sum: "", elapsed: 0, credit: 0, tapped: false });
+        shown: null, sum: "", elapsed: 0, credit: 0, tapped: false, down: new Set() });   // down: the keys that are held
       this.clock = core.core35s_clock();
       speed.real = this.clock / 1e6;
     }
     key(code, down) {
+      if (down) this.down.add(code);
+      else this.down.delete(code);
       if (this.off) {
         // C wakes it; another key goes to the firmware too, without waking it.
         if (code !== ON_KEY) this.events.push([code, down]);
@@ -148,7 +150,11 @@ function createModel(host) {
       // says (not while the calculator is off or waking); a key that is merely held does not: the firmware's own repeat
       // runs on the real clock.
       if (this.events.length && !this.off && !this.waking) this.run(2, 6e6, true);
-      this.credit = Math.min(this.credit + passed * speedFactor(), 2);
+      // The firmware repeats a key held for about half a second of its own time, so while one is held no more than real
+      // time passes, nor any that was left over: an ordinary press would repeat at the higher speeds.
+      const held = this.down.size > 0 && speedFactor() > 1;
+      if (held) this.credit = Math.min(this.credit, 0);
+      this.credit = Math.min(this.credit + passed * (held ? 1 : speedFactor()), 2);
       if (this.credit > 0) this.credit -= this.run(this.credit);
       return passed > 0;
     }

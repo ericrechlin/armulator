@@ -190,6 +190,22 @@ async def with_firmware(engine, arguments, work):
             seen.append(line)
     await page.keyboard.up("ArrowUp")
     check("a held arrow repeats", len(seen) > 5, str(seen))
+    # an ordinary press steps once, at the highest speed too
+    set_speed = """index => { const slider = document.getElementById("speed"); slider.value = index ?? slider.max;
+        slider.dispatchEvent(new Event("input", { bubbles: true })); }"""
+    real = await page.evaluate("document.getElementById('speed').value")
+    for ms in (90, 150):
+        before = await calc.lines()
+        await page.keyboard.press("ArrowUp", delay=40)
+        one = await calc.lines()
+        await page.keyboard.press("ArrowDown", delay=40)
+        check("up and down comes back", await calc.lines() == before != one, f"{before} {one}")
+        await page.evaluate(set_speed, None)
+        await page.keyboard.press("ArrowUp", delay=ms)
+        there = await calc.lines()
+        await page.evaluate(set_speed, real)
+        await page.keyboard.press("ArrowDown", delay=40)
+        check(f"at 16 times the speed an arrow of {ms} ms steps once", there == one, f"{there}, not {one}")
     await calc.type("Escape")
     # kept between visits, and in a state file
     await calc.type("Escape", "4", "2")
