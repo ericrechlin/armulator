@@ -17,6 +17,7 @@ import tempfile
 from playwright.async_api import async_playwright
 
 import leave_test
+from tabs_test import STORED
 from leave_test import MODELS, FAILURES, Leaver, check, constant, prepare, site
 
 FOLDERS = leave_test.FOLDERS | {"39gii": "hp39gii", "prime": "prime"}
@@ -60,6 +61,8 @@ async def off_and_loaded(browser, address, model):
     calc = await Leaver(context, address).open(model)
     await prepare(calc, model)
     on = constant(model, "ON_KEY")
+    if model == "35s":
+        powered = await calc.saved_file()
     await switch_off(calc, model)
     check(f"{model}: Shift and ON switch it off", await until_off(calc, True))
     await asyncio.sleep(1)
@@ -71,6 +74,18 @@ async def off_and_loaded(browser, address, model):
     await calc.page.reload()
     await calc.ready()
     await says(calc, model, "loaded by the browser", line)
+    if model == "35s":
+        stored = await calc.js(STORED)
+        reader = await Leaver(context, address).open(model)
+        await reader.page.set_input_files("#state-file", {"name": "on.state", "mimeType": "application/octet-stream", "buffer": powered})
+        opened = await until_off(reader, False)
+        await reader.keys("1", "2")
+        await asyncio.sleep(2)
+        said = await reader.js(SAID)
+        check("35s: Open State keeps the second tab's warning and the first tab's save",
+              opened and "not saved" in said and "Save State As" in said and stored is not None
+              and await reader.js(STORED) == stored, repr(said))
+        await reader.page.close()
     other = await Leaver(context, address).open(model)      # it finds the calculator in use, and must say both
     said = await other.js(SAID)
     check(f"{model}: in a second tab it says that too", right(model, line, said) and "already open in another tab" in said, repr(said))

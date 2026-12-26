@@ -1384,9 +1384,12 @@
     "What was on it is gone. ") +
     "This one is not saved until New Calculator in Settings has saved the damaged one as a file.";
   /** A message that comes back after others, for as long as this page does not save. */
+  let reminder;
   function remind(message) {
-    const timer = setInterval(() => {
-      if (!readOnly) clearInterval(timer);
+    clearInterval(reminder);
+    const reason = readOnly;
+    reminder = setInterval(() => {
+      if (readOnly !== reason) clearInterval(reminder);
       else if (!booting && !$("status").textContent) notice(message, true);
     }, 1000);
   }
@@ -1448,7 +1451,9 @@
       }
     }
     if (readOnly === "tab") {
-      message = "This calculator is already open in another tab. Changes made here are not saved.";
+      message = "This calculator is already open in another tab. Changes made here are not saved. " +
+        "Use Save State As in Settings to keep your work.";
+      remind(message);
     }
     install(next);
     untouched = !restored && !carried;
