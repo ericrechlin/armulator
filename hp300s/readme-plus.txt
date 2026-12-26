@@ -7,6 +7,7 @@ Escape for ON, Backspace for DEL, Delete for AC and Enter for equals.
 Use S, C and T for sine, cosine and tangent, L for log and N for ln.
 For a negative number use SHIFT Simp or type an underscore.
 Paste types numbers and basic arithmetic as keystrokes.
+At a higher Target speed the calculator also switches itself off sooner.
 
 In this version of HP's firmware, EQN (MODE 3) offers only linear
 systems in two or three unknowns.

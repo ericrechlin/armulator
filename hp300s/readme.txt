@@ -7,6 +7,7 @@ Escape for ON, Backspace for DEL, Delete for AC and Enter for equals.
 Type an underscore for the negative sign. Use S, C and T for sine, cosine
 and tangent, L for log and N for ln.
 Paste types numbers and basic arithmetic as keystrokes.
+At a higher Target speed the calculator also switches itself off sooner.
 
 The browser remembers the calculator at this file location. Use Settings,
 Save State As to keep a copy and Open State to resume from that copy.

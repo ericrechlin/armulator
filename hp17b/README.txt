@@ -20,5 +20,8 @@ warranty. The calculator firmware belongs to HP.
 
 HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.
 
+At a higher Target speed the clock runs faster, appointments come earlier
+and the calculator switches itself off sooner.
+
 Paste accepts numbers and arithmetic with a decimal point. Include =
 to complete a calculation in algebraic mode. Press Escape to stop pasting.

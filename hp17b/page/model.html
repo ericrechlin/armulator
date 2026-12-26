@@ -5,7 +5,8 @@
         <path d="M9 5V3.5h6V5M8.500 11h7M8.500 15h7"/></svg>
     </button>
 <!-- @fields -->
-    <label>Target speed <span class="speed"><input type="range" id="speed" min="0" max="6" step="1" aria-label="Target speed" aria-describedby="speed-value">
+    <label>Target speed <span class="speed"><input type="range" id="speed" min="0" max="6" step="1" aria-label="Target speed" aria-describedby="speed-value"
+      title="At a higher speed the clock runs faster, appointments come earlier and the calculator switches itself off sooner.">
       <output id="speed-value" for="speed"></output></span></label>
     <label>Grid lines between the LCD's dots <input type="checkbox" id="grid" checked></label>
     <label>Play calculator beeps <input type="checkbox" id="beep" checked></label>
@@ -25,7 +26,8 @@ Use Keyboard labels for the other keys.</p>
 <p>Paste types numbers and arithmetic. Use a decimal point and end with =
 in algebraic mode. Press Escape to stop.</p>
 <p>In Settings you can mute beeps and save or open a .17bstate file.
-Target speed also sets how fast the calculator's clock and appointments run.
+Target speed also sets how fast the calculator's clock and appointments run,
+and at a higher speed it switches itself off sooner.
 Choose 1 × real time for normal timing.</p>
 <!-- @style -->
   .speed { display: flex; align-items: center; gap: .6rem }
