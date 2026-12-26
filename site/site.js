@@ -261,6 +261,10 @@
     }
     if ($("save-dialog")) asPanel($("save-dialog"), "save", "Save files", { button: $("save-link") });
     if ($("paste-dialog")) asPanel($("paste-dialog"), "paste", "Paste", { button: $("paste") });
+    if ($("print-dialog")) {
+      $("printer").removeAttribute("aria-haspopup");
+      asPanel($("print-dialog"), "printer", "Printer", { button: $("printer") });
+    }
     panel("keys", "Keyboard labels", $("keys-panel"), { button: $("keys-button"), shown: listKeys, changed: syncMappings });
     $("mappings").checked = read("armulator:mappings") !== "0";
     $("mappings").onchange = () => { write("armulator:mappings", $("mappings").checked ? "1" : "0"); syncMappings(); };
@@ -605,7 +609,7 @@
   // ------------------------------------------------------------ reset, messages
 
   // Only these can be reset with their memory kept; the others can only start from empty memory.
-  const SOFT_RESET = ["prime", "39gii", "35s", "33s", "10bii"];
+  const SOFT_RESET = ["prime", "39gii", "35s", "33s", "10bii", "17b"];
 
   function setupReset() {
     const soft = SOFT_RESET.includes(id);

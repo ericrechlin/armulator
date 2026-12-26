@@ -23,19 +23,20 @@ sys.path.insert(0, str(ROOT / "site/tests"))
 from served import site  # noqa: E402
 from site_test import FAILURES, MODELS, Calculator, check, prime, graphing39, shows  # noqa: E402
 
-FOLDERS = {"10bii": "hp10bii", "35s": "hp35s", "33s": "hp33s", "30b": "hp30b", "20b": "hp30b"}
+FOLDERS = {"10bii": "hp10bii", "35s": "hp35s", "33s": "hp33s", "30b": "hp30b", "20b": "hp30b", "17b": "hp17b"}
 MATRIX = {"10bii": (-105, -64), "35s": (67, 67 + 55), "33s": (67, 67 + 65)}   # where a saved state has the keys, one byte each
 SIDE_BY_SIDE = 4
 # 123 is typed, the page left with the 3; then the rest, which makes 5. Without the 3 it makes -106, and MISSING then 5.
 REST = {"35s": ("Enter", "1", "1", "8", "-"), "33s": ("-", "1", "1", "8", "Enter"), "10bii": ("-", "1", "1", "8", "="),
-        "39gii": ("-", "1", "1", "8", "Enter"), "prime": ("-", "1", "1", "8", "Enter")}
+        "39gii": ("-", "1", "1", "8", "Enter"), "prime": ("-", "1", "1", "8", "Enter"), "17b": ("-", "1", "1", "8", "=")}
 MISSING = {"35s": ("1", "1", "1", "+"), "10bii": ("+", "1", "1", "1", "=")}
 MISSING |= dict.fromkeys(("33s", "39gii", "prime"), ("+", "1", "1", "1", "Enter"))
+MISSING["17b"] = MISSING["10bii"]
 
 
 def constant(model, name):
     text = (ROOT / FOLDERS[model] / "page/keys.js").read_text(encoding="utf-8")
-    found = re.search(rf"const {name} = (\w+);", text)[1]
+    found = re.search(rf"(?:const |, ){name} = (\w+)[;,]", text)[1]
     return int(found) if found.isdigit() else constant(model, found)
 
 

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Build build/site/: one web page with every calculator, to be served over HTTP.
 
-    python3 build.py site [--models 30b,35s,...] [--rom33s FILE] [--no-firmware]
+    python3 build.py site [--models 30b,35s,...] [--rom33s FILE] [--rom17b FILE] [--no-firmware]
 
 Each calculator is built as its Lite page is (the same core, face, scripts and
 firmware fetch) and packed into build/site/models/<model>-<sum>.json, which the
@@ -10,10 +10,10 @@ page loads only when that calculator is chosen. The sum of a file's bytes is in
 its name, as in site-<sum>.js: a page that a browser kept from an earlier
 version never gets a file of this one, nor this page one of the earlier. The Prime needs HP's files first
 (prime/tools/fetch-hp-files.py). --rom33s takes your copy of the 33s's firmware
-instead of fetching it.
+instead of fetching it. Supply --rom17b to include the 17bII+.
 
---no-firmware builds the pages that ask for a firmware file instead (the Prime,
-which has no such form, is then left out).
+--no-firmware builds the pages that ask for a firmware file instead (the Prime
+and 17bII+ have no such form).
 """
 import argparse
 import hashlib
@@ -39,6 +39,7 @@ MODELS = [
     ("33s", "Scientific", "HP 33s", "HP 33s Scientific Calculator", "hp35s", ["--model", "33s"], ["--no-firmware"]),
     ("30b", "Financial", "HP 30b", "HP 30b Business Professional", "hp30b", [], ["--no-rom"]),
     ("20b", "Financial", "HP 20b", "HP 20b Business Consultant", "hp30b", ["--model", "20b"], ["--no-rom"]),
+    ("17b", "Financial", "HP 17bII+", "HP 17bII+ Financial Calculator", "hp17b", [], None),
     ("10bii", "Financial", "HP 10bII+", "HP 10bII+ Financial Calculator", "hp10bii", [], ["--no-rom"]),
 ]
 
@@ -76,8 +77,12 @@ def main():
     parser.add_argument("--models", help="only these, separated by commas")
     parser.add_argument("--no-firmware", action="store_true")
     parser.add_argument("--rom33s", type=Path, help="the 33s firmware, as hp35s/build.py takes it")
+    parser.add_argument("--rom17b", type=Path, help="include the 17bII+ with your copy of its firmware")
     arguments = parser.parse_args()
-    wanted = arguments.models.split(",") if arguments.models else [model[0] for model in MODELS]
+    wanted = arguments.models.split(",") if arguments.models else [
+        model[0] for model in MODELS if model[0] != "17b" or arguments.rom17b]
+    if "17b" in wanted and (arguments.no_firmware or not arguments.rom17b):
+        parser.error("the 17bII+ needs --rom17b FILE with firmware included")
     unknown = set(wanted) - {model[0] for model in MODELS}
     if unknown:
         sys.exit(f"Unknown model: {', '.join(sorted(unknown))}")
@@ -92,6 +97,8 @@ def main():
         given = extra + (without if arguments.no_firmware else [])
         if name == "33s" and arguments.rom33s and not arguments.no_firmware:
             given = extra + ["--firmware", str(arguments.rom33s.resolve())]
+        if name == "17b":
+            given = ["--rom", str(arguments.rom17b.resolve())]
         lite.run(sys.executable, SITE / "capture.py", out / "models" / f"{name}.json", ROOT / folder / "build.py", *given)
         file = named(out / "models" / f"{name}.json")
         listed.append({"id": name, "group": group, "short": short, "full": full,

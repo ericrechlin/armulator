@@ -34,7 +34,7 @@ def main():
         taken.append({
             "title": given["title"], "namespace": given["namespace"],
             "parts": {name: given["parts"].get(name, "") for name in PARTS},
-            "credits": given["credits"],
+            "credits": given["parts"].get("HELP", "") + given["credits"],
             "notices": [html.escape(heading) for heading, _ in given["notices"]],
             "payload": payload,
         })

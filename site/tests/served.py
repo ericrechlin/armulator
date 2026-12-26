@@ -19,7 +19,7 @@ def file_of(model, folder=SITE):
 
 def mark(model):
     """What the address says for a model."""
-    return "#" + {"10bii": "10biiplus"}.get(model, model)
+    return "#" + {"10bii": "10biiplus", "17b": "17biiplus"}.get(model, model)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

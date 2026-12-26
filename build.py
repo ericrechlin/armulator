@@ -10,7 +10,7 @@
     python3 build.py 35s [--firmware FILE]
     python3 build.py 33s [--rom33s FILE]
     python3 build.py 17b --rom FILE
-    python3 build.py site [--models 30b,35s,...]   (build/site/, every model)
+    python3 build.py site [--models 30b,35s,...] [--rom17b FILE]   (build/site/)
 
 The 39gII page carries HP's firmware, which the build fetches from hpcalc.org, or
 takes from --firmware. The repository holds none, and none may be committed.

@@ -59,6 +59,7 @@ def main():
     for font in fonts.glob("PrimeJost-*.ttf"):
         shutil.copyfile(font, faces / font.name)
     (faces / "17b.face").write_text(gen_face_17b.face(), encoding="utf-8")
+    (faces / "17b-wide.face").write_text(gen_face_17b.face(wide=True), encoding="utf-8")
     compiler = lite.emcc()
     target = HERE / "target/page"
     sysroot = lite.cargo(HERE / "core/Cargo.toml", target, "build", "--target", "wasm32-unknown-unknown", "--lib")

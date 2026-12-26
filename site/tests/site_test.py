@@ -134,6 +134,10 @@ async def number_is_five(calc):
     return (await calc.js("lite.display()") or {}).get("number") == "5.00"
 
 
+async def top_is_five(calc):
+    return await calc.js("lite.text()") == "5.00"
+
+
 async def scientific(calc):
     await calc.keys("2", "Enter", "3", "+")
 
@@ -189,7 +193,7 @@ async def history_prime(calc):
 
 
 MODELS = {"prime": (prime, history_prime), "39gii": (graphing39, history39), "35s": (scientific, line_is_five),
-          "33s": (algebraic, line_is_five),
+          "33s": (algebraic, line_is_five), "17b": (financial, top_is_five),
           "30b": (financial, number_is_five), "20b": (financial, number_is_five), "10bii": (business, cells_are_five)}
 
 
@@ -242,7 +246,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
     check("the repository's name is nowhere to be read", "armulator" not in (await calc.js("document.body.textContent")).lower())
     check("the list has the full names in groups",
           await calc.js("[...model.querySelectorAll('optgroup')].map(g => g.label)") ==
-          [g for g, m in (("Graphing", ("prime", "39gii")), ("Scientific", ("35s", "33s")), ("Financial", ("30b", "20b", "10bii"))) if set(m) & set(models)])
+          [g for g, m in (("Graphing", ("prime", "39gii")), ("Scientific", ("35s", "33s")), ("Financial", ("30b", "20b", "17b", "10bii"))) if set(m) & set(models)])
     check("no names on the keys while the keyboard panel is shut", await calc.js("labels.hidden"))
     for button in ("#memory-button", "#keys-button"):
         await page.click(button)
@@ -1114,8 +1118,8 @@ async def main():
     parser.add_argument("--shots", type=Path)
     parser.add_argument("--faults", nargs="*", metavar="NAME", help="only the tests of faults found in use (all, or those named)")
     arguments = parser.parse_args()
-    models = arguments.models.split(",") if arguments.models else list(MODELS)
     listed = [path.stem.partition("-")[0] for path in (SITE / "models").glob("*.json")]
+    models = arguments.models.split(",") if arguments.models else [m for m in MODELS if m != "17b" or m in listed]
     missing = set(models) - set(listed)
     if missing:
         raise SystemExit(f"build/site has no {', '.join(sorted(missing))}: python3 build.py site")
