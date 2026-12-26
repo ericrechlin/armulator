@@ -4,6 +4,7 @@
 function createModel(host) {
   "use strict";
   const { $, payload } = host;
+  $("keyboard").title = "Keyboard labels. Home, End, PgUp and PgDn are Shift and an arrow. Ctrl+Shift+Left Arrow leaves the keypad.";
   const sourcePaint = host.screen.paint;
   let page = null, coreModule = null, transfer = null;
   const stats = new Statistics();

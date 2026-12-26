@@ -383,7 +383,8 @@ async def chrome_test(browser, address, root, models, shots, engine):
         context = await browser.new_context(viewport={"width": 1100, "height": 850})
         calc = await Calculator(context, address).open(model)
         await calc.page.click("#reset-button")
-        check(f"{model}: has a reset that keeps what is stored", await calc.js("!restart.hidden && document.getElementById('reset-note').textContent.includes('Reset keeps')"))
+        note = "you can lose programs" if model == "39gii" else "Reset keeps"   # the 39gII keeps it only when ON/C stops it
+        check(f"{model}: has a reset and says what it keeps", await calc.js(f"!restart.hidden && document.getElementById('reset-note').textContent.includes('{note}')"))
         await context.close()
 
     for model in ("prime", "39gii"):

@@ -523,8 +523,11 @@ function createModel(host) {
     face: "39gii",
     stateName: "hp-39gii",
     stateExtension: "39giistate",
-    // The core cannot reboot and keep the calculator's memory.
-    crashMessage: "The calculator stopped with an error. Use Reset calculator in Settings: it keeps your programs and variables.",
+    // The core cannot reboot and keep the calculator's memory: see reset for what is lost when.
+    resetQuestion: "Reset the calculator? This presses ON/C, which stops a running program and drops what is being entered. " +
+      "If the calculator does not stop, it goes back to an earlier point or starts with empty memory, " +
+      "and you can lose programs and variables.",
+    crashMessage: "The calculator stopped with an error. Reload the page to go back to what was last saved. Reset calculator in Settings can lose programs and variables.",
 
     async load() {
       listen();
@@ -555,7 +558,8 @@ function createModel(host) {
     installed() { annunciate(0); setBusy(false); },
     /** The reset button on the back. ON/C is held, which stops a running program and drops what is being
      * entered, and everything stored stays. Only a calculator that is still lost after that, or stopped with
-     * an error, goes back to just before the last key press it took while it waited for input. */
+     * an error, goes back to the core's checkpoint: before one of the last key presses it took while it waited for input.
+     * Without one, as after opening a saved calculator that never waited since, it starts with empty memory. */
     async reset(calc) {
       const later = ms => new Promise(done => setTimeout(done, ms));
       const { core } = calc;
@@ -580,10 +584,10 @@ function createModel(host) {
       let kept = 0;
       try { kept = core.core39_warm_reset(); } catch { /* a core that stopped with an error */ }
       if (kept) {
-        page.afterStart("The calculator could not be stopped, so it went back to before the last key it took. What it stored since then is gone.", true);
+        page.afterStart("The calculator could not be stopped, so it went back to an earlier point. What it stored since then is gone.", true);
         return new Calculator39(core);
       }
-      page.afterStart("There was nothing to go back to, so the calculator started afresh.", false);
+      page.afterStart("There was nothing to go back to, so the calculator started with empty memory.", true);
       return new Calculator39(await start(firmware));
     },
     boot(calc) {

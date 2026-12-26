@@ -614,7 +614,9 @@
   function setupReset() {
     const soft = SOFT_RESET.includes(id);
     $("restart").hidden = !soft;
-    $("reset-note").textContent = soft
+    $("reset-note").textContent = id === "39gii"
+      ? "Reset stops a running program. If that fails, you can lose programs and variables. Factory reset starts the calculator again with cleared memory."
+      : soft
       ? "Reset keeps what the calculator has stored. Factory reset starts it again with cleared memory."
       : "Factory reset starts the calculator again with cleared memory. Save the state first, in Settings, if you want to keep it.";
     $("reset-button").onclick = () => $("resetdlg").showModal();

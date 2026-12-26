@@ -19,8 +19,8 @@ Keep the local server running when opening the page or changing calculators.
 
 Choose the calculator at the top left, or by the address: #prime, #39gii, #35s,
 #33s, #300s, #300splus, #30b, #20b, #17biiplus, #10biiplus.
-The visitor's browser keeps each calculator. It belongs to the address: put a
-new version in the same place.
+The visitor's browser keeps each calculator, if it may store data. It belongs
+to the address: put a new version in the same place.
 
 A new HP 17bII+ first asks for the language: click a label on its display, or
 press F1 to F6, which press the menu keys. See Keyboard labels for the other
@@ -44,13 +44,15 @@ New in version 1.1
 The HP 17bII+, HP SmartCalc 300s and HP 300s+. Calculators and files saved with
 version 1.0 open in this one.
 
-On the HP 35s, 33s and 10bII+ one press of a key acts once at every speed. The
-HP Prime's TICKS, TEVAL and switch-off keep real time. The HP 39gII takes every
-key typed during a long calculation. A new HP 35s shows MEMORY CLEAR until you
-press a key, as the calculator does.
+On the HP 35s, 33s and 10bII+ one press of a key acts once at every speed. On
+the HP Prime, Time no longer jumps back by a second in a program, and Paste
+does not repeat an arrow or Backspace. On the HP 39gII up to 256 keys typed
+during a long calculation wait for its end. A new HP 35s shows MEMORY CLEAR
+until you press a key, as the calculator does.
 
-Open State asks before it replaces a calculator, and one that cannot be opened
-is kept until you decide. The displays' dots are even at every size.
+Open State in Settings asks before it replaces a calculator you have used, and
+one that cannot be opened is kept until you decide. On the HP 35s, 33s, 30b and
+20b the dots of the display are even at every size.
 
 The emulator is licensed under the GNU General Public License, version 2
 or later. See LICENSE and the notices in About. HP owns its firmware.

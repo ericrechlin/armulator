@@ -1232,7 +1232,10 @@ async def frozen(browser, page_path, firmware, engine):
         check("Reset calculator is offered", await calc.js("() => !document.querySelector('#reset-now').hidden"))
         check("the page says so", "not being saved" in await calc.page.inner_text("#status"), await calc.page.inner_text("#status"))
         check("and leaving the page is not held up", await calc.js("() => dispatchEvent(new Event('beforeunload', { cancelable: true }))"))
-        await calc.page.click("#reset-now")   # as the message says: back to before the last key it took
+        # This one came in with core39_load, so there is no earlier point: it starts with empty memory, and the question says so.
+        asked = []
+        calc.page.once("dialog", lambda dialog: asked.append(dialog.message))
+        await calc.page.click("#reset-now")
         # It first holds ON for the calculator, which takes some ten seconds of its time when nothing answers.
         began = await calc.js("() => performance.now()")
         await calc.page.wait_for_function("() => document.querySelector('#restart').disabled", timeout=5000)
@@ -1241,6 +1244,9 @@ async def frozen(browser, page_path, firmware, engine):
         await calc.running()
         check("Reset calculator brings it back to life", await calc.js("() => lite.calc().core.core39_sound()") == 1
               and "not being saved" not in await calc.page.inner_text("#status"), f"{took / 1000:.1f} s, {await calc.page.inner_text('#status')!r}")
+        check("the question said what can be lost", len(asked) == 1 and "empty memory" in asked[0] and "lose programs and variables" in asked[0], str(asked))
+        said = await calc.page.inner_text("#status")
+        check("and the page says that the memory is empty", "started with empty memory" in said, said)
         await calc.press(32, wait=1)
         await calc.saved()
         reset = await calc.js(stored)

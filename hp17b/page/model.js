@@ -288,7 +288,6 @@ function createModel(host) {
       };
       update();
       slider.oninput = () => { update(); page.remember("speed", slider.value); };
-      $("keyboard").title = "Keyboard labels. Ctrl+Shift+Left Arrow leaves the keypad.";
       grid = $("grid").checked = page.preference("grid", "1") === "1";
       $("grid").onchange = () => {
         grid = $("grid").checked;

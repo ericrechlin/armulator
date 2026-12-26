@@ -47,8 +47,9 @@ ON/C, which stops a running program and drops what is being entered; a calculato
 it is, with everything stored. Only one that is still lost (or stopped with an error) is taken back: the core keeps one
 checkpoint, the whole machine as it was when a key press was about to be taken while the firmware was waiting for input
 (at most one every 0.3 s of the calculator's time), without that key. `core39_warm_reset()` goes back to it (1 = done,
-0 = nothing pressed yet, so the page should start afresh), which brings back every program and variable up to the last
-key press before the calculator was lost. `core39_busy()` says the calculator has not waited for input for two
+0 = nothing pressed since the start or since a saved calculator was opened, so the page starts one with empty memory),
+which brings back every program and variable up to one of the last key presses before the calculator was lost. The page's
+question says that programs and variables can be lost. `core39_busy()` says the calculator has not waited for input for two
 seconds of its own time, which is how a program that never ends, or a crash, looks from outside.
 
 ## Build and test

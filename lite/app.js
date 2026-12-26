@@ -1357,7 +1357,7 @@
         if (readOnly === "tab") return;   // the last save found a change
         try { if (!await updateStored(null)) return; }
         catch {
-          notice("The saved calculator could not be erased. Try again in Settings.", true);
+          notice("The saved calculator could not be erased. Try again later.", true);
           return;
         }
         readOnly = "";
