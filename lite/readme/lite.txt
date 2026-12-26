@@ -6,13 +6,35 @@ Open a page in a web browser. It needs nothing else and works offline.
     39gii.html      HP 39gII
     35s.html        HP 35s
     33s.html        HP 33s
+    300s.html       HP SmartCalc 300s
+    300splus.html   HP 300s+
     30b.html        HP 30b
     20b.html        HP 20b
+    17biiplus.html  HP 17bII+
     10biiplus.html  HP 10bII+, with the firmware that adds RPN
 
 The browser keeps each calculator as you leave it. It belongs to the place the
 page is in: put a new version into the same folder. Save State As in Settings
 makes a file of it, for another browser or computer.
+
+New in version 1.1
+
+The HP 17bII+, HP SmartCalc 300s and HP 300s+. Calculators and files saved with
+version 1.0 open in this one.
+
+On the HP 35s, 33s and 10bII+ one press of a key acts once at every speed. The
+HP Prime's TICKS, TEVAL and switch-off keep real time. The HP 39gII takes every
+key typed during a long calculation. A new HP 35s shows MEMORY CLEAR until you
+press a key, as the calculator does.
+
+Open State asks before it replaces a calculator, and one that cannot be opened
+is kept until you decide. The displays' dots are even at every size.
+
+A new HP 17bII+ first asks for the language: click a label on its display, or
+press F1 to F6. It plays its tones, and it can print on the web site.
+
+Keyboard labels in each page shows the computer keys. At a higher Target speed
+the 17bII+, 300s and 300s+ also switch themselves off sooner.
 
 SHA256SUMS has the checksums. License: GNU General Public License, version 2 or
 later, see LICENSE; About in each page names the parts with terms of their own.

@@ -3,11 +3,9 @@
 """Put every model's page into one ZIP, build/modern-emulators-VERSION-lite.zip, the web site into
 build/modern-emulators-VERSION-site.zip, or the sources into build/modern-emulators-VERSION-source.zip.
 
-    python3 lite/pack.py                         builds the seven pages, then packs them
+    python3 lite/pack.py                         builds the ten pages, then packs them
     python3 lite/pack.py --built                 packs the pages that are in build/ already
     python3 lite/pack.py --site                  the same for the web site (build/site/)
-    python3 lite/pack.py --site --rom17b FILE    include the HP 17bII+ on the site
-    python3 lite/pack.py --site --rom300s FILE --rom300splus FILE
     python3 lite/pack.py --site --built
     python3 lite/pack.py --source                the sources; builds nothing
 
@@ -18,8 +16,8 @@ sources' holds one folder with every file of the last commit. Every
 file has the date and time of its last change (lite/times.py), so the same pages
 give the same ZIP. A page that asks for its firmware is never packed: without
 a page for every model there is no ZIP. The Prime needs HP's files first
-(prime/tools/fetch-hp-files.py). --rom33s FILE takes your copy of the 33s's
-firmware instead of fetching it.
+(prime/tools/fetch-hp-files.py). --rom33s FILE, --rom17b FILE, --rom300s FILE and
+--rom300splus FILE take your copy of that firmware instead of fetching it.
 """
 import argparse
 import hashlib
@@ -44,10 +42,10 @@ DIGITS = 16   # of the sum in the names of the web site's files
 FOLDER = "modern-emulators-lite"   # without the version: a page's saved calculator belongs to the folder it is in
 # the model as build.py knows it, and the page it writes
 PAGES = {"prime": "prime.html", "39gii": "39gii.html", "35s": "35s.html", "33s": "33s.html",
-         "30b": "30b.html", "20b": "20b.html", "10bii": "10biiplus.html"}
-
-# A site can also include any of these with the corresponding --rom<model> option.
-OPTIONAL = {"17b": "HP 17bII+", "300s": "HP SmartCalc 300s", "300splus": "HP 300s+"}
+         "300s": "300s.html", "300splus": "300splus.html",
+         "30b": "30b.html", "20b": "20b.html", "17b": "17biiplus.html", "10bii": "10biiplus.html"}
+# These take your copy of the firmware as --rom<model>.
+ROMS = {"17b": "HP 17bII+", "300s": "HP SmartCalc 300s", "300splus": "HP 300s+"}
 
 
 def write(output, files, folder=""):
@@ -97,13 +95,13 @@ def named(index):
     return script[1], {model["id"]: model["file"] for model in json.loads(models[1])}
 
 
-def pack_site(folder, output, required=()):
+def pack_site(folder, output):
     """Write the ZIP `output` from the web site in `folder`."""
     there = {path.relative_to(folder).as_posix(): path.read_bytes() for path in folder.rglob("*") if path.is_file()}
     if "index.html" not in there:
         sys.exit(f"No index.html in {folder.name}/")
     script, models = named(there["index.html"].decode())
-    expected = set(PAGES) | set(required) | (models.keys() & OPTIONAL.keys())
+    expected = set(PAGES)
     changed = {"index.html": times.site_index(expected), script: times.newest("site/site.js"), "LICENSE": times.newest("LICENSE"),
                **{file: times.site_model(model) for model, file in models.items() if model in expected}}
     if set(there) != set(changed) or set(models) != expected:
@@ -140,12 +138,12 @@ def main():
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--rom33s", type=Path, help="your copy of the 33s's firmware, instead of fetching it")
     source.add_argument("--built", action="store_true", help="build nothing")
-    for name, title in OPTIONAL.items():
-        parser.add_argument("--rom" + name, type=Path, help=f"your {title} firmware for the site")
+    for name, title in ROMS.items():
+        parser.add_argument("--rom" + name, type=Path, help=f"your copy of the {title} firmware")
     arguments = parser.parse_args()
-    roms = {m: path for m in OPTIONAL if (path := getattr(arguments, "rom" + m))}
-    if roms and (not arguments.site or arguments.built):
-        parser.error("--rom" + next(iter(roms)) + " is for building with --site")
+    roms = {m: path for m in ROMS if (path := getattr(arguments, "rom" + m))}
+    if roms and (arguments.source or arguments.built):
+        parser.error("--rom" + next(iter(roms)) + " is for building")
     if arguments.source:
         OUT.mkdir(exist_ok=True)
         pack_source(OUT / f"{NAME}-source.zip")
@@ -154,10 +152,11 @@ def main():
         for model in ["site"] if arguments.site else PAGES:
             given = ["--rom33s", str(arguments.rom33s.resolve())] if arguments.rom33s and model in ("33s", "site") else []
             for name, path in roms.items():
-                given += ["--rom" + name, str(path.resolve())]
+                if model in (name, "site"):
+                    given += ["--rom" + name if model == "site" else "--rom", str(path.resolve())]
             subprocess.run([sys.executable, str(ROOT / "build.py"), model, *given], check=True)
     if arguments.site:
-        pack_site(OUT / "site", OUT / f"{NAME}-site.zip", required=roms)
+        pack_site(OUT / "site", OUT / f"{NAME}-site.zip")
     else:
         pack(OUT, OUT / f"{NAME}-lite.zip")
 

@@ -10,9 +10,8 @@ firmware fetch) and packed into build/site/models/<model>-<sum>.json, which the
 page loads only when that calculator is chosen. The sum of a file's bytes is in
 its name, as in site-<sum>.js: a page that a browser kept from an earlier
 version never gets a file of this one, nor this page one of the earlier. The Prime needs HP's files first
-(prime/tools/fetch-hp-files.py). --rom33s takes your copy of the 33s's firmware
-instead of fetching it. The 17bII+, SmartCalc 300s and 300s+ each need a
-separately supplied firmware file to be included.
+(prime/tools/fetch-hp-files.py). --rom33s and the like take your copy of that
+firmware instead of fetching it.
 
 --no-firmware builds only the pages that can ask for a firmware file.
 """
@@ -80,15 +79,11 @@ def main():
     parser.add_argument("--models", help="only these, separated by commas")
     parser.add_argument("--no-firmware", action="store_true")
     parser.add_argument("--rom33s", type=Path, help="the 33s firmware, as hp35s/build.py takes it")
-    for name, title in pack.OPTIONAL.items():
-        parser.add_argument("--rom" + name, type=Path, help=f"include the {title} with your copy of its firmware")
+    for name, title in pack.ROMS.items():
+        parser.add_argument("--rom" + name, type=Path, help=f"your copy of the {title} firmware")
     arguments = parser.parse_args()
-    roms = {m: getattr(arguments, "rom" + m) for m in pack.OPTIONAL}
-    wanted = arguments.models.split(",") if arguments.models else [
-        model[0] for model in MODELS if model[0] not in roms or roms[model[0]]]
-    for name in wanted:
-        if name in roms and (arguments.no_firmware or not roms[name]):
-            parser.error(f"the {pack.OPTIONAL[name]} needs --rom{name} FILE with firmware included")
+    roms = {m: getattr(arguments, "rom" + m) for m in pack.ROMS}
+    wanted = arguments.models.split(",") if arguments.models else [model[0] for model in MODELS]
     unknown = set(wanted) - {model[0] for model in MODELS}
     if unknown:
         sys.exit(f"Unknown model: {', '.join(sorted(unknown))}")
@@ -103,7 +98,7 @@ def main():
         given = extra + (without if arguments.no_firmware else [])
         if name == "33s" and arguments.rom33s and not arguments.no_firmware:
             given = extra + ["--firmware", str(arguments.rom33s.resolve())]
-        if name in roms:
+        if roms.get(name):
             given = extra + ["--rom", str(roms[name].resolve())]
         lite.run(sys.executable, SITE / "capture.py", out / "models" / f"{name}.json", ROOT / folder / "build.py", *given)
         file = named(out / "models" / f"{name}.json")

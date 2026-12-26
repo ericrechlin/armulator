@@ -1,15 +1,17 @@
 # HP 17bII+
 
 Both the standalone page and the web site use the same calculator.
-Supply your copy of the HP Virtual Calculator ZIP, its
-`Models/17BIII.sml`, the model's memory file or the 256 KiB program
-image. The build checks the image by SHA-256. It does not download or run
-the simulator.
+The build takes the firmware out of HP's 17bII+ Virtual Calculator
+(<https://www.hpcalc.org/details/9907>). It downloads the installer once,
+keeps it in `~/.cache/armulator` and only reads it (`tools/fetch_rom.py`).
+With `--rom FILE` it uses your copy instead: a Virtual Calculator ZIP with
+`Models/17BIII.sml`, that file, the model's memory file or the 256 KiB
+program image. The image is checked by SHA-256. The simulator is never run.
 
 Use the Rust and Emscripten tools listed in the main README. At the root
 of the repository, run
 
-    python3 build.py 17b --rom FILE
+    python3 build.py 17b
     cargo test --manifest-path hp17b/core/Cargo.toml
     python3 hp17b/tests/page_test.py build/17biiplus.html
 
@@ -23,14 +25,14 @@ Add `--shots DIR` to keep pictures. To pack the page, use
 Build just this model, run the release check or serve the result locally
 with the following commands.
 
-    python3 build.py site --models 17b --rom17b FILE
-    python3 check.py 17b --rom17b FILE --release
+    python3 build.py site --models 17b
+    python3 check.py 17b --release
     python3 -m http.server -d build/site
 
 Open <http://localhost:8000/#17biiplus>. The calculator works offline
 while the local server supplies the files. To include the other models,
 follow the main README for the Prime's files and run
-`python3 lite/pack.py --site --rom17b FILE`.
+`python3 lite/pack.py --site`.
 
 The site remembers one calculator per model at its address. In Settings,
 Save state as and Open state exchange `.17bstate` files with Lite.
@@ -40,6 +42,10 @@ paper. Click the paper to tear off the roll. Save PNG keeps the printed
 dots and Save text keeps the text. Save the roll before changing models
 or leaving the page. Paper is separate from calculator memory.
 Keyboard labels shows the keys, and About has a short guide and the licenses.
+
+A new calculator asks for the language first, as HP's does. Click a label
+on the display or its menu key, or press F1 to F6. Paste types nothing
+there, as its first key could choose a language.
 
 ## Hardware
 

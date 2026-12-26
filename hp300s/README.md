@@ -1,7 +1,10 @@
 # HP SmartCalc 300s and HP 300s+
 
 Each calculator runs its own firmware on an emulated ELAN ePS6800 (8-bit RISC II).
-Supply the ROM from HP's Virtual Calculator. No HP software is in this repository.
+The build takes the ROM out of HP's Virtual Calculator
+(<https://www.hpcalc.org/details/9905> for the 300s, <https://www.hpcalc.org/details/9906> for the 300s+). It
+downloads each once, keeps it in `~/.cache/armulator` and only reads it (`tools/fetch_rom.py`). With `--rom FILE`
+it uses your copy instead. No HP software is in this repository.
 
 ## Processor
 
@@ -42,12 +45,12 @@ the firmware refreshes the display. ON wakes the calculator directly.
 
 From the top of the source tree, with Python 3, fontTools and Emscripten installed, run
 
-    python3 build.py 300s --rom SmartCalc300s.rom
+    python3 build.py 300s
     python3 hp300s/pack.py
 
-For the 300s+ use its own Virtual Calculator image and select the model when packing.
+For the 300s+ select the model when packing.
 
-    python3 build.py 300splus --rom HP_300s+.rom
+    python3 build.py 300splus
     python3 hp300s/pack.py --model 300splus
 
 Open `build/300s.html` or `build/300splus.html`, or unpack the corresponding
@@ -79,14 +82,14 @@ unknowns under EQN (MODE 3).
 
 ## Web site
 
-    python3 build.py site --models 300s,300splus --rom300s SmartCalc300s.rom --rom300splus HP_300s+.rom
-    python3 check.py 300s --rom300s SmartCalc300s.rom --rom300splus HP_300s+.rom --release
+    python3 build.py site --models 300s,300splus
+    python3 check.py 300s --release
     python3 -m http.server -d build/site
 
 Open <http://localhost:8000/#300s> or <http://localhost:8000/#300splus>.
 Keep the local server running to change calculators or reopen the page offline.
-Omit `--models` for the full site. Use `python3 lite/pack.py --site` with
-the same firmware options to build a ZIP for installation on a web server.
+Omit `--models` for the full site. Use `python3 lite/pack.py --site` to
+build a ZIP for installation on a web server.
 
 The browser saves the two calculators separately. To move between Lite and
 the site use Save state as and Open state in Settings. Each model accepts

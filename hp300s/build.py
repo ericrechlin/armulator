@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build the offline HP SmartCalc 300s or HP 300s+ page with a separately supplied program image."""
+"""Build the offline HP SmartCalc 300s or HP 300s+ page. HP's ROM is fetched
+(tools/fetch_rom.py), or yours with --rom."""
 import argparse
 import hashlib
 import importlib
@@ -11,21 +12,19 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "lite"))
+sys.path[:0] = [str(HERE.parent / "lite"), str(HERE / "tools")]
 import build as lite  # noqa: E402
+import fetch_rom  # noqa: E402
 
 FONTS = HERE.parent / "hp30b/faces"
-IMAGES = {
-    "300s": ("HP SmartCalc 300s", "7037da6e7c8cd31ce08bde0103415b574a57af026ea1b57796bc5a6961713f57"),
-    "300splus": ("HP 300s+", "fd6857898c78ddd84c8b2fd725fd9a68fdf3b70748f49ed2acc4f2e3f8d3ee12"),
-}
+TITLES = {"300s": "HP SmartCalc 300s", "300splus": "HP 300s+"}
 
 
 def image(path, model):
-    title, digest = IMAGES[model]
-    data = path.read_bytes()
-    if len(data) != 262144 or hashlib.sha256(data).hexdigest() != digest:
-        sys.exit(f"{path} is not the expected ROM from the {title} Virtual Calculator")
+    try:
+        data = fetch_rom.checked(path.read_bytes(), fetch_rom.ROMS[model][3], path) if path else fetch_rom.rom(model)
+    except (OSError, fetch_rom.Refused) as error:
+        sys.exit(f"The ROM of the {TITLES[model]} Virtual Calculator ({path or fetch_rom.ROMS[model][0]}): {error}")
     # Four bytes per word, most significant nibble first. WebAssembly
     # stores the same word as two bytes, least significant byte first.
     out = bytearray()
@@ -36,18 +35,17 @@ def image(path, model):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rom", type=Path, required=True)
-    parser.add_argument("--model", choices=IMAGES, default="300s")
+    parser.add_argument("--rom", type=Path, help="your copy of the ROM instead of fetching it")
+    parser.add_argument("--model", choices=TITLES, default="300s")
     args = parser.parse_args()
     model = args.model
-    title, digest = IMAGES[model]
+    title, digest = TITLES[model], fetch_rom.ROMS[model][3]
     rom = image(args.rom, model)
     work = lite.OUT / model
     faces = work / "faces"
     faces.mkdir(parents=True, exist_ok=True)
     for path in [HERE / "faces" / (model + ".face"), *FONTS.glob("*.ttf")]:
         shutil.copyfile(path, faces / path.name)
-    sys.path.insert(0, str(HERE / "tools"))
     drawing = importlib.import_module("gen_face_" + model)
     if drawing.face() != lite.read(faces / (model + ".face")):
         sys.exit(f"Regenerate the upright face with hp300s/tools/gen_face_{model}.py")

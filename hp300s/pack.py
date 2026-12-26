@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Package a standalone trial without changing the list of published models."""
+"""Package the 300s or 300s+ Lite page by itself."""
 import argparse
 import sys
 from pathlib import Path

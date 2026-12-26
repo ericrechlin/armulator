@@ -9,13 +9,13 @@
     python3 build.py 10bii [--rom FILE]
     python3 build.py 35s [--firmware FILE]
     python3 build.py 33s [--rom33s FILE]
-    python3 build.py 17b --rom FILE
-    python3 build.py 300s --rom FILE
-    python3 build.py 300splus --rom FILE
+    python3 build.py 17b [--rom FILE]
+    python3 build.py 300s [--rom FILE]
+    python3 build.py 300splus [--rom FILE]
     python3 build.py site [--models 30b,35s,...] [--rom17b FILE] [--rom300s FILE] [--rom300splus FILE]
 
-The 39gII page carries HP's firmware, which the build fetches from hpcalc.org, or
-takes from --firmware. The repository holds none, and none may be committed.
+Each page carries its calculator's firmware, which the build fetches from hpcalc.org (the
+Prime's: prime/tools/fetch-hp-files.py), or takes from the option shown. The repository holds none, and none may be committed.
 """
 import subprocess
 import sys
