@@ -197,6 +197,10 @@ MODELS = {"prime": (prime, history_prime), "39gii": (graphing39, history39), "35
           "30b": (financial, number_is_five), "20b": (financial, number_is_five), "10bii": (business, cells_are_five)}
 
 
+def built_models():
+    return [m for m in MODELS if m != "17b" or file_of(m)]
+
+
 def asks_for_firmware(model):
     """Whether it was built without its firmware: its page then waits for the file."""
     files = json.loads(file_of(model).read_text(encoding="utf-8"))["payload"]["files"]
@@ -1119,7 +1123,7 @@ async def main():
     parser.add_argument("--faults", nargs="*", metavar="NAME", help="only the tests of faults found in use (all, or those named)")
     arguments = parser.parse_args()
     listed = [path.stem.partition("-")[0] for path in (SITE / "models").glob("*.json")]
-    models = arguments.models.split(",") if arguments.models else [m for m in MODELS if m != "17b" or m in listed]
+    models = arguments.models.split(",") if arguments.models else built_models()
     missing = set(models) - set(listed)
     if missing:
         raise SystemExit(f"build/site has no {', '.join(sorted(missing))}: python3 build.py site")

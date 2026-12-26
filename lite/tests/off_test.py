@@ -18,7 +18,7 @@ from playwright.async_api import async_playwright
 
 import leave_test
 from tabs_test import STORED
-from leave_test import MODELS, FAILURES, Leaver, check, constant, prepare, site
+from leave_test import FAILURES, Leaver, check, constant, prepare, site
 
 FOLDERS = leave_test.FOLDERS | {"39gii": "hp39gii", "prime": "prime"}
 LOADED_ON = ("39gii",)
@@ -266,7 +266,7 @@ async def prime_by_itself(browser, address, engine, shots):
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
-    parser.add_argument("--models", default=",".join(MODELS))
+    parser.add_argument("--models", default=",".join(leave_test.built_models()))
     parser.add_argument("--shots", help="a folder for pictures")
     arguments = parser.parse_args()
     models = arguments.models.split(",")

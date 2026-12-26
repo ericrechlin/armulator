@@ -21,7 +21,7 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "site/tests"))
 from served import site  # noqa: E402
-from site_test import FAILURES, MODELS, Calculator, check, prime, graphing39, shows  # noqa: E402
+from site_test import FAILURES, MODELS, Calculator, built_models, check, prime, graphing39, shows  # noqa: E402
 
 FOLDERS = {"10bii": "hp10bii", "35s": "hp35s", "33s": "hp33s", "30b": "hp30b", "20b": "hp30b", "17b": "hp17b"}
 MATRIX = {"10bii": (-105, -64), "35s": (67, 67 + 55), "33s": (67, 67 + 65)}   # where a saved state has the keys, one byte each
@@ -312,7 +312,7 @@ async def an_empty_glass(browser, address, model):
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
-    parser.add_argument("--models", default=",".join(MODELS))
+    parser.add_argument("--models", default=",".join(built_models()))
     arguments = parser.parse_args()
     models = arguments.models.split(",")
     with site(*models) as address:

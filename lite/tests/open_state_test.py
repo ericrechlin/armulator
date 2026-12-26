@@ -24,7 +24,7 @@ from served import mark, site  # noqa: E402
 from site_test import FAILURES, Calculator, check, graphing39, prime  # noqa: E402
 
 PAGES = {"10bii": "10biiplus"}
-EQUALS = ("10bii", "30b", "20b")   # the others have Enter
+EQUALS = ("10bii", "30b", "20b", "17b")   # the others have Enter
 LOADING = "document.getElementById('load-dialog').dataset.state"
 PROGRAM = b"EXPORT ONE()\r\nBEGIN\r\n  RETURN 1;\r\nEND;\r\n"
 QUESTION = "Open this saved calculator? It replaces the one on this page."
