@@ -69,6 +69,8 @@ def exercise(browser, url, models, lite, dest):
             slider.fill(str(step))
             value = page.locator("#speed-value").text_content()
             assert value == f"{target} × real time", value
+            # The first interval can include time at the previous speed.
+            page.wait_for_timeout(2000)
             until(page, f"""(() => {{
                 const measured = document.querySelector('#mips').textContent;
                 const rate = parseFloat(measured.split(': ')[1]);
