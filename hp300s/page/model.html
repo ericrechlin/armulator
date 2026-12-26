@@ -1,0 +1,21 @@
+<!-- @buttons -->
+    <button type="button" class="toolbar-button" id="paste" aria-pressed="false" aria-label="Paste"
+      title="Paste numbers and arithmetic from the clipboard (Ctrl+V). Press again to stop.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/>
+        <path d="M9 5V3.5h6V5M8.500 11h7M8.500 15h7"/></svg>
+    </button>
+<!-- @fields -->
+    <label>Speed <span class="speed"><input type="range" id="speed" min="0" max="6" step="1" aria-label="Speed" aria-describedby="speed-value">
+      <output id="speed-value" for="speed"></output></span></label>
+    <label>Grid lines between the LCD's dots <input type="checkbox" id="grid" checked></label>
+<!-- @dialogs -->
+<dialog id="paste-dialog" aria-labelledby="paste-title">
+  <div class="title"><h2 id="paste-title">Paste</h2><form method="dialog"><button>Cancel</button></form></div>
+  <p>This browser did not give the page the clipboard. Paste the text here, then press Type.</p>
+  <textarea id="paste-text" rows="8" style="width: 100%; box-sizing: border-box" aria-label="Text to type"></textarea>
+  <div class="actions"><button type="button" id="paste-type">Type</button></div>
+</dialog>
+<!-- @style -->
+  .speed { display: flex; align-items: center; gap: .6rem }
+  .speed input { width: 8rem }
+  .speed output { min-width: 8rem; text-align: right; font-variant-numeric: tabular-nums }
