@@ -42,6 +42,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
 * Up to 256 keys typed during a long calculation wait for its end. Before, only 16 could. They are saved with the
   calculator, too.
 * Paste takes long texts and does not lose keys.
+* A pasted 1e-5 is 0.00001. Before, the calculator took the e for Euler's number and made 1*e-5 of it.
 * Reset calculator says what can be lost if the calculator does not stop. Before it starts with empty memory, the page
   asks again. It offers the saved calculator as a file first, and says so if that fails.
 

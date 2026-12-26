@@ -53,13 +53,21 @@ function pasteFromTable(character) {
 }
 
 /**
+ * 1e-5 as 1E-5: a small e is Euler's number to the calculator, which makes 1*e-5 of it. Not in names, strings,
+ * comments and #1E5h numbers. 1e+5 goes in as 1E5.
+ */
+const bigExponents = text => text.replace(/"[^"\n]*"?|\/\/[^\n]*|[#_\p{L}][\p{L}\p{N}_]*|(\d+\.?\d*|\.\d+)e(?:\+(?=\d)|(?=-?\d))/gu,
+  (all, number) => number ? `${number}E` : all);
+
+/**
  * What to press to type `text`, with SHIFT and ALPHA off. Returns `{ keys, left }`:
  * `left` lists the characters that have no way in, each once.
  */
 function planPaste(text) {
   const keys = [], left = [];
   // A byte order mark, as at the start of a UTF-16 file, is no character of the text.
-  const characters = [...text.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n")].flatMap(c => [...PASTE_AS[c] ?? c]);
+  const plain = Array.from(text.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n"), c => PASTE_AS[c] ?? c).join("");
+  const characters = [...bigExponents(plain)];
   const letter = /^[a-zA-Z]$/, capital = c => c === c.toUpperCase();
   for (let i = 0; i < characters.length; i++) {
     const c = characters[i];

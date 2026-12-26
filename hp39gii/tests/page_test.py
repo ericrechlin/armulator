@@ -594,6 +594,10 @@ async def pasting(browser, page_path, firmware, shots, engine):
         ran = await result("EF()")
         check("a pasted program with a loop runs", ran == await result("5050"))
         check("and the comparison can tell results apart", ran != await result("5051"))
+        # To the calculator a small e is Euler's number: the exponent of a pasted number is not one.
+        for text, plain in (("1e-5", ".00001"), ("-1e-5", "-.00001"), ("1.5e-12", ".0000000000015"), ("2e3", "2000"), ("1e+5", "100000"),
+                            ("123456789012e-10", "12.3456789012"), ("3-1e-5", "2.99999"), ("2*e-e-e", "0")):
+            check(f"{text} pasted is {plain}", await result(text) == await result(plain))
 
         # Characters from the key faces and from the character table, small and capital letters:
         # the command line must look as it did when it was checked by eye (the firmware is pinned).
