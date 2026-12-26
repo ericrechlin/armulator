@@ -4,9 +4,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/>
         <path d="M9 5V3.5h6V5M8.500 11h7M8.500 15h7"/></svg>
     </button>
-    <button type="button" class="toolbar-button" id="printer" aria-label="Printer" title="Printer" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/></svg>
-    </button>
 <!-- @fields -->
     <label>Grid lines between the LCD's dots <input type="checkbox" id="grid" checked></label>
     <label>Play calculator beeps <input type="checkbox" id="beep" checked></label>
@@ -17,19 +14,6 @@
   <textarea id="paste-text" rows="8" style="width: 100%; box-sizing: border-box" aria-label="Text to type"></textarea>
   <div class="actions"><button type="button" id="paste-type">Type</button></div>
 </dialog>
-<dialog id="print-dialog" aria-labelledby="print-title">
-  <div class="title"><h2 id="print-title">Printer</h2><form method="dialog"><button>Close</button></form></div>
-  <pre id="paper" tabindex="0" aria-label="Printer output"></pre>
-  <p>PRT prints the calculator line. Shift and PRT open the printer menu.</p>
-  <div class="actions">
-    <button type="button" id="save-paper">Save Text</button>
-    <button type="button" id="clear-paper">Clear</button>
-  </div>
-</dialog>
-<!-- @style -->
-  #printer[data-unread] { box-shadow: inset 0 -3px 0 currentColor }
-  #paper { background: #fffef8; color: #1f1f24; padding: 1em; font: 16px/1.35 monospace;
-    overflow: auto; height: min(45vh, 24em); margin: 1em auto; width: min(26ch, 75%); }
 <!-- @help -->
 <p>Enter presses INPUT and = gives the result. Tab is shift, backtick is EXIT,
 Escape or Delete is CLR/ON and backslash changes sign. F1 through F6 press
@@ -38,6 +22,4 @@ then its position within ABCDE, FGHI, JKLM, NOPQ, RSTUV or WXYZ.
 Use Keyboard labels for the other keys.</p>
 <p>Paste types numbers and arithmetic. Use a decimal point and end with =
 in algebraic mode. Press Escape to stop.</p>
-<p>Press F11 for PRT, then open Printer to read the roll. Use Save Text before
-switching models or closing the tab. Settings lets you mute beeps and save
-or open a .17bstate file, including one saved in Lite.</p>
+<p>In Settings you can mute beeps and save or open a .17bstate file.</p>

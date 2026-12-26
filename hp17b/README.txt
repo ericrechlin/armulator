@@ -22,5 +22,3 @@ HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard 
 
 Paste accepts numbers and arithmetic with a decimal point. Include =
 to complete a calculation in algebraic mode. Press Escape to stop pasting.
-The Printer button shows text sent by PRT or the PRINTER menu. Save Text
-keeps a copy of the roll before you close the tab.

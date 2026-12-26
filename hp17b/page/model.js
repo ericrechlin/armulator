@@ -159,7 +159,8 @@ function createModel(host) {
     const end = bytes.indexOf(10, MAGIC.length);
     if (end < 0 || decoder.decode(bytes.subarray(0, MAGIC.length)) !== MAGIC)
       throw new Error("this is not an HP 17bII+ state");
-    return { ...JSON.parse(decoder.decode(bytes.subarray(MAGIC.length, end))), state: bytes.slice(end + 1) };
+    const { format, build, saved, queue, delay } = JSON.parse(decoder.decode(bytes.subarray(MAGIC.length, end)));
+    return { format, build, saved, queue, delay, state: bytes.slice(end + 1) };
   }
 
   return {
