@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from drawing_300s import G, LANDSCAPE, UPRIGHT, advance, exchange, lettering, minus  # noqa: E402
+from drawing_300s import G, LANDSCAPE, UPRIGHT, advance, comma, exchange, lettering, minus  # noqa: E402
 
 # Reference photograph, with 5 pixels of margin at the left and 14 at the top removed.
 WIDTH, HEIGHT = 246, 478
@@ -138,7 +138,7 @@ def legend(f, x, y, size, name, ink, bg, width=None):
         G.symbol(f, G.SQRT_LONG, x+.5, y+.3, 7*k, ink, bg)
         square(.5+2.6*k, .3+1.25*k, 4.6*k, 4.3*k, name == "nth")
         if name == "cube":
-            text(-3, -1.2, "3", .68)
+            text(-3, -3.1, "3", .68)
         if name == "nth":
             square(-3, -1.3, 2.5, 2.2)
     elif name in ("fraction", "mixed"):
@@ -149,6 +149,8 @@ def legend(f, x, y, size, name, ink, bg, width=None):
         square(0, 0, 9*k, .75)
         square(0, -2.6*k, 5.4*k, 3*k)
         square(0, 2.6*k, 5.4*k, 3*k, True)
+    elif name == ",":
+        comma(f, x, y+.5, 5, ink)
     elif name == "S-D":
         text(-6.8, 0, "S")
         text(7.5, 0, "D")
@@ -170,7 +172,11 @@ def legend(f, x, y, size, name, ink, bg, width=None):
         square(9, 0, 4.2, 6.8, True)
     elif name == "x!":
         variable(-1, .5, size*.65)
-        text(2.6, 0, "!")
+        # Lean the mark with the x, from its dot upwards.
+        def lean(dx, dy):
+            return x+2.55+dx+(2.3-dy)*.21, y+dy
+        f.polygon(ink, lean(-.55, -2.8), lean(.55, -2.8), lean(.38, .95), lean(-.38, .95))
+        f.ellipse(*lean(0, 2.3), .55, .55, ink)
     elif "^" in name:
         base, exp = name.split("^")
         sup = .65*size
@@ -196,11 +202,11 @@ def legend(f, x, y, size, name, ink, bg, width=None):
         f.polygon(ink, (x+7.5,y-2.5), (x+10.5,y), (x+7.5,y+2.5))
     elif name.startswith("["):
         text(0, 0, name[1:-1])
-        half = size*advance(name[1:-1])/2+1.7
+        half = size*advance(name[1:-1])/2+5.2
         for side in (-1, 1):
             dx = side*half
             f.line(x+dx, y-2.6, x+dx, y+2.6, .6, ink)
-            f.line(x+dx, y-2.6, x+dx-side*2.1, y-2.6, .6, ink)
+            f.line(x+dx, y-2.6, x+dx-side*4.2, y-2.6, .6, ink)
     else:
         lettering(f, x, y, size, ink, name, width or f.key_width-2)
 
@@ -213,7 +219,9 @@ def key(f, code, cx, cy, name):
     # All coloured printing is on the plate between rows.
     blue, gold = SHIFT[code], ALPHA.get(code)
     line_y = y-(5.9 if large else 5.6)
-    legend(f, cx-(4 if gold else 0), line_y, SECONDARY, blue, BLUE, PLATE, w-6 if gold else w)
+    # The narrow signs above x10^x stand at the two ends of the cap.
+    left = 11 if blue == "pi" else 4 if gold else 0
+    legend(f, cx-left, line_y, SECONDARY, blue, BLUE, PLATE, w-6 if gold else w)
     if gold:
         legend(f, cx+(11.5 if blue else 0), line_y, SECONDARY, gold, GOLD, PLATE)
 
@@ -236,25 +244,32 @@ def key(f, code, cx, cy, name):
 
 def arrows(f, top):
     # Four separate rounded triangular keys face the open centre of the pad.
+    # Each cap is 25.2 wide and 17.8 from its outer edge to its tip.
+    half, depth = 12.6, 8.9
     for code, (dx, dy) in enumerate(((0,-1), (-1,0), (1,0), (0,1)), 46):
-        cx, cy = 195+17*dx, top+17*dy
+        cx, cy = 195+16*dx, top+16*dy
 
-        def petal(r, fill):
-            def point(u, v):
-                return (cx + r*(dx*v-dy*u), cy + r*(dy*v+dx*u))
-            f.path(fill, [("M", *point(-9, 1)), ("Q", *point(-12, 6), *point(0, 6)),
-                          ("Q", *point(12, 6), *point(9, 1)), ("L", *point(3, -5.2)),
-                          ("Q", *point(0, -8), *point(-3, -5.2)), ("L", *point(-9, 1))])
+        def point(u, v):
+            """u across the key, v outwards"""
+            return (cx+dx*v-dy*u, cy+dy*v+dx*u)
 
-        petal(1.16, "#101014")
+        def petal(rim, fill):
+            def at(u, v):
+                return point(u*(half+rim), (1-2*v)*(depth+rim))
+            f.path(fill, [("M", *at(0, 0)), ("Q", *at(.62, 0), *at(.88, .16)),
+                          ("Q", *at(1.12, .3), *at(.88, .47)), ("L", *at(.28, .9)),
+                          ("Q", *at(0, 1.1), *at(-.28, .9)), ("L", *at(-.88, .47)),
+                          ("Q", *at(-1.12, .3), *at(-.88, .16)), ("Q", *at(-.62, 0), *at(0, 0))])
+
+        petal(1.5, "#101014")
         f.when = f"cap {code} "
-        petal(1.02, "#19191d")
-        petal(.94, "#3c3b41")
-        f.polygon(WHITE, (cx+dx*3, cy+dy*3),
-                  (cx-2*dx-4*dy, cy-2*dy+4*dx), (cx-2*dx+4*dy, cy-2*dy-4*dx))
+        petal(.55, "#19191d")
+        petal(0, "#3c3b41")
+        f.polygon(WHITE, point(0, 4.85), point(-4.35, -1.75), point(4.35, -1.75))
         f.when = ""
-        w, h = (14, 19.6) if dx else (19.6, 14)
-        yield f"key {code} {f.box(cx-w/2,cy-h/2,w,h)} cover {f.box(cx-13,cy-13,26,27)} travel {f.n(.95)}"
+        w, h = (2*depth, 2*half) if dx else (2*half, 2*depth)
+        yield (f"key {code} {f.box(cx-w/2,cy-h/2,w,h)} "
+               f"cover {f.box(cx-w/2-3,cy-h/2-3,w+6,h+7)} travel {f.n(.95)}")
 
 
 def face(wide=False):

@@ -445,6 +445,28 @@ def test(engine, url, shots, work, model, other):
                 page.mouse.up()
                 tap(3)
             check(f"50 key centers, compact={compact}", not errors)
+            if plus:
+                # The boxes of the triangular arrows meet at their empty
+                # corners. All of each cap, out to its shoulders and its
+                # tip, still belongs to that arrow.
+                pad = page.evaluate("""() => {
+                    const face = document.querySelector('#face'), box = face.getBoundingClientRect();
+                    const sides = {46:[0,-1], 47:[-1,0], 48:[1,0], 49:[0,1]};
+                    return lite.keys().filter(k => k.code in sides).flatMap(k => {
+                        const [dx, dy] = sides[k.code];
+                        return [[-.9,.7], [.9,.7], [-.5,-.1], [.5,-.1], [0,.95], [0,-.95]].map(([u, v]) => [k.code,
+                            box.left+(k.x+k.w*(1+dx*v-dy*u)/2)*box.width/face.width,
+                            box.top+(k.y+k.h*(1+dy*v+dx*u)/2)*box.height/face.height]);
+                    });
+                }""")
+                assert len(pad) == 24
+                for code, x, y in pad:
+                    page.mouse.move(x, y)
+                    page.mouse.down()
+                    assert page.evaluate("lite.held()") == [code], (code, x, y)
+                    page.mouse.up()
+                    tap(3)
+                check(f"arrow caps out to their edges, compact={compact}", not errors)
         check("no JavaScript errors", not errors)
     except Exception:
         print(engine.name, errors, page.locator("body").inner_text()[:450])
