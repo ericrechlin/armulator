@@ -373,14 +373,14 @@ impl Cpu {
         let returning = self.ipsr;
         self.active &= !(1u128 << returning);
         if let Some(i) = self.exc_stack.iter().rposition(|&e| e == returning) { self.exc_stack.remove(i); }
-        // the stack the frame is on
-        let mut sp = if to_handler { self.r[13] } else if to_process { self.psp } else { self.msp };
+        // Handlers use the live main stack. A POP can advance it after a nested return.
+        let mut sp = if to_process { self.psp } else { self.r[13] };
         let mut frame = [0u32; 8];
         for (i, w) in frame.iter_mut().enumerate() { *w = self.ld32(bus, sp + 4 * i as u32); }
         let xpsr = frame[7];
         sp = sp.wrapping_add(32);
         if self.ccr & 0x200 != 0 && xpsr >> 9 & 1 != 0 { sp = sp.wrapping_add(4); }
-        if to_handler { self.msp = sp; } else if to_process { self.psp = sp; } else { self.msp = sp; }
+        if to_process { self.msp = self.r[13]; self.psp = sp; } else { self.msp = sp; }
         self.r[0] = frame[0]; self.r[1] = frame[1]; self.r[2] = frame[2]; self.r[3] = frame[3];
         self.r[12] = frame[4]; self.r[14] = frame[5];
         self.pc = frame[6] & !1;
@@ -388,7 +388,7 @@ impl Cpu {
         self.ipsr = if to_handler { xpsr & 0x1FF } else { 0 };
         self.itstate = ((xpsr >> 25 & 3) | (xpsr >> 10 & 0x3F) << 2) as u8;
         self.control = self.control & !2 | (to_process as u32) << 1;
-        self.r[13] = if to_handler { self.msp } else if to_process { self.psp } else { self.msp };
+        self.r[13] = sp;
         self.cycles += 10;
     }
 
