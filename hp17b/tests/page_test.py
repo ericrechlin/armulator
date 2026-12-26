@@ -257,6 +257,64 @@ def overlapping_letters(browser, path):
     it.close()
 
 
+def menu_labels(browser, path):
+    """A menu label on the glass is the key below it, for the mouse and for a finger; the rest of the glass is not."""
+    for touch in (False, True):
+        if touch and browser.browser_type.name != "chromium":
+            continue
+        it = Page(browser, path, has_touch=touch)
+
+        def glass(slot, row):
+            """The middle of a label, or of what is above it, on the page: rows of dots from the first text line."""
+            box = it.page.locator("#lcd").bounding_box()
+            return (box["x"] + box["width"] * (16 + 4.06 * (22 * slot + 10.5)) / 564,
+                    box["y"] + box["height"] * (52 + 6.2 * row) / 166)
+
+        def click(slot, row=12.5):
+            (it.page.touchscreen.tap if touch else it.page.mouse.click)(*glass(slot, row))
+            it.page.wait_for_timeout(250)
+            it.ready()
+
+        for width, height, compact in ((800, 1000, False), (420, 800, True), (1500, 1400, False)):
+            it.page.set_viewport_size({"width": width, "height": height})
+            if (it.page.get_attribute("#compact-button", "aria-pressed") == "true") != compact:
+                it.page.evaluate("document.getElementById('compact-button').click()")
+            it.page.wait_for_timeout(500)
+            it.press(27, 11)
+            main = it.menu()
+            for slot in range(6):
+                it.press(slot)
+                wanted = it.menu()
+                it.press(27, 11)
+                assert it.menu() == main != wanted
+                click(slot, 9.6 if slot % 2 else 15.4)
+                assert it.menu() == wanted, (width, height, slot)
+                it.press(27, 11)
+            for row in (-6, 3, 8):   # the annunciators, the line of numbers and the gap
+                click(0, row)
+                assert it.menu() == main, (width, height, row)
+        it.press(4)   # the Solver has four labels
+        four = it.menu()
+        for slot in (4, 5):
+            click(slot)
+            assert it.menu() == four
+        if not touch:
+            it.press(27, 11)
+            it.type("12")
+            it.page.mouse.move(*glass(3, 12.5))
+            assert it.page.evaluate("document.getElementById('lcd').style.cursor") == "pointer"
+            it.page.mouse.down()
+            it.page.wait_for_timeout(300)
+            it.page.mouse.move(5, 5)
+            it.page.mouse.up()
+            it.ready()
+            assert it.menu() != main
+            it.type("7")   # the keyboard goes on typing to the calculator
+            assert "7" in it.text(), it.text()
+        it.close()
+    print("the menu labels are the six keys below them", flush=True)
+
+
 def run(browser, path, dest):
     context = browser.new_context(viewport={"width": 940, "height": 1420})
     page = context.new_page()
@@ -615,6 +673,7 @@ if __name__ == "__main__":
                 keyboard(browser, args.page.resolve(), folder)
                 changed_part(browser, args.page.resolve())
                 overlapping_letters(browser, args.page.resolve())
+                menu_labels(browser, args.page.resolve())
                 alarm_tones(browser, args.page.resolve())
                 run(browser, args.page.resolve(), folder)
     print("17bII+ Lite passed in both browsers")

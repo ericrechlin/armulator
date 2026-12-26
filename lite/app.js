@@ -1029,19 +1029,39 @@
     face.classList.add("pointer-focus");
     face.focus({ preventScroll: true });
     const key = keyAt(event);
-    if (!key) return;
+    if (key) pointAt(face, event, key.code);
+  });
+  /** A mouse button or a finger went down on `element`, where it means this key. */
+  function pointAt(element, event, code) {
     if (event.button === 2) {
-      if (locked.has(key.code)) unlock(key.code);
-      else if (!isOff() || key.code === ON_KEY || model.keysWhileOff) { locked.add(key.code); press(key.code, "held"); }
+      if (locked.has(code)) unlock(code);
+      else if (!isOff() || code === ON_KEY || model.keysWhileOff) { locked.add(code); press(code, "held"); }
       return;
     }
-    face.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, key.code);
-    soon(event, () => { press(key.code, `pointer ${event.pointerId}`); unlock(key.code); });
-  });
+    element.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, code);
+    soon(event, () => { press(code, `pointer ${event.pointerId}`); unlock(code); });
+  }
   face.addEventListener("pointermove", event => { moving(event); face.style.cursor = keyAt(event) ? "pointer" : ""; });
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-    face.addEventListener(type, event => {
+  // The menu labels on the glass, for the models that say where they are: each is its key below the glass.
+  const labelAt = event => {
+    if (!calc?.alive || booting) return undefined;
+    const bounds = lcd.getBoundingClientRect();
+    return model.labelAt(calc, (event.clientX - bounds.left) / bounds.width * SCREEN_W, (event.clientY - bounds.top) / bounds.height * SCREEN_H);
+  };
+  if (model.labelAt) {
+    lcd.addEventListener("pointerdown", event => {
+      const code = labelAt(event);
+      if (code === undefined || (event.button !== 0 && event.button !== 2)) return;
+      event.preventDefault();
+      face.classList.add("pointer-focus");
+      face.focus({ preventScroll: true });
+      pointAt(lcd, event, code);
+    });
+    lcd.addEventListener("pointermove", event => { moving(event); lcd.style.cursor = labelAt(event) === undefined ? "" : "pointer"; });
+  }
+  for (const element of model.labelAt ? [face, lcd] : [face]) for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+    element.addEventListener(type, event => {
       const code = pointers.get(event.pointerId);
       if (code === undefined) return;
       if (event.type === "pointerup") pressNow(event.pointerId);

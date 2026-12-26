@@ -208,6 +208,35 @@ def run(browser, url, lite, dest):
     assert page.is_enabled("#paper-feed")
     page.click('[data-panel="printer"] .panel-title button')
     assert not page.is_checked("#beep") and not page.is_checked("#grid")
+    # In landscape too a menu label is the key below the glass.
+    for compact in (False, True):
+        page.click("#rotate")
+        if compact:
+            page.click("#compact-button")
+        page.wait_for_timeout(600)
+        for slot in (0, 5):
+            enter("`")
+            page.evaluate("lite.press(27)")
+            enter("`")
+            main = page.evaluate("lite.dots().slice(8).join()")
+            page.evaluate("slot => lite.press(slot)", slot)
+            page.wait_for_timeout(300)
+            ready()
+            wanted = page.evaluate("lite.dots().slice(8).join()")
+            page.evaluate("lite.press(27)")
+            enter("`")
+            assert page.evaluate("lite.dots().slice(8).join()") == main != wanted
+            box = page.locator("#lcd").bounding_box()
+            page.mouse.click(box["x"] + box["width"] * (16 + 4.06 * (22 * slot + 10.5)) / 564, box["y"] + box["height"] * (52 + 6.2 * 12.5) / 166)
+            page.wait_for_timeout(300)
+            ready()
+            assert page.evaluate("lite.dots().slice(8).join()") == wanted, ("landscape", compact, slot)
+        page.evaluate("lite.press(27)")
+        enter("`")
+        if compact:
+            page.click("#compact-button")
+        page.click("#rotate")
+        page.wait_for_timeout(400)
     page.goto(lite.as_uri())
     ready()
     restore("site.17bstate")

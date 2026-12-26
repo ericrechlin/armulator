@@ -198,6 +198,13 @@ function createModel(host) {
     screen: [W, H], dots: [4.06 * K, 6.2 * K],
     areaScaled: true,
     blank: () => PAPER, clear: c => glass(c, null), redraw: c => glass(c, last), paint,
+    /** The key of the menu label at this place on the glass. A label is a dark block of 21 by 7 dots. */
+    labelAt(calc, x, y) {
+      const column = (x / K - 16) / 4.06, row = (y / K - 52) / 6.2, slot = Math.floor(column / 22);
+      if (row < 9 || row >= 16 || slot < 0 || slot > 5 || column >= COLS) return undefined;
+      const shown = calc.display(), full = line => shown.subarray(line * COLS + 22 * slot, line * COLS + 22 * slot + 21).every(Boolean);
+      return full(9) && full(15) ? slot : undefined;
+    },
     placed() { $("lcd").style.borderRadius = `${8 * $("lcd").getBoundingClientRect().width / 564}px`; },
     async load() {
       module = await WebAssembly.compile(await host.asset("core.wasm"));
