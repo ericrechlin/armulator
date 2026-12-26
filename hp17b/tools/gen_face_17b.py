@@ -162,19 +162,22 @@ def face(wide=False):
             "aspect free", "background #00000000"]
     # In landscape the menus stay below the display. The four rows of
     # arithmetic keys go beside them, with the metal step between 4 and 1.
-    compact = (1216, 482) if wide else (616, 873)
+    # Compact removes the frame and the empty space above the keyboard.
+    # Each bank of keys moves as one piece, retaining its full row pitch.
+    right = (73, 232, 431, 590)
+    compact = (1216, 28 + right[-1] - right[0] + 124) if wide else (616, 233 + ROWS[-1][0] - ROWS[0][0] + 118)
     park = 1400 if wide else 800
     moves = {"screen": (-44, -129), "compact-plate": (-park, 0)}
     rows = []
     for i, (top, _) in enumerate(ROWS):
         x, y = 0, top
-        small_x, small_y = -44, 233 + 87*i
+        small_x, small_y = -44, 233 + top - ROWS[0][0]
         if wide:
             if i < 3:
-                y, small_y = 432 + 88*i, 227 + 87*i
+                y, small_y = 432 + 88*i, 227 + 88*i
             else:
-                x, y = 604, (73, 232, 431, 590)[i - 3]
-                small_x, small_y = 560, 28 + 110*(i - 3)
+                x, y = 604, right[i - 3]
+                small_x, small_y = 560, 28 + y - right[0]
         rows.append(G.moved(x, y - top) if wide else None)
         moves[f"row{i}"] = (small_x - x, small_y - y)
     crop, actions = G.compact_view(compact, f.scale, moves, ("case", "title"))
@@ -187,7 +190,7 @@ def face(wide=False):
     case(f)
     f.place = None
     f.group("compact-plate")
-    f.shade(park, 0, *compact, "#dfe1e4", "#838893", 22, BRUSH)
+    f.shade(park, 0, *compact, "#dfe1e4", "#838893", clauses=BRUSH)
     f.group("title")
     title(f)
     f.group("screen")
