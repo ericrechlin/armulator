@@ -1,7 +1,8 @@
 Modern Emulators, the web site
 
 One page with the HP Prime, 39gII, 35s, 33s, 30b, 20b and 10bII+.
-The HP 17bII+ is also available when built with its firmware.
+The HP 17bII+, HP SmartCalc 300s and HP 300s+ are also available when
+built with their firmware.
 It has to come from a web server; opened as a file it does not work. Put all
 files, with the folder models, together into a folder of the server.
 
@@ -28,8 +29,18 @@ print the calculator line. Open Printer and use Save Text before leaving
 the page. In Settings you can mute beeps and save and open .17bstate files
 shared with the 17bII+ Lite page.
 
-License: GNU General Public License, version 2 or later, see LICENSE; About in
-the page names the parts with terms of their own.
+Look under Scientific for the HP SmartCalc 300s (#300s) and HP 300s+
+(#300splus). Press Escape for ON, Delete for AC and Enter for equals.
+Press SHIFT then AC to switch off. On the 300s+ use SHIFT Simp or type
+an underscore for a negative sign. In this version of the 300s+ firmware,
+EQN offers only linear systems in two or three unknowns.
+
+Use Save state as and Open state in Settings to exchange a calculator
+with its Lite page. The SmartCalc 300s uses .300sstate files and the
+300s+ uses .300splusstate files. Each opens only its own files.
+
+The emulator is licensed under the GNU General Public License, version 2
+or later. See LICENSE and the notices in About. HP owns its firmware.
 
 Not affiliated with or endorsed by HP Inc.
 HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.

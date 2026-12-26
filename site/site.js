@@ -222,8 +222,8 @@
 
   /** The model's own dialogs and fields, in the places this page has for them. */
   function insert(bundle) {
-    document.title = `${entry.short} — Modern Emulators`;
-    $("face").setAttribute("aria-label", `${entry.short} keypad. Ctrl+Shift+Left Arrow leaves the keypad.`);
+    document.title = `${bundle.title} — Modern Emulators`;
+    $("face").setAttribute("aria-label", `${bundle.title} keypad. Ctrl+Shift+Left Arrow leaves the keypad.`);
     $("model-style").textContent = bundle.parts.STYLE;
     $("model-buttons").innerHTML = bundle.parts.BUTTONS;
     $("model-fields").innerHTML = bundle.parts.FIELDS;

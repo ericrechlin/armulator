@@ -40,7 +40,7 @@ the firmware refreshes the display. ON wakes the calculator directly.
 
 ## Lite page
 
-From the top of the source tree, with Python 3 and Emscripten on the path, run
+From the top of the source tree, with Python 3, fontTools and Emscripten installed, run
 
     python3 build.py 300s --rom SmartCalc300s.rom
     python3 hp300s/pack.py
@@ -76,5 +76,24 @@ entry at MODE 3 and TABLE at MODE 4. The printed guide lists TABLE at MODE 3.
 
 The supplied 300s+ image offers only linear systems in two or three
 unknowns under EQN (MODE 3).
+
+## Web site
+
+    python3 build.py site --models 300s,300splus --rom300s SmartCalc300s.rom --rom300splus HP_300s+.rom
+    python3 check.py 300s --rom300s SmartCalc300s.rom --rom300splus HP_300s+.rom --release
+    python3 -m http.server -d build/site
+
+Open <http://localhost:8000/#300s> or <http://localhost:8000/#300splus>.
+Keep the local server running to change calculators or reopen the page offline.
+Omit `--models` for the full site. Use `python3 lite/pack.py --site` with
+the same firmware options to build a ZIP for installation on a web server.
+
+The browser saves the two calculators separately. To move between Lite and
+the site use Save state as and Open state in Settings. Each model accepts
+its own files only, `.300sstate` or `.300splusstate`. Rotate places six rows
+beside the display. The same generator draws the case and key markings in
+both orientations. The build checks the upright drawing and generates the
+landscape one. The processor and the speed control use `FAST_HZ` in
+`core/eps6800.h`.
 
 HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.

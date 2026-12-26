@@ -82,6 +82,7 @@ def exercise(browser, url, models, lite, dest):
             page.goto(url + ("#300S+" if plus else "#300S"))
             ready()
             assert page.url == url + "#" + model
+            assert page.title() == NAMES[model] + " — Modern Emulators"
             assert page.locator("#model").input_value() == model
             selected = page.locator('optgroup[label="Scientific"] option:checked').inner_text()
             assert selected == NAMES[model] + " Scientific Calculator"

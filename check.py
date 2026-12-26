@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check the pages before they are passed on.
 
-    python3 check.py [prime|39gii|30b|10bii|17b|35s|33s|site] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--rom10b 10b.bin] [--rom35s 35s.sml] [--rom33s A06.sml] [--rom17b FILE] [--release] [--jobs N]
+    python3 check.py [prime|39gii|30b|10bii|17b|35s|33s|300s|300splus|site] [--firmware firmware.sb] [--rom30b HP30B.bin] [--rom20b ROM.bin] [--rom10b 10b.bin] [--rom35s 35s.sml] [--rom33s A06.sml] [--rom17b FILE] [--rom300s FILE] [--rom300splus FILE] [--release] [--jobs N]
 
 Builds, runs the cores' tests and the pages' tests, and looks through the
 sources for names and paths of the person building; it prints how long each
@@ -16,8 +16,9 @@ Chromium and Firefox. --release also builds each model again from a fresh clone 
 keeps no empty folder and nothing ignored: what is committed must be what that
 build needs): run it before a release, not after every change.
 
-Without a model it checks all seven and the web page. Supply --rom17b FILE to
-include the 17bII+ too. A test that could not test
+Without a model it checks all seven and the web page. Supply --rom17b FILE,
+--rom300s FILE or --rom300splus FILE to include the corresponding calculator.
+With either 300s model, supplying both ROMs also tests file exchange. A test that could not test
 something ends with exit code 77 and says what in a line "NOT TESTED: ...". Then,
 or when a firmware is missing (HP's files could not be fetched),
 the last line is "NOT COMPLETE: ..." and the exit code is 77; after a failure of
@@ -46,6 +47,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "lite"))
 import build as lite  # noqa: E402
+import pack  # noqa: E402
 sys.path.insert(0, str(ROOT / "hp39gii/tools"))
 import fetch_firmware  # noqa: E402
 
@@ -54,7 +56,8 @@ PRIME_TESTS = ("test_paste", "test_brackets", "test_held", "test", "test_touch",
 # In Node, with the files of prime/tools/build-web.sh.
 PRIME_NODE_TESTS = ("web/link-proof.mjs", "web/scan-proof.mjs", "web/calculator-check.mjs", "web/usb-check.mjs", "web/jit-check.mjs",
                     "web/files-check.mjs", "web/link-check.mjs", "page/test_paste_plan.mjs")
-MODELS = ("prime", "39gii", "30b", "10bii", "17b", "35s", "33s", "site")
+MODELS = ("prime", "39gii", "30b", "10bii", "35s", "33s", *pack.OPTIONAL, "site")
+SCIENTIFIC_300 = ("300s", "300splus")
 NOT_TESTED = 77   # the exit code of a test that left something out
 # About how many seconds a long test takes in one browser: the longest start first, so that none is left over at the
 # end. A test that is not here starts after these; a wrong figure costs time and nothing else.
@@ -234,7 +237,11 @@ def left_out_on_purpose(models):
                 print(f"Left out on purpose: {path.relative_to(ROOT).as_posix()}, {name}: {reason or 'no reason given'}")
 
 
-def fresh_clone(models, firmware, rom17):
+def site_options(roms):
+    return [arg for name, file in roms.items() for arg in ("--rom" + name, file)]
+
+
+def fresh_clone(models, firmware, roms):
     """Git keeps no empty folder and nothing ignored: the build must not need either."""
     with tempfile.TemporaryDirectory() as work:
         # A folder clearly longer than this one and elsewhere: the build must not depend on where it is (see below).
@@ -246,14 +253,14 @@ def fresh_clone(models, firmware, rom17):
                 for name in HP_FILES:
                     copying = shutil.copytree if (ROOT / name).is_dir() else shutil.copy
                     copying(ROOT / name, copy / name, **({"dirs_exist_ok": True} if (ROOT / name).is_dir() else {}))
-            given = ["--rom", rom17] if model == "17b" else ["--rom17b", rom17] if model == "site" and rom17 else []
+            given = site_options(roms) if model == "site" else ["--rom", roms[model]] if model in roms else []
             step(f"build {model} from a fresh clone", sys.executable, copy / "build.py", model, *given, cwd=copy)
-            if model == "17b" and "site" not in models:
-                step("build 17b site from a fresh clone", sys.executable, copy / "build.py", "site",
-                     "--models", "17b", "--rom17b", rom17, cwd=copy)
             if model == "39gii":
                 step("build 39gii from a fresh clone with --firmware", sys.executable, copy / "build.py", model,
                      "--firmware", firmware, cwd=copy)
+        if roms and "site" not in models:
+            step("build the selected site from a fresh clone", sys.executable, copy / "build.py", "site",
+                 "--models", ",".join(roms), *site_options(roms), cwd=copy)
         # A saved calculator opens only in the version that saved it, which is the hash of the program: the same
         # sources must give the same one wherever they are built.
         def version(page):
@@ -355,18 +362,37 @@ def check_33s(rom, work):
         page_test("33s layouts", sys.executable, "hp30b/tests/layout_test.py", "--model", "33s", "--rom", image)
 
 
-def check_site(rom33, work, rom17, only17=False):
+def check_300(models, work):
+    program = Path(work) / "eps6800"
+    if step("compile ePS6800 tests", "cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "hp300s/core/eps6800.c", "hp300s/tests/instructions.c", "-o", program):
+        step("ePS6800 instruction tests", program)
+    archives = {}
+    for name in models:
+        if step(f"pack {name}", sys.executable, "hp300s/pack.py", "--model", name):
+            archives[name] = f"build/hp-{name}-lite.zip"
+    for name, path in archives.items():
+        other = [arg for m, file in archives.items() if m != name for arg in ("--other", file)]
+        test(f"{name} Lite page (both browsers)", sys.executable, "hp300s/tests/page_test.py",
+             path, "--model", name, *other)
+
+
+def check_site(rom33, work, roms, selected=False):
     """The web page with every model: each starts, calculates and keeps that over a reload and a model switch."""
-    there = [] if only17 else [model for model in ("prime", "39gii", "35s", "33s", "30b", "20b", "10bii")
+    there = [] if selected else [model for model in ("prime", "39gii", "35s", "33s", "30b", "20b", "10bii")
                                if model == "33s" and rom33 or fetched(model, work)]
-    given = ["--rom33s", rom33] if rom33 and not only17 else []
-    if rom17:
-        there.append("17b")
-        given += ["--rom17b", rom17]
+    given = ["--rom33s", rom33] if rom33 and not selected else []
+    there.extend(roms)
+    given += site_options(roms)
     if there and step("build site", sys.executable, "build.py", "site", "--models", ",".join(there), *given):
-        if not only17:
+        if not selected:
             page_test("site page", sys.executable, "site/tests/site_test.py", "--models", ",".join(there))
-        if rom17:
+        series = [name for name in SCIENTIFIC_300 if name in there]
+        if series:
+            page_test("300s site and exchange with Lite", sys.executable, "hp300s/tests/site_test.py", "--models", ",".join(series))
+            test("300s landscape faces", sys.executable, "lite/tests/parts_test.py", "--faces",
+                 *(f"build/{name}/faces/{name}-wide.face" for name in series))
+        if "17b" in there:
             page_test("17bII+ site and exchange with Lite", sys.executable, "hp17b/tests/site_test.py")
             test("17bII+ landscape face", sys.executable, "lite/tests/parts_test.py", "--faces", "build/17b/faces/17b-wide.face")
         # The landscape faces are only here. (site/tests/served.py is no test: these share it.)
@@ -381,7 +407,7 @@ def check_site(rom33, work, rom17, only17=False):
         page_test("settings of the site", sys.executable, "lite/tests/settings_test.py", "--site", "--models", ",".join(there))
         page_test("Open State asks, on the site", sys.executable, "lite/tests/open_state_test.py", "--site", "--models", ",".join(there))
         page_test("no line on the case, on the site", sys.executable, "lite/tests/lines_test.py", "--site", "--models", ",".join(there))
-        dotted = [model for model in there if model in ("35s", "33s", "30b", "20b", "17b")]
+        dotted = [model for model in there if model in ("35s", "33s", "30b", "20b", *pack.OPTIONAL)]
         if dotted:
             page_test("sizes in landscape", sys.executable, "lite/tests/display_test.py", "--site", "--models", ",".join(dotted))
         if "39gii" in there:
@@ -402,15 +428,22 @@ def main():
     parser.add_argument("--rom10b", type=Path, help="the 10bII+ firmware image, for the calculation tests")
     parser.add_argument("--rom35s", type=Path, help="the 35s firmware (the image, a memory file or 35s.sml), instead of fetching it")
     parser.add_argument("--rom33s", type=Path, help="the 33s firmware (the image, a memory file or A06.sml), instead of fetching it")
-    parser.add_argument("--rom17b", type=Path, help="your 17bII+ firmware or Virtual Calculator ZIP")
+    for name, title in pack.OPTIONAL.items():
+        parser.add_argument("--rom" + name, type=Path, help=f"your {title} firmware")
     parser.add_argument("--release", action="store_true", help="also build each model from a fresh clone")
     parser.add_argument("--jobs", type=int, help=f"page tests at a time (default: {JOBS}; no more than there are processors)")
     arguments = parser.parse_args()
-    rom17 = arguments.rom17b and arguments.rom17b.resolve()
-    if arguments.model == "17b" and not rom17:
-        print("NOT COMPLETE: the 17bII+ needs --rom17b FILE")
+    roms = {m: path.resolve() for m in pack.OPTIONAL if (path := getattr(arguments, "rom" + m))}
+    chosen = arguments.model
+    if chosen in pack.OPTIONAL and chosen not in roms:
+        print(f"NOT COMPLETE: the {pack.OPTIONAL[chosen]} needs --rom{chosen} FILE")
         sys.exit(NOT_TESTED)
-    models = [arguments.model] if arguments.model else [m for m in MODELS if m != "17b" or rom17]
+    if chosen in SCIENTIFIC_300:
+        models = [m for m in SCIENTIFIC_300 if m in roms]
+    else:
+        models = [chosen] if chosen else [m for m in MODELS if m not in pack.OPTIONAL or m in roms]
+    if "site" not in models:
+        roms = {m: path for m, path in roms.items() if m in models}
     firmware = None
 
     wanted = max(1, arguments.jobs or JOBS)
@@ -422,10 +455,13 @@ def main():
     private()
     every_test_is_known()
     with tempfile.TemporaryDirectory() as work:
-        # Building the site also writes each Lite page. A 17bII+ check needs both to exchange state files.
+        # A site build also writes each Lite page for state exchange.
         built = False
-        if "site" in models or "17b" in models:
-            built = check_site(arguments.rom33s and arguments.rom33s.resolve(), work, rom17, only17="site" not in models)
+        series = [m for m in SCIENTIFIC_300 if m in models]
+        if "site" in models or roms:
+            built = check_site(arguments.rom33s and arguments.rom33s.resolve(), work, roms, selected="site" not in models)
+            if series and built:
+                check_300(series, work)
             if "17b" in models and built:
                 step("17bII+ core tests", "cargo", "test", "--manifest-path", "hp17b/core/Cargo.toml", "--offline", "--release", "--locked")
                 test("17bII+ Lite page (both browsers)", sys.executable, "hp17b/tests/page_test.py", "build/17b.html")
@@ -466,8 +502,8 @@ def main():
         pages = [model for model in models if model in ("prime", "39gii", "10bii", "35s", "33s") and (given.get(model) or files.get(model))]
         if "30b" in models and rom and rom20:
             pages += ["30b", "20b"]
-        if "17b" in models and built:
-            pages.append("17b")
+        if built:
+            pages.extend(m for m in roms if m in models)
         if pages:
             page_test("screen, sizes and copying", sys.executable, "lite/tests/display_test.py", "--models", ",".join(pages))
             page_test("loading the pages", sys.executable, "lite/tests/loading_test.py", "--models", ",".join(pages))
@@ -490,7 +526,7 @@ def main():
             if "site" in models and lost:
                 missing.append("the web page from a fresh clone")
             fresh_clone([model for model in models if model not in lost and not (model == "site" and lost) and not (model == "30b" and "20b" in lost)],
-                        firmware, rom17)
+                        firmware, roms)
 
     print("\nStep times (s):")
     for name, seconds in times:

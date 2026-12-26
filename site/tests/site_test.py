@@ -638,7 +638,7 @@ async def toolbar_on_a_phone(engine, address):
     for width in (390, 360, 320):
         options = {"viewport": {"width": width, "height": 720}, "has_touch": True}
         context = await browser.new_context(**options, **({"is_mobile": True} if engine.name == "chromium" else {}))
-        for model in ("prime", "39gii", "30b"):
+        for model in ("prime", "39gii", "30b", "300s", "300splus"):
             if not file_of(model) or asks_for_firmware(model):
                 continue
             calc = await Calculator(context, address).open(model)
