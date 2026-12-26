@@ -17,6 +17,7 @@ function createModel(host) {
       this.core = core;
       this.alive = true;
       this.off = false;
+      this.down = new Set();   // the keys that are held
       this.since = 1;
       this.seconds = 0;
       this.last = null;
@@ -32,6 +33,8 @@ function createModel(host) {
     }
     key(code, down) {
       if (!MATRIX[code]) return;
+      if (down) this.down.add(code);
+      else this.down.delete(code);
       // Let each transition reach the firmware before a save, including
       // taps in the same browser frame and typing at the slowest speed.
       this.core.key(...MATRIX[code], +down);
@@ -192,7 +195,11 @@ function createModel(host) {
       const now = performance.now();
       const elapsed = Math.min(100, now - (calc.last ?? now));
       calc.last = now;
-      if (!calc.off) calc.run(elapsed * SPEEDS[speed] / 1000);
+      // The firmware repeats a held arrow after about half a second of its
+      // own time. A held key therefore gets no more than real time, or an
+      // ordinary press would repeat at the higher speeds.
+      const rate = calc.down.size ? Math.min(1, SPEEDS[speed]) : SPEEDS[speed];
+      if (!calc.off) calc.run(elapsed * rate / 1000);
       return true;
     },
     timing: calc => ({time: calc.seconds, clock: MODEL.hz}),

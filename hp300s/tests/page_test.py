@@ -396,6 +396,37 @@ def test(engine, url, shots, work, model, other):
         ready(page)
         tap(36, 39, 37, 45)
         check("Reset calculator and calculate", result(view("reset")) == three)
+        # Whatever the speed, an ordinary press of an arrow moves the cursor
+        # once: the firmware repeats only one held for longer.
+        def after_left(taps, slider=None, held=0):
+            page.keyboard.press("Delete")
+            page.wait_for_timeout(200)
+            page.evaluate("keys => keys.forEach(key => lite.press(key))", [36] * 8 + [47] * taps)
+            page.wait_for_timeout(200)
+            if held:
+                set_speed(slider)
+                page.keyboard.press("ArrowLeft", delay=held)
+                set_speed(2)
+            page.keyboard.press("5")
+            # The cursor blinks: every picture of a second.
+            seen = set()
+            for _ in range(10):
+                seen.add(page.evaluate("lite.lcd().slice(98).join()"))
+                page.wait_for_timeout(100)
+            return seen
+
+        def set_speed(index):
+            page.evaluate("""index => {
+                const slider = document.getElementById("speed");
+                slider.value = index;
+                slider.dispatchEvent(new Event("input"));
+            }""", index)
+        page.locator("#face").focus()
+        places = [after_left(taps) for taps in range(4)]
+        for slider, held in ((2, 90), (4, 300), (6, 90), (6, 150), (6, 300)):
+            seen = after_left(0, slider, held)
+            check(f"a left arrow of {held} ms at speed {slider} moves the cursor once",
+                  [taps for taps, place in enumerate(places) if place & seen] == [1])
         # Let the firmware's power timer expire while the browser is idle.
         saved()
         stamp = page.locator("#stage").get_attribute("data-saved")
