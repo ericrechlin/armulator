@@ -43,7 +43,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
   calculator, too.
 * Paste takes long texts and does not lose keys.
 * Reset calculator says what can be lost if the calculator does not stop. Before it starts with empty memory, the page
-  sends the saved calculator to your downloads and asks again.
+  asks again. It offers the saved calculator as a file first, and says so if that fails.
 
 ### HP 35s and 33s
 

@@ -46,7 +46,7 @@ function setupPaste(host, page) {
     if (!calc || host.booting() || host.isOff() || active) return;
     const keys = text.length <= 4096 && numberKeys(text);
     if (!keys) {
-      page.notice("Paste a number or calculation using a decimal point, up to 12 significant digits and exponents from -499 to 499. Nothing was typed.");
+      page.notice("Paste a number or calculation with a decimal point and up to 12 significant digits in a number, from 1E-499 to 9.99999999999E499. Nothing was typed.");
       return;
     }
     if (calc.asksLanguage()) {

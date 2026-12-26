@@ -143,9 +143,20 @@ function createModel(host) {
     if (typing || !calc?.alive || host.booting() || calc.off) return;
     const codes = [];
     text = text.trim().replace(/\r\n?/g, "\n").replace(/\u2212/g, "-").replace(/×/g, "*").replace(/÷/g, "/");
+    // Without the space 1 2 would become 12.
+    if (/[\d.e]\s+[\d.e]|e\s+[+-]|e[+-]\s+\d/i.test(text)) {
+      page.notice("Paste a number or calculation without a space or line break inside a number. Nothing was typed.");
+      return;
+    }
+    // The calculator has room for 99 characters, and calculates with those when more are typed. One that begins
+    // with an operator has Ans before it.
+    if (text.split(/[=\n]/).some(part => (part = part.replace(/\s/g, "")).length + /^[+*\/]/.test(part) > 99)) {
+      page.notice("The calculator takes at most 99 characters in one calculation. Nothing was typed.");
+      return;
+    }
     let sign = true;
     for (const ch of text) {
-      if (ch === " " || ch === "\t") continue;
+      if (ch !== "\n" && /\s/.test(ch)) continue;
       if (!"0123456789.+-*/()=\neE".includes(ch)) {
         page.notice("Cannot type “" + ch + "”. Nothing was pasted.");
         return;

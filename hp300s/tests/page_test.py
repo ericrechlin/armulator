@@ -259,10 +259,33 @@ def test(engine, url, shots, work, model, other):
         tap(30)
         page.evaluate("lite.paste('1e2÷50=')")
         check("Paste with exponent", result(view("exponent")) == two)
-        if plus:
+        # The number that arrives is the number that was pasted: without its exponent it is the same, by difference and quotient.
+        def answer(text):
             tap(30)
-            page.evaluate("lite.paste('2e-1×10=')")
-            check("negative exponent", result(view("negative-exponent")) == two)
+            page.evaluate("text => lite.paste(text)", text)
+            page.wait_for_timeout(200)
+            return result(bytes(page.evaluate("lite.lcd()")))
+        zero, one = answer("0="), answer("1=")
+        assert zero != one
+        exact = (("1e-5", "0.00001"), ("-1e-5", "-0.00001"), ("1.5e-12", "0.0000000000015"), ("-1.5E-12", "-0.0000000000015"), ("1e+5", "100000"),
+                 ("123456789012e-10", "12.3456789012"), ("-123456789012345e-5", "-1234567890.12345"), (".5e-10", "0.00000000005"),
+                 ("9.99999999999e10", "99999999999.9"), ("0.00123456789012e5", "123.456789012"), ("1e-3/4", "0.00025"), ("2/1e3", "0.002"),
+                 ("−2×3e−5", "-0.00006"), ("1e5-3", "99997"), (" 12 ", "12"), ("1 + 2", "3"), ("(1\u00a0+ 2 )*\t3", "9"))
+        for text, plain in exact:
+            assert answer(f"({text})-({plain})=") == zero and answer(f"({text})/({plain})=") == one, (text, plain)
+        check(f"{len(exact)} pasted numbers and calculations are exact", True)
+        check("99 characters fit", answer("+".join("1" * 50) + "=") == answer("50="))
+        before = answer("42=")
+        for text in ("1 2+3", "1 234", "2 e 3", "2e 3", "2e -3", "2e- 3", "1\u00a02", "1\t2", "1\n2", "1 .5", "+".join("1" * 49) + "+12",
+                     "+".join("1" * 60), "+" + "+".join("1" * 50)):
+            page.evaluate("text => lite.paste(text)", text + "=")
+            page.wait_for_timeout(200)
+            assert result(bytes(page.evaluate("lite.lcd()"))) == before and "Nothing was typed" in page.locator("#status").inner_text(), text
+        check("a space inside a number, and more than 99 characters, are refused", True)
+        tap(30)
+        page.evaluate("lite.paste('2e-1×10=')")
+        check("negative exponent", result(view("negative-exponent")) == two)
+        if plus:
             page.locator("#face").focus()
             for text, label in (("_1+4=", "negative sign"), ("50%*6=", "percent")):
                 tap(30)

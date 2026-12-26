@@ -154,7 +154,8 @@ def pasted(browser, path):
     table += [("+7e5", "7e5"), ("0", "0"), ("-0", "0"), ("0e-999", "0"), ("9.99999999999e499", "9.99999999999e499"), ("1e-499", "1e-499"),
               ("-1e-499", "-1e-499"), ("12345e-503", "12345e-503"), ("0.01e501", "1e499"), ("0." + 40 * "0" + "1", "1e-41"),
               ("2*-3e-5", "-6e-5"), ("1e-3/4", "2.5e-4"), ("(1e-5)*2", "2e-5"), ("1e5-3", "99997"), ("1e-5-3e-5", "-2e-5"),
-              ("-1.5e-3*-2e-2", "3e-5"), ("123456789012e-10+1e-10", "12.3456789013"), ("−4×2e−3", "-8e-3")]
+              ("-1.5e-3*-2e-2", "3e-5"), ("123456789012e-10+1e-10", "12.3456789013"), ("−4×2e−3", "-8e-3"),
+              ("1 + 2", "3"), ("  12\n", "12"), ("\u00a07 *\t6 ", "42"), ("100e-501", "1e-499"), ("0.0001e503", "1e499")]
     it = Page(browser, path)
     it.speed(6)
     it.press(9, 1, 32)   # DSP ALL
@@ -165,12 +166,13 @@ def pasted(browser, path):
         shown = it.text().replace(",", "")
         assert Decimal(shown) == Decimal(exact), (text, shown)
     it.type("42=")
-    for text in ("1e500", "1e-500", "0.1e-499", "12345e-504", "-10e499", "1234567890123", "1.234567890123e-3", "1e", "1e-", "1e5.5", "1 2"):
+    for text in ("1e500", "1e-500", "0.1e-499", "12345e-504", "-10e499", "1234567890123", "1.234567890123e-3", "1e", "1e-", "1e5.5",
+                 "1 2", "1 2+3", "1 234", "2 e 3", "2e 3", "2e- 3", "1\u00a02", "1\t2", "1\n2"):
         it.page.evaluate("text => lite.paste(text)", text + "=")
         it.ready()
         assert it.text() == "42" and "Nothing was typed" in it.page.locator("#status").inner_text(), (text, it.text())
     it.close()
-    print(f"{len(table)} pasted numbers and calculations are exact, 11 refused", flush=True)
+    print(f"{len(table)} pasted numbers and calculations are exact, 19 refused", flush=True)
 
 
 LANGUAGES = ("SPEICHERVERLUST", "MEMORY LOST", "SE BORRO LA MEMORIA", "MEMOIRE PERDUE", "PERDITA DELLA MEMORIA", "MEMORIA APAGADA")

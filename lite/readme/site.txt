@@ -50,7 +50,7 @@ does not repeat an arrow or Backspace. On the HP 39gII up to 256 keys typed
 during a long calculation wait for its end. A new HP 35s shows MEMORY CLEAR
 until you press a key, as the calculator does.
 
-Open State in Settings asks before it replaces a calculator you have used, and
+Open state in Settings asks before it replaces a calculator you have used, and
 one that cannot be opened is kept until you decide. On the HP 35s, 33s, 30b and
 20b the dots of the display are even at every size.
 
