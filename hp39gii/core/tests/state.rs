@@ -137,3 +137,64 @@ fn reset_after_load_uses_only_the_new_calculator() {
         assert_eq!((a.ticks(), a.bus.read32(0x10000)), (100, 222));
     }
 }
+
+fn up_on_next_tick(m: &mut Machine) -> bool {
+    m.bus.force = true;
+    m.run(1);
+    m.bus.read32(core39::KEY_STATE) & (1 << 9) != 0
+}
+
+#[test]
+fn key_holds_resume_with_the_saved_clock() {
+    let mut m = at_tick(200);
+    m.bus.last_idle = 50;
+    m.key_press_hold(9);
+    m.key_release(9);
+    m.press_for(9, 215, 20);
+    let snapshot = m.save_state();
+    let mut n = at_tick(0);
+    n.load_state(&snapshot).unwrap();
+    for tick in 201..=236 {
+        let live = up_on_next_tick(&mut m);
+        assert_eq!(live, tick < 210 || (215..235).contains(&tick), "{tick}");
+        assert_eq!(up_on_next_tick(&mut n), live, "{tick}");
+    }
+    assert!(n.load_state(&snapshot[..snapshot.len() - 1]).is_err());
+    assert_eq!(n.ticks(), 236);
+}
+
+#[test]
+fn reset_drops_later_taps_and_physical_keys() {
+    let mut m = at_tick(100);
+    m.key_press_hold(50);
+    m.key_release(50);
+    m.bus.ticks = 2100;
+    m.key_press_hold(9);
+    m.key_release(9);
+    m.key_press_hold(11);
+    m.press_for(9, 2202, 30);
+    m.bus.ticks = 2200;
+    assert!(!up_on_next_tick(&mut m));
+    assert!(m.warm_reset());
+    assert!(!up_on_next_tick(&mut m));
+    assert_eq!(m.key_down, 0);
+    m.bus.ticks = 2201;
+    assert!(!up_on_next_tick(&mut m));
+}
+
+#[test]
+fn key_holds_do_not_stick_on_a_physical_key_or_an_older_save() {
+    let mut m = at_tick(200);
+    m.key_press_hold(9);
+    assert!(up_on_next_tick(&mut m));
+    let mut state = m.save_state();
+    m.load_state(&state).unwrap();
+    assert_eq!(m.bus.read32(core39::KEY_STATE), 0);
+    assert!(!up_on_next_tick(&mut m));
+    // Version 1.0 ends just before the hold deadlines and the scheduled hold count.
+    state[3] = 2;
+    state.truncate(state.len() - 64 * 8 - 4);
+    m.hold_key(9, 30);
+    m.load_state(&state).unwrap();
+    assert!(!up_on_next_tick(&mut m));
+}

@@ -156,7 +156,7 @@ impl Machine {
     /// Pages inside the firmware image are compared with the image, the others with zero.
     pub fn save_state(&self) -> Vec<u8> {
         let mut w = state::W(Vec::new());
-        w.0.extend_from_slice(b"S39\x02");
+        w.0.extend_from_slice(b"S39\x03");
         w.u64(fnv(&self.image));
         self.cpu.save(&mut w);
         w.u64(self.executed); w.u64(self.since_tick); w.u64(self.irqs);
@@ -174,6 +174,10 @@ impl Machine {
         for pg in pages { w.u32(pg); w.0.extend_from_slice(&self.bus.ram[pg as usize * 4096..pg as usize * 4096 + 4096]); }
         w.0.extend_from_slice(&self.bus.ann);
         self.bus.save_transfers(&mut w);
+        // Hold deadlines use the same clock as the saved bus. The physical keyboard belongs to the host.
+        for &until in &self.key_hold_until { w.u64(until); }
+        w.u32(self.press_holds.len() as u32);
+        for &(at, code, until) in &self.press_holds { w.u64(at); w.u8(code); w.u64(until); }
         w.0
     }
     /// Restore a state saved by `save_state` from the same firmware (load the firmware first).
@@ -185,7 +189,7 @@ impl Machine {
     }
     // An internal rollback can use the same checkpoint again.
     fn restore(&mut self, d: &[u8]) -> Result<(), String> {
-        if d.len() < 4 || &d[..4] != b"S39\x02" { return Err("not a saved state".into()); }
+        if d.len() < 4 || &d[..3] != b"S39" || !matches!(d[3], 2 | 3) { return Err("not a saved state".into()); }
         let mut r = state::R { d, p: 4 };
         if r.u64()? != fnv(&self.image) { return Err("saved with a different firmware".into()); }
         let mut cpu = Cpu::new(); cpu.load(&mut r)?;
@@ -201,6 +205,26 @@ impl Machine {
         for i in 0..10 { bus.ann[i] = r.u8()?; }
         bus.ann_seen_battery = bus.ann[6..].iter().any(|&x| x != 0);
         bus.load_transfers(&mut r)?;
+        let mut holds = [0; 64];
+        let mut scheduled = Vec::new();
+        if d[3] == 3 {
+            for until in &mut holds { *until = r.u64()?; }
+            for _ in 0..r.u32()? { scheduled.push((r.u64()?, r.u8()?, r.u64()?)); }
+        }
+        if r.p != d.len() { return Err("extra data after saved state".into()); }
+        // A physical key cannot stay down across a restore. Clear its old bit even before
+        // the next tick, without bringing a newly queued tap forward by one tick.
+        for half in 0..2 {
+            let addr = KEY_STATE + 4 * half as u32;
+            let mut mask = bus.read32(addr);
+            for bit in 0..32 {
+                if holds[32 * half + bit] <= bus.ticks { mask &= !(1 << bit); }
+            }
+            bus.write32(addr, mask);
+        }
+        self.key_down = 0;
+        self.key_hold_until = holds;
+        self.press_holds = scheduled;
         self.cpu = cpu; self.bus = bus; self.bus.last_idle = self.bus.ticks; self.executed = executed; self.since_tick = since_tick; self.irqs = irqs; self.sched = sched;
         self.health = Health { faults: self.bus.faults, irqs, ..Health::default() };
         Ok(())
