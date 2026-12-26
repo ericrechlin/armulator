@@ -83,7 +83,7 @@ async def off_and_loaded(browser, address, model):
         await asyncio.sleep(2)
         said = await reader.js(SAID)
         check("35s: Open State keeps the second tab's warning and the first tab's save",
-              opened and "not saved" in said and "Save State As" in said and stored is not None
+              opened and "not saved" in said and "Save state as" in said and stored is not None
               and await reader.js(STORED) == stored, repr(said))
         await reader.page.close()
     other = await Leaver(context, address).open(model)      # it finds the calculator in use, and must say both

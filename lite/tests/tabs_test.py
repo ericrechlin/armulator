@@ -75,7 +75,7 @@ class Tab:
 
     async def own(self):
         """The time of what this tab stored or opened last."""
-        return await self.page.evaluate("Number(document.getElementById('stage').dataset.saved)")
+        return await self.page.evaluate("Number(document.getElementById('stage').dataset.saved || 0)")
 
     async def says(self):
         return await self.page.inner_text("#status")
@@ -90,7 +90,9 @@ async def whose(first, second):
 async def factory_reset(tab):
     """A failed deletion and a retry while the page is being hidden."""
     page = tab.page
-    stored, screen = await page.evaluate(STORED), await page.evaluate("lite.screen()")
+    # The cursor blinks. Compare both lines without it.
+    lines = "[0, 1].map(i => (lite.text(i) || '').replaceAll('_', '').trim())"
+    stored, screen = await page.evaluate(STORED), await page.evaluate(lines)
     await page.evaluate("""async () => {
         const remove = IDBObjectStore.prototype.delete;
         IDBObjectStore.prototype.delete = function(key) {
@@ -101,9 +103,10 @@ async def factory_reset(tab):
         try { await document.getElementById('reset').onclick(); }
         finally { IDBObjectStore.prototype.delete = remove; }
     }""")
+    after, own, current = await page.evaluate(lines), await tab.own(), await page.evaluate(STORED)
     check("35s: a failed Factory reset leaves the calculator and says so",
-          "could not be erased" in await tab.says() and await page.evaluate("lite.screen()") == screen
-          and stored is not None and stored == await tab.own() == await page.evaluate(STORED), await tab.says())
+          "could not be erased" in await tab.says() and after == screen and any(screen)
+          and stored is not None and stored == own == current, f"{screen} -> {after}, {stored} {own} {current}, {await tab.says()}")
     hidden = await page.evaluate("""async () => {
         let hidden = false;
         const remove = IDBObjectStore.prototype.delete;
@@ -113,15 +116,16 @@ async def factory_reset(tab):
             dispatchEvent(new Event("pagehide"));
             return request;
         };
-        lite.press(1);
+        lite.press(30);   // 1
         try { await document.getElementById('reset').onclick(); }
         finally { IDBObjectStore.prototype.delete = remove; }
         return hidden;
     }""")
     await tab.ready()
     await asyncio.sleep(2)
+    own, current = await tab.own(), await page.evaluate(STORED)
     check("35s: hiding the page during a retry cannot save the old calculator again",
-          hidden and await page.evaluate(STORED) is None and not await tab.own())
+          hidden and current is None and not own, f"hidden during delete {hidden}, page {own}, stored {current}")
 
 
 async def one(browser, address, name):
