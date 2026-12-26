@@ -79,8 +79,8 @@ fn render(negative: bool, mut digits: Vec<u8>, exponent: i32) -> String {
 /// 10 to the `n`th; exact up to 1e22, which covers the numbers in everyday use.
 fn power_of_ten(n: u32) -> f64 { (0..n.min(400)).fold(1.0, |p, _| p * 10.0) }
 
-/// The number behind a string that `render` wrote: `-12.5`, `1.5e-10`.
-fn float(s: &str) -> f64 {
+/// Signed digits and power of ten of a number that `render` wrote.
+fn decimal(s: &str) -> (f64, i32) {
     let (mut digits, mut scale, mut exponent) = (0u64, 0i32, 0i32);
     let (mut negative, mut fraction, mut in_exponent, mut exponent_negative) = (false, false, false, false);
     for c in s.bytes() {
@@ -98,8 +98,15 @@ fn float(s: &str) -> f64 {
         }
     }
     let e = scale.saturating_add(if exponent_negative { -exponent } else { exponent });
-    let x = if e < 0 { digits as f64 / power_of_ten(e.unsigned_abs()) } else { digits as f64 * power_of_ten(e as u32) };
-    if negative { -x } else { x }
+    // A signed 16-bit exponent, with at most eleven fractional digits.
+    let e = e.clamp(i16::MIN as i32 - 11, i16::MAX as i32);
+    (if negative { -(digits as f64) } else { digits as f64 }, e)
+}
+
+fn scaled(digits: f64, exponent: i32) -> f64 {
+    if digits == 0.0 { return 0.0; }
+    let p = power_of_ten(exponent.unsigned_abs());
+    if exponent < 0 { digits / p } else { digits * p }
 }
 
 /// a * b as the rounded product and what the rounding left out (Dekker's method; for numbers far from overflow).
@@ -111,7 +118,7 @@ fn exact_product(a: f64, b: f64) -> (f64, f64) {
 }
 
 /// A computed number the way `number` writes the calculator's own: twelve significant digits.
-fn real(x: f64) -> String {
+fn real_scaled(x: f64, scale: i32) -> String {
     if x == 0.0 || !x.is_finite() { return "0".into(); }
     let a = x.abs();
     let mut exponent = 0i32;
@@ -138,7 +145,7 @@ fn real(x: f64) -> String {
     if whole >= 1_000_000_000_000 { whole /= 10; exponent += 1; }
     let mut digits = vec![0u8; 12];
     for d in digits.iter_mut().rev() { *d = (whole % 10) as u8; whole /= 10; }
-    render(x < 0.0, digits, exponent)
+    render(x < 0.0, digits, exponent + scale)
 }
 
 /// The length of (x, y), without overflow on the way.
@@ -177,10 +184,16 @@ impl Value {
             Value::Real(x) => x.clone(),
             Value::Complex(re, im) if !polar => format!("{re}{}{}i", if im.starts_with('-') { "" } else { "+" }, im),
             Value::Complex(re, im) => {
-                let (x, y) = (float(re), float(im));
-                let theta = y.atan2(x);
+                // Divide both components by the same power of ten. Even the largest or smallest
+                // calculator value then fits, and the exponent goes back on the length alone.
+                let ((a, ea), (b, eb)) = (decimal(re), decimal(im));
+                let scale = if a == 0.0 { eb } else if b == 0.0 { ea } else { ea.max(eb) };
+                let (x, y) = (scaled(a, ea - scale), scaled(b, eb - scale));
+                // Near the positive real axis even the ratio may underflow. With at most twelve
+                // digits in each component, atan(y/x) here agrees with y/x to all displayed places.
+                let (theta, shift) = if a > 0.0 && eb < ea - 32 { (b / a, eb - ea) } else { (y.atan2(x), 0) };
                 let theta = match angle { Angle::Degrees => theta.to_degrees(), Angle::Radians => theta, Angle::Grads => theta * 200.0 / std::f64::consts::PI };
-                format!("{}∠{}", real(length(x, y)), real(if x == 0.0 && y == 0.0 { 0.0 } else { theta }))
+                format!("{}∠{}", real_scaled(length(x, y), scale), real_scaled(theta, shift))
             }
         }
     }
@@ -215,7 +228,9 @@ pub fn report(m: &Machine) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{float, length, number, real, render};
+    use super::{decimal, length, number, real_scaled, render, scaled};
+    fn float(s: &str) -> f64 { let (d, e) = decimal(s); scaled(d, e) }
+    fn real(x: f64) -> String { real_scaled(x, 0) }
     fn n(hex: &str) -> Option<String> { number(&(0..12).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect::<Vec<u8>>()) }
     #[test]
     fn numbers_read_as_the_calculator_shows_them() {

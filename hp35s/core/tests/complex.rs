@@ -102,3 +102,13 @@ fn how_complex_values_are_written() {
     assert_eq!(c("-1", "0").show(true, Angle::Degrees), "1∠180");
     assert_eq!(Value::Real("7".into()).show(true, Angle::Degrees), "7");
 }
+
+#[test]
+fn polar_keeps_the_decimal_range_of_the_calculator() {
+    let polar = |x: &str, y: &str| Value::Complex(x.into(), y.into()).show(true, Angle::Degrees);
+    assert_eq!(polar("3e+350", "4e+350"), "5e+350∠53.1301023542");
+    assert_eq!(polar("3e-350", "4e-350"), "5e-350∠53.1301023542");
+    assert_eq!(polar("0", "-4e-499"), "4e-499∠-90");
+    assert_eq!(polar("-3e+490", "4e+489"), "3.02654919008e+490∠172.405356631");
+    assert_eq!(polar("3e+490", "-4e-490"), "3e+490∠-7.63943726841e-979");
+}
