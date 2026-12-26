@@ -112,7 +112,9 @@ def legend(f, x, y, size, value, color, bg):
         if value == "mixed":
             box(x-7, y, 5, 4, True)
             x += 3
-        box(x, y, 15, 1.45, True)
+        # Extend the bar into the whole-number box to avoid a hairline at the join.
+        overlap = 2 if value == "mixed" else 0
+        box(x-overlap/2, y, 15+overlap, 1.45, True)
         for sign in (-1, 1):
             box(x, y+4.6*sign, 9, 4.5, sign < 0)
     elif value == "S-D":

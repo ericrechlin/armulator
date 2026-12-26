@@ -248,7 +248,7 @@ when key 5 1 rect 382.2 1112.64 16.5 12 fill #191b22
 rect 482.4 1072.5 150 105 radius 18 gradient #01061a #1d5080
 rect 483.9 1074 147 102 radius 15 fill #04060d
 rect 528.9 1046.7 15 12 fill #d7b850
-rect 543.9 1050.52 45 4.35 fill #d7b850
+rect 537.9 1050.52 51 4.35 fill #d7b850
 rect 552.9 1032.15 27 13.5 fill #d7b850
 rect 552.9 1059.75 27 13.5 fill #d7b850
 rect 555.9 1062.75 21 7.5 fill #002e77
