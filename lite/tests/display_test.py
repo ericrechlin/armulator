@@ -116,7 +116,7 @@ async def dots(page, model, label, smart):
     if model in OPTIONAL:
         # These calculators show only the firmware's own dots.
         across, down = smart["canvas"]
-        dx, dy = (4.06 / 564, 6.2 / 166) if model == "17b" else (10 / 1060, 10 / 420)
+        dx, dy = (4.06 / 564, 6.2 / 166) if model == "17b" else (10 / 1060, 10 / (424 if model == "300s" else 420))
         check(f"{label}: a dot is a whole number of pixels, across or down",
               whole(dx * across) or whole(dy * down), str(smart))
         return

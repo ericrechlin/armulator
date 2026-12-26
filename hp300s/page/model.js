@@ -3,8 +3,9 @@
 function createModel(host) {
   "use strict";
   const { $, payload } = host;
-  const WIDTH = 1060, HEIGHT = 420;
   const plus = MODEL.name === "300splus";
+  // Match each window's proportions (1160 by 460 and 960 by 384).
+  const WIDTH = 1060, HEIGHT = plus ? 420 : 424;
   const PAPER = plus ? "#82a6ae" : "#a4bc99", INK = plus ? "#112542" : "#1c2750";
   const SPEEDS = [.25, .5, 1, 2, 4, 8, 16];
   let page, module, rom, grid, speed, last;
