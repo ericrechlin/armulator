@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Draw the HP 300s+ as scalable paths and Jost text for the Lite face engine."""
-import functools
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "hp30b/tools"))
-import gen_face as G  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from drawing_300s import G, LANDSCAPE, UPRIGHT, advance, lettering  # noqa: E402
 
-advance = functools.lru_cache(None)(G.advance)
 # Reference photograph, with 5 pixels of margin at the left and 14 at the top removed.
-WIDTH, HEIGHT, SCALE = 246, 478, 6
-# Two design units per matrix cell in the display rectangle.
-GLASS = (25.6, 76.6, 1160/SCALE, 460/SCALE)
+WIDTH, HEIGHT = 246, 478
+SCALE = UPRIGHT[0] / WIDTH
+# Keep the LCD's aspect and the round emblem. Move the rows to the same
+# fractions of the full case as in the photograph without stretching the caps.
+ROW_SCALE = UPRIGHT[1] / (HEIGHT * SCALE)
+GLASS = (25.6, 76.6, 1010/SCALE, 400/SCALE)
 PAPER, INK = "#82a6ae", "#112542"
 WHITE, BLUE, GOLD = "#f8f9fd", "#4ac5fb", "#e0ac63"
 PLATE = "#242429"
+# Type sizes in the photograph's units. Leave the height of long words alone.
+FUNCTION, NUMBER, WORD, OPERATOR = 10.2, 18.25, 16.25, 15.5
+SECONDARY = 8
 # Codes 0..45 match the common 300s matrix in reading order. The four cursor
 # keys follow these, in the order up, left, right, down.
 ROWS = (
@@ -94,7 +98,7 @@ def window(f):
     f.fill(26.4, 154.9, 191.6, .7, "#98959c", .35)
 
 
-def legend(f, x, y, size, name, ink, bg):
+def legend(f, x, y, size, name, ink, bg, width=None):
     """A legend is centred between its neighbours, including its raised parts."""
     def text(dx, dy, label, scale=1):
         f.text(x+dx, y+dy, size*scale, ink, label)
@@ -166,9 +170,9 @@ def legend(f, x, y, size, name, ink, bg):
             square(dx, 0, 3.3, .42)
         swap(.82)
     elif name == "logbase":
-        text(-3.3, -.5, "log")
-        square(4, 2.3, 2.6, 2.6)
-        square(8.1, 0, 4.2, 6.8, True)
+        text(-4, -.5, "log")
+        square(4.6, 2.3, 2.6, 2.6)
+        square(9, 0, 4.2, 6.8, True)
     elif name == "x!":
         variable(-1, .5, size*.65)
         text(2.6, 0, "!")
@@ -193,7 +197,7 @@ def legend(f, x, y, size, name, ink, bg):
             text(sx, -size*.26, exp, .65)
     elif name == "DRG>":
         text(-2, 0, "DRG")
-        f.polygon(ink, (x+6,y-2.5), (x+9,y), (x+6,y+2.5))
+        f.polygon(ink, (x+7.5,y-2.5), (x+10.5,y), (x+7.5,y+2.5))
     elif name.startswith("["):
         text(0, 0, name[1:-1])
         half = size*advance(name[1:-1])/2+1.7
@@ -202,7 +206,7 @@ def legend(f, x, y, size, name, ink, bg):
             f.line(x+dx, y-2.6, x+dx, y+2.6, .6, ink)
             f.line(x+dx, y-2.6, x+dx-side*2.1, y-2.6, .6, ink)
     else:
-        text(0, 0, name, min(1, (f.key_width-2)/advance(name)/size))
+        lettering(f, x, y, size, ink, name, width or f.key_width-2)
 
 
 def key(f, code, cx, cy, name):
@@ -213,9 +217,9 @@ def key(f, code, cx, cy, name):
     # All coloured printing is on the plate between rows.
     blue, gold = SHIFT[code], ALPHA.get(code)
     line_y = y-(5.9 if large else 5.6)
-    legend(f, cx-(3.8 if gold else 0), line_y, 6.6 if large else 6.1, blue, BLUE, PLATE)
+    legend(f, cx-(3.8 if gold else 0), line_y, SECONDARY, blue, BLUE, PLATE, w-6 if gold else w)
     if gold:
-        legend(f, cx+(9.3 if blue else 0), line_y, 6.2, gold, GOLD, PLATE)
+        legend(f, cx+(9.3 if blue else 0), line_y, SECONDARY, gold, GOLD, PLATE)
 
     # A stationary socket and one flat moving cap, including its lettering.
     f.shade(x-1.1, y-1.1, w+2.2, h+2.6, "#101015", "#424146", 2.9)
@@ -226,20 +230,18 @@ def key(f, code, cx, cy, name):
     f.shade(x+.2, y+.1, w-.4, h-.95, top, bottom, 1.9)
     f.shade(x+1.2, y+.2, w-2.4, .65, "#ffffff42", "#ffffff00", .3)
     f.across(x+.25, y+1.2, .75, h-3.1, "#ffffff1f", "#ffffff00", .25)
-    size = 8.7
+    size = FUNCTION
     if large:
-        size = 16 if name.isdigit() else 12.4 if len(name) > 1 else 14
-    if name in ("sin", "cos", "tan", "hyp", "log", "ln", "x^-1", "x^2", "x^box"):
-        size = 10
+        size = NUMBER if name.isdigit() else WORD if len(name) > 1 else OPERATOR
     legend(f, cx, cy-.3, size, name, WHITE, top)
     f.when = ""
-    return f"key {code} {f.box(x,y,w,h)} cover {f.box(x-3,y-7,w+6,h+15)} travel {f.n(.95)}"
+    return f"key {code} {f.box(x,y,w,h)} cover {f.box(x-3,y-10,w+6,h+21)} travel {f.n(.95)}"
 
 
-def arrows(f):
+def arrows(f, top):
     # Four separate rounded triangular keys face the open centre of the pad.
     for code, (dx, dy) in enumerate(((0,-1), (-1,0), (1,0), (0,1)), 46):
-        cx, cy = 195+17*dx, 202+17*dy
+        cx, cy = 195+17*dx, top+17*dy
 
         def petal(r, fill):
             def point(u, v):
@@ -261,9 +263,12 @@ def arrows(f):
 
 def face(wide=False):
     f = G.Face(SCALE)
-    width, height = (462, 284) if wide else (WIDTH, HEIGHT)
-    compact = (436, 196) if wide else (220, 376)
-    move = {"plate": (-width, 0), "screen": (-13, -68), "keys": (-13, -85)}
+    design = LANDSCAPE if wide else UPRIGHT
+    width, height = (n / SCALE for n in design)
+    pitch = 1 if wide else ROW_SCALE
+    header_offset = 110 * (pitch - 1)
+    compact = (436, 196) if wide else (220, 376 + 246 * (pitch - 1))
+    move = {"plate": (-width, 0), "screen": (-13, -68-header_offset), "keys": (-13, -85-194*(pitch-1))}
     # Keep the four arrows and three rows under the LCD. The other
     # six rows use exactly the same caps and printing on the right.
     right = (38, 78, 123, 165, 207, 249)
@@ -271,37 +276,39 @@ def face(wide=False):
         for i, y in enumerate((20, 48, 80, 113, 146, 179)):
             move[f"row{i}"] = (-13, y - right[i])
     crop, moves = G.compact_view(compact, SCALE, move, ["case"])
-    head = ["face 1", "# HP 300s+", f"size {width*SCALE} {height*SCALE}",
+    head = ["face 1", "# HP 300s+", f"size {design[0]} {design[1]}",
             "aspect free", "background #00000000", crop]
     head += [f'font {style.lower()} "PrimeJost-{style}.ttf"' for style in ("Regular", "Medium", "Bold")]
-    head.extend(["compact-group screen", f"display {f.box(*GLASS)} {PAPER} {INK}",
-                 "matrix 580 230", "compact-group keys"])
     f.group("case")
-    if wide:
-        f.place = G.sliced(((27, 27), (WIDTH-27, width-27)), ((32, 32), (HEIGHT-32, height-32)))
+    f.place = G.sliced(((27, 27), (WIDTH-27, width-27)), ((32, 32), (HEIGHT-32, height-32)))
     case(f)
-    f.place = None
+    f.place = G.moved(0, header_offset)
     header(f)
     f.group("plate")
+    f.place = None
     f.fill(width, 0, *compact, PLATE, 6.5)
     f.group("screen")
+    f.place = G.moved(0, header_offset)
+    head.extend(["compact-group screen", f"display {f.box(*GLASS)} {PAPER} {INK}",
+                 "matrix 505 200", "compact-group keys"])
     window(f)
+    f.place = None
     f.group("keys")
     code = 0
     for j, (y, row) in enumerate(ROWS):
         if wide and j >= 3:
-            f.place = G.moved(216, right[j-3] - y)
+            f.place = G.moved(width-246, right[j-3] - y)
             f.group(f"row{j-3}", head)
             f.group(f"row{j-3}")
         for i, value in enumerate(row):
             x = 38+42.6*i if len(row) == 5 else 33.6+35.55*i
-            head.append(key(f, code, x, y, value))
+            head.append(key(f, code, x, y * pitch, value))
             code += 1
     if wide:
         f.place = None
         f.group("keys", head)
         f.group("keys")
-    head.extend(arrows(f))
+    head.extend(arrows(f, 202 * pitch))
     return G.joined("\n".join(head + f.lines + moves) + "\n")
 
 

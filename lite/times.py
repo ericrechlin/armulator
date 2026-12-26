@@ -27,7 +27,7 @@ MODELS = {
 }
 for model in ("300s", "300splus"):
     MODELS[model] = ["hp300s/core", "hp300s/page", "hp300s/build.py", "hp300s/NOTICE",
-                     f"hp300s/faces/{model}.face", f"hp300s/tools/gen_face_{model}.py",
+                     f"hp300s/faces/{model}.face", f"hp300s/tools/gen_face_{model}.py", "hp300s/tools/drawing_300s.py",
                      "hp30b/tools/gen_face.py", "prime/faces/tools/symbols.py", *FONTS]
 
 

@@ -2,19 +2,19 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Draw the HP SmartCalc 300s plate in units of the 428 by 862 case in
 the reference photograph. The face contains only paths, text and fills."""
-import functools
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "hp30b/tools"))
-import gen_face as G  # noqa: E402
+sys.path.insert(0, str(HERE))
+from drawing_300s import G, LANDSCAPE, UPRIGHT, advance, lettering  # noqa: E402
 
-G.advance = functools.lru_cache(None)(G.advance)
 SCALE = 3
-WIDTH, HEIGHT = 428, 862
+WIDTH, HEIGHT = (n // SCALE for n in UPRIGHT)
 INK, PAPER = "#1c2750", "#a4bc99"
 WHITE, GOLD, AMBER = "#d9e4ee", "#d7b850", "#c5863b"
+FUNCTION, NUMBER, WORD, OPERATOR = 15, 24.75, 18.75, 24
+SECONDARY, FRONT = 12.75, 9.25
 BADGE = {
     "#121215": "#202022", "#535355": "#5c5c60", "#252527": "#101012", "#f3f0ed": "#f1f1f3",
     "#a6a5a7": "#b4b5bb", "#f5f3f1": "#f3f3f5", "#77777a": "#828288", "#262628": "#101012",
@@ -81,7 +81,7 @@ def header(f):
     f.fill(310, 49, 49, 1, "#aadfff78", .5)
     G.emblem(f, 305, 53, 60, 60*98/155, BADGE)
     title = "HP SmartCalc 300s Scientific Calculator"
-    f.text(53, 116.5, 257/G.advance(title), WHITE, title, "medium", "left")
+    f.text(53, 116.5, 257/advance(title), WHITE, title, "medium", "left")
 
 
 def legend(f, x, y, size, value, color, bg):
@@ -118,8 +118,8 @@ def legend(f, x, y, size, value, color, bg):
         for sign in (-1, 1):
             box(x, y+4.6*sign, 9, 4.5, sign < 0)
     elif value == "S-D":
-        text(x-8, y, size, "S")
-        text(x+9, y, size, "D")
+        text(x-10, y, size, "S")
+        text(x+11, y, size, "D")
         arrow(x, y-1.6, 1)
         arrow(x, y+1.6, -1)
     elif value == "convert":
@@ -134,15 +134,15 @@ def legend(f, x, y, size, value, color, bg):
         base, exponent = value.split("^")
         small = .68*size
         main = 1.28*size if base == "x" else size
-        extent = G.advance(base)*main
-        w = 6 if exponent == "box" else G.advance(exponent)*small
+        extent = advance(base)*main
+        w = 6 if exponent == "box" else advance(exponent)*small
         text(x-w/2-1, y-.25 if base == "x" else y+.5, main, base)
         if exponent == "box":
             box(x+extent/2+1, y-3, 5, 5, True)
         else:
             text(x+extent/2+1, y-.26*size, small, exponent)
     elif value == "logbase":
-        text(x-6, y, 13, "LOG")
+        lettering(f, x-6, y, size, color, "LOG", 22)
         box(x+8, y+3, 5, 5, True)
         box(x+15, y, 6.5, 10)
     elif value == "pi":
@@ -164,7 +164,10 @@ def legend(f, x, y, size, value, color, bg):
         text(x-4, y, size, "DRG")
         f.polygon(color, (x+9, y-4), (x+15, y), (x+9, y+4))
     else:
-        text(x, y, min(size, (f.key_width-4)/G.advance(value)), value)
+        width = {"SHIFT": 31, "ALPHA": 38, "MODE": 36}.get(value, f.key_width-4)
+        if (size == SECONDARY or size == FUNCTION) and value not in ("ALPHA", "MODE"):
+            width = min(width, .84 * size * advance(value))
+        lettering(f, x, y, size, color, value, width)
 
 
 def key(f, index, cx, cy, w, h, value):
@@ -176,8 +179,8 @@ def key(f, index, cx, cy, w, h, value):
     f.fill(x-1.5, y-1.5, w+3, h+3, "#04060d", 5)
     if index in SHIFT:
         # The stacked signs need more height than the single line of type.
-        offset = 8.6 if index in (5, 6, 7, 8) else 7.7
-        legend(f, cx, y-offset, 11.75, SHIFT[index], GOLD, "#002e77")
+        offset = 8.6 if index in (5, 6, 7, 8) else 7.3
+        legend(f, cx, y-offset, SECONDARY, SHIFT[index], GOLD, "#002e77")
     for pressed in (0, 1):
         f.when = f"when key {index} {pressed} "
         front = h*.29
@@ -192,9 +195,11 @@ def key(f, index, cx, cy, w, h, value):
         if index in ALPHA:
             f.yscale = 1.1 if pressed else None
             f.ycentre = band+lower/2
-            legend(f, cx, f.ycentre-.55, 9.25, ALPHA[index], AMBER, "#1f2027")
+            legend(f, cx, f.ycentre-.55, FRONT, ALPHA[index], AMBER, "#1f2027")
             f.yscale = f.ycentre = None
-        size = (24 if len(value) == 1 else 17.5) if index >= 26 else 14
+        size = FUNCTION
+        if index >= 26:
+            size = NUMBER if value.isdigit() else WORD if len(value) > 1 else OPERATOR
         legend(f, cx, y+h*.38, size, value, {0:GOLD, 1:AMBER}.get(index, WHITE), "#191b22")
     f.when = ""
     return f"key {index} {f.box(x,y,w,h)} cover {f.box(x-5,y-12,w+10,h+21)} travel {f.n(-travel)}"
@@ -226,7 +231,7 @@ def pad(f):
 
 def face(wide=False):
     f = G.Face(SCALE)
-    width, height = (792, 496) if wide else (WIDTH, HEIGHT)
+    width, height = (n // SCALE for n in (LANDSCAPE if wide else UPRIGHT))
     compact = (720, 340) if wide else (366, 682)
     move = {"plate": (-width, 0), "screen": (-31, -111), "keys": (-31, -129)}
     # The pad and the first three rows stay by the LCD. Only the row
