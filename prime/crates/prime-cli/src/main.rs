@@ -1861,6 +1861,43 @@ fn describe_def(soc: &Soc, d: &Def) -> String {
 // main
 // ---------------------------------------------------------------------------
 
+/// Keep the old image or feed until all bytes have reached a file on the same filesystem.
+fn write_output(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind, Write};
+
+    let permissions = match fs::symlink_metadata(path) {
+        Ok(info) if info.is_file() && !info.permissions().readonly() => Some(info.permissions()),
+        Ok(_) => return Err(Error::new(ErrorKind::PermissionDenied, "expected a writable regular file")),
+        Err(e) if e.kind() == ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
+    for n in 0..100 {
+        let tmp = path.with_file_name(format!(".prime-{}-{n}.tmp", std::process::id()));
+        if tmp == path { continue; }
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        if let Some(p) = &permissions {
+            use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+            options.mode(p.mode() & 0o777);
+        }
+        let mut file = match options.open(&tmp) {
+            Ok(f) => f,
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        };
+        let result = (|| {
+            file.write_all(bytes)?;
+            file.sync_all()?;
+            drop(file);
+            fs::rename(&tmp, path)
+        })();
+        if result.is_err() { let _ = fs::remove_file(&tmp); }
+        return result;
+    }
+    Err(Error::new(ErrorKind::AlreadyExists, "cannot create a temporary output file"))
+}
+
 fn main() {
     let mut args = env::args().skip(1);
     let mut path: Option<String> = None;
@@ -1969,7 +2006,10 @@ fn main() {
                     .unwrap_or_else(|e| panic!("cannot read {dir}: {e}"));
                 vfs.forget_settings();
                 let archive = vfs.to_archive(None);
-                fs::write(&out, &archive).unwrap_or_else(|e| panic!("cannot write {out}: {e}"));
+                if let Err(err) = write_output(Path::new(&out), &archive) {
+                    eprintln!("cannot write {out}: {err}");
+                    std::process::exit(2);
+                }
                 println!("disk   : {dir} -> {out} ({} bytes)", archive.len());
                 return;
             }
@@ -2114,7 +2154,7 @@ fn main() {
     }
     if let Some(p) = &feed_write {
         let text = feed.encode();
-        if let Err(err) = fs::write(p, &text) {
+        if let Err(err) = write_output(Path::new(p), text.as_bytes()) {
             eprintln!("cannot write feed {p}: {err}");
             std::process::exit(2);
         }
