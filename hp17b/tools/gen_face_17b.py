@@ -55,10 +55,9 @@ def case(f):
     # short of the bottom. The black shell shows between the rails too.
     top_edge, bottom_edge = 17, 1288
     f.shade(0, 0, 704, 1308, "#151517", "#252427", 34, " texture grain 9 4 57")
-    f.shade(34, 1, 636, top_edge, "#534f4e", "#161517", clauses=" texture grain 8 4 57")
-    f.shade(34, bottom_edge, 636, 19, "#141315", "#5b5759", clauses=" texture grain 8 4 57")
+    f.shade(0, 0, 704, 68, "#3c3938", "#151517", 34, " texture grain 8 4 57")
+    f.shade(0, 1240, 704, 68, "#252427", "#454143", 34, " texture grain 8 4 57")
     for x in (0, 632):
-        f.shade(x, 0, 72, 1308, "#161616", "#161517", 34, " texture grain 9 4 57")
         f.across(x + 3, 16, 66, 1276, "#424041", "#111012", 28, " texture grain 10 4 53")
         f.across(x + 5, 33, 10, 1244, "#ffffff22", "#ffffff00", 5)
     f.shade(23, top_edge, 658, bottom_edge - top_edge, "#4a5055", "#888991", 18, BRUSH)
