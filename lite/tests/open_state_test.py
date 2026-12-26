@@ -209,7 +209,30 @@ async def one(browser, address, model, on_site):
                 check(f"{name}: no download from the last calculator while reading the next one",
                       listed and asked == [QUESTION] and said is None and reading == [True, True, 0], str(reading))
                 check(f"{name}: the new list has no ONE", await loaded.until(f"!{loaded.hooks()}.files().busy()", 90)
+                      and not await loaded.js("document.getElementById('save-status').textContent")
                       and not await loaded.js("document.getElementById('save-list').textContent.includes('ONE')"))
+                # While the same calculator's review stays open, put ONE on its drive through the link.
+                await new.page.set_input_files("#load-input", other)
+                ready = await new.until(f"{LOADING} === 'review' && !document.getElementById('load-send').disabled", 60)
+                await new.page.evaluate("""async bytes => {
+                    window.beforeWrite = primeLite.machine().ex.prime_disk_version();
+                    await primeLite.files().session(link => link.sendFile({
+                        type: 6, name: 'ONE', data: new Uint8Array(bytes)
+                    }), {write: true});
+                }""", list(b"\xff\xfe" + PROGRAM.decode().encode("utf-16-le")))
+                changed = await new.until("primeLite.machine().ex.prime_disk_version() !== window.beforeWrite", 30)
+                await asyncio.sleep(2)
+                await new.js("document.getElementById('load-send').click()")
+                await new.until(f"{LOADING} !== 'busy'", 90)
+                check(f"{name}: Send checks the changed drive and asks before replacing ONE",
+                      ready and changed and await new.js(f"{LOADING} === 'review' && document.getElementById('load-rows').textContent.includes('already on')"
+                                                        " && !document.getElementById('load-0-include').checked && document.getElementById('load-send').disabled"))
+                program = await new.js("""async () => {
+                    const files = await primeLite.files().session(link => link.backup());
+                    const one = files.find(f => f.type === 6 && f.name === 'ONE');
+                    return one ? new TextDecoder("utf-16le").decode(one.data) : "";
+                }""")
+                check(f"{name}: ONE still returns 1", "RETURN 1;" in program, program[:200])
         check(f"{name}: no errors", not calc.errors + new.errors, str((calc.errors + new.errors)[:3]))
     except Exception as error:
         check(f"{name}: ran", False, repr(error)[:400])
