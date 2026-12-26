@@ -719,7 +719,9 @@ async def keys_beside_the_corner(engine, address):
           if (corner(at.left + (key.x + key.w * (n % 10 + .5) / 10) * s, at.top + (key.y + key.h * (Math.floor(n / 10) + .5) / 10) * s)) { taken.push(key.code); break; }
         const end = document.getElementById("face-resize").getBoundingClientRect();
         let reach = 0;
-        while (reach < 60 && corner(end.right - reach - .5, end.bottom - reach - .5)) reach++;
+        // It may stand out of the window by a part of a pixel, where nothing is found.
+        const right = Math.min(end.right, innerWidth) - 1, bottom = Math.min(end.bottom, innerHeight) - 1;
+        while (reach < 60 && corner(right - reach, bottom - reach)) reach++;
         return [taken, reach]; })()"""
     for model in ("35s", "10bii", "30b"):
         for width, height in ((640, 360), (740, 360), (844, 390), (390, 844)):
