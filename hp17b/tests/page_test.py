@@ -368,6 +368,45 @@ def run(browser, path, dest):
     assert page.evaluate("notes.length === 0")
     type_keys(clear=2)
 
+    # Whatever the speed, an ordinary press acts once, fast typing loses
+    # and doubles nothing, and a held key repeats as on the calculator.
+    def set_speed(index):
+        page.evaluate("""index => {
+            const slider = document.getElementById("speed");
+            slider.value = index;
+            slider.dispatchEvent(new Event("input"));
+        }""", index)
+
+    def digits():
+        return sum(c.isdigit() for c in page.evaluate("lite.text()"))
+
+    held = {}
+    for index in (2, 4, 5, 6):
+        set_speed(index)
+        for ms in (40, 90, 150, 300):
+            type_keys("12345678", clear=1)
+            check(f"typed at speed {index}", "12,345,678")
+            page.keyboard.press("Backspace", delay=ms)
+            ready()
+            check(f"one Backspace of {ms} ms", "1,234,567")
+            assert digits() == 7
+        # Each key goes down before the one before it comes up.
+        type_keys(clear=1)
+        for old, new in zip(" 123456", "123456 "):
+            if new != " ":
+                page.keyboard.down(new)
+            page.wait_for_timeout(35)
+            if old != " ":
+                page.keyboard.up(old)
+        ready()
+        check("rolled over", "123,456")
+        assert digits() == 6
+        type_keys("123456789012", clear=1)
+        page.keyboard.press("Backspace", delay=1500)
+        ready()
+        held[index] = 12 - digits()
+    print("digits taken by a Backspace held for 1.5 s, by speed", held, flush=True)
+    assert held[2] >= 3 and all(abs(n - held[2]) <= 2 for n in held.values()), held
     type_keys(clear=2)
 
     # Quick Start Guide, table 1-4. Monthly payments in END mode.

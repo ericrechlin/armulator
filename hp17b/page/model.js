@@ -121,10 +121,15 @@ function createModel(host) {
       this.alive = true;
       this.off = false;
       this.started = false;
+      this.down = new Set();   // the keys that are held
     }
     key(code, down) {
+      if (down) this.down.add(code);
+      else this.down.delete(code);
       this.queue.push([code, down]);
     }
+    /** How long a press or a release takes to reach the firmware, in processor cycles. */
+    pause(code, down) { return Math.round(this.clock * (down && code === ON_KEY ? .17 : .065)); }
     shifted() { return !!this.display()[DOTS + 1]; }
     display() {
       const at = this.core.display();
@@ -135,7 +140,7 @@ function createModel(host) {
         if (this.delay <= 0 && this.queue.length) {
           const [code, down] = this.queue.shift();
           this.core.key(code, Number(down));
-          this.delay = Math.round(this.clock * (down && code === ON_KEY ? .17 : .065));
+          this.delay = this.pause(code, down);
         }
         const step = this.delay > 0 ? Math.min(cycles, this.delay) : cycles;
         if (this.core.run(step)) throw new Error("The calculator stopped.");
@@ -152,7 +157,15 @@ function createModel(host) {
       this.last = now;
       // Run the processor and all four timers together. Key delays stay
       // in processor cycles and beeper periods stay in crystal ticks.
-      this.run(Math.round(this.clock * delta * SPEEDS[speed] / 1000));
+      let cycles = Math.round(this.clock * delta * SPEEDS[speed] / 1000);
+      // The firmware repeats a key held for about half a second of its own
+      // time. Once what was typed is through, a held key gets real time, or
+      // an ordinary press would repeat at the higher speeds.
+      if (this.down.size && SPEEDS[speed] > 1) {
+        const typed = Math.min(cycles, this.queue.reduce((sum, key) => sum + this.pause(...key), this.delay));
+        cycles = typed + Math.round((cycles - typed) / SPEEDS[speed]);
+      }
+      this.run(cycles);
       return delta > 0;
     }
     dispose() {}
