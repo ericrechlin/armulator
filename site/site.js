@@ -642,6 +642,17 @@
     // The Prime and 39gII cores count the instructions they run; the others keep time only.
     if (ex?.prime_instructions) sample = { now, done: Number(ex.prime_instructions() - ex.prime_idle_steps()) };
     else if (core?.core39_executed) sample = { now, done: Number(core.core39_executed()) };
+    else if (id === "17b") {
+      // The shared processor exports core35s_time, but there is no 35s
+      // machine here. Count the cycles the 17bII+ runs between samples.
+      if (calc.measuredCycles === undefined) {
+        const run = calc.run.bind(calc);
+        calc.measuredCycles = 0;
+        calc.run = cycles => { run(cycles); calc.measuredCycles += cycles; };
+        last = null;
+      }
+      sample = { now, time: calc.measuredCycles / calc.clock, clock: calc.clock };
+    }
     else {
       const time = Object.keys(core ?? {}).find(name => /^core\w+_time$/.test(name));
       if (time) sample = { now, time: core[time](), clock: core[time.replace("_time", "_clock")]?.() };

@@ -18,7 +18,7 @@ def run(browser, url, lite, dest):
     context = browser.new_context(viewport={"width": 900, "height": 950})
     page = context.new_page()
     errors = []
-    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("pageerror", lambda e: errors.append(e.stack or str(e)))
     page.on("dialog", lambda d: d.accept())
     page.add_init_script("""
       window.notes = [];
@@ -119,6 +119,12 @@ def run(browser, url, lite, dest):
     result("ERROR")
     wait("notes.length > 0")
     page.click("#settings-link")
+    # Keep this open for two samples. A quick click can miss a bad timer.
+    wait("document.querySelector('#mips').textContent.includes('× real time')")
+    speed = page.locator("#mips").text_content()
+    print(speed, flush=True)
+    assert "6.0 MHz" in speed and "NaN" not in speed
+    page.screenshot(path=dest / "settings.png")
     page.uncheck("#beep")
     page.uncheck("#grid")
     page.click("#settings-link")
