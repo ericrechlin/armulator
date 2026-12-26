@@ -5,6 +5,7 @@ import argparse
 import json
 import tempfile
 import time
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -173,6 +174,109 @@ def pasted(browser, path):
         assert it.text() == "42" and "Nothing was typed" in it.page.locator("#status").inner_text(), (text, it.text())
     it.close()
     print(f"{len(table)} pasted numbers and calculations are exact, 19 refused", flush=True)
+
+
+def clock(browser, path):
+    """The calculator's clock goes on where the page was left, also when no key was pressed since it was opened."""
+    it = Page(browser, path)
+    it.press(27, 11, 32, 3, 3)   # TIME, SET
+    it.type("4.032008")
+    it.press(0)
+    it.type("21.0850")
+    it.press(1)
+    it.press(11, 1, 0)           # an appointment at 9:09
+    it.type("21.09")
+    it.press(1, 11, 11)
+    first = it.page
+
+    def time_shown():
+        return datetime.strptime(it.text() + "M", "%a %m/%d/%y %I:%M:%S%p")
+
+    def saved():
+        return int(it.page.evaluate("document.getElementById('stage').dataset.saved ?? 0"))
+
+    def settled():
+        end = time.monotonic() + 15
+        while it.page.evaluate("lite.unsaved()"):
+            assert time.monotonic() < end, "not saved"
+            it.page.wait_for_timeout(50)
+
+    def reopen():
+        old, it.page = it.page, it.context.new_page()
+        old.close()
+        it.page.on("pageerror", lambda e: it.errors.append(str(e)))
+        it.page.on("dialog", lambda dialog: dialog.accept())
+        it.page.goto(path.as_uri())
+        it.ready()
+
+    assert time_shown().hour == 21, it.text()
+    settled()
+    it.speed(6)
+    end = time.monotonic() + 20
+    while not it.page.evaluate("lite.annunciators()[3]"):
+        assert time.monotonic() < end, it.text()
+        it.page.wait_for_timeout(100)
+    it.page.wait_for_timeout(500)
+    it.press(18)                 # answers it
+    assert not it.page.evaluate("lite.annunciators()[3]"), it.text()
+    it.speed(2)
+    it.page.wait_for_timeout(3500)
+    settled()
+    reopen()
+    it.page.wait_for_timeout(5000)
+    assert not it.page.evaluate("lite.annunciators()[3]"), it.text()
+    # Untouched for 12 seconds at 16 times real time, more than three minutes of its own.
+    start, stamp = time_shown(), saved()
+    it.speed(6)
+    it.page.wait_for_timeout(12000)
+    it.speed(2)
+    settled()
+    shown = time_shown()
+    assert shown - start > timedelta(minutes=2) and saved() > stamp, (start, shown)
+    cost = max(took[0] for took in it.page.evaluate("lite.timing()"))
+    assert cost < 100, f"{cost} ms to take the state"
+    it.page.goto("about:blank")
+    it.page.wait_for_timeout(15000)   # the clock stops while the page is closed
+    reopen()
+    again = time_shown()
+    assert timedelta(seconds=-90) <= again - shown <= timedelta(seconds=10), (shown, again)   # the last save was a few seconds ago
+    assert not it.page.evaluate("lite.annunciators()[3]"), it.text()
+    # Left before that: it is saved as the page is hidden.
+    it.speed(6)
+    it.page.wait_for_timeout(5000)
+    it.speed(2)
+    stamp, shown = saved(), time_shown()
+    assert shown - again > timedelta(minutes=1), (again, shown)
+    it.page.evaluate("""() => {
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+        document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+    }""")
+    end = time.monotonic() + 10
+    while saved() == stamp:
+        assert time.monotonic() < end, "not saved as the page was hidden"
+        it.page.wait_for_timeout(50)
+    reopen()
+    assert abs(time_shown() - shown) <= timedelta(seconds=10), (shown, time_shown())
+    # A second tab shows the calculator, but never writes.
+    other = it.context.new_page()
+    other.goto(path.as_uri())
+    other.wait_for_function("() => window.lite && !lite.booting() && lite.waiting()")
+    stamp = other.evaluate("document.getElementById('stage').dataset.saved")
+    other.wait_for_timeout(12000)
+    other.evaluate("dispatchEvent(new Event('pagehide'))")
+    other.wait_for_timeout(500)
+    assert other.evaluate("document.getElementById('stage').dataset.saved") == stamp
+    other.close()
+    it.close()
+    assert first.is_closed()
+    # A new calculator that nobody has touched is not saved, however long it stands there.
+    it = Page(browser, path, english=False)
+    it.page.wait_for_timeout(12000)
+    it.page.evaluate("dispatchEvent(new Event('pagehide'))")
+    it.page.wait_for_timeout(500)
+    assert not saved() and not it.page.evaluate("lite.unsaved()")
+    it.close()
+    print("the clock goes on after reopening without a key, the answered appointment stays gone", flush=True)
 
 
 LANGUAGES = ("SPEICHERVERLUST", "MEMORY LOST", "SE BORRO LA MEMORIA", "MEMOIRE PERDUE", "PERDITA DELLA MEMORIA", "MEMORIA APAGADA")
@@ -782,6 +886,7 @@ if __name__ == "__main__":
                 keyboard(browser, args.page.resolve(), folder)
                 language(browser, args.page.resolve())
                 pasted(browser, args.page.resolve())
+                clock(browser, args.page.resolve())
                 changed_part(browser, args.page.resolve())
                 overlapping_letters(browser, args.page.resolve())
                 menu_labels(browser, args.page.resolve())

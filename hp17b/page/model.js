@@ -122,8 +122,13 @@ function createModel(host) {
       this.off = false;
       this.started = false;
       this.down = new Set();   // the keys that are held
+      this.used = false;       // a new one that nobody has touched is not worth saving
+      this.open = 0;           // milliseconds this page has run it, and since the last key was through
+      this.since = Infinity;
+      this.changes = 0;
     }
     key(code, down) {
+      this.used = true;
       if (down) this.down.add(code);
       else this.down.delete(code);
       this.queue.push([code, down]);
@@ -157,6 +162,10 @@ function createModel(host) {
       const now = performance.now();
       const delta = Math.min(now - (this.last ?? now), 250);
       this.last = now;
+      this.open += delta;
+      // The first save after a key can come before the firmware is done with it, such as an answered appointment.
+      if (this.queue.length || this.delay) this.since = 0;
+      else if (this.since < 2000 && (this.since += delta) >= 2000) this.changes++;
       // Run the processor and all four timers together. Key delays stay
       // in processor cycles and beeper periods stay in crystal ticks.
       let cycles = Math.round(this.clock * delta * SPEEDS[speed] / 1000);
@@ -246,7 +255,9 @@ function createModel(host) {
     off: calc => calc.off,
     keysWhileOff: true,
     powered(on) { page.notice(on ? "" : "The calculator is off. Press ON.", !on); },
-    version: () => 0,
+    // Its clock and its appointments go on without a key: that is saved every 10 seconds, and when the page is left.
+    version: calc => calc.used ? 1 + calc.changes + Math.floor(calc.open / 10000) : 0,
+    clockRuns: calc => calc.used,
     waiting: calc => !calc.queue.length && !calc.delay,
     snapshot, writeState, readState, size: record => record.state.length,
     usable: record => record.format === 1 && record.build === payload.build && record.state instanceof Uint8Array,
@@ -260,7 +271,7 @@ function createModel(host) {
       if (calc.core.load()) throw new Error("the saved memory does not fit this calculator");
       calc.queue = record.queue.slice();
       calc.delay = record.delay;
-      calc.started = true;
+      calc.started = calc.used = true;
       calc.off = !!calc.core.off();
       return calc;
     },

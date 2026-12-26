@@ -138,6 +138,18 @@ function createModel(host) {
     clipboardRequest = null;
     if (typing) typing.stopped = true;
   }
+  const LINE = 247, ROOM = 99;   // where the firmware keeps the length of the entry line, and what fits there
+  /** How long the entry line is after these keys: tried on a copy, as the first key of a paste can begin a new line. */
+  async function lineAfter(calc, codes) {
+    const core = (await WebAssembly.instantiate(module, {})).exports;
+    view(core, core.reset(), rom.length).set(rom);
+    view(core, core.state(), core.length()).set(view(calc.core, calc.core.state(), calc.core.length()));
+    if (!core.restore()) throw new Error("invalid processor state");
+    const copy = new Calculator(core), length = () => view(core, core.state(), core.length())[LINE];
+    const before = length();
+    for (const code of codes) { copy.key(code, true); copy.key(code, false); }
+    return before >= ROOM && length() >= ROOM ? ROOM + 1 : length();   // full already
+  }
   async function paste(text) {
     const calc = host.calc();
     if (typing || !calc?.alive || host.booting() || calc.off) return;
@@ -150,7 +162,8 @@ function createModel(host) {
     }
     // The calculator has room for 99 characters, and calculates with those when more are typed. One that begins
     // with an operator has Ans before it.
-    if (text.split(/[=\n]/).some(part => (part = part.replace(/\s/g, "")).length + /^[+*\/]/.test(part) > 99)) {
+    const parts = text.split(/[=\n]/).map(part => part.replace(/\s/g, ""));
+    if (parts.some(part => part.length + /^[+*\/]/.test(part) > ROOM)) {
       page.notice("The calculator takes at most 99 characters in one calculation. Nothing was typed.");
       return;
     }
@@ -166,6 +179,16 @@ function createModel(host) {
       sign = "+-*/(=\neE".includes(ch);
     }
     if (!codes.length) { page.notice("There is no text on the clipboard."); return; }
+    if (parts[0]) {
+      const lit = calc.display(), first = parts[0][0] === "-" && plus ? 2 : 1;
+      const keys = [...dot(lit, 0, 31) ? [SHIFT_KEY] : [], ...dot(lit, 3, 31) ? [ALPHA_KEY] : [], ...codes.slice(0, first)];
+      const line = await lineAfter(calc, keys);
+      if (typing || host.calc() !== calc || !calc.alive || calc.off) return;
+      if (line + parts[0].length - 1 > ROOM) {
+        page.notice("Together with what is on the entry line this is more than the calculator's 99 characters. Press AC first. Nothing was typed.");
+        return;
+      }
+    }
     const job = typing = {stopped: false};
     page.releaseAll();
     // A modifier can still be lit after the key itself was released.

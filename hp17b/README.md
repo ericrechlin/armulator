@@ -47,6 +47,9 @@ A new calculator asks for the language first, as HP's does. Click a label
 on the display or its menu key, or press F1 to F6. Paste types nothing
 there, as its first key could choose a language.
 
+The HP 17bII+'s clock stops while the page is closed or in the background.
+Set it again when you need it.
+
 ## Hardware
 
 The 17bII+ uses the SPLB31 processor from `hp35s/core`. The adapter

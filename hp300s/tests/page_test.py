@@ -282,6 +282,26 @@ def test(engine, url, shots, work, model, other):
             page.wait_for_timeout(200)
             assert result(bytes(page.evaluate("lite.lcd()"))) == before and "Nothing was typed" in page.locator("#status").inner_text(), text
         check("a space inside a number, and more than 99 characters, are refused", True)
+        # What is on the entry line already counts, and an operator after an answer puts Ans there.
+        def after(keys, text):
+            """Whether it is refused, and the answer. When it is refused, 1 = goes on with what was there."""
+            tap(30, *keys)
+            page.evaluate("text => lite.paste(text)", text)
+            page.wait_for_timeout(200)
+            refused = "Press AC first" in page.locator("#status").inner_text()
+            if refused:
+                tap(36, 45)
+                page.wait_for_timeout(200)
+            return refused, result(bytes(page.evaluate("lite.lcd()")))
+        ones = lambda count: "+".join("1" * count)
+        assert after((36, 39), ones(49) + "+7=") == (True, two)         # 1 + and 99 characters
+        page.evaluate("document.getElementById('status').textContent = ''")
+        assert after((36, 39), ones(49) + "=") == (False, answer("50="))   # 2 and 97
+        assert after((36, 39), "2=") == (False, three)
+        assert after((36, 39, 37, 45), ones(50) + "=") == (False, answer("50="))        # an answer gives way to a new line
+        assert after((36, 39, 37, 45), "+" + ones(49) + "=") == (False, answer("52="))  # and Ans is one character
+        assert after((36, 36, 39), ones(49) + "=") == (True, answer("12="))             # 3 and 97
+        check("a paste counts with what is on the entry line", True)
         tap(30)
         page.evaluate("lite.paste('2e-1×10=')")
         check("negative exponent", result(view("negative-exponent")) == two)
