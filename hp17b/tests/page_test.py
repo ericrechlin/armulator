@@ -76,12 +76,21 @@ def keyboard(browser, path, dest):
             for key in (letter, letter.lower()):
                 page.keyboard.press(key)
                 taps.extend((group, position))
+    # Shift or ON held with another key stay down. B and G, with B still down, are four presses.
+    together = []
+    for held, other, events in (("Tab", "7", [[27, 1], [18, 1], [18, 0], [27, 0]]), ("Escape", "5", [[32, 1], [24, 1], [24, 0], [32, 0]]),
+                                ("b", "g", [[0, 1], [0, 0], [1, 1], [1, 0], [1, 1], [1, 0], [1, 1], [1, 0]])):
+        page.keyboard.down(held)
+        page.keyboard.down(other)
+        for key in (held, other) if held == "b" else (other, held):
+            page.keyboard.up(key)
+        together += [[code, bool(down)] for code, down in events]
     with page.expect_download() as download:
         page.evaluate("document.getElementById('state-save').click()")
     state = download.value.path().read_bytes().split(b"\n", 2)
     assert state[0] == b"HP17BIISTATE1"
     queue = json.loads(state[1])["queue"]
-    assert queue == [[code, down] for code in taps for down in (True, False)], queue
+    assert queue == [[code, down] for code in taps for down in (True, False)] + together, queue
     page.close()
     print("37 keys, labels, aliases, numeric keypad and both cases of all menu letters passed", flush=True)
 
@@ -195,6 +204,57 @@ def changed_part(browser, path):
             assert both and all(parts[dots] == afresh[dots] for dots in both), (ratio, step)
         it.close()
     print("the parts drawn again make the same picture", flush=True)
+
+
+def overlapping_letters(browser, path):
+    """Letters typed so fast that one or two keys are still down when the next one goes down: each arrives once, in order."""
+    it = Page(browser, path)
+    keyboard = it.page.keyboard
+    it.press(4, 3)   # the name of a new equation
+    for speed in (2, 6):
+        it.speed(speed)
+        for still in (1, 2):
+            for word in ("BGLQ", "ABCDEFG", "MONTHS", "PRICE", "WXYZABC"):
+                for i, letter in enumerate(word):
+                    keyboard.down(letter)
+                    if i >= still:
+                        it.page.wait_for_timeout(10)
+                        keyboard.up(word[i - still])
+                    it.page.wait_for_timeout(40)
+                for letter in word[-still:]:
+                    keyboard.up(letter)
+                it.ready()
+                shown = it.text().rstrip("?")
+                assert shown == word, (speed, still, word, shown)
+                it.press(32)
+    print("letters with one and two keys still down arrive once and in order", flush=True)
+    if browser.browser_type.name == "chromium":
+        # Two fingers on the six keys, the second down before the first is up.
+        it.close()
+        it = Page(browser, path, has_touch=True)
+        it.press(4, 3)
+        touch = it.context.new_cdp_session(it.page)
+        face = it.page.locator("#face").bounding_box()
+        size = it.page.evaluate("[document.getElementById('face').width, document.getElementById('face').height]")
+        at = {k["code"]: (face["x"] + (k["x"] + k["w"] / 2) * face["width"] / size[0], face["y"] + (k["y"] + k["h"] / 2) * face["height"] / size[1])
+              for k in it.page.evaluate("lite.keys()")}
+        down = []
+
+        def fingers(kind, changed):
+            touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [
+                {"x": at[code][0] + 8 * (number % 2), "y": at[code][1], "id": number % 2} for number, code in changed]})
+        for number, code in enumerate((0, 1, 1, 1, 2, 2, 3, 3)):   # B G L Q
+            down.append((number, code))
+            fingers("touchStart", down[-1:])
+            it.page.wait_for_timeout(40)
+            if len(down) > 1:
+                fingers("touchEnd", [down.pop(0)])
+            it.page.wait_for_timeout(40)
+        fingers("touchEnd", down)
+        it.ready()
+        assert it.text().rstrip("?") == "BGLQ", it.text()
+        print("and so with two fingers", flush=True)
+    it.close()
 
 
 def run(browser, path, dest):
@@ -554,6 +614,7 @@ if __name__ == "__main__":
             with engine.launch() as browser:
                 keyboard(browser, args.page.resolve(), folder)
                 changed_part(browser, args.page.resolve())
+                overlapping_letters(browser, args.page.resolve())
                 alarm_tones(browser, args.page.resolve())
                 run(browser, args.page.resolve(), folder)
     print("17bII+ Lite passed in both browsers")

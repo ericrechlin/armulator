@@ -851,7 +851,12 @@
 
   function press(code, source) {
     let holders = pressed.get(code);
-    if (!holders) {
+    // Held already by something else that was pressed, such as the key of the letter typed before:
+    // let go and pressed again, or this press would be lost.
+    if (holders?.size && !holders.has(source) && source !== "held" && !holders.has("held")) {
+      if (!lifted.delete(code)) send(code, false);
+      send(code, true);
+    } else if (!holders) {
       pressed.set(code, holders = new Set());
       send(code, true);
       drawKey(code, true);
@@ -869,7 +874,10 @@
   }
 
   function tap(code) {
-    if (pressed.has(code)) return;
+    if (pressed.has(code)) {
+      if ([ON_KEY, SHIFT_KEY, ALPHA_KEY].includes(code) || pressed.get(code).has("held")) return;
+      if (!lifted.has(code)) { send(code, false); lifted.add(code); }
+    }
     send(code, true);
     send(code, false);
     drawKey(code, true);
