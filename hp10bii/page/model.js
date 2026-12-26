@@ -105,7 +105,7 @@ function createModel(host) {
         this.core.core10b_key(ON_COLUMN, ON_ROW, value);   // its place in the matrix
       } else this.core.core10b_key(Math.floor(code / 5), code % 5, value);
     }
-    /** A calculator can be saved while a key is down, and its release is not saved: once loaded, every key is up. */
+    /** Older saves have no key events, so release any key still down in the matrix. */
     allUp() {
       this.core.core10b_on(0);
       for (let column = 0; column < 8; column++) for (let row = 0; row < 5; row++) this.core.core10b_key(column, row, 0);
@@ -268,7 +268,7 @@ function createModel(host) {
     if (decoder.decode(data.subarray(0, MAGIC.length)) !== MAGIC || end < 0)
       throw new Error("this is not a saved state of this calculator");
     const header = JSON.parse(decoder.decode(data.subarray(MAGIC.length, end)));
-    return { format: 1, build: header.build, rom: header.rom, saved: header.saved, state: data.slice(end + 1) };
+    return { format: 1, build: header.build, rom: header.rom, saved: header.saved, input: header.input, state: data.slice(end + 1) };
   }
 
   // ------------------------------------------------------- stack and registers
@@ -388,10 +388,14 @@ function createModel(host) {
     version: () => 0,
     waiting: calc => calc.waiting(),
 
-    async snapshot(calc) {
+    async snapshot(calc, held = []) {
       const at = calc.core.core10b_save(), length = calc.core.core10b_saved_len();
       const state = new Uint8Array(calc.core.memory.buffer, at, length).slice();
-      return { format: 1, build: payload.build, rom: romId, saved: Date.now(), state };
+      // The matrix is in the core, but slow key presses and releases wait here.
+      // After reloading there will be no physical keyup for a key still held.
+      const events = calc.events.concat(held.map(code => [code, false]));
+      const input = events.length ? { events, since: calc.since, waking: calc.waking } : undefined;
+      return { format: 1, build: payload.build, rom: romId, saved: Date.now(), input, state };
     },
     usable: record => record.format === 1 && record.build === payload.build && record.rom === romId && !!record.state,
     /** What a calculator saved by this version of the page needs and does not find here, or "". */
@@ -399,12 +403,23 @@ function createModel(host) {
     async revive(record, calc) {
       fill(calc.core, record.state);
       if (calc.core.core10b_load() !== 0) throw new Error("the saved memory does not fit this calculator");
-      calc.allUp();
+      if (record.input === undefined) calc.allUp();
+      else {
+        const { events, since, waking } = record.input;
+        if (!Number.isFinite(since) || since < 0 || typeof waking !== "boolean" || !Array.isArray(events) ||
+            !events.every(e => Array.isArray(e) && e.length === 2 && Number.isInteger(e[0]) &&
+              e[0] >= 0 && e[0] < 40 && typeof e[1] === "boolean"))
+          throw new Error("the saved key events are damaged");
+        calc.events = events.slice();
+        calc.since = since;
+        calc.waking = waking;
+      }
       calc.run(1);
       calc.elapsed = 99;
       return calc;
     },
-    writeState: record => new Blob([MAGIC, JSON.stringify({ build: record.build, rom: record.rom, saved: record.saved }), "\n", record.state]),
+    writeState: record => new Blob([MAGIC,
+      JSON.stringify({ build: record.build, rom: record.rom, saved: record.saved, input: record.input }), "\n", record.state]),
     readState,
     size: record => record.state.length,
     files: () => null,

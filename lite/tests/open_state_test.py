@@ -155,6 +155,22 @@ async def one(browser, address, model, on_site):
                   and await looks(new, entered, kept))
             await new.again()
             check(f"{name}: and the entry survives a reload", await looks(new, entered, kept))
+            await new.keys("c", *"123456")
+            await new.until("lite.waiting()")
+            digits = await new.js("lite.display().cells")
+            await new.keys("c")
+            await new.js("() => { const speed = document.getElementById('speed'); speed.value = 0; speed.oninput(); }")
+            await new.page.keyboard.type("123456", delay=100)
+            await asyncio.sleep(2.5)
+            pending = await new.state()
+            check(f"{name}: saved with keystrokes still waiting", await new.stored() and
+                  await new.js("lite.speed().mhz === .5 && !lite.waiting()") and await new.js("lite.display().cells") != digits)
+            await new.again()
+            check(f"{name}: all six digits after reload", await new.until("lite.waiting()", 20)
+                  and await new.js("lite.display().cells") == digits)
+            asked, said = await new.open_state(pending, True)
+            check(f"{name}: all six digits from the state file", asked == [QUESTION] and said is None
+                  and await new.until("lite.waiting()", 20) and await new.js("lite.display().cells") == digits)
         if model == "prime":   # what comes onto its drive counts, too, as the first thing done with a new one
             loaded = await fresh()
             await loaded.js("document.getElementById('load-link').click()")
