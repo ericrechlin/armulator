@@ -441,6 +441,12 @@ impl Cpu {
         }
     }
 
+    /// With no external interrupt asserted, can the host advance straight to its next
+    /// peripheral event? A running processor-clock SysTick or a pending exception needs a step.
+    pub fn can_skip_sleep(&self) -> bool {
+        self.sleeping && self.fault.is_none() && self.st_ctrl & 5 != 5 && self.highest_pending().is_none()
+    }
+
     /// Run one instruction (or take one exception, or idle one cycle while asleep).  Returns the processor cycles used.
     pub fn step<B: Bus>(&mut self, bus: &mut B) -> u32 {
         if self.fault.is_some() { return 1; }

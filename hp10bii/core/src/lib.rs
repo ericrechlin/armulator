@@ -81,7 +81,7 @@ impl Machine {
     pub fn run(&mut self, cycles: u64) {
         let mut left = cycles as i64;
         while left > 0 {
-            if self.cpu.sleeping && self.cpu.fault.is_none() && self.bus.irq_lines().iter().all(|&w| w == 0) {
+            if self.cpu.can_skip_sleep() && self.bus.irq_lines().iter().all(|&w| w == 0) {
                 let skip = self.bus.ast.next_event().unwrap_or(left as u64).min(left as u64).max(1);
                 self.bus.advance(skip.min(u32::MAX as u64) as u32);
                 self.cpu.cycles += skip;

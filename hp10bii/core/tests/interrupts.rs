@@ -49,3 +49,25 @@ fn nested_interrupt_returns_to_the_right_stack() {
         assert_eq!(m.cpu.msp, MSP);
     }
 }
+
+#[test]
+fn systick_wakes_a_sleeping_processor() {
+    let mut rom = app();
+    // Set the reload and control registers, WFI, MOVS r2,#42, loop.
+    code(&mut rom, 0x100, &[0x4803, 0x213f, 0x6041, 0x2107, 0x6001, 0xbf30, 0x222a, 0xe7fe]);
+    word(&mut rom, 0x110, 0xe000_e010);
+    let mut m = start(&rom);
+    m.run(100);
+    assert_eq!(m.cpu.r[2], 42);
+    assert!(!m.cpu.sleeping);
+}
+
+#[test]
+fn pending_systick_wakes_even_when_the_counter_stops() {
+    let mut m = start(&app());
+    m.cpu.sleeping = true;
+    m.cpu.st32(&mut m.bus, 0xe000_ed04, 1 << 26);
+    m.run(1);
+    assert_eq!(m.cpu.ipsr, 15);
+    assert!(!m.cpu.sleeping);
+}
