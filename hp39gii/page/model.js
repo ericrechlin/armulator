@@ -160,6 +160,8 @@ function createModel(host) {
     const send = async code => {
       if (!await caughtUp()) return false;
       core.core39_key(code);
+      // ON/C after Paste must not pair with a Shift pressed before it.
+      calc.lastKey = code;
       page.changed();  // typed, as by hand: saved soon after the last key
       if (!await caughtUp()) return false;
       core.core39_run_ticks(1);

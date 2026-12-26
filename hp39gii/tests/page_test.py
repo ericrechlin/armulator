@@ -1119,23 +1119,6 @@ async def typed_ahead(browser, page_path, firmware, engine):
                 raise RuntimeError("the calculation did not end")
             await calc.wait(1)
 
-        ones = "1" * 16
-        followed = await slowly(ones + "5")
-        await calculating()
-        await typed(ones, 20)
-        check(f"the core alone holds sixteen keys before Paste ({engine})",
-              await calc.js("() => lite.calc().core.core39_queued() === 16 && !lite.calc().pending.length"))
-        await calc.js("() => lite.paste('5')")
-        await until_idle()
-        check(f"Paste follows the sixteen keys with one 5 ({engine})", await calc.js(entry) == followed)
-        await calc.press(ON, wait=.5)
-        await calculating()
-        await typed(ones, 20)
-        await calc.press(SHIFT, wait=.1)
-        check(f"Shift waits behind sixteen keys ({engine})", await calc.js("() => lite.calc().pending.length") == 1)
-        await calc.js("() => lite.paste('5')")
-        await until_idle()
-        check(f"Paste clears the waiting Shift before typing 5 ({engine})", await calc.js(entry) == followed)
         digits = "11223344556677889900"
         want, cleared = await slowly(digits), await slowly("42")
         # The core stores sixteen keys. Four more wait in the page when each save is made.
@@ -1183,6 +1166,26 @@ async def typed_ahead(browser, page_path, firmware, engine):
             finally { clearTimeout(stop); }
         }""")
         check(f"a paste of 150,000 letters starts and can be stopped ({engine})", status.startswith("Stopped after"), status)
+
+        ones = "1" * 16
+        followed = await slowly(ones + "5")
+        await calculating()
+        await typed(ones, 20)
+        check(f"the core alone holds sixteen keys before Paste ({engine})",
+              await calc.js("() => lite.calc().core.core39_queued() === 16 && !lite.calc().pending.length"))
+        await calc.js("() => lite.paste('5')")
+        await until_idle()
+        check(f"Paste follows the sixteen keys with one 5 ({engine})", await calc.js(entry) == followed)
+        await calc.press(ON, wait=.5)
+        await calculating()
+        await typed(ones, 20)
+        await calc.press(SHIFT, wait=.1)
+        check(f"Shift waits behind sixteen keys ({engine})", await calc.js("() => lite.calc().pending.length") == 1)
+        await calc.js("() => lite.paste('5')")
+        await until_idle()
+        check(f"Paste clears the waiting Shift before typing 5 ({engine})", await calc.js(entry) == followed)
+        await calc.press(ON, wait=.5)
+        check(f"ON/C after Paste does not switch off ({engine})", not await calc.js("() => lite.off()"))
         check(f"no page error while typing ahead ({engine})", not calc.errors, str(calc.errors))
 
 
