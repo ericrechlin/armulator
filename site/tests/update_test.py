@@ -154,7 +154,7 @@ class Tab:
             await asyncio.sleep(.25)
         return now
 
-    async def use(self):
+    async def use(self, name):
         """Something to find again."""
         if self.model == "prime":
             import test_files
@@ -163,20 +163,23 @@ class Tab:
             hand = test_files.Files2(self.engine, None)
             hand.context, hand.page = self.context, self.page
             await test_lastcalc.first_run(hand)
+            empty = await self.screen()
             await self.page.evaluate("void primeLite.paste('1234/8')")
             await asyncio.sleep(3)
             await hand.keys(test_lastcalc.ENTER, wait=1.5)
         else:
             await asyncio.sleep(4)
             await self.page.locator("#face").focus()
+            empty = await self.screen()
             await self.page.keyboard.type("12.5", delay=150)
             await self.page.keyboard.press("Enter", delay=150)
             await self.page.keyboard.type("7", delay=150)
         await asyncio.sleep(1.5)
-        return await self.screen()
-
-    async def stored(self):
-        return await self.until(f"!{HOOKS}.unsaved() && !!document.getElementById('stage').dataset.saved", 30)
+        shown = await self.screen()
+        check(f"{name}: the keys changed the display", shown != empty, (empty, shown))
+        saved = await self.until(f"!{HOOKS}.unsaved() && !!document.getElementById('stage').dataset.saved", 30)
+        check(f"{name}: the work was saved", saved)
+        return shown
 
     async def version(self, versions):
         """The name of the version that all of the page is from, or what it is a mix of."""
@@ -197,9 +200,10 @@ async def updated(engine, browser, address, before, after, model, folders):
         tab = await Tab(engine, context, address, model).open()
         if not await tab.runs():
             check(f"{name}: the old version starts", False, await tab.said())
+            await context.close()
             continue
-        shown = await tab.use()
-        check(f"{name}: the old version is used and saved", await tab.version([before]) == before.name and await tab.stored())
+        shown = await tab.use(name)
+        check(f"{name}: the whole old version runs", await tab.version([before]) == before.name)
         await tab.page.close()
 
         Server.folder = folder
@@ -230,27 +234,41 @@ async def old_page(engine, browser, address, before, after, model, other, folder
         context = await browser.new_context(viewport={"width": 900, "height": 950})
         Server.folder, Server.keep, Server.forget = before.folder, "/", f"/{before.script}" if script_too else ""
         tab = await Tab(engine, context, address, model).open()
-        await tab.runs()
-        shown = await tab.use()
-        await tab.stored()
+        if not await tab.runs():
+            check(f"{name}: the old version starts", False, await tab.said())
+            await context.close()
+            continue
+        shown = await tab.use(name)
         await tab.page.close()
 
         Server.folder, Server.keep, Server.forget = folder, "", ""
         Server.log.clear()
         opened = model if script_too else other
         tab = await Tab(engine, context, address, opened).open()
-        check(f"{name}: the page itself did not come from the server", "/" not in [path for path, _ in Server.log], Server.log)
-        if how == "over the old one":
-            check(f"{name}: the whole old version runs", await tab.runs() and await tab.version([before, after]) == before.name, await tab.said())
+        # Replacing the folder leaves unchanged files under their old names.
+        file = before.script if script_too else before.models[opened]
+        present = (folder / file).is_file()
+        if present:
+            same = hashlib.sha256((folder / file).read_bytes()).hexdigest() == before.sums[file]
+            check(f"{name}: the old name still means the same file", same, file)
+            good = await tab.runs()
+            check(f"{name}: the server supplied the file", (f"/{file}", 200) in Server.log, Server.log)
+            got = await tab.version([before, after]) if good else await tab.said()
+            check(f"{name}: the whole old version runs", got == before.name, got)
         else:
             await tab.until("!document.getElementById('failed').hidden", 60)
+            check(f"{name}: the server reported the missing file", (f"/{file}", 404) in Server.log, Server.log)
             said = await tab.said()
             check(f"{name}: it says so in words", "could not be loaded" in said and await tab.page.locator("#retry").is_visible(), said)
             print(f"      said: {said}", flush=True)
+        check(f"{name}: the page itself did not come from the server", "/" not in [path for path, _ in Server.log], Server.log)
+        print(f"      old page: {Server.log}", flush=True)
+        if not present:
             Server.log.clear()
             await tab.page.click("#retry", no_wait_after=True)
             await asyncio.sleep(1)
             good = await tab.runs()
+            print(f"      Try again: {Server.log}", flush=True)
             check(f"{name}: Try again fetches the page from the server", ("/", 200) in Server.log, Server.log)
             check(f"{name}: and the whole new version runs", good and await tab.version([before, after]) == after.name, await tab.said())
         await tab.page.close()
