@@ -12,7 +12,7 @@
     python3 build.py 17b --rom FILE
     python3 build.py 300s --rom FILE
     python3 build.py 300splus --rom FILE
-    python3 build.py site [--models 30b,35s,...] [--rom17b FILE]   (build/site/)
+    python3 build.py site [--models 30b,35s,...] [--rom17b FILE] [--rom300s FILE] [--rom300splus FILE]
 
 The 39gII page carries HP's firmware, which the build fetches from hpcalc.org, or
 takes from --firmware. The repository holds none, and none may be committed.

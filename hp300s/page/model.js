@@ -16,11 +16,14 @@ function createModel(host) {
       this.alive = true;
       this.off = false;
       this.since = 1;
+      this.seconds = 0;
       this.last = null;
     }
     run(seconds) {
       if (seconds <= 0) return;
-      const result = this.core.run(Math.ceil(seconds * 1e6));
+      const ticks = Math.ceil(seconds * MODEL.hz);
+      const result = this.core.run(ticks);
+      this.seconds += ticks / MODEL.hz;
       if (result < 0) throw new Error("Unknown ePS6800 instruction");
       this.off = !!result;
       this.since += seconds;
@@ -189,6 +192,7 @@ function createModel(host) {
       if (!calc.off) calc.run(elapsed * SPEEDS[speed] / 1000);
       return true;
     },
+    timing: calc => ({time: calc.seconds, clock: MODEL.hz}),
     zoom: "smart", dots: [10,10], paint, redraw: draw, clear,
     // Automatic power-off changes the saved calculator without a keypress.
     blank: () => PAPER, off: calc => calc.off, version: calc => Number(calc.off),
@@ -227,7 +231,7 @@ function createModel(host) {
       slider.value = page.preference("speed", "2");
       const update = () => {
         speed = +slider.value;
-        $("speed-value").textContent = SPEEDS[speed] + " MHz";
+        $("speed-value").textContent = (SPEEDS[speed] * MODEL.hz / 1e6) + " MHz";
       };
       update();
       slider.oninput = () => { update(); page.remember("speed", slider.value); };

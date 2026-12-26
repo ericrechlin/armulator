@@ -88,16 +88,24 @@ with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.String
     same = [(work / f"{name}one.zip").read_bytes() == (work / f"{name}two.zip").read_bytes() for name in ("", "site-", "source-")]
     lite, web = contents(work / "one.zip"), contents(work / "site-one.zip")
     source = contents(work / "source-one.zip")
-    absent = refused(pack.pack_site, site, work / "three.zip", True)
-    model17 = put("models/17b.json", json.dumps({"payload": {"files": {"core.wasm": "", "rom.bin": "17b"}}}))
-    index(script, {**models, "17b": model17})
-    pack.pack_site(site, work / "eight.zip", True)
-    eight = contents(work / "eight.zip")
-    (site / model17).unlink()
-    empty = put("models/17b.json", json.dumps({"payload": {"files": {"core.wasm": ""}}}))
-    index(script, {**models, "17b": empty})
-    no_rom = refused(pack.pack_site, site, work / "three.zip")
-    (site / empty).unlink()
+    optional = {}
+    for model in ("17b", "300s", "300splus"):
+        absent = refused(pack.pack_site, site, work / "three.zip", [model])
+        empty = put(f"models/{model}.json", json.dumps({"payload": {"files": {"core.wasm": ""}}}))
+        index(script, {**models, model: empty})
+        no_rom = refused(pack.pack_site, site, work / "three.zip")
+        (site / empty).unlink()
+        index(script, models)
+        optional[model] = model in absent and f"without firmware: {model}" in no_rom
+    extra = {m: put(f"models/{m}.json", json.dumps({"payload": {"files": {"core.wasm": "", "rom.bin": m}}}))
+             for m in optional}
+    index(script, {**models, **extra})
+    pack.pack_site(site, work / "ten.zip", extra)
+    ten = contents(work / "ten.zip")
+    pack.pack_site(site, work / "built.zip")
+    built = contents(work / "built.zip")
+    for name in extra.values():
+        (site / name).unlink()
     index(script, models)
     with zipfile.ZipFile(work / "source-one.zip") as archive:
         programs = {entry.filename.partition("/")[2] for entry in archive.infolist() if entry.external_attr >> 16 & 0o100}
@@ -125,10 +133,12 @@ check("the seven pages, the license and the sums, in one folder",
 sums = dict(reversed(line.split("  ")) for line in files["SHA256SUMS"][0].decode().splitlines())
 check("the sums are right and leave none out", sums == {name: hashlib.sha256(entry[0]).hexdigest() for name, entry in files.items() if name != "SHA256SUMS"})
 check("the site's page, script, license, read me, sums and seven calculators", set(web) == {"index.html", script, "LICENSE", "README.txt", "SHA256SUMS", *models.values()})
-check("the site can include the 17bII+ with its own date and sum", set(eight) == {*web, model17}
-      and eight[model17][2] == times.site_model("17b") <= eight["index.html"][2]
-      and f"{hashlib.sha256(eight[model17][0]).hexdigest()}  {model17}\n".encode() in eight["SHA256SUMS"][0])
-check("a requested 17bII+ must be present and include firmware", "17b" in absent and "without firmware: 17b" in no_rom)
+check("the site with all ten models also packs with --built", ten == built and set(ten) == {*web, *extra.values()})
+for model, name in extra.items():
+    check(f"the site includes {model} with its own date and sum",
+          ten[name][2] == times.site_model(model) <= ten["index.html"][2]
+          and f"{hashlib.sha256(ten[name][0]).hexdigest()}  {name}\n".encode() in ten["SHA256SUMS"][0])
+    check(f"a requested {model} must be present and include firmware", optional[model])
 web_sums = dict(reversed(line.split("  ")) for line in web["SHA256SUMS"][0].decode().splitlines())
 check("the site's sums are right and leave none out", web_sums == {name: hashlib.sha256(entry[0]).hexdigest() for name, entry in web.items() if name != "SHA256SUMS"})
 check("a site whose files are not those its page names is not packed",

@@ -18,7 +18,7 @@ from playwright.async_api import async_playwright
 
 import leave_test
 from tabs_test import STORED
-from leave_test import FAILURES, Leaver, check, constant, prepare, site
+from leave_test import FAILURES, Leaver, check, constant, off_key, prepare, site
 
 FOLDERS = leave_test.FOLDERS | {"39gii": "hp39gii", "prime": "prime"}
 LOADED_ON = ("39gii",)
@@ -53,7 +53,7 @@ async def says(calc, model, how, line):
 async def switch_off(calc, model):
     await calc.click(constant(model, "SHIFT_KEY"))
     await asyncio.sleep(1)
-    await calc.click(constant(model, "ON_KEY"))
+    await calc.click(off_key(model))
 
 
 async def off_and_loaded(browser, address, model):
@@ -64,7 +64,7 @@ async def off_and_loaded(browser, address, model):
     if model == "35s":
         powered = await calc.saved_file()
     await switch_off(calc, model)
-    check(f"{model}: Shift and ON switch it off", await until_off(calc, True))
+    check(f"{model}: the power keys switch it off", await until_off(calc, True))
     await asyncio.sleep(1)
     line = await calc.js(SAID)
     check(f"{model}: the page says that it is off", re.fullmatch(r"The calculator is off\. Press \S+\.", line), repr(line))
@@ -171,7 +171,7 @@ async def phones(browser, address, model, engine, shots):
 
             await tap(shift)
             await asyncio.sleep(1)
-            await tap(on)
+            await tap(off_key(model))
             check(f"{place}: switched off by touch", await until_off(calc, True))
             await asyncio.sleep(1)
             wrong = await calc.js(stands)

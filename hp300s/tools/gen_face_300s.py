@@ -222,20 +222,31 @@ def pad(f):
         yield f"key {code} {f.box(x+dx*29-w/2,y+dy*31-h/2,w,h)} cover {f.box(u-12,v-12,24,24)} travel 0"
 
 
-def face():
+def face(wide=False):
     f = G.Face(SCALE)
-    crop, moves = G.compact_view((366, 682), SCALE, {
-        "plate": (-WIDTH, 0), "screen": (-31, -111), "keys": (-31, -129)}, ["case"])
-    head = ["face 1", "# HP SmartCalc 300s", f"size {WIDTH*SCALE} {HEIGHT*SCALE}",
+    width, height = (792, 496) if wide else (WIDTH, HEIGHT)
+    compact = (720, 340) if wide else (366, 682)
+    move = {"plate": (-width, 0), "screen": (-31, -111), "keys": (-31, -129)}
+    # The pad and the first three rows stay by the LCD. Only the row
+    # origins change on the right, so each key has one set of legends.
+    right = (75, 141, 215, 285, 355, 425)
+    if wide:
+        for i, y in enumerate((36, 89, 146, 201, 256, 311)):
+            move[f"row{i}"] = (-41, y - right[i])
+    crop, moves = G.compact_view(compact, SCALE, move, ["case"])
+    head = ["face 1", "# HP SmartCalc 300s", f"size {width*SCALE} {height*SCALE}",
             "aspect free", "background #00000000", crop]
     head += [f'font {style.lower()} "PrimeJost-{style}.ttf"' for style in ("Regular", "Medium", "Bold")]
     head.extend(["compact-group screen", f"display {f.box(55,130,320,128)} {PAPER} {INK}",
                  "matrix 480 192", "compact-group keys"])
     f.group("case")
+    if wide:
+        f.place = G.sliced(((48, 48), (WIDTH-48, width-48)), ((60, 60), (HEIGHT-66, height-66)))
     housing(f, HEIGHT)
+    f.place = None
     header(f)
     f.group("plate")
-    f.fill(WIDTH, 0, 366, 682, "#00276c", 13)
+    f.fill(width, 0, *compact, "#00276c", 13)
     f.group("screen")
     f.shade(53, 127, 324, 134, "#08183c", "#1976bc", 7)
     f.shade(54, 128, 322, 131, "#071429", "#252f39", 6)
@@ -243,11 +254,19 @@ def face():
     f.group("keys")
     ys = (322, 375, 428, 481, 534, 594, 652, 709, 767)
     for i, row in enumerate(ROWS):
+        if wide and i >= 3:
+            f.place = G.moved(364, right[i-3] - ys[i])
+            f.group(f"row{i-3}", head)
+            f.group(f"row{i-3}")
         number = len(row) == 5
         for j, primary in enumerate(row):
             x = 71+71*j if number else 68.5+58.65*j
             w, h = (56, 40) if number else (46, 31)
             head.append(key(f, sum(map(len, ROWS[:i]))+j, x, ys[i], w, h, primary))
+    if wide:
+        f.place = None
+        f.group("keys", head)
+        f.group("keys")
     head.extend(pad(f))
     return G.joined("\n".join(head + f.lines + moves) + "\n")
 

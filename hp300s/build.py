@@ -3,7 +3,9 @@
 """Build the offline HP SmartCalc 300s or HP 300s+ page with a separately supplied program image."""
 import argparse
 import hashlib
+import importlib
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -45,6 +47,11 @@ def main():
     faces.mkdir(parents=True, exist_ok=True)
     for path in [HERE / "faces" / (model + ".face"), *FONTS.glob("*.ttf")]:
         shutil.copyfile(path, faces / path.name)
+    sys.path.insert(0, str(HERE / "tools"))
+    drawing = importlib.import_module("gen_face_" + model)
+    if drawing.face() != lite.read(faces / (model + ".face")):
+        sys.exit(f"Regenerate the upright face with hp300s/tools/gen_face_{model}.py")
+    (faces / (model + "-wide.face")).write_text(drawing.face(wide=True), encoding="utf-8", newline="\n")
     compiler = lite.emcc()
     lite.run(compiler, "-std=c11", "-O3", "-mbulk-memory", "-sFILESYSTEM=0",
              "-sEXPORTED_FUNCTIONS=_key,_state,_reset,_length,_run,_display,_restore",
@@ -63,7 +70,8 @@ HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard 
         ("This calculator (GNU General Public License, version 2 or later)", lite.read(lite.ROOT / "LICENSE")),
         ("Emulator core and faceplate", lite.read(HERE / "NOTICE")),
     ] + lite.toolchain_notices(compiler, None, FONTS, None)
-    config = json.dumps(dict(name=model, rom=digest))
+    clock = int(re.search(r"\bFAST_HZ = (\d+)", lite.read(HERE / "core/eps6800.h"))[1])
+    config = json.dumps(dict(name=model, rom=digest, hz=clock))
     lite.assemble(name=model, title=title, namespace=f"{model}-lite",
                   parts=lite.fragments(page / "model.html"), faces=faces,
                   scripts=[f"const MODEL = {config};", lite.read(page / "keys.js"), lite.read(page / "model.js")],

@@ -22,7 +22,7 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "site/tests"))
 from served import mark, site  # noqa: E402
-KEYS = {"20b": 37, "30b": 37, "33s": 48, "35s": 43, "10bii": 40, "39gii": 51, "17b": 37}
+KEYS = {"20b": 37, "30b": 37, "33s": 48, "35s": 43, "10bii": 40, "39gii": 51, "17b": 37, "300s": 50, "300splus": 50}
 PAGES = {"10bii": "10biiplus"}
 DESKTOP, PHONE, TURNED = {"width": 1280, "height": 800}, {"width": 390, "height": 844}, {"width": 844, "height": 390}
 failures = []
@@ -108,10 +108,10 @@ async def every_key(page, model, name):
 async def glass(page, model, name):
     got = await page.evaluate(GLASS)
     apart = [round(a - b, 1) for a, b in zip(got["lcd"], got["glass"])]
-    # The 33s, 35s and 17bII+ use the whole glass. The 20b's, 30b's and 10bII+'s lies on a paper of its own color that goes on a
+    # The scientific models and 17bII+ use the whole glass. The 20b's, 30b's and 10bII+'s lies on a paper of its own color that goes on a
     # little beyond it: there it only has to begin where the paper does and stay on it.
     left, top, right, bottom = apart
-    good = max(map(abs, apart)) <= 1.5 if model in ("33s", "35s", "17b") else abs(left) <= 3 and min(top, -right, -bottom) >= -1
+    good = max(map(abs, apart)) <= 1.5 if model in ("33s", "35s", "17b", "300s", "300splus") else abs(left) <= 3 and min(top, -right, -bottom) >= -1
     print(f"      {name}: display {[round(v, 1) for v in got['lcd']]}, glass {got['glass']}, apart {apart}")
     check(f"{name}: the display lies on the glass", good, str(apart))
 
@@ -241,8 +241,8 @@ async def main():
     parser.add_argument("--page", type=Path)
     parser.add_argument("--shots", type=Path)
     arguments = parser.parse_args()
-    if not arguments.site and (not arguments.rom or arguments.model in ("39gii", "17b")):
-        parser.error("the page needs --rom FILE; the 39gII and 17bII+ are tested here only with --site")
+    if not arguments.site and (not arguments.rom or arguments.model in ("39gii", "17b", "300s", "300splus")):
+        parser.error("the page needs --rom FILE; the 39gII, 17bII+, 300s and 300s+ are tested here only with --site")
     arguments.page = arguments.page or ROOT / f"build/{PAGES.get(arguments.model, arguments.model)}-nofw.html"
     if arguments.shots:
         arguments.shots.mkdir(parents=True, exist_ok=True)

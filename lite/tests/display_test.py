@@ -20,8 +20,9 @@ BUILD = ROOT / "build"
 sys.path.insert(0, str(ROOT / "site/tests"))
 from served import file_of, mark, site  # noqa: E402
 PAGES = {"prime": "prime", "39gii": "39gii", "35s": "35s", "33s": "33s", "30b": "30b", "20b": "20b", "10bii": "10biiplus"}
-PAGES["17b"] = "17b"
-SMART = {"35s", "33s", "30b", "20b", "10bii", "17b"}
+OPTIONAL = ("17b", "300s", "300splus")
+PAGES.update({m: m for m in OPTIONAL})
+SMART = {"35s", "33s", "30b", "20b", "10bii", *OPTIONAL}
 # A block of dots in the screen's own units: its first dot, the dots across and down, from dot to dot.
 SCIENTIFIC = {"x": (91 + 24.9 * 6 - 72) * 3, "y": (197 - 116) * 3, "across": 5, "down": 7, "pitch": [9, 17.7], "screen": [1164, 396]}
 FINANCIAL = {"x": (396 - 280) * 2 / 3, "y": (508 - 450) * 2 / 3, "across": 43, "down": 6, "pitch": [14.6, 16.8], "screen": [1170, 310]}
@@ -112,12 +113,12 @@ async def dots(page, model, label, smart):
     """With Fit (Smart): every dot of the glass is whole pixels of the window."""
     check(f"{label}: the glass is drawn in the window's own pixels",
           all(abs(a - b) < NEAR for a, b in zip(smart["canvas"], smart["css"])) and whole(smart["at"][0]) and whole(smart["at"][1]), str(smart))
-    if model == "17b":
-        # This model shows the firmware's own dots only. Measure the pitch
-        # on the 564 by 166 glass instead of replacing the running display.
+    if model in OPTIONAL:
+        # These calculators show only the firmware's own dots.
         across, down = smart["canvas"]
+        dx, dy = (4.06 / 564, 6.2 / 166) if model == "17b" else (10 / 1060, 10 / 420)
         check(f"{label}: a dot is a whole number of pixels, across or down",
-              whole(4.06 * across / 564) or whole(6.2 * down / 166), str(smart))
+              whole(dx * across) or whole(dy * down), str(smart))
         return
     await page.evaluate(f"void {ALL_DOTS[model]}")
     block = DOTS[model]
@@ -221,7 +222,7 @@ OTHER = "state\\tMode\\tChain\\nstate\\tLast result\\t8.5\\n"
 async def copying(browser, model, address):
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
     page = await open_page(context, address)
-    if model in ("prime", "39gii", "17b"):
+    if model in ("prime", "39gii", *OPTIONAL):
         check(f"{model}: no Copy stack where there is no stack panel", await page.locator("#copy-stack").count() == 0)
         await context.close()
         return
@@ -269,10 +270,10 @@ async def main():
     parser.add_argument("--site", action="store_true", help="the landscape faces, on the web site")
     arguments = parser.parse_args()
     if not arguments.models:
-        has17 = file_of("17b") if arguments.site else (BUILD / "17b.html").exists()
-        arguments.models = ",".join(m for m in PAGES if m != "17b" or has17)
+        arguments.models = ",".join(m for m in PAGES if m not in OPTIONAL or
+                                    (file_of(m) if arguments.site else (BUILD / f"{m}.html").exists()))
     if arguments.site:
-        models = [model for model in arguments.models.split(",") if model in DOTS or model == "17b"]
+        models = [model for model in arguments.models.split(",") if model in DOTS or model in OPTIONAL]
         with site(*models) as address:
             async with async_playwright() as playwright:
                 for engine in arguments.engines:
@@ -293,7 +294,7 @@ async def main():
                 address = (BUILD / f"{PAGES[model]}.html").as_uri()
                 try:
                     await sizes(browser, model, address, arguments.shots, engine)
-                    if model in DOTS or model == "17b":
+                    if model in DOTS or model in OPTIONAL:
                         await layouts(browser, model, address, PAGE_LAYOUTS)
                     if model in DOTS:
                         await grid(browser, model, address, arguments.shots, engine)

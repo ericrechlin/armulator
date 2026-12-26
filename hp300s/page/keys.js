@@ -13,12 +13,12 @@ const MATRIX = [
   [0,64], [1,64], [0,4], [3,64], [4,64],
   [6,2], [6,32], [6,1], [5,32],
 ];
-const SHIFT_KEY = 0, ALPHA_KEY = 1, ON_KEY = 3, BACKSPACE_KEY = 29;
+const SHIFT_KEY = 0, ALPHA_KEY = 1, ON_KEY = 3, BACKSPACE_KEY = 29, AC_KEY = 30;
 const PAD_SIDES = {46:"up", 47:"left", 48:"right", 49:"down"};
 const DELETE_IS_SHIFT_BACKSPACE = false;
 const PC_CODES = {
   Backquote: SHIFT_KEY, Tab: ALPHA_KEY, F8: 2, Escape: ON_KEY, Backspace: BACKSPACE_KEY,
-  Delete: 30, Enter: 45, NumpadEnter: 45, ArrowUp: 46, ArrowLeft: 47, ArrowRight: 48, ArrowDown: 49,
+  Delete: AC_KEY, Enter: 45, NumpadEnter: 45, ArrowUp: 46, ArrowLeft: 47, ArrowRight: 48, ArrowDown: 49,
 };
 const PC_CHARS = {
   7:26, 8:27, 9:28, 4:31, 5:32, 6:33, 1:36, 2:37, 3:38, 0:41,

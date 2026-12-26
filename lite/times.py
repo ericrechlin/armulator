@@ -25,6 +25,10 @@ MODELS = {
     "17b": ["hp17b", "hp35s/core", "hp35s/tools/firmware.py", "hp30b/tools", *FONTS,
             "prime/faces/tools/symbols.py", ":(exclude)hp17b/pack.py", ":(exclude)hp17b/README.txt"],
 }
+for model in ("300s", "300splus"):
+    MODELS[model] = ["hp300s/core", "hp300s/page", "hp300s/build.py", "hp300s/NOTICE",
+                     f"hp300s/faces/{model}.face", f"hp300s/tools/gen_face_{model}.py",
+                     "hp30b/tools/gen_face.py", "prime/faces/tools/symbols.py", *FONTS]
 
 
 def newest(*paths, root=ROOT):

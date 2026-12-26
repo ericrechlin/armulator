@@ -14,10 +14,7 @@ import times
 def package(model):
     name = f"{model}.html"
     readme = "readme-plus.txt" if model == "300splus" else "readme.txt"
-    updated = times.newest(*times.SHARED, *times.FONTS, "hp300s/core", "hp300s/page",
-                           "hp300s/build.py", "hp300s/NOTICE", f"hp300s/faces/{model}.face",
-                           f"hp300s/tools/gen_face_{model}.py", "hp30b/tools/gen_face.py",
-                           "prime/faces/tools/symbols.py")
+    updated = times.page(model)
     files = {
         name: ((pack.OUT / name).read_bytes(), updated),
         "README.txt": ((HERE / readme).read_bytes(), times.newest("hp300s/" + readme)),

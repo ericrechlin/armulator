@@ -609,7 +609,7 @@
   // ------------------------------------------------------------ reset, messages
 
   // Only these can be reset with their memory kept; the others can only start from empty memory.
-  const SOFT_RESET = ["prime", "39gii", "35s", "33s", "10bii", "17b"];
+  const SOFT_RESET = ["prime", "39gii", "35s", "33s", "10bii", "17b", "300s", "300splus"];
 
   function setupReset() {
     const soft = SOFT_RESET.includes(id);
@@ -642,6 +642,10 @@
     // The Prime and 39gII cores count the instructions they run; the others keep time only.
     if (ex?.prime_instructions) sample = { now, done: Number(ex.prime_instructions() - ex.prime_idle_steps()) };
     else if (core?.core39_executed) sample = { now, done: Number(core.core39_executed()) };
+    else if (model.timing) {
+      if (calc !== last?.calc) last = null;
+      sample = { now, calc, ...model.timing(calc) };
+    }
     else if (id === "17b") {
       // The shared processor exports core35s_time, but there is no 35s
       // machine here. Count the cycles the 17bII+ runs between samples.

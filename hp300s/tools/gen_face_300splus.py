@@ -59,6 +59,9 @@ def case(f):
     f.shade(6, 6, 234, 16, "#adadb10e", "#adadb100", 12)
     f.shade(6, 454, 234, 19, "#16141900", "#1614195e", 13)
 
+
+
+def header(f):
     # Recessed solar window and the four very dark solar cells.
     f.shade(30, 23.4, 117, 36.7, "#67636a", "#111014", 3.3)
     f.fill(30.8, 24.2, 115.4, 35.1, "#0a090c", 2.8)
@@ -256,28 +259,48 @@ def arrows(f):
         yield f"key {code} {f.box(cx-w/2,cy-h/2,w,h)} cover {f.box(cx-13,cy-13,26,27)} travel {f.n(.95)}"
 
 
-def face():
+def face(wide=False):
     f = G.Face(SCALE)
-    crop, moves = G.compact_view((220, 376), SCALE, {
-        "plate": (-WIDTH, 0), "screen": (-13, -68), "keys": (-13, -85)}, ["case"])
-    head = ["face 1", "# HP 300s+", f"size {WIDTH*SCALE} {HEIGHT*SCALE}",
+    width, height = (462, 284) if wide else (WIDTH, HEIGHT)
+    compact = (436, 196) if wide else (220, 376)
+    move = {"plate": (-width, 0), "screen": (-13, -68), "keys": (-13, -85)}
+    # Keep the four arrows and three rows under the LCD. The other
+    # six rows use exactly the same caps and printing on the right.
+    right = (38, 78, 123, 165, 207, 249)
+    if wide:
+        for i, y in enumerate((20, 48, 80, 113, 146, 179)):
+            move[f"row{i}"] = (-13, y - right[i])
+    crop, moves = G.compact_view(compact, SCALE, move, ["case"])
+    head = ["face 1", "# HP 300s+", f"size {width*SCALE} {height*SCALE}",
             "aspect free", "background #00000000", crop]
     head += [f'font {style.lower()} "PrimeJost-{style}.ttf"' for style in ("Regular", "Medium", "Bold")]
     head.extend(["compact-group screen", f"display {f.box(*GLASS)} {PAPER} {INK}",
                  "matrix 580 230", "compact-group keys"])
     f.group("case")
+    if wide:
+        f.place = G.sliced(((27, 27), (WIDTH-27, width-27)), ((32, 32), (HEIGHT-32, height-32)))
     case(f)
+    f.place = None
+    header(f)
     f.group("plate")
-    f.fill(WIDTH, 0, 220, 376, PLATE, 6.5)
+    f.fill(width, 0, *compact, PLATE, 6.5)
     f.group("screen")
     window(f)
     f.group("keys")
     code = 0
-    for y, row in ROWS:
+    for j, (y, row) in enumerate(ROWS):
+        if wide and j >= 3:
+            f.place = G.moved(216, right[j-3] - y)
+            f.group(f"row{j-3}", head)
+            f.group(f"row{j-3}")
         for i, value in enumerate(row):
             x = 38+42.6*i if len(row) == 5 else 33.6+35.55*i
             head.append(key(f, code, x, y, value))
             code += 1
+    if wide:
+        f.place = None
+        f.group("keys", head)
+        f.group("keys")
     head.extend(arrows(f))
     return G.joined("\n".join(head + f.lines + moves) + "\n")
 

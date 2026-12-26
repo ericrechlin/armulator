@@ -21,9 +21,10 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "site/tests"))
 from served import site  # noqa: E402
-from site_test import FAILURES, MODELS, Calculator, built_models, check, prime, graphing39, shows  # noqa: E402
+from site_test import FAILURES, MODELS, Calculator, built_models, check, prime, graphing39, learn_five, shows  # noqa: E402
 
-FOLDERS = {"10bii": "hp10bii", "35s": "hp35s", "33s": "hp33s", "30b": "hp30b", "20b": "hp30b", "17b": "hp17b"}
+FOLDERS = {"10bii": "hp10bii", "35s": "hp35s", "33s": "hp33s", "30b": "hp30b", "20b": "hp30b", "17b": "hp17b",
+           "300s": "hp300s", "300splus": "hp300s"}
 MATRIX = {"10bii": (-105, -64), "35s": (67, 67 + 55), "33s": (67, 67 + 65)}   # where a saved state has the keys, one byte each
 SIDE_BY_SIDE = 4
 # 123 is typed, the page left with the 3; then the rest, which makes 5. Without the 3 it makes -106, and MISSING then 5.
@@ -32,12 +33,19 @@ REST = {"35s": ("Enter", "1", "1", "8", "-"), "33s": ("-", "1", "1", "8", "Enter
 MISSING = {"35s": ("1", "1", "1", "+"), "10bii": ("+", "1", "1", "1", "=")}
 MISSING |= dict.fromkeys(("33s", "39gii", "prime"), ("+", "1", "1", "1", "Enter"))
 MISSING["17b"] = MISSING["10bii"]
+for model in ("300s", "300splus"):
+    REST[model], MISSING[model] = REST["10bii"], MISSING["10bii"]
 
 
 def constant(model, name):
     text = (ROOT / FOLDERS[model] / "page/keys.js").read_text(encoding="utf-8")
     found = re.search(rf"(?:const |, ){name} = (\w+)[;,]", text)[1]
     return int(found) if found.isdigit() else constant(model, found)
+
+
+def off_key(model):
+    # SHIFT AC switches off the 300s models. ON wakes them.
+    return constant(model, "AC_KEY" if model in ("300s", "300splus") else "ON_KEY")
 
 
 class Leaver(Calculator):
@@ -136,6 +144,8 @@ async def prepare(calc, model):
         await prime(calc)
     elif model == "39gii":
         await graphing39(calc)
+    elif model in ("300s", "300splus"):
+        await learn_five(calc)
     elif model == "10bii":
         await calc.keys("5", "=")
         calc.five = await calc.js("lite.display().cells")
@@ -216,7 +226,7 @@ async def stored_number(calc, model):
 
 
 async def the_on_key(browser, address, model):
-    """ON as the last key: on a calculator that is on, one that it switches off, and one that it wakes."""
+    """Leave the page on the last key of a power operation."""
     calc = await new(browser, address, model)
     await prepare(calc, model)
     shift, on = constant(model, "SHIFT_KEY"), constant(model, "ON_KEY")
@@ -231,14 +241,15 @@ async def the_on_key(browser, address, model):
         if off:
             await calc.click(shift)
             await asyncio.sleep(1)
-        await calc.leave_with(on)
+        last = off_key(model) if off else on
+        await calc.leave_with(last)
         await asyncio.sleep(2)
         if model in MATRIX:
             found = await calc.down(model)
-            check(f"{model}: ON {name}: no key is down after loading", not found, str(found))
-        # ON itself may have come too late to be read: then it does the same when it is pressed again.
+            check(f"{model}: key {last} {name}: no key is down after loading", not found, str(found))
+        # The last press itself may have come too late to be read: then it does the same when it is pressed again.
         done = await calc.js("lite.off()") == off
-        print(f"      {model}: ON {name}: {'done' if done else 'too late, once more'}", flush=True)
+        print(f"      {model}: key {last} {name}: {'done' if done else 'too late, once more'}", flush=True)
         if off and not done and financial:
             await still_on(calc, model, before)
         for _ in range(1 if financial else 3):
@@ -247,9 +258,9 @@ async def the_on_key(browser, address, model):
             if off:
                 await calc.click(shift)
                 await asyncio.sleep(1)
-            await calc.click(on)
+            await calc.click(last)
             await asyncio.sleep(3)
-        check(f"{model}: ON {name}: it can be {'off' if off else 'on'}", await calc.js("lite.off()") == off)
+        check(f"{model}: key {last} {name}: it can be {'off' if off else 'on'}", await calc.js("lite.off()") == off)
     if financial:
         await press(calc, on)
         await stored_number(calc, model)

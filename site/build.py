@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Build build/site/: one web page with every calculator, to be served over HTTP.
 
-    python3 build.py site [--models 30b,35s,...] [--rom33s FILE] [--rom17b FILE] [--no-firmware]
+    python3 build.py site [--models 30b,35s,...] [--rom33s FILE] [--rom17b FILE]
+                          [--rom300s FILE] [--rom300splus FILE] [--no-firmware]
 
 Each calculator is built as its Lite page is (the same core, face, scripts and
 firmware fetch) and packed into build/site/models/<model>-<sum>.json, which the
@@ -10,10 +11,10 @@ page loads only when that calculator is chosen. The sum of a file's bytes is in
 its name, as in site-<sum>.js: a page that a browser kept from an earlier
 version never gets a file of this one, nor this page one of the earlier. The Prime needs HP's files first
 (prime/tools/fetch-hp-files.py). --rom33s takes your copy of the 33s's firmware
-instead of fetching it. Supply --rom17b to include the 17bII+.
+instead of fetching it. The 17bII+, SmartCalc 300s and 300s+ each need a
+separately supplied firmware file to be included.
 
---no-firmware builds the pages that ask for a firmware file instead (the Prime
-and 17bII+ have no such form).
+--no-firmware builds only the pages that can ask for a firmware file.
 """
 import argparse
 import hashlib
@@ -37,6 +38,8 @@ MODELS = [
     ("39gii", "Graphing", "HP 39gII", "HP 39gII Graphing Calculator", "hp39gii", [], ["--no-firmware"]),
     ("35s", "Scientific", "HP 35s", "HP 35s Scientific Calculator", "hp35s", [], ["--no-firmware"]),
     ("33s", "Scientific", "HP 33s", "HP 33s Scientific Calculator", "hp35s", ["--model", "33s"], ["--no-firmware"]),
+    ("300s", "Scientific", "HP 300s", "HP SmartCalc 300s Scientific Calculator", "hp300s", [], None),
+    ("300splus", "Scientific", "HP 300s+", "HP 300s+ Scientific Calculator", "hp300s", ["--model", "300splus"], None),
     ("30b", "Financial", "HP 30b", "HP 30b Business Professional", "hp30b", [], ["--no-rom"]),
     ("20b", "Financial", "HP 20b", "HP 20b Business Consultant", "hp30b", ["--model", "20b"], ["--no-rom"]),
     ("17b", "Financial", "HP 17bII+", "HP 17bII+ Financial Calculator", "hp17b", [], None),
@@ -77,12 +80,15 @@ def main():
     parser.add_argument("--models", help="only these, separated by commas")
     parser.add_argument("--no-firmware", action="store_true")
     parser.add_argument("--rom33s", type=Path, help="the 33s firmware, as hp35s/build.py takes it")
-    parser.add_argument("--rom17b", type=Path, help="include the 17bII+ with your copy of its firmware")
+    for name, title in pack.OPTIONAL.items():
+        parser.add_argument("--rom" + name, type=Path, help=f"include the {title} with your copy of its firmware")
     arguments = parser.parse_args()
+    roms = {m: getattr(arguments, "rom" + m) for m in pack.OPTIONAL}
     wanted = arguments.models.split(",") if arguments.models else [
-        model[0] for model in MODELS if model[0] != "17b" or arguments.rom17b]
-    if "17b" in wanted and (arguments.no_firmware or not arguments.rom17b):
-        parser.error("the 17bII+ needs --rom17b FILE with firmware included")
+        model[0] for model in MODELS if model[0] not in roms or roms[model[0]]]
+    for name in wanted:
+        if name in roms and (arguments.no_firmware or not roms[name]):
+            parser.error(f"the {pack.OPTIONAL[name]} needs --rom{name} FILE with firmware included")
     unknown = set(wanted) - {model[0] for model in MODELS}
     if unknown:
         sys.exit(f"Unknown model: {', '.join(sorted(unknown))}")
@@ -97,8 +103,8 @@ def main():
         given = extra + (without if arguments.no_firmware else [])
         if name == "33s" and arguments.rom33s and not arguments.no_firmware:
             given = extra + ["--firmware", str(arguments.rom33s.resolve())]
-        if name == "17b":
-            given = ["--rom", str(arguments.rom17b.resolve())]
+        if name in roms:
+            given = extra + ["--rom", str(roms[name].resolve())]
         lite.run(sys.executable, SITE / "capture.py", out / "models" / f"{name}.json", ROOT / folder / "build.py", *given)
         file = named(out / "models" / f"{name}.json")
         listed.append({"id": name, "group": group, "short": short, "full": full,
