@@ -138,12 +138,11 @@ function createModel(host) {
     $("paste").setAttribute("aria-pressed", "true");
     page.releaseAll();
     let drawn = performance.now(), why = "";
-    /** Run until the key sent has been read and dealt with; the page gets its turn meanwhile. */
-    const send = async code => {
-      // A full core silently drops a key. Keep the earlier keystrokes ahead of
-      // this one, including those that have not fitted in the core yet.
+    // The core silently drops a key when full. Wait until it has read the
+    // earlier keys, including any Shift or Alpha that changes what comes next.
+    const caughtUp = async () => {
       const started = performance.now();
-      while (calc.pending.length || core.core39_queued() >= CORE_QUEUE) {
+      while (calc.pending.length || core.core39_queued()) {
         if (state.stopped || !calc.alive) return false;
         if (performance.now() - started >= 120000) {
           why = "The calculator did not take the waiting keys.";
@@ -153,12 +152,14 @@ function createModel(host) {
         core.core39_run_ticks(1);
         await breathe();
       }
+      return true;
+    };
+    /** Run until the key sent has been read and dealt with; the page gets its turn meanwhile. */
+    const send = async code => {
+      if (!await caughtUp()) return false;
       core.core39_key(code);
       page.changed();  // typed, as by hand: saved soon after the last key
-      for (let ticks = 0; core.core39_queued() && ticks < 3000 && !state.stopped; ticks++) {
-        core.core39_run_ticks(1);
-        await breathe();
-      }
+      if (!await caughtUp()) return false;
       core.core39_run_ticks(1);
       await breathe();
       return true;
@@ -212,7 +213,7 @@ function createModel(host) {
       return refusal(core);
     };
     try {
-      await clear();
+      if (await caughtUp()) await clear();
       const { keys, left } = planPaste(text);
       let done = 0, told = 0;
       for (const code of keys) {
