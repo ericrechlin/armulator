@@ -112,10 +112,12 @@ def label(f, cx, cy, size, value, color, bg):
         f.fill(cx + 4, cy - 6, 4, 9, color)
         G.triangle(f, cx + 6, cy + 4, 10, 6, color, "down")
     elif value == "x<>y":
-        G.symbol(f, G.S.X, cx - 14, cy, 11, color, bg)
-        G.symbol(f, G.S.Y, cx + 14, cy + 2, 14, color, bg)
-        for dy, sign in [(-3, 1), (3, -1)]:
-            G.block_arrow(f, color, cx - 6 * sign, cx + 6 * sign, cy + dy, 4, 2, 6)
+        G.symbol(f, G.S.X, cx - 17, cy, 11, color, bg)
+        G.symbol(f, G.S.Y, cx + 17, cy + 1, 14, color, bg)
+        # The upper > and lower < on the blue front have no shafts.
+        for dy, sign in [(-3.4, 1), (3.4, -1)]:
+            outline = [(-5, -3.3), (5, -.85), (5, .85), (-5, 3.3), (-5, 1.45), (.6, 0), (-5, -1.45)]
+            f.polygon(color, *((cx+sign*dx, cy+dy+row) for dx, row in outline))
     else:
         G.legend(f, cx, cy, size, color, value, bg)
 
@@ -141,7 +143,8 @@ def draw_key(f, code, box, primary, front):
         front_y = y + h - band / 2 + state * .75 * u
         f.yscale, f.ycentre = (1.095 if state else None), front_y
         if primary == "shift":
-            f.shade(x + w * .12, front_y - h * .12, w * .76, h * .24, *PALETTE["bar"], radius=3*u)
+            # Leave a narrow black rim around the blue bar on the front of the key.
+            f.shade(x + w * .07, front_y - h * .125, w * .86, h * .25, *PALETTE["bar"], radius=3*u)
         elif front:
             label(f, cx, front_y, 18.5, front, PALETTE["blue"], c["front"])
         f.yscale = f.ycentre = None
