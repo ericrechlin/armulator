@@ -50,17 +50,27 @@ PALETTE = G.MODELS["30b"]
 BRUSH = " texture brushed 90 9 1 17 phase shared"
 
 
-def case(f):
-    # The metal starts 17 units below the top of the case and stops 20
-    # short of the bottom. The black shell shows between the rails too.
-    top_edge, bottom_edge = 17, 1288
-    f.shade(0, 0, 704, 1308, "#151517", "#252427", 34, " texture grain 9 4 57")
-    f.shade(0, 0, 704, 68, "#3c3938", "#151517", 34, " texture grain 8 4 57")
-    f.shade(0, 1240, 704, 68, "#252427", "#454143", 34, " texture grain 8 4 57")
-    for x in (0, 632):
-        f.across(x + 3, 16, 66, 1276, "#424041", "#111012", 28, " texture grain 10 4 53")
-        f.across(x + 5, 33, 10, 1244, "#ffffff22", "#ffffff00", 5)
-    f.shade(23, top_edge, 658, bottom_edge - top_edge, "#4a5055", "#888991", 18, BRUSH)
+# The sides are slightly curved, as measured on the photograph with its tilt of
+# 0.27 degrees removed: widest at half height and 10 units further in at each
+# end, a parabola to within half a unit. The metal runs beside them, 22.5 units
+# in above the step and 26.8 below it. The ends and the step are straight.
+BOW = 10
+RAIL = (22.5, 26.8)
+FOLD = (378, 410)               # where the metal's sides turn in below the step
+CORNER = 34
+# The rails' light, as (how far in from the outline, the paint from there on).
+LIGHT = (((3, "#424041"), (5, "#ffffff1c"), (8, "#0000001a"), (11, "#0000001a"), (14, "#0000001a"), (18, "#0000001f")),
+         ((3, "#131214"), (9, "#ffffff05"), (16, "#ffffff05")))
+METAL = (17, 20)                # from the top and from the bottom of the case
+
+
+def case(f, wide=False):
+    """The metal is a straight sheet, a little too wide. The curved black shell
+    over it trims its sides, and the outline is cut out of everything last."""
+    top_edge, bottom_edge = METAL[0], SIZE[1] - METAL[1]
+    left, across = 22, SIZE[0] - 44
+    # Opaque under all the edges, so that only the outline is translucent.
+    f.fill(0, 0, *SIZE, "#1d1d1f")
     # A single brushed sheet folds under at the ends. The step casts a
     # short shadow above the soft keys. These stops follow the photograph.
     bands = [(top_edge, "#393c40"), (37, "#555b61"), (49, "#e9e9ea"), (100, "#e0e2e3"),
@@ -70,18 +80,77 @@ def case(f):
              (1261, "#686c77"), (1274, "#d2d5db"), (bottom_edge, "#c3c6cd")]
     # Let the next band cover the antialiased lower edge at fractional zoom.
     for (top, color), (bottom, under) in zip(bands, bands[1:]):
-        f.shade(24, top, 656, min(bottom_edge, bottom + 3) - top, color, under, clauses=BRUSH)
-    f.across(24, 18, 260, 1256, "#ffffff36", "#ffffff00")
-    f.across(420, 18, 260, 1256, "#10141a00", "#10141a19")
-    f.across(24, top_edge, 16, bottom_edge - top_edge, "#13151870", "#13151800")
-    f.across(664, top_edge, 16, bottom_edge - top_edge, "#13151800", "#13151870")
-    f.shade(25, 398, 654, 2, "#f9fbfc80", "#ffffffca")
-    f.shade(25, 400, 654, 11, "#08090b4f", "#08090b00")
-    # Round the four corners where the metal curls under the black rails.
-    for x, dx in ((24, 1), (680, -1)):
-        for y, dy in ((top_edge, 1), (bottom_edge, -1)):
-            f.path("#18171a", [("M", x, y), ("L", x + 18 * dx, y),
-                               ("Q", x, y, x, y + 18 * dy), ("L", x, y)])
+        f.shade(left, top, across, min(bottom_edge, bottom + 3) - top, color, under, clauses=BRUSH)
+    f.across(left, 18, 262, 1256, "#ffffff36", "#ffffff00")
+    f.across(420, 18, 262, 1256, "#10141a00", "#10141a19")
+    f.shade(left, 398, across, 2, "#f9fbfc80", "#ffffffca")
+    f.shade(left, 400, across, 11, "#08090b4f", "#08090b00")
+    f.place = None
+    shell(f, *(SIZE[::-1] if wide else SIZE))
+
+
+def side(height, inset, metal=False):
+    """How far in a line beside the outline is at y: `inset` from the outline
+    or, with `metal`, from the edge of the metal."""
+    # The landscape's sides have the same shape, smaller, and no bend at the
+    # step: at that height it would only be a jitter in the edge.
+    bow, (above, below) = BOW * height / SIZE[1], RAIL if height == SIZE[1] else (24, 24)
+
+    def x(y):
+        t = min(1, max(0, (y - FOLD[0]) / (FOLD[1] - FOLD[0])))
+        rail = above + (below - above) * t * t * (3 - 2 * t) if metal else 0
+        return bow * (2 * y / height - 1) ** 2 + rail + inset
+    return x
+
+
+def down(x, top, bottom, metal=False):
+    """The line x(y) from top to bottom, without its first point."""
+    stops = [top, *(FOLD if metal else ()), bottom]
+    return [G.bow(a, b, x) for a, b in zip(stops, stops[1:])]
+
+
+def rounded(x, top, bottom, radius):
+    """The line x(y) from top to bottom with its two ends rounded inwards."""
+    a, b, k = top + radius, bottom - radius, .4477 * radius
+    return [("M", x(top) + radius, top), ("C", x(top) + k, top, x(top + k), top + k, x(a), a), *down(x, a, b),
+            ("C", x(bottom - k), bottom - k, x(bottom) + k, bottom, x(bottom) + radius, bottom)]
+
+
+def shell(f, width, height):
+    top, bottom, grain = METAL[0], height - METAL[1], " texture grain 9 4 57"
+    edge = side(height, 0, metal=True)
+    wing = min(edge(top + 51), edge(bottom - 48)) - 1
+
+    def draw(mirror, color, commands):
+        f.path(color, [(c, *[width - n if mirror and i % 2 == 0 else n for i, n in enumerate(v)]) for c, *v in commands])
+
+    for mirror in (False, True):
+        # The metal turns away from the light along its sides. The strips all
+        # begin under the shell, so each has only its inner edge.
+        for step in range(8):
+            inner = side(height, 16 * (step + .5) / 8, metal=True)
+            draw(mirror, "#1315180e", [("M", 21, top), ("L", inner(top), top), *down(inner, top, bottom, True), ("L", 21, bottom)])
+        # Its corners curl under the black rails.
+        for y, way in ((top, 1), (bottom, -1)):
+            draw(mirror, "#18171a", [("M", edge(y) - 2, y), ("L", edge(y) + 18, y),
+                                     ("Q", edge(y), y, edge(y + 18 * way), y + 18 * way), ("L", edge(y) - 2, y + 18 * way)])
+        draw(mirror, "#1d1d1f", [("M", 0, 0), ("L", edge(0), 0), *down(edge, 0, height, True), ("L", 0, height)])
+        for y, h, light, dark in ((top, 51, "#32302f", "#1d1d1f"), (bottom - 48, 48, "#1d1d1f", "#3c393b")):
+            f.shade(width - wing if mirror else 0, y, wing, h, light, dark)
+    f.shade(0, 0, width, top, "#3c3938", "#32302f", clauses=grain)
+    f.shade(0, bottom, width, METAL[1], "#3c393b", "#454143", clauses=grain)
+    # The rails beside the metal: each is one grained shape, with the light
+    # along it in plain translucent strips.
+    hem = G.backwards([("M", edge(top) - 1, top), *down(side(height, -1, metal=True), top, bottom, True)])
+    for mirror, tones in enumerate(LIGHT):
+        for inset, paint in tones:
+            clause = " texture grain 10 4 53" if inset == 3 else ""
+            draw(mirror, paint + clause, [*rounded(side(height, inset), top, bottom, 31 - inset), ("L", *hem[0][1:]), *hem[1:]])
+    # What is outside the outline is taken away again: there the page shows.
+    outline = rounded(side(height, 0), 0, height, CORNER)
+    for mirror in (False, True):
+        draw(mirror, "letterbox", [("M", -2, -2), ("L", outline[0][1], -2), ("L", *outline[0][1:]),
+                                   *outline[1:], ("L", outline[0][1], height + 2), ("L", -2, height + 2)])
 
 
 def title(f):
@@ -197,8 +266,7 @@ def face(wide=False):
     f.group("case")
     if wide:
         f.place = G.sliced(((70, 70), (634, width - 70)), ((419, 419), (1230, height - 78)))
-    case(f)
-    f.place = None
+    case(f, wide)
     f.group("compact-plate")
     f.shade(park, 0, *compact, "#dfe1e4", "#838893", clauses=BRUSH)
     f.group("title")
