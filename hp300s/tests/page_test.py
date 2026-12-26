@@ -34,6 +34,21 @@ def clearance(tab):
     }""")
 
 
+def square(tab, plus):
+    """Compact fills its rectangle with the plate, out to all four corners."""
+    corners, clear = tab.evaluate("""() => {
+        const face = document.querySelector('#face'), w = face.width, h = face.height;
+        const data = face.getContext('2d').getImageData(0, 0, w, h).data;
+        let clear = 0;
+        for (let y=0; y<h; ++y) for (let x=0; x<w; ++x)
+            if (data[4*(y*w+x)+3] !== 255) ++clear;
+        return [[[0,0], [w-1,0], [0,h-1], [w-1,h-1]].map(([x,y]) =>
+            Array.from(data.slice(4*(y*w+x), 4*(y*w+x)+4))), clear];
+    }""")
+    print("Compact corners", corners, "pixels not opaque", clear, flush=True)
+    return clear == 0 and corners == [[36, 36, 41, 255] if plus else [0, 39, 108, 255]] * 4
+
+
 def cap_bounds(page, code):
     """Measure the white legend in the rendered key, in face pixels."""
     return page.evaluate("""code => {
@@ -420,6 +435,7 @@ def test(engine, url, shots, work, model, other):
                 page.click("#compact-button")
                 page.wait_for_timeout(300)
                 view("compact")
+                check("Compact has square corners", square(page, plus))
             check(f"SET UP and pad clear the display, compact={compact}", clearance(page))
             # A real pointer event must reach each key, including the pad.
             coords = page.evaluate("""() => {

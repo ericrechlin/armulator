@@ -279,7 +279,7 @@ def face(wide=False):
     f.place = None
     header(f)
     f.group("plate")
-    f.fill(width, 0, *compact, "#00276c", 13)
+    f.fill(width, 0, *compact, "#00276c")
     f.group("screen")
     f.shade(53, 127, 324, 134, "#08183c", "#1976bc", 7)
     f.shade(54, 128, 322, 131, "#071429", "#252f39", 6)

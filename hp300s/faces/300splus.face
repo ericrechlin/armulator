@@ -86,7 +86,7 @@ path #242429 M 978.66 316.9 L 1016.24 213.56 L 1050.69 213.56 L 1055.39 216.17 L
 path #f8f9fd M 1016.24 260.53 L 1029.29 224 L 1038.16 224 L 1025.11 260.53
 text 128.4 383.19 57.45 #f8f9fd left medium "HP 300s+ Scientific Calculator"
 compact-group plate
-rect 1284 0 1148.29 2009.41 radius 33.93 fill #242429
+rect 1284 0 1148.29 2009.41 fill #242429
 compact-group screen
 rect 127.88 413.47 1020.41 420.69 radius 11.48 gradient #899698 #0a0b0f
 rect 130.49 417.64 1015.2 412.34 radius 10.44 gradient #1c3137 #0f1014

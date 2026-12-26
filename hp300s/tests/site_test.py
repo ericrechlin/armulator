@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT / "site/tests")]
-from page_test import clearance, until  # noqa: E402
+from page_test import clearance, square, until  # noqa: E402
 from served import site  # noqa: E402
 
 NAMES = {"300s": "HP SmartCalc 300s", "300splus": "HP 300s+"}
@@ -142,6 +142,7 @@ def exercise(browser, url, models, lite, dest):
                     page.click("#" + button)
                     page.wait_for_timeout(400)
                 assert clearance(page) and glass()[:96] == digit
+                assert label != "wide-compact" or square(page, plus)
                 assert page.evaluate("document.querySelector('#stage').offsetWidth > document.querySelector('#stage').offsetHeight") == (label != "portrait")
                 page.screenshot(path=dest / (model + "-" + label + ".png"))
             page.click("#about-link")

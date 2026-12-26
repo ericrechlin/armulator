@@ -297,7 +297,7 @@ def face(wide=False):
     header(f)
     f.group("plate")
     f.place = None
-    f.fill(width, 0, *compact, PLATE, 6.5)
+    f.fill(width, 0, *compact, PLATE)
     f.group("screen")
     f.place = G.moved(0, header_offset)
     head.extend(["compact-group screen", f"display {f.box(*GLASS)} {PAPER} {INK}",
