@@ -25,8 +25,9 @@ belongs to the address: put a new version in the same place.
 If the HP 17bII+ is in the list, its address ends in #17biiplus. Rotate
 turns it sideways. F1 through F6 press the menu keys. See Keyboard labels
 for the other keys. Paste accepts arithmetic such as 3.5*2=. Press F11 to
-print the calculator line. Open Printer and use Save Text before leaving
-the page. In Settings you can mute beeps and save and open .17bstate files
+print the calculator line. Printer shows the HP 82240B. Use Save PNG or
+Save text to keep the roll before changing models or leaving the page.
+In Settings you can mute beeps and save and open .17bstate files
 shared with the 17bII+ Lite page.
 
 Look under Scientific for the HP SmartCalc 300s (#300s) and HP 300s+

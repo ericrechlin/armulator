@@ -27,6 +27,12 @@ def main():
         assemble(**given)
         page = lite.read(lite.OUT / f"{given.get('output') or given['name']}.html")
         payload, private = lite.payload_of(page), lite.private_text()
+        if given["name"] == "17b":
+            # The printer belongs only to the web site. Keep the standalone
+            # page, its assets and its licenses exactly as assembled above.
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from printer import attach
+            attach(lite, given, payload["files"], private)
         for path in lite.landscape(given["faces"]):
             if private.search(path.read_bytes()):
                 sys.exit(f"Private text in {path.name}")
