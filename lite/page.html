@@ -74,7 +74,7 @@
   main { grid-area: 2 / 1; display: grid; place-items: center; overflow: hidden; min-width: 0; position: relative }
   canvas { display: block; touch-action: pinch-zoom; outline: none }
   main canvas { position: relative }
-  canvas:focus-visible:not(.pointer-focus) { outline: 2px solid var(--focus); outline-offset: -2px }
+  #face.tab-focus:focus { outline: 2px solid var(--focus); outline-offset: -2px }
   dialog { width: min(34rem, calc(100vw - 3rem)); max-height: 83dvh; overflow: auto; border: 1px solid var(--border);
     border-radius: .4rem; background: var(--panel); color: inherit; padding: 1rem }
   dialog::backdrop { background: #0009 }

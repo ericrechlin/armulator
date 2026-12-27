@@ -13,6 +13,8 @@ The calculators, settings and files saved with version 1.0 open in this one.
 ### All calculators
 
 * Tapping a key in Chrome on a phone no longer makes the whole calculator flash.
+* The calculator shows a focus outline only when you reach it with Tab or Shift+Tab.
+  Switching back to the window leaves the outline off.
 * On phones that support vibration, touching a key gives a short vibration.
 * In Lite on a phone, the full Speed setting fits in Settings on the 35s, 33s and 10bII+.
 * Open State in Settings asks before it replaces a calculator you have used, as a dropped file did already.
