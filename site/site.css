@@ -6,8 +6,10 @@
                env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     }
     #expand-header { margin: env(safe-area-inset-top, 0px) 0 0 env(safe-area-inset-left, 0px) }
-    #status { bottom: calc(.35rem + env(safe-area-inset-bottom, 0px)) }
   }
+  /* Use the space inside the safe area, below the calculator and all open panels. */
+  .site #status { position: static; flex: none; box-sizing: border-box; margin: 0 .5rem .35rem;
+    max-height: min(8rem, 25dvh); overflow: auto; overflow-wrap: anywhere; z-index: auto }
   .site header { flex: none }
   .site header .toolbar { flex-wrap: nowrap }
   #model-buttons { display: contents }
@@ -82,6 +84,8 @@
   #settings-status:empty { min-height: 0; margin: .65rem 0 }
   @media (max-width: 719px) {
     #workspace { flex-direction: column }
+    /* The roll extends below this viewport. Leave messages above the workspace. */
+    #workspace:has(#panels > [data-panel=printer]) { order: 1 }
     .site main { flex: 1 1 0 }
     #panels { flex-direction: column; flex: 0 1 55%; overflow: auto }
     #panels > aside { flex: none; width: 100% !important; max-height: 100%; border-left: 0; border-top: 1px solid var(--border) }

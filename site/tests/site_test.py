@@ -325,6 +325,14 @@ async def chrome_test(browser, address, root, models, shots, engine):
           .every(e => e === e.parentElement.firstChild)"""))
     check("buttons are in sentence case", all(text in said for text in ("Load another", "Save state as", "Open state")), said)
     check("the speed is shown", await calc.until("mips.textContent.includes('real time')", 10))
+    check("a long message leaves the keys and Settings clear", await calc.js("""(() => {
+        const line = document.getElementById('status'), old = line.textContent;
+        line.textContent = 'The calculator could not be saved. '.repeat(24);
+        const r = line.getBoundingClientRect();
+        const bottom = document.getElementById('workspace').getBoundingClientRect().bottom;
+        line.textContent = old;
+        return r.height > 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top >= bottom;
+    })()"""))
     await page.click("#settings-link")
     check("the settings button shuts its panel", await calc.js("panels.children.length === 0"))
 
@@ -649,10 +657,19 @@ async def panel_on_a_small_phone_on_its_side(engine, address):
     calc = await Calculator(context, address).open("30b")
     page = calc.page
     face = "(() => { const r = document.getElementById('stage').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()"
+    # Compare sizes with the same space available, without the greeting or the small-label warning.
+    await calc.js("document.getElementById('status').click()")
+    await asyncio.sleep(.3)
     before = await calc.js(face)
     await page.click("#settings-link")
     await page.click("#keys-button")
     await asyncio.sleep(1)
+    check("568x320: the label warning leaves the calculator and panels clear", await calc.js("""(() => {
+        const box = document.getElementById("status").getBoundingClientRect();
+        return box.height > 0 && box.bottom <= innerHeight && box.top >= workspace.getBoundingClientRect().bottom;
+    })()"""))
+    await calc.js("document.getElementById('status').click()")
+    await asyncio.sleep(.3)
     after = await calc.js(face)
     check("568x320: the calculator still fits beside Settings", after == before and
           await calc.js("scroller.getBoundingClientRect().right <= panels.getBoundingClientRect().left + 1"),
