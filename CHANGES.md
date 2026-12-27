@@ -26,6 +26,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
 
 ### Web site
 
+* If another tab saved first, changing models asks before discarding your work. Cancel lets you save it to a file.
 * A browser never mixes the files of two versions.
 * Opened as a file instead of from a server, the site says what it needs. Before, Chrome and
   Edge went on loading for ever.

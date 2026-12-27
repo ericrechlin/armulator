@@ -63,7 +63,17 @@
     if (next === entry) { nameHere(); return; }
     leaving = true;
     // What was typed last is stored before the page goes.
-    for (let i = 0; i < 40 && hooks()?.unsaved(); i++) await new Promise(done => setTimeout(done, 100));
+    for (let i = 0; i < 40 && hooks()?.unsaved() && !hooks().saveBlocked(); i++)
+      await new Promise(done => setTimeout(done, 100));
+    // The last save can discover a change in another tab while we wait.
+    if (hooks()?.saveBlocked() && !confirm("Changes in this tab could not be saved. Discard them and switch calculators? " +
+        "Cancel to stay here and use Save State As in Settings.")) {
+      list.value = id;
+      showName();
+      nameHere();
+      leaving = false;
+      return;
+    }
     location.reload();
   });
   const showName = () => { $("model-short").textContent = listed(list.value).short; };

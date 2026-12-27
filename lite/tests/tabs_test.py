@@ -211,6 +211,65 @@ async def one(browser, address, name):
         await context.close()
 
 
+async def switch_model(browser, address):
+    """A tab must not lose its work when the last save before a model change is refused."""
+    async with await browser.new_context(accept_downloads=True) as context:
+        first = await Tab().open(context, address)
+        check("site without locks", await first.page.evaluate("!navigator.locks"))
+        await first.page.evaluate("lite.press(15)")  # dismiss the icon, then accept the language
+        await asyncio.sleep(1)
+        await first.page.evaluate("lite.press(50)")
+        await asyncio.sleep(2)
+        await first.page.evaluate("lite.press(46)")
+        start = await first.saved(None)
+        second = await Tab().open(context, address)
+        await first.type("111")
+        saved = await first.saved(start)
+        check("the first tab saved 111", saved is not None)
+        entry = "lite.pixels().slice(95 * 256, 111 * 256)"
+        a = await first.page.evaluate(entry)
+        page = second.page
+        await page.evaluate("""() => {
+            window.questions = [];
+            window.confirm = text => { questions.push(text); return false; };
+        }""")
+        await second.type("222")
+        await page.select_option("#model", "35s")
+        for _ in range(65):
+            await asyncio.sleep(.1)
+            if await page.evaluate("!window.questions || questions.length"):
+                break
+        stayed = await page.evaluate("""location.hash === '#39gii' && document.getElementById('model').value === '39gii'
+            && document.getElementById('model-short').textContent === 'HP 39gII' && window.questions?.length === 1""")
+        check("the switch asks before losing 222 and Cancel stays on the 39gII", stayed, page.url)
+        if not stayed:
+            return
+        b = await page.evaluate(entry)
+        check("the entries are different", a != b)
+        async with page.expect_download() as download:
+            await page.evaluate("document.getElementById('state-save').click()")
+        await page.evaluate("() => { window.confirm = () => true; }")
+        async with page.expect_event("load"):
+            await page.select_option("#model", "35s")
+        await second.ready()
+        check("the next switch works after agreeing", page.url.endswith("#35s"))
+
+        async def shows(p, pixels):
+            for _ in range(20):  # both phases of the cursor
+                if await p.evaluate(entry) == pixels:
+                    return True
+                await asyncio.sleep(.15)
+            return False
+
+        await first.page.reload()
+        await first.ready()
+        check("111 is still stored", saved == await first.own() and await shows(first.page, a))
+        async with await browser.new_context() as fresh:
+            copy = await Tab().open(fresh, address)
+            await copy.page.set_input_files("#state-file", await (await download.value).path())
+            check("the downloaded file opens with 222", await shows(copy.page, b))
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *arguments):
         pass
@@ -219,6 +278,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("engines", nargs="*", default=["chromium", "firefox"])
+    parser.add_argument("--site", action="store_true", help="switch models while saving the 39gII")
     parser.add_argument("--models", default="prime,39gii,35s,33s,30b,20b,10bii")
     arguments = parser.parse_args()
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT / "build")))
@@ -227,8 +287,11 @@ async def main():
         for engine in arguments.engines:
             print(f"== {engine}", flush=True)
             browser = await getattr(playwright, engine).launch(**KNOWN.get(engine, {}))
-            for model in arguments.models.split(","):
-                await one(browser, f"http://{NAME}:{server.server_port}/{PAGES.get(model, model)}.html", model)
+            if arguments.site:
+                await switch_model(browser, f"http://{NAME}:{server.server_port}/site/#39gii")
+            else:
+                for model in arguments.models.split(","):
+                    await one(browser, f"http://{NAME}:{server.server_port}/{PAGES.get(model, model)}.html", model)
             await browser.close()
     server.shutdown()
     print(f"\n{len(failed)} failed" if failed else "\nall passed")

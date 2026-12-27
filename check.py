@@ -413,6 +413,8 @@ def check_site(rom33, work, roms, selected=False):
         dotted = [model for model in there if model in ("35s", "33s", "30b", "20b", *pack.ROMS)]
         if dotted:
             page_test("sizes in landscape", sys.executable, "lite/tests/display_test.py", "--site", "--models", ",".join(dotted))
+        if "39gii" in there and "35s" in there:
+            page_test("model change with two tabs", sys.executable, "lite/tests/tabs_test.py", "--site")
         if "39gii" in there:
             page_test("39gii in landscape", sys.executable, "hp39gii/tests/page_test.py", "--site")
         if "prime" in there:

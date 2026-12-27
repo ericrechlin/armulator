@@ -772,7 +772,7 @@
         const began = performance.now();
         const record = await model.snapshot(calc, [...pressed.keys()]);
         const hashed = performance.now();
-        if (!await updateStored(record)) return;
+        if (!await updateStored(record)) { unsaved = true; return; }
         timing.push([Math.round(hashed - began), Math.round(performance.now() - hashed), model.size(record), Math.round(began)]);
         if (timing.length > 50) timing.shift();
         stage.dataset.saved = String(record.saved);
@@ -1491,6 +1491,7 @@
     booting: () => !!booting,
     build: payload.build,
     unsaved: () => unsaved || !!saving,
+    saveBlocked: () => !!readOnly && unsaved,
     timing: () => timing,
     ...model.hooks?.(),
   };
