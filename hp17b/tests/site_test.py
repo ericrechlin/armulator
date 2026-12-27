@@ -230,6 +230,8 @@ def run(browser, url, lite, dest):
     page.select_option("#printer-mode", "B")
     page.click("#printer-power")
     page.click('[data-panel="printer"] .panel-title button')
+    page.click("#help-link")
+    assert page.get_by_role("link", name="HP 17bII+ Owner's Manual").get_attribute("href") == "https://literature.hpcalc.org/items/87"
     page.click("#about-link")
     assert "82240B" in page.locator("#about-model").inner_text()
     wait("document.querySelectorAll('#about details').length >= 3")

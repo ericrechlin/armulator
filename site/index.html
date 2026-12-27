@@ -44,7 +44,15 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg>
     </button>
     <button type="button" class="toolbar-button" id="settings-link" aria-pressed="false" aria-label="Settings" title="Settings">@ICON:settings-link@</button>
-    <button type="button" class="toolbar-button" id="about-link" aria-label="About" title="About" aria-haspopup="dialog">@ICON:about-link@</button>
+    <button type="button" class="toolbar-button" id="help-link" aria-label="Help" title="Help" aria-expanded="false" aria-controls="help-menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7m0 3v.1"/></svg>
+    </button>
+    <div id="help-menu" hidden>
+      <div class="docs-heading">HP documentation</div>
+      <div id="help-manuals"></div>
+      <hr>
+      <button type="button" id="about-link" aria-haspopup="dialog">About</button>
+    </div>
   </div>
 </header>
 <button type="button" id="expand-header" aria-label="Restore header" aria-controls="toolbar" title="Restore header" hidden></button>

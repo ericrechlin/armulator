@@ -161,6 +161,7 @@ def exercise(browser, url, models, lite, dest):
                 assert label != "wide-compact" or square(page, plus)
                 assert page.evaluate("document.querySelector('#stage').offsetWidth > document.querySelector('#stage').offsetHeight") == (label != "portrait")
                 page.screenshot(path=dest / (model + "-" + label + ".png"))
+            page.click("#help-link")
             page.click("#about-link")
             until(page, "document.querySelectorAll('#about details').length >= 3")
             page.evaluate("document.querySelectorAll('#about details').forEach(d => d.open = true)")

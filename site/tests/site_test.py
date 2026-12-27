@@ -374,6 +374,15 @@ async def chrome_test(browser, address, root, models, shots, engine):
     await calc.ready()
     check("the header stays collapsed", await calc.js("document.getElementById('toolbar').hidden"))
     await page.click("#expand-header")
+    await page.locator("#help-link").press("Enter")
+    await page.keyboard.press("Tab")
+    check("Help starts with the model's manuals in new tabs", await calc.js("""document.activeElement.matches(
+          '#help-manuals a[target=_blank][rel=noopener]') && document.activeElement.href.startsWith(
+          'https://literature.hpcalc.org/items/')"""))
+    await page.keyboard.press("Escape")
+    check("Escape returns to Help", await calc.js("""document.activeElement.id === 'help-link' &&
+          document.getElementById('help-menu').hidden"""))
+    await page.click("#help-link")
     await page.click("#about-link")
     check("About distinguishes builds of the same version",
           re.search(r"Build [0-9]{8}\b", await page.locator("#about").inner_text()))
@@ -711,6 +720,7 @@ async def model_file_cannot_be_loaded(engine, address):
     check("no model file: offers Try again", await page.locator("#retry").is_visible() if await page.locator("#retry").count() else False)
     check("no model file: the buttons with nothing to work on are off",
           await calc.js("['reset-button', 'settings-link', 'keys-button', 'zoom'].every(id => document.getElementById(id).disabled)"))
+    await page.click("#help-link")
     await page.click("#about-link")
     check("no model file: About opens", await calc.js("document.getElementById('about').open"))
     await page.click("#about button >> text=Close")
