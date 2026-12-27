@@ -1,4 +1,13 @@
   body.site { display: flex; flex-direction: column; overflow: hidden }
+  @media (display-mode: standalone) {
+    body.site {
+      box-sizing: border-box;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+               env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+    #expand-header { margin: env(safe-area-inset-top, 0px) 0 0 env(safe-area-inset-left, 0px) }
+    #status { bottom: calc(.35rem + env(safe-area-inset-bottom, 0px)) }
+  }
   .site header { flex: none }
   .site header .toolbar { flex-wrap: nowrap }
   #model-buttons { display: contents }

@@ -69,8 +69,15 @@ with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.String
         (site / name).write_text(text)
         return name
 
+    install = pack.install_files()
+    for filename, data in install.values():
+        (site / filename).write_bytes(data)
+    manifest = install["app.webmanifest"][0]
+    apple = install["apple-touch-icon.png"][0]
+
     def index(script, models):
-        (site / "index.html").write_text(f'<script>const SITE_MODELS = {json.dumps([{"id": model, "file": file} for model, file in models.items()])};</script>\n<script src="{script}"></script>')
+        (site / "index.html").write_text(f'<link rel="manifest" href="{manifest}"><link rel="apple-touch-icon" href="{apple}">\n'
+                                         f'<script>const SITE_MODELS = {json.dumps([{"id": model, "file": file} for model, file in models.items()])};</script>\n<script src="{script}"></script>')
 
     script = put("site.js", "script")
     models = {model: put(f"models/{model}.json", json.dumps({"payload": {"files": {"core.wasm": "", "rom.bin": model, "faces/a.face": ""}}})) for model in pack.PAGES}
@@ -101,6 +108,9 @@ with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.String
     with zipfile.ZipFile(work / "source-one.zip") as archive:
         programs = {entry.filename.partition("/")[2] for entry in archive.infolist() if entry.external_attr >> 16 & 0o100}
     (work / "33s.html").rename(work / "33s-nofw.html")
+    (site / manifest).write_text("{}")
+    bad_manifest = refused(pack.pack_site, site, work / "three.zip")
+    (site / manifest).write_bytes(install["app.webmanifest"][1])
     (site / script).write_text("another script")
     names = [refused(pack.pack_site, site, work / "three.zip")]      # a name that is not that of the content
     (site / script).write_text("script")
@@ -123,7 +133,21 @@ check("the ten pages, the license and the sums, in one folder",
       set(files) == {*pack.PAGES.values(), "LICENSE", "README.txt", "SHA256SUMS"} and {name.partition("/")[0] for name in lite} == {pack.FOLDER})
 sums = dict(reversed(line.split("  ")) for line in files["SHA256SUMS"][0].decode().splitlines())
 check("the sums are right and leave none out", sums == {name: hashlib.sha256(entry[0]).hexdigest() for name, entry in files.items() if name != "SHA256SUMS"})
-check("the site's page, script, license, read me, sums and ten calculators", set(web) == {"index.html", script, "LICENSE", "README.txt", "SHA256SUMS", *models.values()})
+check("the site's page, script, installation files, license, read me, sums and ten calculators",
+      set(web) == {"index.html", script, "LICENSE", "README.txt", "SHA256SUMS", *models.values(), *(name for name, _ in install.values())})
+check("a changed manifest is refused", manifest in bad_manifest)
+app = json.loads(web[manifest][0])
+# An empty id uses the resolved start URL. A nonempty id resolves relative to the origin.
+check("the app starts in its own folder", [app[k] for k in ("id", "start_url", "scope", "display")] == ["", "./", "./", "standalone"])
+check("launcher icons", {(icon["sizes"], icon.get("purpose", "any")) for icon in app["icons"]} ==
+      {("192x192", "any"), ("512x512", "any"), ("512x512", "maskable")})
+for icon in [*app["icons"], {"src": apple, "sizes": "180x180"}]:
+    data = web[icon["src"]][0]
+    check(icon["src"], data[:8] == b"\x89PNG\r\n\x1a\n" and "%dx%d" % struct.unpack(">II", data[16:24]) == icon["sizes"])
+for asset, (name, data) in install.items():
+    when = last("site/" + asset) if name != manifest else last("lite/pack.py", "site/app.webmanifest",
+                                                             "site/icon-192.png", "site/icon-512.png", "site/icon-maskable.png")
+    check("name and date of " + asset, hashlib.sha256(data).hexdigest()[:16] in name and web[name][2] == when)
 check("a calculator without its firmware is not packed", all(f"without firmware: {model}" in said for model, said in no_rom.items()), no_rom)
 web_sums = dict(reversed(line.split("  ")) for line in web["SHA256SUMS"][0].decode().splitlines())
 check("the site's sums are right and leave none out", web_sums == {name: hashlib.sha256(entry[0]).hexdigest() for name, entry in web.items() if name != "SHA256SUMS"})

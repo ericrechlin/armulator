@@ -90,6 +90,18 @@ browser separately. Each calculator there is the one of its single-file page,
 with the same core, face and keys. The build needs what the individual pages need, the
 Prime's files included.
 
+On HTTPS or localhost, use **Install** in Chrome to give the site its own
+window. On iPhone, use Safari's **Share → Add to Home Screen** and turn on
+**Open as Web App** if offered. Keep the server available. It should serve
+`.webmanifest` as `application/manifest+json`. The app icon uses the top of
+the HP 35s face, as its browser tab does (see [the artwork credits](hp35s/NOTICE)).
+
+In the same Chrome profile, the app and a tab at the same site share saved
+calculators. Close the first window before you continue in the other. On
+iPhone the Home Screen app starts with its own storage. Use **Save state as**
+in Safari, then **Open state** in the app for each calculator. Keep your files
+until you have checked your work.
+
 To try it on your own computer:
 
     python3 -m http.server -d build/site
