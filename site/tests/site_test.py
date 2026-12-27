@@ -349,6 +349,8 @@ async def chrome_test(browser, address, root, models, shots, engine):
     await page.reload()
     await calc.ready()
     check("the size is remembered", await calc.js("zoom.value") == "1.25" and abs(await calc.js(width) / double - .625) < .02)
+    check("saved 125% is labelled 5/4×", await calc.js("zoom.selectedOptions[0].textContent") == "5/4×")
+    check("Zoom explains this face's 1×", re.search(r"1× is \d+ × \d+ CSS pixels", await calc.js("zoom.title")))
     await page.select_option("#zoom", "smart")
     await asyncio.sleep(1)
     check("and Fit (Smart) goes back", abs(await calc.js(width) - smart) < 1, f"{smart} {await calc.js(width)}")
@@ -1031,8 +1033,8 @@ async def the_corner_resizes_the_calculator(engine, address):
     value, name, extra = await calc.js(chosen)
     check("corner: dragged inward the calculator is smaller, in its own shape",
           abs(start[1] - small[1] - 200) <= 2 and abs(small[0] / small[1] - start[0] / start[1]) < .005, f"{start} {small}")
-    percent = [float(text.rstrip("%")) for text in await calc.js("[...zoom.options].slice(2).map(o => o.textContent)")]
-    check("corner: the list names the size, between its neighbors", name == f"{round(float(value) * 100)}%" and percent == sorted(percent), f"{value} {name} {percent}")
+    sizes = await calc.js("[...zoom.options].slice(2).map(o => Number(o.value))")
+    check("corner: the list names the size, between its neighbors", name == value + "×" and sizes == sorted(sizes), f"{value} {name} {sizes}")
     check("corner: nothing was typed by it", (await calc.js("lite.display()")).get("number") == "0.00", str(await calc.js("lite.display()")))
     await calc.keys("4")
     check("corner: and typing goes to the calculator still", (await calc.js("lite.display()")).get("number") == "4", str(await calc.js("lite.display()")))
@@ -1077,7 +1079,7 @@ async def the_corner_resizes_the_calculator(engine, address):
     down = await size()
     said = await calc.js("['aria-valuenow', 'aria-valuetext'].map(name => document.getElementById('face-resize').getAttribute(name))")
     check("corner: the arrow keys resize it by a twentieth", before == "0.50" and abs(up[0] / half[0] - 1.2) < .01 and abs(down[0] / half[0] - 1.1) < .01
-          and said == ["0.55", "55%"], f"{before} {half} {up} {down} {said}")
+          and said == ["0.55", "0.55×"], f"{before} {half} {up} {down} {said}")
     await page.keyboard.press("Home")
     check("corner: Home fits it, and the corner keeps the focus", near(await size(), start) and await calc.js("document.activeElement.id") == "face-resize"
           and "fit to window" in await calc.js("document.getElementById('face-resize').getAttribute('aria-valuetext')"), str(await size()))

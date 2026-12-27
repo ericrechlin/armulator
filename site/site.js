@@ -497,15 +497,18 @@
   function zoom() {
     const chosen = $("zoom").value, area = $("stage-area"), scale = Number(chosen);
     if (!engine?._pf_design_width()) return;
+    const [width, height] = design();
+    $("zoom").title = `1× is ${width} × ${height} CSS pixels for this face. Fit follows the window.`;
     if (!scale) area.style.width = area.style.height = "";
     else {
-      const [width, height] = design(), inset = Math.min(innerWidth, innerHeight) * .007;
+      const inset = Math.min(innerWidth, innerHeight) * .007;
       area.style.width = `${width * scale + 2 * inset}px`;
       area.style.height = `${height * stretch() * scale + 2 * inset}px`;
     }
-    const now = scale || scaleShown(), percent = `${Math.round(now * 100)}%`;
+    const now = scale || scaleShown();
     $("face-resize").setAttribute("aria-valuenow", now.toFixed(2));
-    $("face-resize").setAttribute("aria-valuetext", scale ? percent : `fit to window (${percent})`);
+    $("face-resize").setAttribute("aria-valuetext", scale ? $("zoom").selectedOptions[0].textContent :
+      `fit to window (${+now.toFixed(3)}×)`);
     keepOffTheKeys();
   }
   /** The largest square from the outer end of the corner that reaches no key; the browser may round it up by a pixel. */
@@ -534,7 +537,8 @@
     const sizes = [...list.options].filter(option => Number(option.value));
     let option = sizes.find(size => Math.abs(size.value / scale - 1) <= .005);
     if (!option) {
-      option = new Option(`${Math.round(scale * 100)}%`, String(Math.round(scale * 1000) / 1000));
+      const value = String(Math.round(scale * 1000) / 1000);
+      option = new Option(value + "×", value);
       option.dataset.dragged = "";
       list.insertBefore(option, sizes.find(size => size.value > scale) ?? null);
     }
