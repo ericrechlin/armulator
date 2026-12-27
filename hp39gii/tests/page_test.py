@@ -1145,6 +1145,10 @@ async def typed_ahead(browser, page_path, firmware, engine):
         await calc.reload()
         await until_idle()
         check(f"reload keeps all twenty keys in order ({engine})", await matches(want))
+        # The resumed program finished without any further input. Reloading must not start it again.
+        await calc.saved()
+        await calc.reload()
+        check(f"the next reload opens the finished entry ({engine})", await calc.js(idle) and await matches(want))
         await calc.press(ON, wait=.5)
         await calc.page.set_input_files("#state-file", str(state))
         await calc.wait(1)

@@ -402,6 +402,15 @@ function createModel(host) {
         do core.core39_run_slice(until, 100000);
         while (core.core39_ticks() < until && performance.now() - start < 13);
         learn(core.core39_executed() - before, performance.now() - start);
+        // A restored calculation can finish without a single new key. Wait for both queues and the
+        // firmware to settle. Loading resets the core's idle counter, so give it two ticks first.
+        if (this.resume && (core.core39_ticks() - this.resume.at >>> 0) >= 2) {
+          if (this.pending.length || core.core39_queued() || core.core39_running()) this.resume.working = true;
+          else {
+            this.finished = this.resume.working;
+            this.resume = null;
+          }
+        }
       }
       annunciate(this.core.core39_annunciators());
       return ticks > 0;
@@ -633,8 +642,8 @@ function createModel(host) {
       drawn = { width, height, screen };
       placeGlass();
     },
-    // The core does not say when its memory changes: the keys and the screen do.
-    version: () => 0,
+    // Save once after a restored calculation finishes, never for the blinking cursor alone.
+    version: calc => !!calc.finished,
     // One that has frozen is not saved over the one that is stored. A long program has not (see the core).
     sound,
 
@@ -653,6 +662,7 @@ function createModel(host) {
       fill(calc.core, record.state);
       if (calc.core.core39_load() !== 0) throw new Error("the saved memory does not fit this calculator");
       calc.pending = pending.slice();
+      calc.resume = { at: calc.core.core39_ticks(), working: !!(pending.length || calc.core.core39_queued()) };
       calc.touched();
       calc.core.core39_speed(speed.mips);
       return calc;

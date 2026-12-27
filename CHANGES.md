@@ -43,6 +43,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
 
 ### HP 39gII
 
+* When a calculation finishes after you reopen the calculator, the result is saved even if you press no more keys.
 * Up to 256 keys typed during a long calculation wait for its end. Before, only 16 could. They are saved with the
   calculator, too.
 * Paste takes long texts and does not lose keys.
