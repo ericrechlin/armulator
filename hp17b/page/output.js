@@ -16,7 +16,7 @@ function setupOutput({ $ }, page) {
     page.remember("beep", sound.checked ? "1" : "0");
     enableAudio();
   };
-  for (const name of ["pointerdown", "keydown"]) addEventListener(name, enableAudio, true);
+  for (const name of ["pointerdown", "keydown"]) document.body.addEventListener(name, enableAudio, true);
 
   /** Sounds one tone, not before the time `after`; returns when it ends. */
   function tone(halfPeriod, ticks, after) {

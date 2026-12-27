@@ -80,7 +80,7 @@ function setupPaste(host, page) {
     $("paste").setAttribute("aria-pressed", "true");
     let text;
     try {
-      text = await navigator.clipboard.readText();
+      text = await host.view().navigator.clipboard.readText();
     } catch {
       if (request !== active) return;
       cancel();
@@ -94,12 +94,12 @@ function setupPaste(host, page) {
     if (calc === host.calc()) await type(text);
   };
   $("paste-type").onclick = () => { $("paste-dialog").close(); type($("paste-text").value); };
-  addEventListener("paste", event => {
-    if (document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
+  document.body.addEventListener("paste", event => {
+    if (host.view().document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
     event.preventDefault();
     type(event.clipboardData?.getData("text/plain") ?? "");
   });
-  addEventListener("keydown", event => {
+  document.body.addEventListener("keydown", event => {
     if (!active) return;
     if (event.key === "Escape") event.stopImmediatePropagation();
     cancel();

@@ -292,7 +292,7 @@ function createModel(host) {
       slider.oninput = () => { update(); page.remember("speed", slider.value); };
       // Stop before a touch becomes a key, and after the shared keyboard handler accepts a key.
       $("face").addEventListener("pointerdown", stop, true);
-      addEventListener("keydown", event => { if (event.defaultPrevented) stop(); });
+      document.body.addEventListener("keydown", event => { if (event.defaultPrevented) stop(); });
       $("paste").onclick = async () => {
         if (typing) { stop(); return; }
         const target = host.calc();
@@ -300,9 +300,9 @@ function createModel(host) {
         // Browser permission can outlast the calculator that requested it.
         const request = clipboardRequest = {};
         const current = () => clipboardRequest === request && target === host.calc() &&
-          target.alive && !target.off && !host.booting() && !document.querySelector("dialog[open]");
+          target.alive && !target.off && !host.booting() && !host.view().document.querySelector("dialog[open]");
         let text;
-        try { text = await navigator.clipboard.readText(); }
+        try { text = await host.view().navigator.clipboard.readText(); }
         catch {
           if (!current()) return;
           $("paste-text").value = "";
@@ -312,16 +312,16 @@ function createModel(host) {
         if (current()) await paste(text);
       };
       $("paste-type").onclick = () => { $("paste-dialog").close(); paste($("paste-text").value); };
-      addEventListener("paste", event => {
-        if (document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
+      document.body.addEventListener("paste", event => {
+        if (host.view().document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
         clipboardRequest = null;
         event.preventDefault();
         paste(event.clipboardData.getData("text/plain"));
       });
-      addEventListener("dragover", event => {
+      document.body.addEventListener("dragover", event => {
         if (event.dataTransfer.types.includes("Files")) event.preventDefault();
       });
-      addEventListener("drop", event => {
+      document.body.addEventListener("drop", event => {
         const file = event.dataTransfer.files[0];
         if (file) { event.preventDefault(); page.dropState(file); }
       });

@@ -493,6 +493,39 @@ async def theme_without_storage(engine, address):
                 pass
 
 
+async def on_top(engine, address):
+    """Exercise the move with a same-origin window even in headless browsers."""
+    browser = await engine.launch()
+    for available in (False, True):
+        context = await browser.new_context()
+        api = "{requestWindow: async () => window.open()}" if available else "undefined"
+        await context.add_init_script("Object.defineProperty(window, 'documentPictureInPicture', {value:" + api + "})")
+        calc = await Calculator(context, address).open("35s")
+        page = calc.page
+        button = page.get_by_role("button", name="On top", exact=True)
+        check("On top follows browser support", await button.is_visible() == available)
+        if available:
+            check("On top has a tooltip", await button.get_attribute("title") == "On top")
+            await calc.js("() => { window.firstFace = document.getElementById('face'); window.firstCalc = lite; }")
+            async with page.expect_popup() as popup:
+                await button.click()
+            child = await popup.value
+            await child.set_viewport_size({"width": 390, "height": 690})
+            await child.focus("#face")
+            await child.keyboard.down("7")
+            check("only the small window has a keypad and its keys work",
+                  await calc.js("!document.getElementById('face') && lite.held().length === 1"))
+            await child.keyboard.up("7")
+            await child.click("#reset-button")
+            await page.get_by_role("button", name="Return calculator to this tab").click()
+            await page.wait_for_selector("#resetdlg:modal")
+            check("the same calculator and open dialog return",
+                  await calc.js("lite === firstCalc && !lite.held().length && firstFace === document.getElementById('face')"))
+            check("no errors while moving the calculator", not calc.errors, str(calc.errors))
+        await context.close()
+    await browser.close()
+
+
 async def leaving_the_keypad(engine, address):
     browser = await engine.launch()
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
@@ -1169,7 +1202,7 @@ async def fault_tests(engine, address, only, there):
 
 
 # Each with the models it works on.
-FAULTS = {theme_without_storage: ("30b",), leaving_the_keypad: ("30b", "35s"), lists_clicked_with_the_mouse: ("30b",),
+FAULTS = {on_top: ("35s",), theme_without_storage: ("30b",), leaving_the_keypad: ("30b", "35s"), lists_clicked_with_the_mouse: ("30b",),
           model_list_by_keyboard: ("20b", "30b", "35s"), address_names_the_model: ("10bii", "20b", "30b", "35s"), panel_on_a_small_phone_on_its_side: ("30b",),
           toolbar_on_a_phone: ("30b", "39gii", "prime"), speed_text_fits_the_panel: ("35s",), model_file_cannot_be_loaded: ("30b",),
           opened_from_disk: ("30b", "35s"), keys_beside_the_corner: ("10bii", "30b", "35s"),

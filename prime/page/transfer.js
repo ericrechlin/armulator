@@ -5,6 +5,7 @@
 
 function setupTransfer(host) {
   const { $ } = host;
+  const body = document.body;
   const DRIVE_EXTENSION = { 3: "hplist", 4: "hpmat", 5: "hpnote", 6: "hpprgm" };
   const sleep = (ms) => new Promise((resume) => setTimeout(resume, ms));
   const sizeText = (n) => (n < 1024 ? `${n} bytes` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`);
@@ -14,7 +15,7 @@ function setupTransfer(host) {
   let busy = null;
   /** End what a closed dialog had started. Its close event can come late, when the other dialog already has a session. */
   const stopFor = (dialog) => { if (busy?.dialog === dialog) busy.cancel("Stopped."); };
-  const buttons = () => document.querySelectorAll("[data-needs-idle]");
+  const buttons = () => body.querySelectorAll("[data-needs-idle]");
   const refreshButtons = () => { for (const button of buttons()) button.disabled = !!busy; };
 
   const el = (tag, props = {}, ...children) => {
@@ -422,7 +423,7 @@ function setupTransfer(host) {
   /** Where a drop at this event goes: the Load files dialog, the calculator, or nowhere. */
   function zone(event) {
     if (dialog.open) return dialog.contains(event.target) ? dialog : null;
-    if (document.querySelector("dialog[open]")) return null;
+    if (body.querySelector("dialog[open]")) return null;
     return area.contains(event.target) ? area : null;
   }
   let lit = null, fade = 0;
@@ -435,16 +436,16 @@ function setupTransfer(host) {
     // "dragover" repeats while something is held over the page; when it stops, the mark goes.
     fade = setTimeout(() => light(null), 600);
   }
-  for (const type of ["dragenter", "dragover"]) addEventListener(type, (event) => {
+  for (const type of ["dragenter", "dragover"]) body.addEventListener(type, (event) => {
     if (typing(event)) return;  // dragging text into a text box
     event.preventDefault();
     const where = hasFiles(event) ? zone(event) : null;
     event.dataTransfer.dropEffect = where ? "copy" : "none";
     light(where);
   });
-  addEventListener("dragleave", (event) => { if (!event.relatedTarget) light(null); });
-  addEventListener("dragend", () => light(null));
-  addEventListener("drop", (event) => {
+  body.addEventListener("dragleave", (event) => { if (!event.relatedTarget) light(null); });
+  body.addEventListener("dragend", () => light(null));
+  body.addEventListener("drop", (event) => {
     if (typing(event)) return;
     event.preventDefault();
     light(null);
@@ -471,7 +472,7 @@ function setupTransfer(host) {
 
   const download = (name, data, type = "application/octet-stream") => {
     const link = el("a", { href: URL.createObjectURL(new Blob([data], { type })), download: name });
-    document.body.append(link);
+    body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
