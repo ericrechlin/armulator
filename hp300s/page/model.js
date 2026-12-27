@@ -182,8 +182,9 @@ function createModel(host) {
     if (parts[0]) {
       const lit = calc.display(), first = parts[0][0] === "-" && plus ? 2 : 1;
       const keys = [...dot(lit, 0, 31) ? [SHIFT_KEY] : [], ...dot(lit, 3, 31) ? [ALPHA_KEY] : [], ...codes.slice(0, first)];
+      const request = clipboardRequest = {};
       const line = await lineAfter(calc, keys);
-      if (typing || host.calc() !== calc || !calc.alive || calc.off) return;
+      if (request !== clipboardRequest || typing || host.calc() !== calc || !calc.alive || calc.off) return;
       if (line + parts[0].length - 1 > ROOM) {
         page.notice("Together with what is on the entry line this is more than the calculator's 99 characters. Press AC first. Nothing was typed.");
         return;
@@ -289,6 +290,9 @@ function createModel(host) {
       };
       update();
       slider.oninput = () => { update(); page.remember("speed", slider.value); };
+      // Stop before a touch becomes a key, and after the shared keyboard handler accepts a key.
+      $("face").addEventListener("pointerdown", stop, true);
+      addEventListener("keydown", event => { if (event.defaultPrevented) stop(); });
       $("paste").onclick = async () => {
         if (typing) { stop(); return; }
         const target = host.calc();

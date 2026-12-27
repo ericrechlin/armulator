@@ -140,6 +140,39 @@ def keyboard_test(browser, url, model, shots):
         mouse.close()
 
 
+def stop_paste(page):
+    """AC between the twentieth and twenty-first taps must keep the entry clear."""
+    for keyboard in (True, False):
+        page.locator("#face").focus()
+        page.keyboard.press("Delete")
+        page.evaluate("""() => {
+            const timer = window.setTimeout;
+            let count = 0;
+            window.resumePaste = null;
+            window.setTimeout = (fn, delay, ...args) => {
+                if (delay === 20 && ++count === 20) {
+                    window.setTimeout = timer;
+                    window.resumePaste = fn;
+                } else return timer(fn, delay, ...args);
+            };
+            window.job = lite.paste("1+".repeat(39) + "1=");
+        }""")
+        until(page, "!!window.resumePaste")
+        if keyboard:
+            page.keyboard.press("Delete")
+        else:
+            x, y = page.evaluate("""() => {
+                const k = lite.keys().find(k => k.code === 30), b = face.getBoundingClientRect();
+                return [b.x + (k.x + k.w / 2) * b.width / face.width, b.y + (k.y + k.h / 2) * b.height / face.height];
+            }""")
+            page.mouse.click(x, y)
+        # Compare the answer row without the blinking entry cursor.
+        cleared = page.evaluate("lite.lcd().slice(0, 96)")
+        page.evaluate("() => { resumePaste(); return job; }")
+        assert page.evaluate("lite.lcd().slice(0, 96)") == cleared, ("keyboard" if keyboard else "face")
+    print("PASS keyboard and face AC stop a paste", flush=True)
+
+
 def test(engine, url, shots, work, model, other):
     plus = model == "300splus"
     errors = []
@@ -302,6 +335,7 @@ def test(engine, url, shots, work, model, other):
         assert after((36, 39, 37, 45), "+" + ones(49) + "=") == (False, answer("52="))  # and Ans is one character
         assert after((36, 36, 39), ones(49) + "=") == (True, answer("12="))             # 3 and 97
         check("a paste counts with what is on the entry line", True)
+        stop_paste(page)
         tap(30)
         page.evaluate("lite.paste('2e-1×10=')")
         check("negative exponent", result(view("negative-exponent")) == two)

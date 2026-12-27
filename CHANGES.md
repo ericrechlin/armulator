@@ -35,6 +35,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
 ### HP SmartCalc 300s and HP 300s+
 
 * On the web site, pasting into the Paste box waits for you to press Type. Closing the box cancels it.
+* Pressing a key while a calculation is being pasted stops the remaining text. AC now leaves the entry clear.
 
 ### HP Prime
 
