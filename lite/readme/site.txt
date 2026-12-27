@@ -17,6 +17,14 @@ http://localhost:8000 in a browser:
 With the site on your computer you can use it without an Internet connection.
 Keep the local server running when opening the page or changing calculators.
 
+On HTTPS or localhost, choose Install in Chrome for a window of your own.
+On iPhone use Safari's Share, Add to Home Screen and Open as Web App.
+Serve .webmanifest as application/manifest+json.
+The app shares saves with the same site in the same Chrome profile. As with
+two tabs, close one before you work in the other. An iPhone Home Screen app
+has separate storage. Use Save state as in Safari, then Open state in the app
+for each calculator. Check the result before deleting any files.
+
 Choose the calculator at the top left, or by the address: #prime, #39gii, #35s,
 #33s, #300s, #300splus, #30b, #20b, #17biiplus, #10biiplus.
 The visitor's browser keeps each calculator, if it may store data. It belongs

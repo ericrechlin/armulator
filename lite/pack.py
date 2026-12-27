@@ -95,15 +95,43 @@ def named(index):
     return script[1], {model["id"]: model["file"] for model in json.loads(models[1])}
 
 
+def install_files():
+    """Website icons and manifest, each with its content hash. Stamp the icons first."""
+    def asset(name, data):
+        path = Path(name)
+        return f"{path.stem}-{hashlib.sha256(data).hexdigest()[:DIGITS]}{path.suffix}", data
+
+    folder = ROOT / "site"
+    manifest = json.loads((folder / "app.webmanifest").read_bytes())
+    files = {}
+    for icon in manifest["icons"]:
+        name = icon["src"]
+        files[name] = asset(name, (folder / name).read_bytes())
+        icon["src"] = files[name][0]
+    files["app.webmanifest"] = asset("app.webmanifest", (json.dumps(manifest, indent=2) + "\n").encode())
+    apple = "apple-touch-icon.png"
+    files[apple] = asset(apple, (folder / apple).read_bytes())
+    return files
+
+
 def pack_site(folder, output):
     """Write the ZIP `output` from the web site in `folder`."""
     there = {path.relative_to(folder).as_posix(): path.read_bytes() for path in folder.rglob("*") if path.is_file()}
     if "index.html" not in there:
         sys.exit(f"No index.html in {folder.name}/")
-    script, models = named(there["index.html"].decode())
+    index = there["index.html"].decode()
+    script, models = named(index)
     expected = set(PAGES)
     changed = {"index.html": times.site_index(expected), script: times.newest("site/site.js"), "LICENSE": times.newest("LICENSE"),
                **{file: times.site_model(model) for model, file in models.items() if model in expected}}
+    install = install_files()
+    for source, (name, data) in install.items():
+        if there.get(name) != data or (source in ("app.webmanifest", "apple-touch-icon.png") and f'href="{name}"' not in index):
+            sys.exit(f"Missing or incorrect installation file: {name}")
+        changed[name] = times.newest("site/" + source)
+    manifest = install["app.webmanifest"][0]
+    changed[manifest] = max(times.newest("lite/pack.py"), *(changed[name] for source, (name, _) in install.items()
+                                                          if source != "apple-touch-icon.png"))
     if set(there) != set(changed) or set(models) != expected:
         sys.exit(f"Not as the site is built: {', '.join(sorted(set(there) ^ set(changed) | set(models) ^ expected))}")
     # The sum in a name keeps a browser from mixing versions, so it must be the file's.

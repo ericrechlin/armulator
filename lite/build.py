@@ -19,6 +19,7 @@ from pathlib import Path
 LITE = Path(__file__).resolve().parent
 ROOT = LITE.parent
 OUT = ROOT / "build"
+BUILD_ID = "20261227"  # Also shown in the website's About box.
 
 # The crates the wasm32 standard library links.
 STD_CRATES = ("compiler_builtins", "dlmalloc", "hashbrown", "rustc-demangle", "cfg-if")
@@ -186,7 +187,7 @@ def assemble(*, name, title, namespace, parts, scripts, faces, files, credits, n
     payload = json.dumps({"build": build, "files": packed, **({"extra": extra} if extra else {})}, separators=(",", ":"))
     parted = [payload[at:at + PART] for at in range(0, len(payload), PART)]
     fields = {
-        "TITLE": title, "NAMESPACE": namespace,
+        "TITLE": title, "NAMESPACE": namespace, "BUILD": BUILD_ID,
         "BUTTONS": "", "FIELDS": "", "DIALOGS": "", "STAGE": "", "STYLE": "", **parts,
         "CREDITS": credits,
         "NOTICES": "<h3>Licenses</h3>\n" + "\n".join(sections),

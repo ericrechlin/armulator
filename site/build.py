@@ -108,11 +108,15 @@ def main():
     drawings = icons()
     (out / "site.js").write_text(lite.read(SITE / "site.js"), encoding="utf-8")
     script = named(out / "site.js")
+    install = pack.install_files()
+    for filename, data in install.values():
+        (out / filename).write_bytes(data)
     index = lite.read(SITE / "index.html")
     fields = {"STYLE": styles(), "SITESTYLE": lite.read(SITE / "site.css"), "MODELS": json.dumps(listed),
               "OPTIONS": options(listed), "LOADING": lite.read(ROOT / "lite/loading.html").rstrip("\n"),
               "NOTICEVIEWER": lite.read(ROOT / "lite/notices.js"), "KEPT": lite.read(ROOT / "lite/kept.js"),
-              "SCRIPT": script.name, "VERSION": pack.VERSION}
+              "MANIFEST": install["app.webmanifest"][0], "APPLE": install["apple-touch-icon.png"][0],
+              "SCRIPT": script.name, "VERSION": pack.VERSION, "BUILD": lite.BUILD_ID}
     index = re.sub(r"@ICON:([a-z-]+)@", lambda match: drawings[match[1]], index)
     index = re.sub(r"@([A-Z]+)@", lambda match: fields[match[1]], index)
     private = lite.private_text()

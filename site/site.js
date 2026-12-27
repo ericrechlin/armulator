@@ -43,6 +43,8 @@
   try { named = decodeURIComponent(folder); } catch { /* shown as written */ }
   $("home").textContent = named;
   $("home").hidden = !named;
+  // The parent site is outside the installed app. Leave the calculator open.
+  if (matchMedia("(display-mode: standalone)").matches) $("home").target = "_blank";
 
   const theme = () => read("armulator:theme") ?? "auto";
   if (theme() !== "auto") document.documentElement.dataset.theme = theme();

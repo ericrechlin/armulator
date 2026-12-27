@@ -369,6 +369,8 @@ async def chrome_test(browser, address, root, models, shots, engine):
     check("the header stays collapsed", await calc.js("document.getElementById('toolbar').hidden"))
     await page.click("#expand-header")
     await page.click("#about-link")
+    check("About distinguishes builds of the same version",
+          re.search(r"Build [0-9]{8}\b", await page.locator("#about").inner_text()))
     check("About names the author", "Copyright (C) 2026 Eric Rechlin." in await calc.js("document.getElementById('about').innerText.replace(/\\s+/g, ' ')"))
     check("About names the owners of the trademarks", "HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company."
           in await calc.js("document.getElementById('about').innerText.replace(/\\s+/g, ' ')"))

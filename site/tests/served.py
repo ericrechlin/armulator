@@ -23,6 +23,8 @@ def mark(model):
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".webmanifest": "application/manifest+json"}
+
     def log_message(self, *arguments):
         pass
 

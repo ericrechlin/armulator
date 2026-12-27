@@ -12,6 +12,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
 
 ### All calculators
 
+* You can install the website and open it in its own window without an address bar.
 * Tapping a key in Chrome on a phone no longer makes the whole calculator flash.
 * On phones that support vibration, touching a key gives a short vibration.
 * In Lite on a phone, the full Speed setting fits in Settings on the 35s, 33s and 10bII+.
