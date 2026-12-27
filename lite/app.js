@@ -824,6 +824,7 @@
   addEventListener("beforeunload", event => {
     // Ask only while something typed is not yet stored, and can be.
     if (!readOnly && !crashed && !frozen() && (unsaved && inputAt || saving)) {
+      agreement = null;   // Stay must not authorize a later change of firmware.
       save();
       event.preventDefault();
       event.returnValue = "";
@@ -1511,15 +1512,23 @@
   // Loading another ROM asks whether the calculator may go. The page is loaded again then, and does not ask twice.
   // Where this page is not saved, the yes was for its own calculator, not for the stored one: then it asks.
   const AGREED = `${namespace}:startOver`;
-  function startOver() {
-    if (!readOnly) try { sessionStorage.setItem(AGREED, "1"); } catch { /* it asks again */ }
+  let agreement = null;
+  async function startOver(write, nextRom) {
+    const saved = storedAt, last = inputAt;
+    const [, to] = await Promise.all([write, nextRom]);
+    // The answer covers this save and this pair of ROMs, not later work.
+    if (!readOnly && saved && saved === storedAt && last === inputAt)
+      agreement = JSON.stringify([saved, model.romId, to]);
     location.reload();
   }
-  function agreed() {
+  addEventListener("pagehide", () => {
+    if (agreement) try { sessionStorage.setItem(AGREED, agreement); } catch { /* it asks again */ }
+  });
+  function agreed(record) {
     try {
       const yes = sessionStorage.getItem(AGREED);
       sessionStorage.removeItem(AGREED);
-      return !!yes;
+      return record && model.romId && yes === JSON.stringify([record.saved, record.rom ?? record.firmware, model.romId]);
     } catch { return false; }
   }
 
@@ -1558,7 +1567,7 @@
     }
     let restored = false, failed = false, carried = false;
     restarted = false;
-    const said = agreed(), other = record && !readOnly && !said && model.otherRom?.(record);
+    const said = agreed(record), other = record && !readOnly && !said && model.otherRom?.(record);
     if (other && !confirm(`The saved calculator belongs to another ${other}. Start a new one in its place? ` +
         "If you cancel, the saved calculator is kept and the new one is not saved.")) {
       readOnly = "kept";

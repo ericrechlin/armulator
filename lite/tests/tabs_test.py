@@ -9,7 +9,9 @@ served here under such a name, which only the test's browsers know.
 """
 import argparse
 import asyncio
+import base64
 import functools
+import gzip
 import http.server
 import sys
 import threading
@@ -142,6 +144,70 @@ async def factory_reset(tab):
           hidden and current is None and not own, f"hidden during delete {hidden}, page {own}, stored {current}")
 
 
+async def firmware_change(browser, address):
+    """Stay on a 35s after switching firmware, do more work and reload."""
+    async with await browser.new_context() as context:
+        tab = Tab()
+        page = tab.page = await context.new_page()
+        asked, stayed = [], asyncio.Event()
+
+        async def answer(dialog):
+            asked.append(dialog.message)
+            if dialog.type == "beforeunload":
+                await dialog.dismiss()
+                stayed.set()
+            elif "belongs to another firmware" in dialog.message:
+                await dialog.dismiss()
+            else:
+                await dialog.accept()
+
+        page.on("dialog", answer)
+        await page.goto(address)
+        await tab.ready()
+        await tab.type("12")
+        assert await tab.saved(None)
+        # Give the running calculator a distinct firmware identity.
+        packed = await page.evaluate("JSON.parse(document.getElementById('payload').textContent).files['rom.bin']")
+        other = bytearray(gzip.decompress(base64.b64decode(packed)))
+        other[-1] ^= 1
+        async with page.expect_event("load"):
+            await page.set_input_files("#rom-file", {"name": "other.bin", "mimeType": "application/octet-stream", "buffer": bytes(other)})
+        await tab.ready()
+        check("35s: the agreed firmware change asks only once", len(asked) == 1, str(asked))
+        await tab.type("34")
+        assert await tab.saved(None)
+        # Hold the deletion of that firmware until the first new key is down.
+        await asyncio.wait_for(page.evaluate("""() => new Promise(waiting => {
+            const remove = IDBObjectStore.prototype.delete;
+            IDBObjectStore.prototype.delete = function(key) {
+                const tx = this.transaction, request = remove.call(this, key);
+                IDBObjectStore.prototype.delete = remove;
+                queueMicrotask(() => {
+                    const done = tx.oncomplete;
+                    tx.oncomplete = () => { window.finish = done; waiting(); };
+                });
+                return request;
+            };
+            document.getElementById('rom-included').click();
+        })"""), 10)
+        await page.locator("#face").focus()
+        await page.keyboard.press("7")
+        await page.evaluate("finish()")
+        await asyncio.wait_for(stayed.wait(), 10)
+        check("35s: Stay cancels permission to replace the calculator",
+              await page.evaluate("!Object.keys(sessionStorage).some(k => k.endsWith(':startOver'))"))
+        before = await tab.own()
+        await tab.type("8")
+        saved = await tab.saved(before)
+        asked.clear()
+        await page.reload()
+        await tab.ready()
+        await tab.type("9")
+        await asyncio.sleep(2)
+        check("35s: the later reload asks again and Cancel keeps the later work",
+              len(asked) == 1 and "belongs to another firmware" in asked[0] and saved and saved == await page.evaluate(STORED), str(asked))
+
+
 async def one(browser, address, name):
     context = await browser.new_context(viewport={"width": 900, "height": 950}, accept_downloads=True)
     try:
@@ -219,6 +285,7 @@ async def one(browser, address, name):
               and "another tab" not in await first.says(), await first.says())
         if name == "35s":
             await factory_reset(first)
+            await firmware_change(browser, address)
     except Exception as error:
         check(f"{name}: ran", False, repr(error)[:400])
     finally:

@@ -253,8 +253,7 @@ function createModel(host) {
           "This browser would not keep the ROM: it will ask for it again next time."));
         chosen?.(bytes);
       } else if (identify(bytes) !== romId && confirm("Start over with this ROM? The calculator's memory will be erased.")) {
-        await keepRom(bytes);
-        page.startOver();
+        await page.startOver(keepRom(bytes), identify(bytes));
       }
     } catch (error) {
       say(error.message);
@@ -278,8 +277,7 @@ function createModel(host) {
     };
     $("rom-included").onclick = async () => {
       if (!confirm("Go back to the ROM that came with this page? The calculator's memory will be erased.")) return;
-      await host.store("readwrite", s => s.delete("rom"));
-      page.startOver();
+      await page.startOver(host.store("readwrite", s => s.delete("rom")), included().then(identify));
     };
   }
 
@@ -380,6 +378,7 @@ function createModel(host) {
     keysWhileOff: true,
     crashMessage: "The calculator stopped with an error. Reload the page to go back to the last saved memory.",
 
+    get romId() { return romId; },
     async load() {
       listen();
       listenPanel();
