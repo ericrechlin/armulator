@@ -713,12 +713,18 @@ function createModel(host) {
   function setupPasteButton() {
     $("paste").onclick = async () => {
       if (pasting) { pasting.stopped = true; return; }
-      try {
-        await pasteText(await navigator.clipboard.readText());
-      } catch (error) {
+      const target = host.calc();
+      const current = () => target?.alive && target === host.calc() && !host.booting() && !host.isOff();
+      if (!current()) return;
+      let text;
+      try { text = await navigator.clipboard.readText(); }
+      catch {
+        if (!current()) return;
         $("paste-text").value = "";
         $("paste-dialog").showModal();
+        return;
       }
+      if (current()) await pasteText(text);
     };
     $("paste-type").onclick = () => { const text = $("paste-text").value; $("paste-dialog").close(); pasteText(text); };
     addEventListener("paste", event => {

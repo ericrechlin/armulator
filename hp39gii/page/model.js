@@ -245,12 +245,18 @@ function createModel(host) {
   function setupPaste() {
     $("paste").onclick = async () => {
       if (pasting) { pasting.stopped = true; return; }
-      try {
-        await pasteText(await navigator.clipboard.readText());
-      } catch {
+      const target = host.calc();
+      const current = () => target?.alive && target === host.calc() && !host.booting() && !host.isOff();
+      if (!current()) return;
+      let text;
+      try { text = await navigator.clipboard.readText(); }
+      catch {
+        if (!current()) return;
         $("paste-text").value = "";
         $("paste-dialog").showModal();
+        return;
       }
+      if (current()) await pasteText(text);
     };
     $("paste-type").onclick = () => { const text = $("paste-text").value; $("paste-dialog").close(); pasteText(text); };
     addEventListener("paste", event => {
@@ -480,8 +486,7 @@ function createModel(host) {
         chosen?.(bytes);
       } else if (identify(bytes) !== firmwareId &&
           confirm("Start over with this firmware? The calculator's memory will be erased.")) {
-        await keepFirmware(bytes);
-        page.startOver();
+        await page.startOver(keepFirmware(bytes), identify(bytes));
       }
     } catch (error) {
       say(error.message);
@@ -505,8 +510,7 @@ function createModel(host) {
     };
     $("firmware-included").onclick = async () => {
       if (!confirm("Go back to the firmware that came with this page? The calculator's memory will be erased.")) return;
-      await host.store("readwrite", s => s.delete("firmware"));
-      page.startOver();
+      await page.startOver(host.store("readwrite", s => s.delete("firmware")), included().then(identify));
     };
   }
 
@@ -538,6 +542,7 @@ function createModel(host) {
       "If there is none, the page asks again before it starts with empty memory.",
     crashMessage: "The calculator stopped with an error. Reload the page to go back to what was last saved. Reset calculator in Settings can lose programs and variables.",
 
+    get romId() { return firmwareId; },
     async load() {
       listen();
       coreModule = await WebAssembly.compile(await host.asset("core.wasm"));

@@ -13,7 +13,7 @@
   // What the model may use of the page.
   const host = {
     $, payload, screen: { canvas: screenSource, paint: sourcePaint },
-    calc: () => calc, booting: () => booting, isOff: () => isOff(), readOnly: () => readOnly,
+    calc: () => calc, booting: () => booting || stage.inert, isOff: () => isOff(), readOnly: () => readOnly,
   };
   const model = createModel(host);
   const SCREEN_W = model.screen[0], SCREEN_H = model.screen[1];
@@ -630,6 +630,7 @@
     model.cancel?.("The calculator was restarted.");
     releaseAll();
     calc = next;
+    stage.inert = false;   // Open State can replace the calculator during a slow reset
     crashed = false;
     armed = false;
     dark = false;
@@ -822,6 +823,7 @@
   addEventListener("beforeunload", event => {
     // Ask only while something typed is not yet stored, and can be.
     if (!readOnly && !crashed && !frozen() && (unsaved && inputAt || saving)) {
+      agreement = null;   // Stay must not authorize a later change of firmware.
       save();
       event.preventDefault();
       event.returnValue = "";
@@ -835,7 +837,7 @@
   let armed = false;         // Shift was the last key: the next one is shifted
 
   function send(code, down) {
-    if (!calc) return;
+    if (!calc || stage.inert) return;
     if (isOff() && !(code === ON_KEY && down) && !model.keysWhileOff) {
       if (!down) released.push(code);
       return;
@@ -1122,7 +1124,7 @@
     const control = focusByKeys && event.target.closest?.("button, select, input, textarea, a[href], summary");
     if (control && (control.matches("select, input, textarea") || [" ", "Enter", "Tab"].includes(event.key))) return;
     // No calculator yet (it waits for its firmware): Tab goes on to the button that chooses the file.
-    if (!calc) return;
+    if (!calc || stage.inert) return;
     // A character the model types its own way, with whatever it needs first.
     if (model.types?.(event.key)) {
       event.preventDefault();
@@ -1337,13 +1339,14 @@
     settings.close();
     const original = calc, files = model.files(original);
     // A model's reset can take a few seconds: no second reset meanwhile.
-    $("restart").disabled = $("reset").disabled = true;
+    releaseAll();
+    stage.inert = $("restart").disabled = $("reset").disabled = true;
     let next = null;
     try {
       // A model's reset returns null when it leaves the calculator as it is.
       next = model.reset ? await model.reset(original) : await model.create(files);
     } finally {
-      $("restart").disabled = $("reset").disabled = false;
+      stage.inert = $("restart").disabled = $("reset").disabled = false;
     }
     if (!next || calc !== original) return;   // Open State took its place while the reset was running
     install(next);
@@ -1368,7 +1371,8 @@
     settings.close();
     // Nothing, including pagehide, may queue another save behind the deletion.
     // Keep this calculator and its unsaved changes until the transaction succeeds.
-    erasing = true;
+    releaseAll();
+    stage.inert = erasing = true;
     $("restart").disabled = $("reset").disabled = $("state-open").disabled = true;
     try {
       await saving;
@@ -1388,7 +1392,7 @@
       unsaved = screenChanged = saveFailed = false;
       inputAt = 0;
     } finally {
-      erasing = false;
+      stage.inert = erasing = false;
       $("restart").disabled = $("reset").disabled = $("state-open").disabled = false;
     }
   };
@@ -1521,15 +1525,23 @@
   // Loading another ROM asks whether the calculator may go. The page is loaded again then, and does not ask twice.
   // Where this page is not saved, the yes was for its own calculator, not for the stored one: then it asks.
   const AGREED = `${namespace}:startOver`;
-  function startOver() {
-    if (!readOnly) try { sessionStorage.setItem(AGREED, "1"); } catch { /* it asks again */ }
+  let agreement = null;
+  async function startOver(write, nextRom) {
+    const saved = storedAt, last = inputAt;
+    const [, to] = await Promise.all([write, nextRom]);
+    // The answer covers this save and this pair of ROMs, not later work.
+    if (!readOnly && saved && saved === storedAt && last === inputAt)
+      agreement = JSON.stringify([saved, model.romId, to]);
     location.reload();
   }
-  function agreed() {
+  addEventListener("pagehide", () => {
+    if (agreement) try { sessionStorage.setItem(AGREED, agreement); } catch { /* it asks again */ }
+  });
+  function agreed(record) {
     try {
       const yes = sessionStorage.getItem(AGREED);
       sessionStorage.removeItem(AGREED);
-      return !!yes;
+      return record && model.romId && yes === JSON.stringify([record.saved, record.rom ?? record.firmware, model.romId]);
     } catch { return false; }
   }
 
@@ -1568,7 +1580,7 @@
     }
     let restored = false, failed = false, carried = false;
     restarted = false;
-    const said = agreed(), other = record && !readOnly && !said && model.otherRom?.(record);
+    const said = agreed(record), other = record && !readOnly && !said && model.otherRom?.(record);
     if (other && !confirm(`The saved calculator belongs to another ${other}. Start a new one in its place? ` +
         "If you cancel, the saved calculator is kept and the new one is not saved.")) {
       readOnly = "kept";

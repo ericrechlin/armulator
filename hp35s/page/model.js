@@ -344,8 +344,7 @@ function createModel(host) {
           "This browser would not keep the firmware: it will ask for it again next time."));
         chosen?.(bytes);
       } else if (identify(bytes) !== romId && confirm("Start over with this firmware? The calculator's memory will be erased.")) {
-        await keepRom(bytes);
-        page.startOver();
+        await page.startOver(keepRom(bytes), identify(bytes));
       }
     } catch (error) {
       say(error.message);
@@ -369,8 +368,7 @@ function createModel(host) {
     };
     $("rom-included").onclick = async () => {
       if (!confirm("Go back to the firmware that came with this page? The calculator's memory will be erased.")) return;
-      await host.store("readwrite", s => s.delete("rom"));
-      page.startOver();
+      await page.startOver(host.store("readwrite", s => s.delete("rom")), included().then(identify));
     };
   }
 
@@ -471,6 +469,7 @@ function createModel(host) {
       return calc;
     },
 
+    get romId() { return romId; },
     async load() {
       listen();
       $("memory-button").onclick = showPanel;
