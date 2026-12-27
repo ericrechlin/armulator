@@ -1128,7 +1128,7 @@ def run(browser, path, dest):
         page.reload()
         ready()
         assert page.input_value("#speed") == "2", saved_speed
-        assert page.locator("#speed-value").text_content() == "1 × real time", saved_speed
+        assert page.locator("#speed-value").text_content() == "1× real time", saved_speed
     type_keys(clear=2)
 
     # Quick Start Guide, table 1-4. Monthly payments in END mode.

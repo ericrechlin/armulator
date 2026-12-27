@@ -712,7 +712,7 @@
         const ran = sample.done - last.done + (sample.done < last.done ? 2 ** 32 : 0);
         line.textContent = `Emulated speed: ${(ran / seconds / 1e6).toFixed(1)} MIPS`;
       }
-      else line.textContent = `Emulated speed: ${((sample.time - last.time) / seconds).toFixed(2)} × real time` +
+      else line.textContent = `Emulated speed: ${((sample.time - last.time) / seconds).toFixed(2)}× real time` +
         (sample.clock ? `, processor at ${(sample.clock / 1e6).toFixed(1)} MHz` : "");
     }
     last = sample;

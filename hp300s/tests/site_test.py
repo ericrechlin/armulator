@@ -68,7 +68,7 @@ def exercise(browser, url, models, lite, dest):
         for step, target in ((0, .25), (4, 4), (2, 1)):
             slider.fill(str(step))
             value = page.locator("#speed-value").text_content()
-            assert value == f"{target} × real time", value
+            assert value == f"{target}× real time", value
             # The first interval can include time at the previous speed.
             page.wait_for_timeout(2000)
             until(page, f"""(() => {{

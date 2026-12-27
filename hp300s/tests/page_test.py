@@ -511,7 +511,7 @@ def test(engine, url, shots, work, model, other):
             page.reload()
             ready(page)
             check(f"speed {value!r} from storage becomes the real one", page.input_value("#speed") == "2" and
-                  page.locator("#speed-value").text_content() == "1 × real time")
+                  page.locator("#speed-value").text_content() == "1× real time")
         # Let the firmware's power timer expire while the browser is idle.
         saved()
         stamp = page.locator("#stage").get_attribute("data-saved")
