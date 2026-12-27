@@ -434,7 +434,11 @@ def clock_of_the_user(browser, path):
     it.press(3, 4)   # day.month.year and 24 hours
     it.settled()
     it.reopen(datetime(2026, 11, 30, 20, 21, 22))
-    assert it.text().startswith("MON 30.11.26 20:21:"), it.text()
+    # Saved while the firmware was busy with a key, it has to finish that first.
+    end = time.monotonic() + 1
+    while not it.text().startswith("MON 30.11.26 20:21:"):
+        assert time.monotonic() < end, it.text()
+        it.page.wait_for_timeout(20)
     it.close()
 
 
@@ -604,8 +608,8 @@ def clock_saved(browser, path):
     it.press(1, 32, *TIME)
     it.right()
     it.settled()
-    stamp = it.saved()
     it.reopen(datetime(2026, 9, 14, 1, 2, 3))
+    stamp = it.saved()              # the page before may have saved once more as it was closed
     it.right()
     it.at(datetime(2026, 9, 14, 2, 2, 3))
     it.page.wait_for_timeout(12000)
@@ -706,7 +710,12 @@ def alarm_tones(browser, path):
     it = Clocked(browser, path, datetime(2026, 9, 10, 20, 0), """
       window.tones = [];
       let frame = 0;
-      (function next() { frame++; requestAnimationFrame(next); })();
+      // Slow frames, so that several tones fall into one on a fast computer, too.
+      (function next() {
+        frame++;
+        for (const end = performance.now() + 60; performance.now() < end;);
+        requestAnimationFrame(next);
+      })();
       const { start, stop } = OscillatorNode.prototype;
       OscillatorNode.prototype.start = function (at) { tones.push({frame, at}); return start.call(this, at); };
       OscillatorNode.prototype.stop = function (at) { tones.at(-1).end = at; return stop.call(this, at); };
@@ -1138,13 +1147,15 @@ def run(browser, path, dest):
     wait("lite.text().includes('PMT')", timeout=5000)
     check("loan payment", f"{payment:.2f}")
     keys(27, 11, 32, 3, 3)
-    type_keys("4.032008")
-    keys(0)
-    check("date", "THU 04/03/08")
-    type_keys("21.0830")
-    keys(1)
-    check("time", "09:08:3")
-    then = page.evaluate("lite.text()")
+    # A date and a time of one's own go at once: the computer's are back.
+    for number, key in ("4.032008", 0), ("21.0830", 1):
+        type_keys(number)
+        keys(key)
+        page.wait_for_timeout(500)
+        then = page.evaluate("lite.text()")
+        print("clock", then, flush=True)
+        off = datetime.strptime(then + "M", "%a %m/%d/%y %I:%M:%S%p") - datetime.now()
+        assert abs(off.total_seconds()) < 3, then
     page.wait_for_timeout(1250)
     assert page.evaluate("lite.text()") != then
     page.locator("#face").screenshot(path=dest / "time.png")
