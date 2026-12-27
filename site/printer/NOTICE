@@ -8,7 +8,10 @@ presents the native artwork and paper compositor in a browser canvas.
 
 Adapted for the Modern Emulators site from emu-web
 aac21e2d9a7df169ab472cc47eabdac872bbaf7c, targets/printer and
-web/printer82240.js. The calculator provides the decoded infrared bytes.
+web/printer82240.js. The panel, controls and resize handle are adapted
+from web/index.html, web/style.css and web/app.js in emu-web
+ad069284bba109788f0fe1f7dd518296980ca092 (GPL v2 or later).
+The calculator provides the decoded infrared bytes.
 The byte interpreter and character sets are the GPL v2 or later port
 of Régis Cosnier's PrinterSimulator.java (Emu48 for Android), based on
 Christoph Giesselink's HP 82240B simulator. See printer82240.js for

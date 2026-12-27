@@ -1,55 +1,101 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <!-- @buttons -->
-<button id="printer" type="button" class="toolbar-button" title="Printer" aria-label="Printer" aria-pressed="false">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/></svg>
+<button id="printer" type="button" class="toolbar-button" title="Printer" aria-label="Printer" aria-expanded="false" aria-controls="print-dialog">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3M7 14h10v7H7Z"/></svg>
 </button>
 <!-- @dialogs -->
 <dialog id="print-dialog" aria-label="HP 82240B">
   <div class="paper-controls">
-    <label>Characters <select id="printer-mode">
-      <option value="auto">Auto</option><option value="A">82240A</option>
-      <option value="B">82240B</option><option value="authentic">As sent</option>
-    </select></label>
-    <label><input type="checkbox" id="real-printer" checked> Real printer</label>
-  </div>
-  <div id="printer-frame">
-    <canvas id="printer-vector" width="800" height="1644" aria-label="HP 82240B infrared printer"></canvas>
-    <button id="paper-tear" type="button" aria-label="Tear off the paper" title="Tear off the paper" hidden></button>
-    <button id="printer-power" type="button" aria-label="Printer power" title="Printer power" aria-pressed="true"></button>
-    <button id="paper-feed" type="button" aria-label="Feed paper" title="Feed paper"></button>
-  </div>
-  <div id="paper-holder" hidden>
-    <canvas id="paper-bitmap" aria-label="Printed dots"></canvas>
-    <pre id="paper" tabindex="0" aria-label="Printed text"></pre>
-  </div>
-  <p id="paper-status" role="status"></p>
-  <div class="paper-controls">
-    <button id="paper-advance" type="button">Feed</button>
-    <button id="clear-paper" type="button">Tear off</button>
+    <button id="paper-advance" type="button">Paper advance</button>
     <button id="paper-save" type="button">Save PNG</button>
     <button id="save-paper" type="button">Save text</button>
+    <div class="printer-modes">
+      <select id="printer-mode" aria-label="Printer character set" title="Printer character set">
+        <option value="auto">Auto</option>
+        <option value="authentic">Authentic</option>
+        <option value="A">Always 82240A</option>
+        <option value="B">Always 82240B</option>
+      </select>
+      <label><input type="checkbox" id="real-printer" checked>Real printer</label>
+    </div>
   </div>
+  <div id="printer-holder">
+    <div id="printer-frame">
+      <canvas id="printer-vector" width="800" height="1644" aria-label="HP 82240B infrared printer"></canvas>
+      <button id="paper-tear" type="button" aria-label="Tear off the paper" title="Tear off the paper" hidden></button>
+      <button id="printer-power" type="button" aria-label="Printer power" title="Printer power" aria-pressed="true"></button>
+      <button id="paper-feed" type="button" aria-label="Feed paper" title="Feed paper"></button>
+      <div id="printer-resize" role="slider" tabindex="0" aria-label="Printer scale" aria-valuemin="0.1"
+           title="Drag to resize, double-click to fit"></div>
+    </div>
+  </div>
+  <div id="paper-holder" hidden>
+    <canvas id="paper-bitmap" role="button" tabindex="0" title="Tear off the paper" aria-label="Tear off the paper"></canvas>
+    <pre id="paper" tabindex="0" aria-label="Printed text">(no text)</pre>
+  </div>
+  <p id="paper-status" role="status"></p>
+  <template id="paper-question">
+    <dialog id="confirm-paper" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <h3 id="confirm-title">Tear off the paper?</h3>
+      <p id="confirm-text">This removes the current tape from the printer.</p>
+      <form method="dialog" class="actions">
+        <button value="ok" id="confirm-ok">Tear off</button>
+        <button value="cancel" id="confirm-cancel" autofocus>Cancel</button>
+      </form>
+    </dialog>
+  </template>
 </dialog>
 <!-- @style -->
 #printer[data-unread] { box-shadow: inset 0 -3px 0 currentColor }
-.paper-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5em; justify-content: center; }
-#printer-frame { position: relative; width: min(100%, max(14rem, (100dvh - 17rem) * .4866)); margin: .75em auto 0; }
-#printer-vector { display: block; aspect-ratio: 800 / 1644; width: 100%; height: auto; }
+#panels > [data-panel="printer"] { box-sizing: border-box }
+[data-panel="printer"] .panel-title { padding-top: .8rem }
+[data-panel="printer"] .panel-body { display: flex; flex-direction: column; padding: .6rem .8rem }
+[data-panel="printer"] button, #printer-mode { padding: 4px 8px; border-radius: 5px }
+.panel-body > #print-dialog { display: flex; flex: 1 0 auto; flex-direction: column; gap: 8px; min-height: 0 }
+.paper-controls, .printer-modes { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.paper-controls { flex: none; margin: 6px 0 }
+.paper-controls button { padding-inline: 5px }
+.printer-modes label { display: inline-flex; align-items: center; gap: 4px }
+.printer-modes input { margin: 0 }
+.printer-modes label, #paper-status, #confirm-text { color: var(--muted); font-size: 12px }
+#printer-holder { flex: none; overflow: auto; padding: 0 8px 8px 0; box-sizing: border-box;
+    max-height: calc(var(--printer-fit-height, 50dvh) + 8px) }
+#printer-frame { position: relative; width: min(100%, var(--printer-width, calc(var(--printer-fit-height, 50dvh) * 800 / 1644))) }
+#printer-vector { display: block; aspect-ratio: 800 / 1644; width: 100%; height: auto; touch-action: auto }
 #printer-frame button { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 0;
-    min-width: 0; min-height: 0; background: transparent; cursor: pointer; }
-#printer-frame button:focus-visible { outline: 3px solid #39a2fe; }
-#printer-frame button:disabled { cursor: default; }
-#printer-power { left: 8%; top: 61.86%; width: 19.625%; height: 5.17%; }
-#paper-feed { left: 77.75%; top: 62.47%; width: 14%; height: 4.26%; }
-#paper-tear { left: 16%; width: 68%; }
-#paper-holder { margin: .75em 0 0; overflow: auto; max-height: 55dvh; color: #161614; background: #fff; }
-#paper-bitmap { display: block; width: 95%; image-rendering: pixelated; margin: .5em auto; }
-#paper { font: 1em/1.35 monospace; color: inherit; background: inherit; padding: .5em; }
-#paper-status { text-align: center; font-size: .9em; margin: .6em 0; }
+    min-width: 0; min-height: 0; background: transparent; cursor: pointer }
+#printer-frame button:focus-visible { outline: 2px solid var(--focus) }
+#printer-frame button:disabled { cursor: default }
+#printer-power { left: 8%; top: calc(1017 / 1644 * 100%); width: 19.625%; height: calc(85 / 1644 * 100%) }
+#paper-feed { left: 77.75%; top: calc(1027 / 1644 * 100%); width: 14%; height: calc(70 / 1644 * 100%) }
+#paper-tear { left: 18.875%; width: 64% }
+#printer-resize { position: absolute; right: -6px; bottom: -6px; width: 18px; height: 18px;
+    cursor: nwse-resize; touch-action: none; border-radius: 4px; opacity: .75;
+    background: linear-gradient(135deg, transparent 45%, var(--focus) 45% 55%, transparent 55% 70%, var(--focus) 70% 80%, transparent 80%) }
+#printer-resize:is(:hover, :focus-visible) { opacity: 1; outline: 2px solid var(--focus) }
+#paper-holder { flex: 1; box-sizing: border-box; min-height: 120px; overflow: auto; color: #000; background: #fff; border: 1px solid var(--border); border-radius: 4px }
+#paper-bitmap { display: block; width: 100%; image-rendering: pixelated; touch-action: auto; cursor: pointer }
+#paper { font: 12px ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+    padding: 8px; margin: 6px 0; border: 1px solid var(--border); border-radius: 4px }
+#paper-status { margin: 0; flex: none; min-height: 1lh }
+#confirm-paper h3 { margin: 4px 0 8px }
+#confirm-text { margin: 0 0 8px }
+#confirm-paper .actions { margin-top: 10px; justify-content: flex-end }
+#confirm-ok { border-color: #c0573f }
+/* On a narrow screen scroll from the calculator down to the printer, as on emu-web. */
+@media (max-width: 719px) {
+  body.site:has(#panels > [data-panel="printer"]) { overflow: auto }
+  #workspace:has(#panels > [data-panel="printer"]) #scroller { flex: 0 0 100% }
+  #panels:has(> [data-panel="printer"]) { position: static; flex: none; overflow: visible }
+  #panels > [data-panel="printer"] { height: auto; max-height: none }
+}
 <!-- @help -->
 <p>The HP 82240B receives the calculator line with PRT (F11 or apostrophe).
-Shift then PRT opens the print menu. Use the switch on the printer for power
-and the button on the right to feed. Click the paper to tear it off.
+Shift then PRT opens the print menu. Drag the printer's lower right corner to
+resize it, or focus the corner and use the arrow keys. Double-click the corner
+or press Home to fit. Use the switch on the printer for power and the button
+on the right to feed. Click the paper to tear it off.
 Turn off Real printer to see the full roll and its text. Auto uses the
-17bII+ character set. As sent lets the calculator choose. Use Save PNG or
+17bII+ character set. Authentic lets the calculator choose. Use Save PNG or
 Save text before switching models, reloading or closing the tab. Calculator
 state files do not contain the roll.</p>

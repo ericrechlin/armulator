@@ -144,6 +144,42 @@ def run(browser, url, lite, dest):
     page.wait_for_timeout(1400)
     visible()
     page.screenshot(path=dest / "printer.png")
+    corner = page.get_by_role("slider", name="Printer scale")
+    assert corner.count() == 1, "the printer needs its own resize handle"
+    assert page.locator("#printer-mode option").all_inner_texts() == [
+        "Auto", "Authentic", "Always 82240A", "Always 82240B"]
+    assert page.get_by_role("button", name="Paper advance").is_visible()
+
+    def printer_width():
+        return page.locator("#printer-vector").bounding_box()["width"]
+
+    fitted = printer_width()
+    assert "Fit" in corner.get_attribute("aria-valuetext")
+    corner.scroll_into_view_if_needed()
+    handle = corner.bounding_box()
+    x, y = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    # Aim just short of one physical pixel per printed dot. At this
+    # device scale 178 dots across 512 of the 800 units give 278 px.
+    page.mouse.move(x + 270 - fitted, y - 10, steps=3)
+    page.mouse.up()
+    assert printer_width() == 278
+    corner.dblclick()
+    assert abs(printer_width() - fitted) < 1
+    corner.press("ArrowRight")
+    assert abs(printer_width() - fitted - 80) < 1
+    panel = page.locator('[data-panel="printer"]')
+    for _ in range(3):
+        corner.press("ArrowUp")
+    assert panel.bounding_box()["width"] == 900 - 360
+    for _ in range(6):
+        corner.press("ArrowDown")
+    assert printer_width() == 80
+    corner.press("Home")
+    assert abs(printer_width() - fitted) < 1
+    assert page.evaluate("lite.text()") == "56.00"
+
     with page.expect_download() as dl:
         page.click("#save-paper")
     assert "56.00" in dl.value.path().read_text(encoding="utf-8")
@@ -180,9 +216,18 @@ def run(browser, url, lite, dest):
     # Switching to the roll repaints the bitmap on the next animation frame.
     wait("document.querySelector('#paper-bitmap').height >= 32")
     page.screenshot(path=dest / "paper.png")
+    page.locator("#paper-bitmap").press("Enter")
+    assert page.locator("#confirm-cancel").evaluate("el => el === document.activeElement")
+    page.keyboard.press("Escape")
+    assert page.is_visible("#paper") and "78.00" in page.locator("#paper").inner_text()
     page.check("#real-printer")
     page.click("#paper-tear")
-    assert not page.locator("#paper").text_content()
+    page.click("#confirm-ok")
+    wait("document.querySelector('#paper').textContent === '(no text)'")
+    corner.press("ArrowLeft")
+    saved_width = printer_width()
+    assert abs(saved_width - fitted + 80) < 1
+    page.select_option("#printer-mode", "B")
     page.click("#printer-power")
     page.click('[data-panel="printer"] .panel-title button')
     page.click("#about-link")
@@ -220,6 +265,19 @@ def run(browser, url, lite, dest):
     ready()
     result("9.00")
     page.click("#printer")
+    assert abs(printer_width() - saved_width) < 1, (printer_width(), saved_width)
+    assert page.locator("#printer-mode").input_value() == "B"
+    page.set_viewport_size({"width": 390, "height": 844})
+    corner.press("Home")
+    phone_fit = printer_width()
+    corner.press("ArrowLeft")
+    assert abs(printer_width() - phone_fit + 80) < 1
+    corner.press("Escape")
+    assert not corner.is_visible()
+    page.set_viewport_size({"width": 900, "height": 950})
+    page.click("#printer")
+    corner.press("Home")
+    page.select_option("#printer-mode", "auto")
     assert page.is_disabled("#paper-feed")
     page.click("#printer-power")
     assert page.is_enabled("#paper-feed")

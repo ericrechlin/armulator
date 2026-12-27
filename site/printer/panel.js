@@ -5,11 +5,74 @@ setupOutput = function (host, page) {
   const { $ } = host, beep = setupBeeper(host, page);
   const button = $("printer"), dialog = $("print-dialog"), roll = new Printer82240();
   const art = $("printer-vector"), frame = $("printer-frame"), tear = $("paper-tear");
+  const holder = $("printer-holder"), handle = $("printer-resize");
   const mode = $("printer-mode"), real = $("real-printer"), status = $("paper-status");
   const power = $("printer-power"), paper = $("paper"), bitmap = $("paper-bitmap");
   let on = page.preference("printer-power", "1") === "1";
   let renderer, loading, pending, last = 0, reset = true, dirty = true;
   let position = Number(on), switched = 0, start = position;
+
+  // Adapted from emu-web's fitPrinterPhoto, wireScaleHandle and wirePrinter.
+  // Keep the requested size even when a smaller window limits the drawing.
+  const win = () => dialog.ownerDocument.defaultView;
+  const scale = () => frame.getBoundingClientRect().width / 800;
+  let zoom = "fit", drag = null, needsFit = false;
+  const rememberZoom = () => page.remember("printer-zoom", zoom);
+  function describeScale() {
+    const shown = scale();
+    if (!shown) return;
+    handle.setAttribute("aria-valuenow", Math.max(.1, shown).toFixed(2));
+    handle.setAttribute("aria-valuetext", `${zoom === "fit" ? "Fit, " : ""}${Math.round(shown * 100)} percent`);
+  }
+  function fitPrinter() {
+    needsFit = false;
+    dialog.setPrinterWidth(zoom === "fit" ? 0 : 800 * Number(zoom));
+    if (!dialog.open || holder.hidden) return;
+    const panel = dialog.closest("aside");
+    const top = holder.getBoundingClientRect().top + dialog.parentElement.scrollTop;
+    const offset = win().innerWidth <= 719 ? top - panel.getBoundingClientRect().top : top;
+    // Room below the drawing for the corner, status and padding.
+    const height = Math.max(160, win().innerHeight - offset - 44);
+    holder.style.setProperty("--printer-fit-height", `${height}px`);
+    describeScale();
+  }
+  dialog.fitPrinter = fitPrinter;
+  function setZoom(value, remember) {
+    zoom = value === "fit" || !Number.isFinite(Number(value)) ? "fit" : String(Math.max(.1, Number(value)));
+    if (zoom === "fit") holder.style.removeProperty("--printer-width");
+    else holder.style.setProperty("--printer-width", `${800 * Number(zoom)}px`);
+    fitPrinter();
+    if (remember) rememberZoom();
+  }
+  setZoom(page.preference("printer-zoom", "fit"), false);
+  handle.onpointerdown = event => {
+    if (event.button !== 0 || drag) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, scale: scale() };
+    handle.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+  handle.onpointermove = event => {
+    if (event.pointerId !== drag?.id) return;
+    const across = (event.clientX - drag.x) / 800, down = (event.clientY - drag.y) / 1644;
+    const next = drag.scale + (Math.abs(across) >= Math.abs(down) ? across : down);
+    // Snap when a printed dot is close to a whole number of device pixels.
+    const ratio = win().devicePixelRatio, dots = next * 512 * ratio / 178;
+    const nearest = Math.round(dots);
+    setZoom(nearest > 0 && Math.abs(dots - nearest) <= .1
+      ? Math.round(nearest * 178 * 800 / 512) / (800 * ratio) : next, false);
+  };
+  handle.onpointerup = handle.onpointercancel = handle.onlostpointercapture = event => {
+    if (event.pointerId !== drag?.id) return;
+    drag = null;
+    rememberZoom();
+  };
+  handle.ondblclick = event => { event.preventDefault(); setZoom("fit", true); };
+  handle.onkeydown = event => {
+    const step = { ArrowRight: .1, ArrowUp: .1, ArrowLeft: -.1, ArrowDown: -.1 }[event.key];
+    if (!step && event.key !== "Home") return;
+    event.preventDefault();
+    setZoom(event.key === "Home" ? "fit" : scale() + step, true);
+  };
 
   function request() {
     if (!pending && dialog.open && !document.hidden) pending = requestAnimationFrame(draw);
@@ -35,10 +98,12 @@ setupOutput = function (host, page) {
   function draw(now) {
     pending = 0;
     if (!dialog.open) return;
+    if (needsFit) fitPrinter();
     const state = roll.status;
-    status.textContent = !on ? "Power off" : state.outOfPaper ? "Out of paper. Tear off the roll." :
-      state.textTruncated ? "Text shortened. Save PNG for the full roll." :
-      state.row || state.column ? "Row " + state.row + " · Column " + state.column : "Ready";
+    status.textContent = `row ${state.row}, column ${state.column}` +
+      (state.outOfPaper ? " — OUT OF PAPER (tear off the tape)" : "") +
+      (state.textTruncated ? " — Text shortened. Save PNG for the full roll." : "") +
+      (on ? "" : " — Power off");
     if (!real.checked) {
       plainPaper();
       return;
@@ -76,16 +141,15 @@ setupOutput = function (host, page) {
     bitmap.width = width;
     bitmap.height = height;
     bitmap.getContext("2d").putImageData(new ImageData(data, width, height), 0, 0);
-    const holder = $("paper-holder");
-    holder.scrollTop = holder.scrollHeight;
   }
   function view() {
-    frame.hidden = !real.checked;
+    holder.hidden = !real.checked;
     $("paper-holder").hidden = real.checked;
+    fitPrinter();
     request();
   }
   function update() {
-    paper.textContent = roll.getText();
+    paper.textContent = roll.getText() || "(no text)";
     dirty = true;
     if (!dialog.open) button.setAttribute("data-unread", "");
     request();
@@ -132,18 +196,35 @@ setupOutput = function (host, page) {
   $("paper-advance").onclick = $("paper-feed").onclick = () => {
     if (on) { roll.feed(real.checked); update(); }
   };
-  $("clear-paper").onclick = tear.onclick = () => {
-    if (!confirm("Tear off the paper and clear this roll?")) return;
-    roll.clear();
-    reset = true;
-    update();
+  // Keep the question modal, separate from the calculator's side panels.
+  const question = $("paper-question").content.querySelector("dialog");
+  tear.onclick = bitmap.onclick = () => {
+    if (!(roll.paperRows || roll.hasPrinted)) return;
+    dialog.ownerDocument.body.append(question);
+    question.returnValue = "";
+    question.showModal();
+  };
+  question.onclose = () => {
+    if (question.returnValue === "ok") {
+      roll.clear();
+      reset = true;
+      update();
+    }
+    $("face").focus({ preventScroll: true });
+  };
+  bitmap.onkeydown = event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    bitmap.click();
   };
   $("save-paper").onclick = () => save(new Blob([roll.getText()], {type: "text/plain"}), "txt");
   $("paper-save").onclick = () => {
     plainPaper();
     bitmap.toBlob(blob => save(blob, "png"), "image/png");
   };
-  new ResizeObserver(request).observe(dialog);
+  // Fit can resize the observed elements. Do it in the next paint.
+  const resize = new ResizeObserver(() => { needsFit = true; request(); });
+  for (const item of [dialog, frame, $("scroller"), $("workspace")]) resize.observe(item);
   document.addEventListener("visibilitychange", request);
   view();
   return events => {

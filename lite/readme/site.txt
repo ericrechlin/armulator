@@ -33,7 +33,8 @@ to the address: put a new version in the same place.
 A new HP 17bII+ first asks for the language: click a label on its display, or
 press F1 to F6, which press the menu keys. See Keyboard labels for the other
 keys. Paste accepts arithmetic such as 3.5*2=. Press F11 to print the
-calculator line. Printer shows the HP 82240B. Use Save PNG or
+calculator line. Printer shows the HP 82240B. Drag its lower right corner
+to resize it or double-click to fit. The size is kept. Use Save PNG or
 Save text to keep the roll before changing models or leaving the page.
 In Settings you can mute beeps and save and open .17bstate files
 shared with the 17bII+ Lite page.
