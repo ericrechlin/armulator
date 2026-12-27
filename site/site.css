@@ -92,6 +92,7 @@
     #panels > aside { flex: none; width: 100% !important; max-height: 100%; border-left: 0; border-top: 1px solid var(--border) }
     .grip { display: none }
     .site header { flex-wrap: wrap }
+    .toolbar:has(#on-top:not([hidden])) { max-width: 100% }
   }
   /* A short list of settings leaves the rest of the phone for the keys. */
   @media (max-width: 719px) and (orientation: portrait) {
