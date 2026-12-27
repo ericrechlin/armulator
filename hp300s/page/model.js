@@ -309,7 +309,7 @@ function createModel(host) {
       };
       $("paste-type").onclick = () => { $("paste-dialog").close(); paste($("paste-text").value); };
       addEventListener("paste", event => {
-        if (document.querySelector("dialog[open]")) return;
+        if (document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
         clipboardRequest = null;
         event.preventDefault();
         paste(event.clipboardData.getData("text/plain"));

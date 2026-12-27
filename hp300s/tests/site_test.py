@@ -132,10 +132,26 @@ def exercise(browser, url, models, lite, dest):
             ready()
             page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
             page.evaluate("lite.press(30); lite.press(0)")
-            page.click("#paste")
-            page.fill("#paste-text", "-1+4=")
+
+            def paste_in_field(text):
+                page.click("#paste")
+                field = page.locator("#paste-text")
+                field.fill(text)
+                field.press("Control+a")
+                field.press("Control+x")
+                assert not field.input_value()
+                field.press("Control+v")
+                until(page, "document.getElementById('paste-text').value !== ''")
+                assert field.input_value() == text
+
+            until(page, "!lite.unsaved()")
+            before = glass()[:96]
+            paste_in_field("1+2=")
+            page.click("aside[data-panel=paste] .panel-title button")
+            assert glass()[:96] == before and page.evaluate("!lite.unsaved()")
+            paste_in_field("-1+4=")
             page.click("#paste-type")
-            until(page, "document.querySelector('#paste').getAttribute('aria-pressed') === 'false'")
+            until(page, "!lite.unsaved() && document.querySelector('#paste').getAttribute('aria-pressed') === 'false'")
             assert glass()[:96] == digit
             for button, label in ((None, "portrait"), ("rotate", "wide"), ("compact-button", "wide-compact")):
                 if button:

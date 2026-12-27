@@ -32,6 +32,10 @@ The calculators, settings and files saved with version 1.0 open in this one.
   Edge went on loading for ever.
 * On a phone held sideways the corner for resizing no longer covers the last key.
 
+### HP SmartCalc 300s and HP 300s+
+
+* On the web site, pasting into the Paste box waits for you to press Type. Closing the box cancels it.
+
 ### HP Prime
 
 * Time no longer jumps back by a second in a program.
