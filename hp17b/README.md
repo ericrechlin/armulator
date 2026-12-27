@@ -36,9 +36,12 @@ follow the main README for the Prime's files and run
 
 The site remembers one calculator per model at its address. In Settings,
 Save state as and Open state exchange `.17bstate` files with Lite.
-On the site, Printer opens the HP 82240B. Press F11 or apostrophe
-to print a line. The switch controls power and the right button feeds
-paper. Click the paper to tear off the roll. Save PNG keeps the printed
+On the site, Printer opens the HP 82240B. Drag the lower right corner
+to resize it or double-click to fit. With the corner focused, use the
+arrow keys to resize or Home to fit. The browser remembers the size.
+Press F11 or apostrophe to print a line. The switch controls power and
+the right button feeds paper. Click the paper to tear off the roll.
+Turn off Real printer to read the full roll. Save PNG keeps the printed
 dots and Save text keeps the text. Save the roll before changing models
 or leaving the page. Paper is separate from calculator memory.
 Keyboard labels shows the keys, and About has a short guide and the licenses.

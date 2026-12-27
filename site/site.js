@@ -129,11 +129,40 @@
     $("parked").append(box);
     const opened = () => box.parentElement === $("panels");
 
-    const width = () => Number(read(`armulator:width:${name}`)) || 19 * 16;
+    const printer = name === "printer";
+    const state = printer ? "aria-expanded" : "aria-pressed";
+    const widthKey = `armulator:width:${name}`;
+    // The printer has two sizes. Its corner can enlarge the panel, without
+    // changing the width chosen with the divider. Fit restores that width.
+    let printerWidth = 0, divider = printer ? Number(read(widthKey)) : 0;
+    const viewport = () => box.ownerDocument.defaultView.innerWidth;
+    const room = () => printer ? Math.max(360, viewport() * .3) : 260;
+    function printerLimit(width) {
+      // When opening, show() makes room for the new panel. Later resizing
+      // keeps the panels beside it in place.
+      const others = opened() ? [...$("panels").children].reduce((sum, other) =>
+        sum + (other === box ? 0 : other.getBoundingClientRect().width), 0) : 0;
+      return Math.max(256, Math.min(width, viewport() - room() - others));
+    }
+    function width() {
+      if (!printer) return Number(read(widthKey)) || 19 * 16;
+      const win = box.ownerDocument.defaultView;
+      const rem = parseFloat(win.getComputedStyle(box.ownerDocument.documentElement).fontSize);
+      const preferred = divider || Math.min(23 * rem, win.innerWidth * .45);
+      return printerLimit(Math.max(preferred, printerWidth + 54));
+    }
+    if (printer) {
+      content.setPrinterWidth = pixels => {
+        printerWidth = pixels;
+        if (opened()) box.style.width = `${width()}px`;
+      };
+      grip.ondblclick = () => resize(null);
+    }
     function resize(to) {
-      const size = Math.round(Math.max(200, Math.min(to, innerWidth * .6)));
-      write(`armulator:width:${name}`, String(size));
-      box.style.width = `${size}px`;
+      if (printer) divider = to === null ? 0 : Math.round(printerLimit(to));
+      const size = printer ? divider : Math.round(Math.max(200, Math.min(to, innerWidth * .6)));
+      write(widthKey, String(size));
+      box.style.width = `${printer ? width() : size}px`;
     }
     let drag = null;
     grip.onpointerdown = event => {
@@ -156,24 +185,25 @@
         if (opened()) return;
         box.style.width = `${width()}px`;
         $("panels").append(box);
-        // The calculator keeps at least 260 px: the oldest panels make room.
+        // The oldest panels make room for the calculator.
         const wide = () => [...$("panels").children].reduce((sum, other) => sum + parseFloat(other.style.width), 0);
-        while (innerWidth > 719 && $("panels").children.length > 1 && wide() > innerWidth - 260)
+        while (viewport() > 719 && $("panels").children.length > 1 && wide() > viewport() - room())
         {
           const oldest = panels.get($("panels").firstElementChild.dataset.panel);
           oldest.close();
           oldest.hide();
         }
-        button?.setAttribute("aria-pressed", "true");
+        button?.setAttribute(state, "true");
         shown?.();
         changed?.();
         rememberPanels();
-        if (innerWidth <= 719) box.scrollIntoView({ block: "nearest" });
+        // On a phone, scroll down to the printer only when asked to open it.
+        if (viewport() <= 719 && !(printer && restoring)) box.scrollIntoView({ block: "nearest" });
       },
       hide() {
         if (!opened()) return;
         $("parked").append(box);
-        button?.setAttribute("aria-pressed", "false");
+        button?.setAttribute(state, "false");
         changed?.();
         rememberPanels();
       },
@@ -184,7 +214,7 @@
     // Keys typed into a panel's fields are theirs, not the calculator's.
     box.addEventListener("keydown", event => {
       if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); shut.click(); return; }
-      if (event.target.matches("input, textarea, select") ||
+      if (printer || event.target.matches("input, textarea, select") ||
           (event.target.matches("button, summary") && [" ", "Enter", "Tab"].includes(event.key)))
         event.stopPropagation();
     });
@@ -273,7 +303,8 @@
     if ($("paste-dialog")) asPanel($("paste-dialog"), "paste", "Paste", { button: $("paste") });
     if ($("print-dialog")) {
       $("printer").removeAttribute("aria-haspopup");
-      asPanel($("print-dialog"), "printer", "Printer", { button: $("printer") });
+      const dialog = $("print-dialog");
+      asPanel(dialog, "printer", "Printer", { button: $("printer"), shown: () => dialog.fitPrinter() });
     }
     panel("keys", "Keyboard labels", $("keys-panel"), { button: $("keys-button"), shown: listKeys, changed: syncMappings });
     $("mappings").checked = read("armulator:mappings") !== "0";
