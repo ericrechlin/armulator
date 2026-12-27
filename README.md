@@ -5,6 +5,10 @@ emulated processor, in one HTML page that works offline.
 
 Version 1.1. [CHANGES.md](CHANGES.md) says what is new.
 
+Choose a model on the [website](#web-site) or open its Lite page offline.
+Both offer **On top** in supported browsers. Close the small window to return
+to the tab. Closing the tab closes both.
+
 | Model | Folder | What it needs to build |
 | --- | --- | --- |
 | HP Prime | `prime/` | HP's files, fetched by `prime/tools/fetch-hp-files.py` |

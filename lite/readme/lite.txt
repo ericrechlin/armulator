@@ -1,6 +1,8 @@
 Modern Emulators, one page for each calculator
 
 Open a page in a web browser. It needs nothing else and works offline.
+In supported browsers, On top keeps the calculator above other windows.
+Close the small window to return to the tab. Closing the tab closes both.
 
     prime.html      HP Prime
     39gii.html      HP 39gII
@@ -40,8 +42,8 @@ you set on the calculator lasts only until the page corrects it, at once. When
 you return, an appointment due in the current minute rings. Missed appointments
 from earlier minutes appear as past due.
 
-Keyboard labels in each page shows the computer keys. At a higher Target speed
-the 300s and 300s+ also switch themselves off sooner.
+Choose Keyboard labels to see the computer keys. Increasing Speed in
+Settings also makes the 300s and 300s+ switch themselves off sooner.
 
 SHA256SUMS has the checksums. License: GNU General Public License, version 2 or
 later, see LICENSE; About in each page names the parts with terms of their own.

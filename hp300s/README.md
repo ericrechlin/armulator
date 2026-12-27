@@ -97,7 +97,7 @@ its own files only, `.300sstate` or `.300splusstate`. Rotate places six rows
 beside the display. The same generator draws the case and key markings in
 both orientations. The build checks the upright drawing and generates the
 landscape one. The processor clock comes from `FAST_HZ` in `core/eps6800.h`.
-Target speed sets the rate of simulated time. At 4× the emulator aims to
+**Speed** sets the rate of simulated time. At 4× the emulator aims to
 run four calculator seconds in each real second at the same nominal clock.
 
 HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.
