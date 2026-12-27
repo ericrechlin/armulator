@@ -607,16 +607,38 @@ async def not_opened(page, arguments):
     await said(second)
     kept = await stored(second)
     await second.page.click("#settings-link")
+    # Let the dialog's queued close event run while New Calculator still waits for deletion.
+    await second.page.evaluate("""() => {
+        document.getElementById("settings").addEventListener("close", () => { window.closedSettings = true; }, { once: true });
+        const remove = IDBObjectStore.prototype.delete;
+        IDBObjectStore.prototype.delete = function (key) {
+            IDBObjectStore.prototype.delete = remove;
+            const request = remove.call(this, key), tx = this.transaction;
+            queueMicrotask(() => {
+                const done = tx.oncomplete;
+                tx.oncomplete = () => { window.finishDelete = done; };
+            });
+            return request;
+        };
+    }""")
     # The stored one goes out as a file, then the page asks, and only a yes starts the new one: what is typed before is not on it.
     async with second.page.expect_event("dialog"):
         async with second.page.expect_download() as download:
             await second.page.click("#reset")
     file = Path(await (await download.value).path()).read_bytes()
     check("New Calculator makes the one that does not open a file first", list(file.split(b"\n", 2)[2]) == json.loads(kept)[1], f"{len(file)} bytes")
+    await second.until("window.closedSettings && !!window.finishDelete")
+    await second.page.evaluate("finishDelete()")
     await second.until("!document.querySelector('#status').textContent")
     await second.number()
+    focus = await second.page.evaluate("document.activeElement.id")
+    check("after New Calculator the keypad has focus", focus == "face", repr(focus))
     await second.type("12")
     await second.until("!lite.unsaved()")
+    number = await second.number()
+    saved = await second.page.evaluate("Number(document.getElementById('stage').dataset.saved || 0)")
+    check("the new calculator shows 12 and saves it before reload",
+          number == "12" and saved > json.loads(kept)[0] and json.loads(await stored(second))[0] == saved, f"{number} {saved}")
     text = await second.page.inner_text("#status")
     await again(second)
     check("only New Calculator puts another in its place, and that one is saved", not text and await second.number() == "12",

@@ -16,6 +16,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
 * Tapping a key in Chrome on a phone no longer makes the whole calculator flash.
 * The calculator shows a focus outline only when you reach it with Tab or Shift+Tab.
   Switching back to the window leaves the outline off.
+* After a reset, you can type on the calculator again without clicking it first.
 * On phones that support vibration, touching a key gives a short vibration.
 * Where the browser allows it, **On top** moves the calculator to a small window above your other work.
   Close that window to return to the tab. Closing the tab also closes the calculator.

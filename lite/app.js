@@ -244,10 +244,27 @@
   $("settings-link").onclick = () => { releaseAll(); settings.showModal(); };
   // Closing a dialog would otherwise leave the focus on its toolbar button,
   // where the next Enter opens it again instead of reaching the calculator.
-  for (const dialog of [settings, $("about")])
-    dialog.addEventListener("close", () => {
-      face.focus({ preventScroll: true });
+  // The close event can arrive while Reset still has the keypad disabled.
+  // Retry only if the user has left focus where the dialog returned it.
+  let pendingFocus = null;
+  for (const dialog of [settings, $("about"), $("resetdlg")])
+    dialog?.addEventListener("close", () => {
+      if (body.querySelector("dialog[open]")) return;
+      if (stage.inert) {
+        pendingFocus = dialog === settings ? $("settings-link") : dialog === $("resetdlg") ? $("reset-button") : $("about-link");
+      } else face.focus({ preventScroll: true });
     });
+  body.addEventListener("focusin", () => { pendingFocus = null; });
+  function enableKeypad() {
+    if (!stage.inert) return;
+    stage.inert = false;
+    // If the dialog closed before the keypad was disabled, disabling it
+    // removed focus from the face itself. No control has it in that case.
+    const doc = body.ownerDocument, active = doc.activeElement;
+    if ((active === body || active === doc.documentElement || active === pendingFocus) && !body.querySelector("dialog[open]"))
+      face.focus({ preventScroll: true });
+    pendingFocus = null;
+  }
   // After a mouse click on the toolbar, typing goes to the calculator again. Not after one on a
   // list: taking the focus would shut it at once. The key handler takes what is typed there.
   toolbar.addEventListener("click", event => {
@@ -698,7 +715,7 @@
     model.cancel?.("The calculator was restarted.");
     releaseAll();
     calc = next;
-    stage.inert = false;   // Open State can replace the calculator during a slow reset
+    enableKeypad();   // Open State can replace the calculator during a slow reset
     crashed = false;
     armed = false;
     dark = false;
@@ -1420,7 +1437,8 @@
       // A model's reset returns null when it leaves the calculator as it is.
       next = model.reset ? await model.reset(original) : await model.create(files);
     } finally {
-      stage.inert = $("restart").disabled = $("reset").disabled = false;
+      $("restart").disabled = $("reset").disabled = false;
+      enableKeypad();
     }
     if (!next || calc !== original) return;   // Open State took its place while the reset was running
     install(next);
@@ -1466,8 +1484,9 @@
       unsaved = screenChanged = saveFailed = false;
       inputAt = 0;
     } finally {
-      stage.inert = erasing = false;
+      erasing = false;
       $("restart").disabled = $("reset").disabled = $("state-open").disabled = false;
+      enableKeypad();
     }
   };
 

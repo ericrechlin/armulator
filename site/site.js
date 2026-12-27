@@ -719,7 +719,6 @@
       : "Factory reset starts the calculator again with cleared memory. Save the state first, in Settings, if you want to keep it.";
     $("reset-button").onclick = () => $("resetdlg").showModal();
     for (const button of [$("restart"), $("reset")]) button.addEventListener("click", () => $("resetdlg").close());
-    $("resetdlg").addEventListener("close", () => $("face").focus({ preventScroll: true }));
     // The calculator's messages name the Lite pages' buttons, also in the Prime's dialogs for files.
     for (const line of ["status", "status-live", "load-refused", "save-status"].map($).filter(Boolean)) new MutationObserver(() => {
       const text = line.textContent, here = text
