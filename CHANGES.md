@@ -40,6 +40,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
 
 ### HP Prime
 
+* Opening a damaged state file gives a plain explanation even if its first lines are unreadable.
 * Time no longer jumps back by a second in a program.
 * Paste does not repeat a Backspace or an arrow, which could join lines or put text outside its brackets.
 * The page says when the calculator is off.

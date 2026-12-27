@@ -160,6 +160,12 @@ async def one(browser, address, model, on_site):
         asked, said = await calc.open_state(data[:len(data) * 2 // 3], True)
         check(f"{name}: a damaged file is refused without a question", not asked and "could not be opened" in (said or ""), f"{asked} {said!r}")
         check(f"{name}: and changes nothing", await looks(calc, work, kept))
+        if model == "prime":
+            for header in (b"{", b"null"):
+                asked, said = await calc.open_state(b"PRIMESTATE1\n" + header + b"\n", True)
+                check(f"{name}: a broken header has a plain explanation",
+                      not asked and said == "The state could not be opened: The state file is damaged.", repr(said))
+            check(f"{name}: the calculator stays after a broken header", await looks(calc, work, kept))
         if model in PUBLIC:
             # Exercise the build and firmware checks independently of the core's state reader.
             magic, header, body = data.split(b"\n", 2)

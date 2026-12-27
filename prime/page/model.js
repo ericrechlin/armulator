@@ -237,9 +237,11 @@ function createModel(host) {
     const text = new TextDecoder().decode(head);
     const end = text.indexOf("\n", MAGIC.length);
     if (!text.startsWith(MAGIC) || end < 0) throw new Error("This is not an HP Prime state file.");
-    const header = JSON.parse(text.slice(MAGIC.length, end));
+    let header;
+    try { header = JSON.parse(text.slice(MAGIC.length, end)); }
+    catch { throw new Error("The state file is damaged."); }
     let offset = end + 1; // the header is plain ASCII
-    const { pages, disk } = header;
+    const { pages, disk } = header ?? {};
     if (!(Number.isInteger(pages) && pages >= 0 && pages <= 262144 &&
           Number.isInteger(disk) && disk >= 0 && offset + 4 * pages + disk <= file.size))
       throw new Error("The state file is damaged.");
