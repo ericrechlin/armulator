@@ -319,6 +319,8 @@ async def chrome_test(browser, address, root, models, shots, engine):
 
     await page.click("#settings-link")
     said = await page.inner_text("aside[data-panel=settings]")
+    check("checkboxes precede their text", await calc.js("""[...settings.querySelectorAll('label input[type=checkbox]')]
+          .every(e => e === e.parentElement.firstChild)"""))
     check("buttons are in sentence case", all(text in said for text in ("Load another", "Save state as", "Open state")), said)
     check("the speed is shown", await calc.until("mips.textContent.includes('real time')", 10))
     await page.click("#settings-link")
@@ -639,7 +641,9 @@ async def panel_on_a_small_phone_on_its_side(engine, address):
     await page.click("#keys-button")
     await asyncio.sleep(1)
     after = await calc.js(face)
-    check("568x320: a panel does not squeeze the calculator", after == before, f"{before} -> {after}")
+    check("568x320: the calculator still fits beside Settings", after == before and
+          await calc.js("scroller.getBoundingClientRect().right <= panels.getBoundingClientRect().left + 1"),
+          f"{before} -> {after}")
     close = "aside[data-panel=keys] .panel-title button"
     box = await page.locator(close).bounding_box()
     check("568x320: its Close is in sight", bool(box) and box["y"] >= 0 and box["y"] + box["height"] <= 320 and box["x"] + box["width"] <= 568, str(box))
@@ -681,6 +685,12 @@ async def speed_text_fits_the_panel(engine, address):
         const right = Math.max(...[...range.getClientRects()].map(r => r.right));
         return [Math.round(right - panel.getBoundingClientRect().right), body.scrollWidth - body.clientWidth]; })()""")
     check("the speed is written inside the Settings panel", out[0] <= 0 and out[1] <= 0, f"past the edge by {out[0]}, scrolls by {out[1]}")
+    await calc.page.set_viewport_size({"width": 640, "height": 360})
+    await calc.page.wait_for_timeout(200)
+    face = await calc.page.locator("#scroller").bounding_box()
+    panel = await calc.page.locator("aside[data-panel=settings]").bounding_box()
+    check("Settings leaves room to press keys in landscape", face["width"] > 0 and
+          face["x"] + face["width"] <= panel["x"] + 1, f"{face} {panel}")
     await browser.close()
 
 async def model_file_cannot_be_loaded(engine, address):

@@ -107,6 +107,9 @@ async def one(browser, address, name, times):
         page = await context.new_page()
         await page.goto(address)
         await settled(page)
+        check(f"{name}: checkboxes precede their text", await page.evaluate("""() =>
+            [...document.querySelectorAll('#settings label input[type=checkbox]')].every(
+                e => e.parentElement.firstChild === e)"""))
         if name in ("35s", "33s", "10bii"):
             await speed_fits(page, name)
         for empty in ("EMPTY", "BOTH", ""):

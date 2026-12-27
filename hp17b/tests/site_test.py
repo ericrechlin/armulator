@@ -272,6 +272,27 @@ def run(browser, url, lite, dest):
     phone_fit = printer_width()
     corner.press("ArrowLeft")
     assert abs(printer_width() - phone_fit + 80) < 1
+    # Opening Settings while the printer is below the calculator must not
+    # scroll the keys out of sight. The saved pair has the same layout.
+    page.locator("#toolbar").scroll_into_view_if_needed()
+    page.click("#settings-link")
+    for pair in ("opened", "restored"):
+        if pair == "restored":
+            page.reload()
+            ready()
+        page.locator("#speed").wait_for(state="visible")
+        page.wait_for_timeout(450)
+        face = page.locator("#face").bounding_box()
+        speed = page.locator("#speed").bounding_box()
+        printer = page.locator("[data-panel=printer]").bounding_box()
+        assert 0 <= face["y"] < face["y"] + face["height"] <= speed["y"], (pair, face, speed)
+        assert speed["y"] + speed["height"] <= 844 <= printer["y"] + 1, (pair, speed, printer)
+        page.locator("#speed").press("ArrowRight")
+        page.keyboard.press("ArrowLeft")
+        assert abs(printer_width() - phone_fit + 80) < 1
+        page.screenshot(path=dest / f"settings-printer-{pair}.png")
+    page.click("#settings-link")
+    corner.scroll_into_view_if_needed()
     corner.press("Escape")
     assert not corner.is_visible()
     page.set_viewport_size({"width": 900, "height": 950})
