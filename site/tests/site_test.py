@@ -752,6 +752,27 @@ async def opened_from_disk(engine, address):
     await browser.close()
 
 
+async def tapping_a_key(engine, address):
+    if engine.name != "chromium":
+        return
+    browser = await engine.launch()
+    context = await browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    calc = await Calculator(context, address).open("35s")
+    page = calc.page
+    x, y = await calc.js("""(() => {
+        const k = lite.keys().find(k => k.code === 30), r = face.getBoundingClientRect();
+        return [r.left + (k.x + k.w / 2) * r.width / face.width, r.top + (k.y + k.h / 2) * r.height / face.height];
+    })()""")
+    # The first finger moves a little on 1. This can leave the hand cursor on the whole canvas.
+    devtools = await context.new_cdp_session(page)
+    for kind, points in (("touchStart", [{"x": x, "y": y}]), ("touchMove", [{"x": x + 4, "y": y}]), ("touchEnd", [])):
+        await devtools.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+    await page.touchscreen.tap(x, y)
+    colors = await calc.js("[face, lcd].map(canvas => getComputedStyle(canvas).webkitTapHighlightColor)")
+    check("the next tap cannot light up the whole face or display", colors == ["rgba(0, 0, 0, 0)"] * 2, str(colors))
+    await browser.close()
+
+
 async def dragging_an_enlarged_calculator(engine, address):
     if engine.name != "chromium":   # only Chromium takes real touches from a test
         return
@@ -1144,7 +1165,7 @@ FAULTS = {theme_without_storage: ("30b",), leaving_the_keypad: ("30b", "35s"), l
           model_list_by_keyboard: ("20b", "30b", "35s"), address_names_the_model: ("10bii", "20b", "30b", "35s"), panel_on_a_small_phone_on_its_side: ("30b",),
           toolbar_on_a_phone: ("30b", "39gii", "prime"), speed_text_fits_the_panel: ("35s",), model_file_cannot_be_loaded: ("30b",),
           opened_from_disk: ("30b", "35s"), keys_beside_the_corner: ("10bii", "30b", "35s"),
-          dragging_an_enlarged_calculator: ("35s", "prime"), the_corner_resizes_the_calculator: ("30b", "35s"),
+          tapping_a_key: ("35s",), dragging_an_enlarged_calculator: ("35s", "prime"), the_corner_resizes_the_calculator: ("30b", "35s"),
           a_drag_of_the_corner_ends: ("30b", "35s"),
           message_names_a_button_that_is_there: ("30b", "prime")}
 
