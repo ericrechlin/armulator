@@ -112,7 +112,7 @@ def main():
     fields = {"STYLE": styles(), "SITESTYLE": lite.read(SITE / "site.css"), "MODELS": json.dumps(listed),
               "OPTIONS": options(listed), "LOADING": lite.read(ROOT / "lite/loading.html").rstrip("\n"),
               "NOTICEVIEWER": lite.read(ROOT / "lite/notices.js"), "KEPT": lite.read(ROOT / "lite/kept.js"),
-              "SCRIPT": script.name, "VERSION": pack.VERSION}
+              "SCRIPT": script.name, "VERSION": pack.VERSION, "BUILD": lite.BUILD_ID}
     index = re.sub(r"@ICON:([a-z-]+)@", lambda match: drawings[match[1]], index)
     index = re.sub(r"@([A-Z]+)@", lambda match: fields[match[1]], index)
     private = lite.private_text()
