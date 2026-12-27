@@ -319,6 +319,8 @@ async def chrome_test(browser, address, root, models, shots, engine):
 
     await page.click("#settings-link")
     said = await page.inner_text("aside[data-panel=settings]")
+    check("LCD pixel borders are in Settings", "LCD pixel borders" in said and await page.is_visible("#grid"))
+    check("LCD pixel borders come first without Speed", await calc.js("grid.parentElement.previousElementSibling === null"))
     check("checkboxes precede their text", await calc.js("""[...settings.querySelectorAll('label input[type=checkbox]')]
           .every(e => e === e.parentElement.firstChild)"""))
     check("buttons are in sentence case", all(text in said for text in ("Load another", "Save state as", "Open state")), said)
@@ -678,6 +680,7 @@ async def speed_text_fits_the_panel(engine, address):
     context = await browser.new_context(viewport={"width": 1024, "height": 768})
     calc = await Calculator(context, address).open("35s")
     await calc.page.click("#settings-link")
+    check("LCD pixel borders follow Speed", await calc.js("speed.closest('label').nextElementSibling === grid.parentElement"))
     await asyncio.sleep(1)
     out = await calc.js("""(() => { const panel = document.querySelector('aside[data-panel=settings]'),
         body = panel.querySelector('.panel-body'), text = document.getElementById('speed-value'),
