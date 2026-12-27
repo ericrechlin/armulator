@@ -671,13 +671,21 @@ async def toolbar_on_a_phone(engine, address):
     for width in (390, 360, 320):
         options = {"viewport": {"width": width, "height": 720}, "has_touch": True}
         context = await browser.new_context(**options, **({"is_mobile": True} if engine.name == "chromium" else {}))
-        for model in ("prime", "39gii", "30b", "300s", "300splus"):
+        for model in ("prime", "39gii", "30b", "300s", "300splus", "17b"):
             if not file_of(model) or asks_for_firmware(model):
                 continue
             calc = await Calculator(context, address).open(model)
             out = await calc.js("""[...document.getElementById('toolbar').querySelectorAll("button, select, a")].map(e => [e.id, e.getBoundingClientRect()])
                 .filter(([, r]) => r.width && (r.left < 0 || r.right > innerWidth)).map(([id]) => id)""")
             check(f"{width} wide, {model}: the whole toolbar is in the window", not out, str(out))
+            shared = ["collapse-header", "home", "model", "rotate", "compact-button", "zoom",
+                      "memory-button", "program-button", "paste", "load-link", "save-link", "printer",
+                      "theme", "keys-button", "reset-button", "on-top", "settings-link", "help-link"]
+            ids = await calc.js("""[...document.querySelectorAll('header button, header a, header select')]
+                .filter(e => e.offsetWidth).map(e => e.id)""")
+            check(f"{model}: shared toolbar controls follow the same order",
+                  [i for i in shared if i in ids] == [i for i in ids if i in shared] and
+                  ids[-2:] == ["settings-link", "help-link"], str(ids))
             lines = await calc.js("""["home", "model-short", "rotate", "compact-button"].map(id => document.getElementById(id).getBoundingClientRect())
                 .filter(r => r.width).map(r => Math.round((r.top + r.bottom) / 2))""")
             check(f"{width} wide, {model}: name, model, Rotate and Compact are on one line", max(lines) - min(lines) <= 2, str(lines))
