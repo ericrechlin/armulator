@@ -287,6 +287,8 @@ async def chrome_test(browser, address, root, models, shots, engine):
         await page.click(button)
     await asyncio.sleep(1)
     check("names on the keys while it is open", await calc.js("!labels.hidden && labels.children.length > 10"))
+    check("the checkbox names the keys", (await page.locator("label:has(#mappings)").inner_text()).strip() ==
+          "Show keyboard mappings on the keys")
     check("two panels stand side by side",
           await calc.js("(() => { const [a, b] = [...panels.children].map(p => p.getBoundingClientRect()); return !!b && a.right <= b.left + 1; })()"))
     check("no panel scrolls sideways",
@@ -365,6 +367,13 @@ async def chrome_test(browser, address, root, models, shots, engine):
 
     await financial(calc)
     await calc.stored()
+    await page.click("#help-link")
+    await page.locator("#about-link").press("Tab")
+    check("Tab goes from About to the keypad", await page.locator("#face:focus").count() == 1)
+    await page.keyboard.press("Escape", delay=120)
+    await asyncio.sleep(.4)
+    check("Escape closes Help without clearing 5", await number_is_five(calc) and
+          await page.locator("#help-link:focus").count() == 1 and await page.is_hidden("#help-menu"))
     await page.click("#reset-button")
     check("a 30b has only the factory reset", await calc.js("resetdlg.open && restart.hidden && !reset.hidden"))
     await page.click("#reset")
