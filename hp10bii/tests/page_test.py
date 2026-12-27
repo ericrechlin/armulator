@@ -771,7 +771,7 @@ async def speed_and_auto_off(engine, arguments):
     ev = page.evaluate
     shown = lambda: ev("document.getElementById('speed-value').textContent")
     check("the speed starts at the real calculator's 4 MHz", await ev("lite.speed()") == {"mhz": 4, "factor": 1}, str(await ev("lite.speed()")))
-    check("and says so", "real calculator" in await shown(), await shown())
+    check("and says so", "1× real time" in await shown(), await shown())
 
     async def rate():
         before = await ev("lite.time()")

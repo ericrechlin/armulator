@@ -50,6 +50,56 @@
   if (theme() !== "auto") document.documentElement.dataset.theme = theme();
   $("toolbar").hidden = read("armulator:hide-header") === "1";
 
+  // English editions in the HP Calculator Literature catalog. Help remains
+  // available if the model file could not be loaded.
+  const manuals = {
+    prime: [["HP Prime User Guide", 322], ["HP Prime Quick Start Guide", 313]],
+    "39gii": [["HP 39gII User's Guide", 186], ["HP 39gII Quick Start Guide", 1959]],
+    "35s": [["HP 35s User's Guide", 171], ["HP 35s Quick Start Guide", 1902]],
+    "33s": [["HP 33s User's Guide", 159], ["HP 33s User's Manual", 164]],
+    "300s": [["HP SmartCalc 300s User's Guide", 331]],
+    "300splus": [["HP 300s+ User Guide", 131]],
+    "30b": [["HP 20b/30b User's Guide", 130], ["HP 30b Quick Start Guide", 2007]],
+    "20b": [["HP 20b/30b User's Guide", 130], ["HP 20b Financial Calculator Manual", 129], ["HP 20b Quick Start Guide", 121]],
+    "17b": [["HP 17bII+ User's Guide", 105], ["HP 17bII+ Owner's Manual", 87], ["HP 17bII+ Quick Start Guide", 91]],
+    "10bii": [["HP 10bII+ User's Guide", 20], ["HP 10bII+ Quick Start Guide", 19]],
+  };
+  const help = $("help-link"), menu = $("help-menu");
+  const helpRoot = document.body;   // follows the calculator into and out of the floating window
+  for (const [name, item] of manuals[id] || []) {
+    const link = document.createElement("a");
+    link.href = `https://literature.hpcalc.org/items/${item}`;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = name;
+    $("help-manuals").append(link);
+  }
+  function closeHelp() {
+    menu.hidden = true;
+    help.setAttribute("aria-expanded", "false");
+    helpRoot.removeEventListener("pointerdown", outsideHelp);
+    helpRoot.removeEventListener("keydown", escapeHelp, true);
+  }
+  function outsideHelp(event) {
+    if (!help.contains(event.target) && !menu.contains(event.target)) closeHelp();
+  }
+  function escapeHelp(event) {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeHelp();
+    help.focus();
+  }
+  help.onclick = () => {
+    if (!menu.hidden) return closeHelp();
+    menu.style.setProperty("--help-top", `${help.getBoundingClientRect().bottom + 4}px`);
+    menu.hidden = false;
+    help.setAttribute("aria-expanded", "true");
+    helpRoot.addEventListener("pointerdown", outsideHelp);
+    helpRoot.addEventListener("keydown", escapeHelp, true);
+  };
+  menu.addEventListener("click", closeHelp);
+
   // The keyboard steps through the closed list one model at a time: that only picks the name. Enter, or
   // leaving the list, loads it. A choice made in the open list, or with the mouse, loads it at once.
   const list = $("model");
@@ -497,15 +547,18 @@
   function zoom() {
     const chosen = $("zoom").value, area = $("stage-area"), scale = Number(chosen);
     if (!engine?._pf_design_width()) return;
+    const [width, height] = design();
+    $("zoom").title = `1× is ${width} × ${height} CSS pixels for this face. Fit follows the window.`;
     if (!scale) area.style.width = area.style.height = "";
     else {
-      const [width, height] = design(), inset = Math.min(innerWidth, innerHeight) * .007;
+      const inset = Math.min(innerWidth, innerHeight) * .007;
       area.style.width = `${width * scale + 2 * inset}px`;
       area.style.height = `${height * stretch() * scale + 2 * inset}px`;
     }
-    const now = scale || scaleShown(), percent = `${Math.round(now * 100)}%`;
+    const now = scale || scaleShown();
     $("face-resize").setAttribute("aria-valuenow", now.toFixed(2));
-    $("face-resize").setAttribute("aria-valuetext", scale ? percent : `fit to window (${percent})`);
+    $("face-resize").setAttribute("aria-valuetext", scale ? $("zoom").selectedOptions[0].textContent :
+      `fit to window (${+now.toFixed(3)}×)`);
     keepOffTheKeys();
   }
   /** The largest square from the outer end of the corner that reaches no key; the browser may round it up by a pixel. */
@@ -534,7 +587,8 @@
     const sizes = [...list.options].filter(option => Number(option.value));
     let option = sizes.find(size => Math.abs(size.value / scale - 1) <= .005);
     if (!option) {
-      option = new Option(`${Math.round(scale * 100)}%`, String(Math.round(scale * 1000) / 1000));
+      const value = String(Math.round(scale * 1000) / 1000);
+      option = new Option(value + "×", value);
       option.dataset.dragged = "";
       list.insertBefore(option, sizes.find(size => size.value > scale) ?? null);
     }
@@ -712,7 +766,7 @@
         const ran = sample.done - last.done + (sample.done < last.done ? 2 ** 32 : 0);
         line.textContent = `Emulated speed: ${(ran / seconds / 1e6).toFixed(1)} MIPS`;
       }
-      else line.textContent = `Emulated speed: ${((sample.time - last.time) / seconds).toFixed(2)} × real time` +
+      else line.textContent = `Emulated speed: ${((sample.time - last.time) / seconds).toFixed(2)}× real time` +
         (sample.clock ? `, processor at ${(sample.clock / 1e6).toFixed(1)} MHz` : "");
     }
     last = sample;
@@ -727,7 +781,7 @@
     $("toolbar").hidden = false;   // the model list is in it
     $("expand-header").hidden = true;
     for (const control of $("toolbar").querySelectorAll("button, select"))
-      if (!["model", "theme", "about-link"].includes(control.id)) control.disabled = true;
+      if (!["model", "theme", "help-link", "about-link"].includes(control.id)) control.disabled = true;
     $("about-link").onclick = () => $("about").showModal();
     // The calculator's script may not be there to do it, so this button works here too.
     const order = ["auto", "light", "dark"], button = $("theme");

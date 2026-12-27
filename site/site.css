@@ -6,8 +6,10 @@
                env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     }
     #expand-header { margin: env(safe-area-inset-top, 0px) 0 0 env(safe-area-inset-left, 0px) }
-    #status { bottom: calc(.35rem + env(safe-area-inset-bottom, 0px)) }
   }
+  /* Use the space inside the safe area, below the calculator and all open panels. */
+  .site #status { position: static; flex: none; box-sizing: border-box; margin: 0 .5rem .35rem;
+    max-height: min(8rem, 25dvh); overflow: auto; overflow-wrap: anywhere; z-index: auto }
   .site header { flex: none }
   .site header .toolbar { flex-wrap: nowrap }
   #model-buttons { display: contents }
@@ -20,6 +22,19 @@
   .model-box:focus-within { outline: 2px solid var(--focus); outline-offset: 1px }
   #model { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer }
   #zoom { min-height: 2rem }
+  /* Like emu-web, keep Help within the window, even in a scrolling toolbar. */
+  #help-menu { font: 14px/1.45 system-ui, sans-serif; position: fixed; z-index: 30;
+    top: min(var(--help-top), 50dvh); right: max(.5rem, env(safe-area-inset-right, 0px)); width: max-content;
+    box-sizing: border-box; min-width: min(18em, 92vw); max-width: min(34em, 92vw);
+    max-height: calc(100dvh - min(var(--help-top), 50dvh) - env(safe-area-inset-bottom, 0px) - 2px);
+    white-space: normal; overflow: auto; overflow-wrap: anywhere; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 6px; padding: 4px; box-shadow: 0 6px 24px #0008 }
+  #help-menu :is(button, a) { display: block; box-sizing: border-box; width: 100%; text-align: left;
+    font: inherit; color: var(--text); text-decoration: none; border: 0; border-radius: 6px;
+    background: transparent; padding: 4px 10px }
+  #help-menu :is(button, a):is(:hover, :focus-visible) { background: var(--hover) }
+  #help-menu .docs-heading { padding: 4px 10px 2px; font-size: .85em; opacity: .75 }
+  #help-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0 }
   /* On a phone: Rotate and Compact stay on the line of the name and the model, and the Prime's
      buttons, the most of all, on that of the zoom. */
   @media (pointer: coarse) and (max-width: 480px) {
@@ -56,7 +71,7 @@
   /* A slider and what it says go onto two lines rather than out of the panel. */
   .panel-body .fields label { flex-wrap: wrap }
   .panel-body .speed { display: flex; flex: 1 1 10rem; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .2rem .5rem; min-width: 0 }
-  .panel-body .speed input[type=range] { flex: 1 1 7rem; min-width: 0 }
+  .panel-body .speed input[type=range] { flex: 1 1 5rem; min-width: 0 }
   .panel-body .fields { display: grid }
   #keys-panel .check { display: flex; align-items: center; gap: .5rem; margin: 0 0 .6rem }
   #keys-panel table { width: 100%; border-collapse: collapse }
@@ -66,18 +81,27 @@
   #keys-panel canvas { height: 1.9rem; width: auto; max-width: 5rem; object-fit: contain; vertical-align: middle; margin-right: .25rem }
   #program-body ol { margin: .4rem 0; padding-inline-start: 2.5rem; font-family: ui-monospace, monospace }
   #mips:empty { display: none }
+  #settings-status:empty { min-height: 0; margin: .65rem 0 }
   @media (max-width: 719px) {
     #workspace { flex-direction: column }
+    /* The roll extends below this viewport. Leave messages above the workspace. */
+    #workspace:has(#panels > [data-panel=printer]) { order: 1 }
     .site main { flex: 1 1 0 }
     #panels { flex-direction: column; flex: 0 1 55%; overflow: auto }
     #panels > aside { flex: none; width: 100% !important; max-height: 100%; border-left: 0; border-top: 1px solid var(--border) }
     .grip { display: none }
     .site header { flex-wrap: wrap }
   }
-  /* A phone on its side: under the calculator a panel would leave it no room, so it lies over it. */
+  /* A short list of settings leaves the rest of the phone for the keys. */
+  @media (max-width: 719px) and (orientation: portrait) {
+    #panels:has(> [data-panel=settings]:only-child) { flex-basis: auto; max-height: 55% }
+  }
+  /* Keep Settings beside the keys even on a small phone on its side. */
   @media (max-width: 719px) and (max-height: 480px) and (orientation: landscape) {
     #workspace { position: relative }
-    #panels { position: absolute; inset: 0; z-index: 1; flex: none }
+    #workspace:has(#panels [data-panel=settings]):not(:has([data-panel=printer])) { flex-direction: row }
+    #panels:has([data-panel=settings]):not(:has([data-panel=printer])) { min-width: 0; flex-basis: min(55%, 21rem) }
+    #panels:not(:has([data-panel=settings])) { position: absolute; inset: 0; z-index: 1; flex: none }
     #panels > aside { height: 100%; box-sizing: border-box }
   }
   #failed { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center;

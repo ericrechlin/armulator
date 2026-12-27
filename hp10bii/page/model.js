@@ -19,7 +19,7 @@ function createModel(host) {
   const SPEEDS = [.5, 1, 2, 4, 8, 16, 32, 64], REAL_SPEED = 3;
   const speed = { index: REAL_SPEED };
   const speedFactor = () => SPEEDS[speed.index] / SPEEDS[REAL_SPEED];
-  const speedText = index => `${SPEEDS[index]} MHz${index === REAL_SPEED ? " (real calculator)" : ""}`;
+  const speedText = index => `${SPEEDS[index]} MHz${index === REAL_SPEED ? " (1× real time)" : ""}`;
 
   // ------------------------------------------------------------ the glass
 

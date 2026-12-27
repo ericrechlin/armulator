@@ -369,7 +369,7 @@ function createModel(host) {
       slider.value = /^[0-6]$/.test(saved) ? saved : "2";
       const update = () => {
         speed = +slider.value;
-        $("speed-value").textContent = SPEEDS[speed] + " × real time";
+        $("speed-value").textContent = SPEEDS[speed] + "× real time";
       };
       update();
       slider.oninput = () => { update(); page.remember("speed", slider.value); };

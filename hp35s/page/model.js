@@ -46,7 +46,7 @@ function createModel(host) {
   const FACTORS = [.25, .5, 1, 2, 4, 8, 16], REAL_SPEED = 2;
   const speed = { index: REAL_SPEED, real: 3 };     // real: the real clock in MHz, as the core gives it once it runs
   const speedFactor = () => FACTORS[speed.index];
-  const speedText = index => `${+(speed.real * FACTORS[index]).toFixed(2)} MHz${index === REAL_SPEED ? " (real calculator)" : ""}`;
+  const speedText = index => `${+(speed.real * FACTORS[index]).toFixed(2)} MHz${index === REAL_SPEED ? " (1× real time)" : ""}`;
 
   // ------------------------------------------------------------ the machine
 

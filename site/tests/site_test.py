@@ -319,8 +319,20 @@ async def chrome_test(browser, address, root, models, shots, engine):
 
     await page.click("#settings-link")
     said = await page.inner_text("aside[data-panel=settings]")
+    check("LCD pixel borders are in Settings", "LCD pixel borders" in said and await page.is_visible("#grid"))
+    check("LCD pixel borders come first without Speed", await calc.js("grid.parentElement.previousElementSibling === null"))
+    check("checkboxes precede their text", await calc.js("""[...settings.querySelectorAll('label input[type=checkbox]')]
+          .every(e => e === e.parentElement.firstChild)"""))
     check("buttons are in sentence case", all(text in said for text in ("Load another", "Save state as", "Open state")), said)
     check("the speed is shown", await calc.until("mips.textContent.includes('real time')", 10))
+    check("a long message leaves the keys and Settings clear", await calc.js("""(() => {
+        const line = document.getElementById('status'), old = line.textContent;
+        line.textContent = 'The calculator could not be saved. '.repeat(24);
+        const r = line.getBoundingClientRect();
+        const bottom = document.getElementById('workspace').getBoundingClientRect().bottom;
+        line.textContent = old;
+        return r.height > 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top >= bottom;
+    })()"""))
     await page.click("#settings-link")
     check("the settings button shuts its panel", await calc.js("panels.children.length === 0"))
 
@@ -345,6 +357,8 @@ async def chrome_test(browser, address, root, models, shots, engine):
     await page.reload()
     await calc.ready()
     check("the size is remembered", await calc.js("zoom.value") == "1.25" and abs(await calc.js(width) / double - .625) < .02)
+    check("saved 125% is labelled 5/4×", await calc.js("zoom.selectedOptions[0].textContent") == "5/4×")
+    check("Zoom explains this face's 1×", re.search(r"1× is \d+ × \d+ CSS pixels", await calc.js("zoom.title")))
     await page.select_option("#zoom", "smart")
     await asyncio.sleep(1)
     check("and Fit (Smart) goes back", abs(await calc.js(width) - smart) < 1, f"{smart} {await calc.js(width)}")
@@ -368,6 +382,15 @@ async def chrome_test(browser, address, root, models, shots, engine):
     await calc.ready()
     check("the header stays collapsed", await calc.js("document.getElementById('toolbar').hidden"))
     await page.click("#expand-header")
+    await page.locator("#help-link").press("Enter")
+    await page.keyboard.press("Tab")
+    check("Help starts with the model's manuals in new tabs", await calc.js("""document.activeElement.matches(
+          '#help-manuals a[target=_blank][rel=noopener]') && document.activeElement.href.startsWith(
+          'https://literature.hpcalc.org/items/')"""))
+    await page.keyboard.press("Escape")
+    check("Escape returns to Help", await calc.js("""document.activeElement.id === 'help-link' &&
+          document.getElementById('help-menu').hidden"""))
+    await page.click("#help-link")
     await page.click("#about-link")
     check("About distinguishes builds of the same version",
           re.search(r"Build [0-9]{8}\b", await page.locator("#about").inner_text()))
@@ -502,9 +525,9 @@ async def leaving_the_keypad(engine, address):
         calc = await Calculator(context, address).open(model)
         page = calc.page
         outline = "getComputedStyle(document.getElementById('face')).outlineStyle"
-        await page.locator("#about-link").press("Tab")
+        await page.locator("#help-link").press("Tab")
         check(f"{model}: Tab shows the keypad outline", await calc.js(outline) == "solid")
-        await page.locator("#about-link").focus()
+        await page.locator("#help-link").focus()
         await page.locator("#face").focus()
         check(f"{model}: script focus leaves the keypad clear", await calc.js(outline) == "none")
         await page.keyboard.press("Control+Shift+ArrowLeft")
@@ -639,12 +662,23 @@ async def panel_on_a_small_phone_on_its_side(engine, address):
     calc = await Calculator(context, address).open("30b")
     page = calc.page
     face = "(() => { const r = document.getElementById('stage').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()"
+    # Compare sizes with the same space available, without the greeting or the small-label warning.
+    await calc.js("document.getElementById('status').click()")
+    await asyncio.sleep(.3)
     before = await calc.js(face)
     await page.click("#settings-link")
     await page.click("#keys-button")
     await asyncio.sleep(1)
+    check("568x320: the label warning leaves the calculator and panels clear", await calc.js("""(() => {
+        const box = document.getElementById("status").getBoundingClientRect();
+        return box.height > 0 && box.bottom <= innerHeight && box.top >= workspace.getBoundingClientRect().bottom;
+    })()"""))
+    await calc.js("document.getElementById('status').click()")
+    await asyncio.sleep(.3)
     after = await calc.js(face)
-    check("568x320: a panel does not squeeze the calculator", after == before, f"{before} -> {after}")
+    check("568x320: the calculator still fits beside Settings", after == before and
+          await calc.js("scroller.getBoundingClientRect().right <= panels.getBoundingClientRect().left + 1"),
+          f"{before} -> {after}")
     close = "aside[data-panel=keys] .panel-title button"
     box = await page.locator(close).bounding_box()
     check("568x320: its Close is in sight", bool(box) and box["y"] >= 0 and box["y"] + box["height"] <= 320 and box["x"] + box["width"] <= 568, str(box))
@@ -659,13 +693,21 @@ async def toolbar_on_a_phone(engine, address):
     for width in (390, 360, 320):
         options = {"viewport": {"width": width, "height": 720}, "has_touch": True}
         context = await browser.new_context(**options, **({"is_mobile": True} if engine.name == "chromium" else {}))
-        for model in ("prime", "39gii", "30b", "300s", "300splus"):
+        for model in ("prime", "39gii", "30b", "300s", "300splus", "17b"):
             if not file_of(model) or asks_for_firmware(model):
                 continue
             calc = await Calculator(context, address).open(model)
             out = await calc.js("""[...document.getElementById('toolbar').querySelectorAll("button, select, a")].map(e => [e.id, e.getBoundingClientRect()])
                 .filter(([, r]) => r.width && (r.left < 0 || r.right > innerWidth)).map(([id]) => id)""")
             check(f"{width} wide, {model}: the whole toolbar is in the window", not out, str(out))
+            shared = ["collapse-header", "home", "model", "rotate", "compact-button", "zoom",
+                      "memory-button", "program-button", "paste", "load-link", "save-link", "printer",
+                      "theme", "keys-button", "reset-button", "on-top", "settings-link", "help-link"]
+            ids = await calc.js("""[...document.querySelectorAll('header button, header a, header select')]
+                .filter(e => e.offsetWidth).map(e => e.id)""")
+            check(f"{model}: shared toolbar controls follow the same order",
+                  [i for i in shared if i in ids] == [i for i in ids if i in shared] and
+                  ids[-2:] == ["settings-link", "help-link"], str(ids))
             lines = await calc.js("""["home", "model-short", "rotate", "compact-button"].map(id => document.getElementById(id).getBoundingClientRect())
                 .filter(r => r.width).map(r => Math.round((r.top + r.bottom) / 2))""")
             check(f"{width} wide, {model}: name, model, Rotate and Compact are on one line", max(lines) - min(lines) <= 2, str(lines))
@@ -679,6 +721,7 @@ async def speed_text_fits_the_panel(engine, address):
     context = await browser.new_context(viewport={"width": 1024, "height": 768})
     calc = await Calculator(context, address).open("35s")
     await calc.page.click("#settings-link")
+    check("LCD pixel borders follow Speed", await calc.js("speed.closest('label').nextElementSibling === grid.parentElement"))
     await asyncio.sleep(1)
     out = await calc.js("""(() => { const panel = document.querySelector('aside[data-panel=settings]'),
         body = panel.querySelector('.panel-body'), text = document.getElementById('speed-value'),
@@ -686,6 +729,12 @@ async def speed_text_fits_the_panel(engine, address):
         const right = Math.max(...[...range.getClientRects()].map(r => r.right));
         return [Math.round(right - panel.getBoundingClientRect().right), body.scrollWidth - body.clientWidth]; })()""")
     check("the speed is written inside the Settings panel", out[0] <= 0 and out[1] <= 0, f"past the edge by {out[0]}, scrolls by {out[1]}")
+    await calc.page.set_viewport_size({"width": 640, "height": 360})
+    await calc.page.wait_for_timeout(200)
+    face = await calc.page.locator("#scroller").bounding_box()
+    panel = await calc.page.locator("aside[data-panel=settings]").bounding_box()
+    check("Settings leaves room to press keys in landscape", face["width"] > 0 and
+          face["x"] + face["width"] <= panel["x"] + 1, f"{face} {panel}")
     await browser.close()
 
 async def model_file_cannot_be_loaded(engine, address):
@@ -701,6 +750,7 @@ async def model_file_cannot_be_loaded(engine, address):
     check("no model file: offers Try again", await page.locator("#retry").is_visible() if await page.locator("#retry").count() else False)
     check("no model file: the buttons with nothing to work on are off",
           await calc.js("['reset-button', 'settings-link', 'keys-button', 'zoom'].every(id => document.getElementById(id).disabled)"))
+    await page.click("#help-link")
     await page.click("#about-link")
     check("no model file: About opens", await calc.js("document.getElementById('about').open"))
     await page.click("#about button >> text=Close")
@@ -1023,8 +1073,8 @@ async def the_corner_resizes_the_calculator(engine, address):
     value, name, extra = await calc.js(chosen)
     check("corner: dragged inward the calculator is smaller, in its own shape",
           abs(start[1] - small[1] - 200) <= 2 and abs(small[0] / small[1] - start[0] / start[1]) < .005, f"{start} {small}")
-    percent = [float(text.rstrip("%")) for text in await calc.js("[...zoom.options].slice(2).map(o => o.textContent)")]
-    check("corner: the list names the size, between its neighbors", name == f"{round(float(value) * 100)}%" and percent == sorted(percent), f"{value} {name} {percent}")
+    sizes = await calc.js("[...zoom.options].slice(2).map(o => Number(o.value))")
+    check("corner: the list names the size, between its neighbors", name == value + "×" and sizes == sorted(sizes), f"{value} {name} {sizes}")
     check("corner: nothing was typed by it", (await calc.js("lite.display()")).get("number") == "0.00", str(await calc.js("lite.display()")))
     await calc.keys("4")
     check("corner: and typing goes to the calculator still", (await calc.js("lite.display()")).get("number") == "4", str(await calc.js("lite.display()")))
@@ -1069,7 +1119,7 @@ async def the_corner_resizes_the_calculator(engine, address):
     down = await size()
     said = await calc.js("['aria-valuenow', 'aria-valuetext'].map(name => document.getElementById('face-resize').getAttribute(name))")
     check("corner: the arrow keys resize it by a twentieth", before == "0.50" and abs(up[0] / half[0] - 1.2) < .01 and abs(down[0] / half[0] - 1.1) < .01
-          and said == ["0.55", "55%"], f"{before} {half} {up} {down} {said}")
+          and said == ["0.55", "0.55×"], f"{before} {half} {up} {down} {said}")
     await page.keyboard.press("Home")
     check("corner: Home fits it, and the corner keeps the focus", near(await size(), start) and await calc.js("document.activeElement.id") == "face-resize"
           and "fit to window" in await calc.js("document.getElementById('face-resize').getAttribute('aria-valuetext')"), str(await size()))
