@@ -39,9 +39,9 @@
   #memory-panel th { text-align: left; font-weight: normal; color: var(--muted); padding: .1rem .5rem .1rem 0; white-space: nowrap }
   #memory-panel td { text-align: right; padding: .1rem 0; overflow-wrap: anywhere }
   #memory-panel ol { margin: .6rem 0; padding-inline-start: 2.5rem; font-family: ui-monospace, monospace }
-  .speed { display: flex; align-items: center; gap: .6rem }
+  .speed { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; min-width: 0 }
   .speed input { width: 8rem }
-  .speed output { min-width: 11rem; text-align: right; font-variant-numeric: tabular-nums }
+  .speed output { min-width: min(11rem, 100%); text-align: right; font-variant-numeric: tabular-nums }
   #loader { position: absolute; left: 6%; right: 6%; top: 34%; padding: .8rem 1rem; text-align: center; z-index: 2;
     background: var(--panel); border: 1px solid var(--border); border-radius: .4rem }
   #loader button { color: var(--text); background: var(--control); border: 1px solid var(--border);

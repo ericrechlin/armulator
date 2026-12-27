@@ -85,6 +85,21 @@ async def settled(page):
     raise TimeoutError("the calculator did not start")
 
 
+async def speed_fits(page, name):
+    await page.set_viewport_size({"width": 390, "height": 844})
+    await page.click("#settings-link")
+    await page.wait_for_selector("#speed-value")
+    right, edge = await page.evaluate("""() => {
+        const output = document.getElementById("speed-value"), range = document.createRange();
+        range.selectNodeContents(output);
+        return [Math.max(...Array.from(range.getClientRects(), r => r.right)),
+                output.closest("dialog").getBoundingClientRect().right];
+    }""")
+    check(f"{name}: Speed fits in Settings on a phone", right <= edge, f"ends at {right}, edge {edge}")
+    await page.keyboard.press("Escape")
+    await page.set_viewport_size({"width": 1100, "height": 850})
+
+
 async def one(browser, address, name, times):
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
     try:
@@ -92,6 +107,8 @@ async def one(browser, address, name, times):
         page = await context.new_page()
         await page.goto(address)
         await settled(page)
+        if name in ("35s", "33s", "10bii"):
+            await speed_fits(page, name)
         for empty in ("EMPTY", "BOTH", ""):
             lost = []
             for _ in range(1 if empty else times):
