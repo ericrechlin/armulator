@@ -865,7 +865,7 @@ function createModel(host) {
         isOff: host.isOff, notice, releaseAll, changed,
         readOnly: () => host.readOnly() === "tab" ?
           "This calculator is open in another tab, so files loaded here would not be saved. Load them in the other tab." : "",
-        afterDialog: () => { const face = $("face"); face.classList.add("pointer-focus"); face.focus({ preventScroll: true }); },
+        afterDialog: () => $("face").focus({ preventScroll: true }),
         /** Press On and wait for the calculator to come back. */
         async wake() {
           tap(ON_KEY);

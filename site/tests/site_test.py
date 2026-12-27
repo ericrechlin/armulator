@@ -501,7 +501,12 @@ async def leaving_the_keypad(engine, address):
     for model in ("30b", "35s"):
         calc = await Calculator(context, address).open(model)
         page = calc.page
+        outline = "getComputedStyle(document.getElementById('face')).outlineStyle"
+        await page.locator("#about-link").press("Tab")
+        check(f"{model}: Tab shows the keypad outline", await calc.js(outline) == "solid")
+        await page.locator("#about-link").focus()
         await page.locator("#face").focus()
+        check(f"{model}: script focus leaves the keypad clear", await calc.js(outline) == "none")
         await page.keyboard.press("Control+Shift+ArrowLeft")
         where = "document.activeElement.id || document.activeElement.tagName"
         first = await calc.js(where)

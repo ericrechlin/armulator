@@ -177,7 +177,6 @@
   // where the next Enter opens it again instead of reaching the calculator.
   for (const dialog of [settings, $("about")])
     dialog.addEventListener("close", () => {
-      face.classList.add("pointer-focus"); // no focus ring round the whole face
       face.focus({ preventScroll: true });
     });
   // After a mouse click on the toolbar, typing goes to the calculator again. Not after one on a
@@ -1026,7 +1025,6 @@
   face.addEventListener("pointerdown", event => {
     if (event.button !== 0 && event.button !== 2) return;
     event.preventDefault();
-    face.classList.add("pointer-focus");
     face.focus({ preventScroll: true });
     const key = keyAt(event);
     if (key) pointAt(face, event, key.code);
@@ -1060,7 +1058,6 @@
       const code = labelAt(event);
       if (code === undefined || (event.button !== 0 && event.button !== 2)) return;
       event.preventDefault();
-      face.classList.add("pointer-focus");
       face.focus({ preventScroll: true });
       pointAt(lcd, event, code);
     });
@@ -1076,7 +1073,25 @@
       release(code, `pointer ${event.pointerId}`);
     });
   face.addEventListener("contextmenu", event => event.preventDefault());
-  face.addEventListener("blur", () => face.classList.remove("pointer-focus"));
+
+  // A browser may also report :focus-visible on returning to a tab or window.
+  function showTabFocus(face) {
+    const body = document.body;
+    let tab = false;
+    const clear = () => { tab = false; face.classList.remove("tab-focus"); };
+    body.addEventListener("keydown", e => {
+      clear();
+      tab = e.isTrusted && e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey && e.target !== face;
+    }, true);
+    body.addEventListener("keyup", () => { tab = false; }, true);
+    body.addEventListener("pointerdown", clear, true);
+    body.addEventListener("focusin", e => {
+      if (e.target === face) face.classList.toggle("tab-focus", tab);
+      tab = false;
+    }, true);
+    face.addEventListener("blur", clear);
+  }
+  showTabFocus(face);
 
   // A button or a list outside the toolbar that the keyboard moved to is worked with the keyboard. After a click
   // on one, what is typed still goes to the calculator.
@@ -1101,7 +1116,6 @@
     // A list that was clicked still has the focus: what is typed now is the calculator's, not the list's.
     if (!focusByKeys && event.target.matches?.("select") && event.key !== "Tab") {
       event.preventDefault();
-      face.classList.add("pointer-focus");
       face.focus({ preventScroll: true });
     } else if (event.target.closest?.("header, #expand-header")) return;
     if (event.code === "Tab" && event.shiftKey) return;
@@ -1186,7 +1200,6 @@
     if (!calc?.touch || isOff() || finger !== null || event.button !== 0) return;
     endWheel();
     event.preventDefault();
-    face.classList.add("pointer-focus");
     face.focus({ preventScroll: true });
     finger = event.pointerId;
     lcd.setPointerCapture(finger);
