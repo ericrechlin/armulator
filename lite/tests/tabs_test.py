@@ -93,20 +93,34 @@ async def factory_reset(tab):
     # The cursor blinks. Compare both lines without it.
     lines = "[0, 1].map(i => (lite.text(i) || '').replaceAll('_', '').trim())"
     stored, screen = await page.evaluate(STORED), await page.evaluate(lines)
-    await page.evaluate("""async () => {
+    # Hold the store's answer until a key has been pressed on the departing calculator.
+    await asyncio.wait_for(page.evaluate("""() => new Promise(waiting => {
         const remove = IDBObjectStore.prototype.delete;
         IDBObjectStore.prototype.delete = function(key) {
             const request = remove.call(this, key);
+            const tx = this.transaction;
+            queueMicrotask(() => {
+                const abort = tx.onabort;
+                tx.onabort = () => { window.finish = abort; waiting(); };
+            });
             this.transaction.abort();
             return request;
         };
-        try { await document.getElementById('reset').onclick(); }
-        finally { IDBObjectStore.prototype.delete = remove; }
-    }""")
+        window.resetting = document.getElementById('reset').onclick()
+            .finally(() => { IDBObjectStore.prototype.delete = remove; });
+    })"""), 10)
+    assert await page.evaluate("document.getElementById('reset').disabled")
+    await page.keyboard.press("7")
+    await asyncio.sleep(.4)
+    check("35s: a key during Factory reset is ignored",
+          await page.evaluate(lines) == screen and not await page.evaluate("lite.unsaved()"))
+    await page.evaluate("finish(), resetting")
     after, own, current = await page.evaluate(lines), await tab.own(), await page.evaluate(STORED)
     check("35s: a failed Factory reset leaves the calculator and says so",
           "could not be erased" in await tab.says() and after == screen and any(screen)
           and stored is not None and stored == own == current, f"{screen} -> {after}, {stored} {own} {current}, {await tab.says()}")
+    await tab.type("7")
+    check("35s: input works again after the failed reset", await page.evaluate("lite.unsaved()"))
     hidden = await page.evaluate("""async () => {
         let hidden = false;
         const remove = IDBObjectStore.prototype.delete;

@@ -13,7 +13,7 @@
   // What the model may use of the page.
   const host = {
     $, payload, screen: { canvas: screenSource, paint: sourcePaint },
-    calc: () => calc, booting: () => booting, isOff: () => isOff(), readOnly: () => readOnly,
+    calc: () => calc, booting: () => booting || stage.inert, isOff: () => isOff(), readOnly: () => readOnly,
   };
   const model = createModel(host);
   const SCREEN_W = model.screen[0], SCREEN_H = model.screen[1];
@@ -631,6 +631,7 @@
     model.cancel?.("The calculator was restarted.");
     releaseAll();
     calc = next;
+    stage.inert = false;   // Open State can replace the calculator during a slow reset
     crashed = false;
     armed = false;
     dark = false;
@@ -836,7 +837,7 @@
   let armed = false;         // Shift was the last key: the next one is shifted
 
   function send(code, down) {
-    if (!calc) return;
+    if (!calc || stage.inert) return;
     if (isOff() && !(code === ON_KEY && down) && !model.keysWhileOff) {
       if (!down) released.push(code);
       return;
@@ -1108,7 +1109,7 @@
     const control = focusByKeys && event.target.closest?.("button, select, input, textarea, a[href], summary");
     if (control && (control.matches("select, input, textarea") || [" ", "Enter", "Tab"].includes(event.key))) return;
     // No calculator yet (it waits for its firmware): Tab goes on to the button that chooses the file.
-    if (!calc) return;
+    if (!calc || stage.inert) return;
     // A character the model types its own way, with whatever it needs first.
     if (model.types?.(event.key)) {
       event.preventDefault();
@@ -1324,13 +1325,14 @@
     settings.close();
     const original = calc, files = model.files(original);
     // A model's reset can take a few seconds: no second reset meanwhile.
-    $("restart").disabled = $("reset").disabled = true;
+    releaseAll();
+    stage.inert = $("restart").disabled = $("reset").disabled = true;
     let next = null;
     try {
       // A model's reset returns null when it leaves the calculator as it is.
       next = model.reset ? await model.reset(original) : await model.create(files);
     } finally {
-      $("restart").disabled = $("reset").disabled = false;
+      stage.inert = $("restart").disabled = $("reset").disabled = false;
     }
     if (!next || calc !== original) return;   // Open State took its place while the reset was running
     install(next);
@@ -1355,7 +1357,8 @@
     settings.close();
     // Nothing, including pagehide, may queue another save behind the deletion.
     // Keep this calculator and its unsaved changes until the transaction succeeds.
-    erasing = true;
+    releaseAll();
+    stage.inert = erasing = true;
     $("restart").disabled = $("reset").disabled = $("state-open").disabled = true;
     try {
       await saving;
@@ -1375,7 +1378,7 @@
       unsaved = screenChanged = saveFailed = false;
       inputAt = 0;
     } finally {
-      erasing = false;
+      stage.inert = erasing = false;
       $("restart").disabled = $("reset").disabled = $("state-open").disabled = false;
     }
   };
