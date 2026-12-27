@@ -41,6 +41,7 @@
     #home { font-size: .8rem; max-width: calc(100vw - 17.6rem) }
     #zoom { font-size: .85rem }
     .toolbar:has(#load-link) .toolbar-button { width: min(40px, calc((100vw - 8.4rem) / 8)) }
+    .toolbar:has(#load-link):has(#on-top:not([hidden])) .toolbar-button { width: min(40px, calc((100vw - 8.4rem) / 9)) }
   }
   #workspace { flex: 1; min-height: 0; display: flex }
   #scroller { flex: 1; min-width: 0; min-height: 0; display: grid; overflow: auto; position: relative }

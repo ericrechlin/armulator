@@ -239,7 +239,7 @@ function createModel(host) {
         await keepRom(bytes).catch(() => page.notice(
           "This browser would not keep the firmware: it will ask for it again next time."));
         chosen?.(bytes);
-      } else if (identify(bytes) !== romId && confirm("Start over with this firmware? The calculator's memory will be erased.")) {
+      } else if (identify(bytes) !== romId && host.view().confirm("Start over with this firmware? The calculator's memory will be erased.")) {
         await page.startOver(keepRom(bytes), identify(bytes));
       }
     } catch (error) {
@@ -249,8 +249,8 @@ function createModel(host) {
 
   function listen() {
     const carriesFiles = event => [...event.dataTransfer?.types ?? []].includes("Files");
-    addEventListener("dragover", event => { if (carriesFiles(event)) event.preventDefault(); });
-    addEventListener("drop", event => {
+    document.body.addEventListener("dragover", event => { if (carriesFiles(event)) event.preventDefault(); });
+    document.body.addEventListener("drop", event => {
       if (!carriesFiles(event)) return;
       event.preventDefault();
       take(event.dataTransfer.files[0]);
@@ -263,7 +263,7 @@ function createModel(host) {
       take(file);
     };
     $("rom-included").onclick = async () => {
-      if (!confirm("Go back to the firmware that came with this page? The calculator's memory will be erased.")) return;
+      if (!host.view().confirm("Go back to the firmware that came with this page? The calculator's memory will be erased.")) return;
       await page.startOver(host.store("readwrite", s => s.delete("rom")), included().then(identify));
     };
   }

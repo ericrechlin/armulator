@@ -174,7 +174,7 @@ function createModel(host) {
       annunciate(core.core39_annunciators());
       await new Promise(resume => {
         const timer = setTimeout(resume, 100);  // a hidden page gets no frames
-        requestAnimationFrame(() => { clearTimeout(timer); resume(); });
+        host.view().requestAnimationFrame(() => { clearTimeout(timer); resume(); });
       });
       drawn = performance.now();
     };
@@ -249,7 +249,7 @@ function createModel(host) {
       const current = () => target?.alive && target === host.calc() && !host.booting() && !host.isOff();
       if (!current()) return;
       let text;
-      try { text = await navigator.clipboard.readText(); }
+      try { text = await host.view().navigator.clipboard.readText(); }
       catch {
         if (!current()) return;
         $("paste-text").value = "";
@@ -259,8 +259,8 @@ function createModel(host) {
       if (current()) await pasteText(text);
     };
     $("paste-type").onclick = () => { const text = $("paste-text").value; $("paste-dialog").close(); pasteText(text); };
-    addEventListener("paste", event => {
-      if (document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
+    document.body.addEventListener("paste", event => {
+      if (host.view().document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
       event.preventDefault();
       pasteText(event.clipboardData?.getData("text/plain") ?? "");
     });
@@ -485,7 +485,7 @@ function createModel(host) {
           "This browser would not keep the firmware: it will ask for it again next time."));
         chosen?.(bytes);
       } else if (identify(bytes) !== firmwareId &&
-          confirm("Start over with this firmware? The calculator's memory will be erased.")) {
+          host.view().confirm("Start over with this firmware? The calculator's memory will be erased.")) {
         await page.startOver(keepFirmware(bytes), identify(bytes));
       }
     } catch (error) {
@@ -495,8 +495,8 @@ function createModel(host) {
 
   function listen() {
     const carriesFiles = event => [...event.dataTransfer?.types ?? []].includes("Files");
-    addEventListener("dragover", event => { if (carriesFiles(event)) event.preventDefault(); });
-    addEventListener("drop", event => {
+    document.body.addEventListener("dragover", event => { if (carriesFiles(event)) event.preventDefault(); });
+    document.body.addEventListener("drop", event => {
       if (!carriesFiles(event)) return;
       event.preventDefault();
       take(event.dataTransfer.files[0]);
@@ -509,7 +509,7 @@ function createModel(host) {
       take(file);
     };
     $("firmware-included").onclick = async () => {
-      if (!confirm("Go back to the firmware that came with this page? The calculator's memory will be erased.")) return;
+      if (!host.view().confirm("Go back to the firmware that came with this page? The calculator's memory will be erased.")) return;
       await page.startOver(host.store("readwrite", s => s.delete("firmware")), included().then(identify));
     };
   }
@@ -713,8 +713,8 @@ function createModel(host) {
       if (!$("speed").value) $("speed").value = speed.chosen = "auto";
       $("speed").onchange = () => { speed.chosen = $("speed").value; page.remember("speed", speed.chosen); setSpeed(); };
       setSpeed();
-      addEventListener("keydown", event => {
-        if (!event.ctrlKey || event.altKey || event.metaKey || document.querySelector("dialog[open]")) return;
+      document.body.addEventListener("keydown", event => {
+        if (!event.ctrlKey || event.altKey || event.metaKey || host.view().document.querySelector("dialog[open]")) return;
         if (["+", "=", "-"].includes(event.key)) setContrast(contrast + (event.key === "-" ? -1 : 1));
         else if (event.key.toLowerCase() === "z") { if (!event.repeat) page.tap(ON_KEY); }
         else return;

@@ -293,7 +293,7 @@ function createModel(host) {
   const HOME_SOFT_KEYS = [2970051386, 1298498790];
   const frame = () => new Promise(resume => {
     const timer = setTimeout(resume, 100);  // a hidden page gets no frames
-    requestAnimationFrame(() => { clearTimeout(timer); resume(); });
+    host.view().requestAnimationFrame(() => { clearTimeout(timer); resume(); });
   });
   /**
    * Gives the page its turn (drawing, events, Esc, clicks) every 15 ms of work. The
@@ -717,7 +717,7 @@ function createModel(host) {
       const current = () => target?.alive && target === host.calc() && !host.booting() && !host.isOff();
       if (!current()) return;
       let text;
-      try { text = await navigator.clipboard.readText(); }
+      try { text = await host.view().navigator.clipboard.readText(); }
       catch {
         if (!current()) return;
         $("paste-text").value = "";
@@ -727,8 +727,8 @@ function createModel(host) {
       if (current()) await pasteText(text);
     };
     $("paste-type").onclick = () => { const text = $("paste-text").value; $("paste-dialog").close(); pasteText(text); };
-    addEventListener("paste", event => {
-      if (document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
+    document.body.addEventListener("paste", event => {
+      if (host.view().document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select")) return;
       event.preventDefault();
       pasteText(event.clipboardData?.getData("text/plain") ?? "");
     });
@@ -843,7 +843,7 @@ function createModel(host) {
         resetting = null;
       }
       if (host.calc() !== calc) return null;   // replaced meanwhile
-      if (!off && !confirm("The calculator could not be switched off, so what it has not saved cannot be written " +
+      if (!off && !host.view().confirm("The calculator could not be switched off, so what it has not saved cannot be written " +
           "first. Restart it anyway? Variables and history that were not saved are lost.")) {
         page.notice("The calculator was not reset.");
         return null;

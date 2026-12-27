@@ -352,10 +352,10 @@ function createModel(host) {
     },
     cancel() { paste?.cancel(); },
     setup(given) {
-      addEventListener("dragover", event => {
+      document.body.addEventListener("dragover", event => {
         if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
       });
-      addEventListener("drop", event => {
+      document.body.addEventListener("drop", event => {
         const file = event.dataTransfer?.files[0];
         if (!file) return;
         event.preventDefault();

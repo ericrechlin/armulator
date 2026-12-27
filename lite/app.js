@@ -3,7 +3,74 @@
 // The model (its model.js) supplies the machine; see createModel there.
 (async () => {
   "use strict";
-  const $ = id => document.getElementById(id);
+  // The tab owns the machine, its lock and its saves. Move only the live
+  // body. Window listeners and drawing follow it, one window at a time.
+  const body = document.body, bindings = [];
+  let surface = window, lifetime = new AbortController();
+  const $ = id => body.ownerDocument.getElementById(id);
+  function onView(start) {
+    bindings.push(start);
+    start(surface, lifetime.signal);
+  }
+  function moveView(next) {
+    releaseAll();
+    fingers.clear();
+    lifetime.abort();
+    surface = next;
+    lifetime = new AbortController();
+    for (const start of bindings) start(surface, lifetime.signal);
+    layout();
+    if (!body.querySelector("dialog[open]")) face.focus({ preventScroll: true });
+  }
+  function offerFloating() {
+    if (window !== top || !window.documentPictureInPicture?.requestWindow) return;
+    const button = $("on-top");
+    button.hidden = button.disabled = false;
+    button.onclick = async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      const parked = document.createElement("body"), back = document.createElement("button");
+      back.textContent = "Return calculator to this tab";
+      parked.style.cssText = "display:grid;grid-template:auto auto/auto;place-content:center;gap:.75rem;text-align:center";
+      parked.append(back, "Closing this tab also closes the calculator.");
+      let child;
+      function restore() {
+        button.hidden = button.disabled = false;
+        if (!parked.isConnected) return;
+        // Moving a dialog drops its modal state. Keep edits and pending
+        // questions without sending a close event or choosing an answer.
+        const dialogs = [...body.querySelectorAll("dialog[open]")];
+        parked.replaceWith(body);
+        for (const dialog of dialogs) {
+          dialog.removeAttribute("open");
+          dialog.showModal();
+        }
+        moveView(window);
+      }
+      try {
+        const ratio = face.width / face.height;
+        const width = Math.max(360, Math.min(560, Math.round(600 * ratio)));
+        const height = Math.min(610, Math.round(width / ratio)) + ($("model") ? 86 : 48);
+        child = await window.documentPictureInPicture.requestWindow({ width, height });
+        const dest = child.document;
+        dest.title = document.title;
+        for (const attr of document.documentElement.attributes)
+          dest.documentElement.setAttribute(attr.name, attr.value);
+        for (const style of document.head.querySelectorAll("style")) dest.head.append(style.cloneNode(true));
+        child.addEventListener("pagehide", restore, { once: true });
+        back.onclick = () => child.close();
+        button.hidden = true;
+        body.replaceWith(parked);
+        dest.body.replaceWith(body);
+        moveView(child);
+      } catch (error) {
+        child?.removeEventListener("pagehide", restore);
+        restore();
+        child?.close();
+        notice("Cannot open On top. " + error.message, true);
+      }
+    };
+  }
   const payload = JSON.parse($("payload").textContent);
   const stage = $("stage"), face = $("face"), lcd = $("lcd"), labels = $("labels");
   const area = $("stage-area"), toolbar = $("toolbar"), settings = $("settings");
@@ -12,7 +79,7 @@
   const sourcePaint = screenSource.getContext("2d");
   // What the model may use of the page.
   const host = {
-    $, payload, screen: { canvas: screenSource, paint: sourcePaint },
+    $, payload, onView, view: () => surface, screen: { canvas: screenSource, paint: sourcePaint },
     calc: () => calc, booting: () => booting || stage.inert, isOff: () => isOff(), readOnly: () => readOnly,
   };
   const model = createModel(host);
@@ -59,15 +126,15 @@
       box.style.transform = "";
       const { left, top, width, height } = box.getBoundingClientRect();
       const inside = (start, size, room) => Math.max(0, Math.min(start, room - size));
-      box.style.transform = `translate(${inside(glass.left + (glass.width - width) / 2, width, innerWidth) - left}px, ${
-        inside(glass.top + (glass.height - height) / 2, height, innerHeight) - top}px)`;
+      box.style.transform = `translate(${inside(glass.left + (glass.width - width) / 2, width, surface.innerWidth) - left}px, ${
+        inside(glass.top + (glass.height - height) / 2, height, surface.innerHeight) - top}px)`;
     };
     center();
     if (!keys.some(key => touches(key, true))) return;
     box.style.maxWidth = `${.62 * box.getBoundingClientRect().width}px`;
     center();
   }
-  addEventListener("scroll", placeNotice, { capture: true, passive: true });
+  body.addEventListener("scroll", placeNotice, { capture: true, passive: true });
   $("status").onclick = () => { if (model.driving?.()) model.stopDriving(); else notice(""); };
 
   // ------------------------------------------------------------ assets
@@ -147,8 +214,10 @@
 
   const themes = ["auto", "light", "dark"];
   function applyTheme(choice) {
-    if (choice === "auto") delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = choice;
+    for (const root of new Set([document.documentElement, body.ownerDocument.documentElement])) {
+      if (choice === "auto") delete root.dataset.theme;
+      else root.dataset.theme = choice;
+    }
     const label = "Theme: " + choice[0].toUpperCase() + choice.slice(1);
     $("theme").setAttribute("aria-label", label);
     $("theme").title = label;
@@ -182,7 +251,7 @@
   // After a mouse click on the toolbar, typing goes to the calculator again. Not after one on a
   // list: taking the focus would shut it at once. The key handler takes what is typed there.
   toolbar.addEventListener("click", event => {
-    if (event.detail && !event.target.closest("select") && !document.querySelector("dialog[open]"))
+    if (event.detail && !event.target.closest("select") && !body.querySelector("dialog[open]"))
       face.focus({ preventScroll: true });
   });
 
@@ -246,7 +315,7 @@
 
   /** The scale of Fit (Smart), or 0 where it is Fit's: a screen without dots, or a dot smaller than a pixel. */
   function smartScale(fit) {
-    const pixels = (model.dots ?? []).map(pitch => pitch * screenUnit * (devicePixelRatio || 1));
+    const pixels = (model.dots ?? []).map(pitch => pitch * screenUnit * (surface.devicePixelRatio || 1));
     if (!pixels.length || Math.min(...pixels) * fit < 1 - 1e-6) return 0;
     return Math.max(...pixels.map(pixel => Math.floor(pixel * fit + 1e-6) / pixel));
   }
@@ -255,13 +324,13 @@
   function layout() {
     if (!design) return;
     const space = area.getBoundingClientRect();
-    const inset = Math.min(innerWidth, innerHeight) * .007;
+    const inset = Math.min(surface.innerWidth, surface.innerHeight) * .007;
     // The page around this one can give the calculator another shape: this many times as tall for its width.
     const tall = design[1] * (Number(stage.dataset.stretch) || 1);
     const fit = Math.max(0, Math.min((space.width - 2 * inset) / design[0],
       (space.height - 2 * inset) / tall));
     const smart = zoom.value === "smart" ? smartScale(fit) : 0, scale = smart || fit;
-    const ratio = devicePixelRatio || 1;
+    const ratio = surface.devicePixelRatio || 1;
     whole = smart > 0;
     // A dot matrix averaged to the device resolution needs both edges on
     // pixel boundaries too. Otherwise the browser can duplicate or drop a
@@ -299,7 +368,7 @@
 
   function render() {
     clearTimeout(renderTimer);
-    const ratio = devicePixelRatio || 1;
+    const ratio = surface.devicePixelRatio || 1;
     const width = Math.round(parseFloat(stage.style.width) * ratio);
     const height = Math.round(parseFloat(stage.style.height) * ratio);
     if (!(width >= 64 && height >= 64 && width <= 8192 && height <= 8192)) return;
@@ -532,7 +601,7 @@
     const scale = face.getBoundingClientRect().width / face.width;  // CSS pixels for one of the picture's
     let tooSmall = false;
     const names = keyLabels();
-    const ratio = devicePixelRatio || 1;
+    const ratio = surface.devicePixelRatio || 1;
     // One size for the four sides of the pad: the smallest that any of them needs.
     const padSize = Math.min(22 * ratio, ...keys.filter(key => Object.hasOwn(PAD_SIDES, key.code) && names.has(key.code))
       .map(key => { const area = padArea(PAD_SIDES[key.code]); return Math.min(.55 * area.h, .92 * area.w / labelsWidth(names.get(key.code))); }));
@@ -575,8 +644,6 @@
     if (labels.hidden) $("keyboard").title = LABELS_TITLE;
     drawLabels();
   };
-  // Which labels can be read depends on the size the calculator is shown at.
-  new ResizeObserver(() => drawLabels()).observe(face);
   function setCompact(on) {
     releaseAll();
     remember("compact", on ? "1" : "0");
@@ -589,6 +656,7 @@
 
   /** Puts `text` on the clipboard; false where the browser refuses. */
   async function copyText(text) {
+    const { navigator, document } = surface;
     if (isSecureContext && navigator.clipboard?.writeText)
       try { await navigator.clipboard.writeText(text); return true; } catch { /* the copy command, then */ }
     // The one way for a page that came over plain http.
@@ -678,8 +746,9 @@
     }
   }
 
+  let frame;
   function animate() {
-    requestAnimationFrame(animate);
+    frame = surface.requestAnimationFrame(animate);
     if (!calc) return;
     // A calculator can also stop outside a frame (a paste runs it itself): that is said here too.
     if (calc.alive) try {
@@ -790,7 +859,13 @@
     return saving;
   }
 
-  setInterval(() => {
+  function viewInterval(callback, ms) {
+    onView((win, signal) => {
+      const timer = win.setInterval(callback, ms);
+      signal.addEventListener("abort", () => win.clearInterval(timer));
+    });
+  }
+  viewInterval(() => {
     if (!calc?.alive || booting) return;
     model.tick?.(calc);
     const version = model.version(calc);
@@ -807,18 +882,18 @@
   // Save as soon as the firmware has finished with what was typed: about 300 ms after
   // the last key, when it is waiting again. A program that keeps it busy is saved by
   // the slower rules above.
-  setInterval(() => {
+  viewInterval(() => {
     if (!calc?.alive || booting) return;
     const waiting = model.waiting?.(calc);
     if (!unsaved || saving || saveFailed || pressed.size || finger !== null) return;
     if (performance.now() - inputAt > 300 && waiting) save();
   }, 100);
-  addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") {
+  function visibilityChanged() {
+    if (body.ownerDocument.hidden) {
       releaseAll();
       if (unsaved || screenChanged && inputAt) save();
     } else if (calc) model.tick?.(calc);
-  });
+  }
   addEventListener("pagehide", () => { if (unsaved || screenChanged && inputAt) save(); });
   addEventListener("beforeunload", event => {
     // Ask only while something typed is not yet stored, and can be.
@@ -946,26 +1021,26 @@
   // another finger is down. A finger lifted sooner is a tap and presses then.
   const ONE_FINGER_WAIT = 180, MORE_FINGERS_WAIT = 300;
   const waiting = new Map(); // touch pointer -> { press, timer }
-  const scale = () => window.visualViewport?.scale ?? 1;
+  const scale = () => surface.visualViewport?.scale ?? 1;
   const zoomed = () => scale() > 1.01;
   // A zoom that has changed since a finger landed is a pinch. The browser does not
   // always cancel the fingers for it, and the page stays under them as it zooms.
   const zoomedSince = entry => Math.abs(scale() / entry.scale - 1) > .005;
-  window.visualViewport?.addEventListener("resize", () => {
-    document.documentElement.classList.toggle("zoomed", zoomed());
+  function viewportChanged() {
+    body.ownerDocument.documentElement.classList.toggle("zoomed", zoomed());
     for (const entry of [...waiting.values()]) if (zoomedSince(entry)) forget(entry.id);
-  });
+  }
   // Every finger on the page, also one that is not on the calculator: a second one
   // anywhere makes it a two-finger gesture.
   const fingers = new Set();
-  addEventListener("pointerdown", event => {
+  body.addEventListener("pointerdown", event => {
     if (event.pointerType !== "touch") return;
     fingers.add(event.pointerId);
     if (fingers.size < 2) return;
     for (const entry of waiting.values()) { entry.several = true; wait(entry, MORE_FINGERS_WAIT); }
   }, true);
   for (const type of ["pointerup", "pointercancel"])
-    addEventListener(type, event => { if (event.isPrimary) fingers.clear(); else fingers.delete(event.pointerId); });
+    body.addEventListener(type, event => { if (event.isPrimary) fingers.clear(); else fingers.delete(event.pointerId); });
   // A finger's moves, and the browser taking it for a gesture, arrive with the frames,
   // which a busy page is late with; a timer is not. So when the time is up, two more
   // frames let in what happened meanwhile.
@@ -973,7 +1048,7 @@
     const turn = entry.turn = (entry.turn || 0) + 1;
     const still = () => waiting.get(entry.id) === entry && entry.turn === turn;
     clearTimeout(entry.timer);
-    entry.timer = setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    entry.timer = setTimeout(() => surface.requestAnimationFrame(() => surface.requestAnimationFrame(() => {
       if (still()) pressNow(entry.id);
     })), ms);
   };
@@ -1098,13 +1173,13 @@
   // A button or a list outside the toolbar that the keyboard moved to is worked with the keyboard. After a click
   // on one, what is typed still goes to the calculator.
   let pointerLast = false, focusByKeys = false;
-  addEventListener("pointerdown", () => { pointerLast = true; }, true);
-  addEventListener("keydown", () => { pointerLast = false; }, true);
-  addEventListener("focusin", () => { focusByKeys = !pointerLast; });
+  body.addEventListener("pointerdown", () => { pointerLast = true; }, true);
+  body.addEventListener("keydown", () => { pointerLast = false; }, true);
+  body.addEventListener("focusin", () => { focusByKeys = !pointerLast; });
 
-  addEventListener("keydown", event => {
+  body.addEventListener("keydown", event => {
     if (model.driving?.() && event.code === "Escape") { event.preventDefault(); model.stopDriving(); return; }
-    if (document.querySelector("dialog[open]")) return;
+    if (body.querySelector("dialog[open]")) return;
     if (event.ctrlKey && event.shiftKey && event.code === "ArrowLeft") {
       event.preventDefault();
       releaseAll();
@@ -1168,7 +1243,7 @@
     if (repeats)
       repeating.set(event.code, { code, modifier, was, timer: setTimeout(() => lift(code), LIFT_AFTER) });
   });
-  addEventListener("keyup", event => {
+  body.addEventListener("keyup", event => {
     const code = typed.get(event.code);
     if (code === undefined) return;
     event.preventDefault();
@@ -1176,7 +1251,6 @@
     stopRepeating(event.code);
     release(code, `key ${event.code}`);
   });
-  addEventListener("blur", releaseAll);
 
   // ------------------------------------------------------------ touch screen
 
@@ -1335,7 +1409,7 @@
 
   $("restart").onclick = async () => {
     // A model resets itself with what it stored kept (model.reset); else a new processor on the same files.
-    if (!confirm(model.resetQuestion ?? "Reset the calculator? This stops a running program and drops what is being entered. What it has stored is kept.")) return;
+    if (!surface.confirm(model.resetQuestion ?? "Reset the calculator? This stops a running program and drops what is being entered. What it has stored is kept.")) return;
     settings.close();
     const original = calc, files = model.files(original);
     // A model's reset can take a few seconds: no second reset meanwhile.
@@ -1366,7 +1440,7 @@
       changed();
       return;
     }
-    if (readOnly === "kept" ? !await mayGo() : !confirm(second ? "Start a new calculator in this tab? What is stored is not erased: the calculator is open in another tab."
+    if (readOnly === "kept" ? !await mayGo() : !surface.confirm(second ? "Start a new calculator in this tab? What is stored is not erased: the calculator is open in another tab."
       : ERASE)) return;
     settings.close();
     // Nothing, including pagehide, may queue another save behind the deletion.
@@ -1412,13 +1486,13 @@
     let name = "";
     try {
       const record = await store("readonly", s => s.get("current"));
-      if (!record) return restarted || confirm(ERASE);
+      if (!record) return restarted || surface.confirm(ERASE);
       name = download(record, new Date(record.saved ?? Date.now()));
       await new Promise(resume => setTimeout(resume, 500));     // the question would hold the download up
     } catch (error) {
       console.error(error);
     }
-    return confirm(name ? `The saved calculator was sent to your downloads as ${name}. Check that the file is there. ` +
+    return surface.confirm(name ? `The saved calculator was sent to your downloads as ${name}. Check that the file is there. ` +
         `${restarted ? "Save this one" : "Start a new one"} in its place? Cancel keeps it here, too.`
       : `The saved calculator could not be made a file. Erase it and ${restarted ? "save this one" : "start a new one"}?`);
   }
@@ -1426,7 +1500,7 @@
   /** Asked by a model whose reset can only start with empty memory, which is then saved over the stored calculator. */
   async function mayEmpty() {
     await save();   // the newest one, unless it has frozen or stopped: then the stored one is better
-    if (readOnly) return confirm("The calculator could not be stopped. Start with empty memory on this page? What is stored is not erased.");
+    if (readOnly) return surface.confirm("The calculator could not be stopped. Start with empty memory on this page? What is stored is not erased.");
     return mayGo();
   }
 
@@ -1461,7 +1535,7 @@
       if (!model.usable(record)) throw new Error("it was saved by another version of this page");
       const next = await model.revive(record, await model.create(null));
       if (erasing || calc !== original) { say(""); return; }
-      if (!untouched && !confirm("Open this saved calculator? It replaces the one on this page.")) { say(""); return; }
+      if (!untouched && !surface.confirm("Open this saved calculator? It replaces the one on this page.")) { say(""); return; }
       install(next);
       settings.close();
       say("");
@@ -1488,10 +1562,19 @@
   layout();
   clearScreen();
   drawScreen();
-  new ResizeObserver(layout).observe(area);
-  const watchResolution = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`)
-    .addEventListener("change", () => { layout(); watchResolution(); }, { once: true });
-  watchResolution();
+  onView((win, signal) => {
+    win.addEventListener("blur", releaseAll, { signal });
+    win.document.addEventListener("visibilitychange", visibilityChanged, { signal });
+    win.visualViewport?.addEventListener("resize", viewportChanged, { signal });
+    viewportChanged();
+    const size = new win.ResizeObserver(layout), legends = new win.ResizeObserver(() => drawLabels());
+    size.observe(area);
+    legends.observe(face);
+    signal.addEventListener("abort", () => { size.disconnect(); legends.disconnect(); });
+    const watch = () => win.matchMedia(`(resolution: ${win.devicePixelRatio}dppx)`)
+      .addEventListener("change", () => { layout(); watch(); }, { once: true, signal });
+    watch();
+  });
 
   $("restart").hidden = model.restartable === false;
   $("state-file").accept = `.${model.stateExtension}`;
@@ -1581,7 +1664,7 @@
     let restored = false, failed = false, carried = false;
     restarted = false;
     const said = agreed(record), other = record && !readOnly && !said && model.otherRom?.(record);
-    if (other && !confirm(`The saved calculator belongs to another ${other}. Start a new one in its place? ` +
+    if (other && !surface.confirm(`The saved calculator belongs to another ${other}. Start a new one in its place? ` +
         "If you cancel, the saved calculator is kept and the new one is not saved.")) {
       readOnly = "kept";
       message = `The saved calculator belongs to another ${other} and is kept. This one is not saved. ` +
@@ -1663,8 +1746,8 @@
         freeSince ||= now;
         if (now - freeSince < GONE_AFTER) return;
         // Not in the middle of something, and a question only where it is seen.
-        if (booting && !crashed || model.driving?.() || pressed.size || finger !== null || document.querySelector("dialog[open]")) return;
-        if (inputAt && document.visibilityState === "hidden") return;
+        if (booting && !crashed || model.driving?.() || pressed.size || finger !== null || body.querySelector("dialog[open]")) return;
+        if (inputAt && body.ownerDocument.hidden) return;
         const release = await claim();
         if (!release) { freeSince = 0; return; }
         clearInterval(watch);
@@ -1684,7 +1767,7 @@
       remind(CHANGED);
       return false;
     }
-    if (inputAt && !confirm("The other tab with this calculator was closed. Go on with its calculator in this tab? " +
+    if (inputAt && !surface.confirm("The other tab with this calculator was closed. Go on with its calculator in this tab? " +
         "What was done in this tab is not kept. Cancel keeps it, and it is still not saved.")) return false;
     releaseAll();
     // No calculator until the stored one is in: nothing of this tab's own can be saved over it.
@@ -1711,7 +1794,11 @@
     if (mine === false) readOnly = "tab";
     owned = !!mine;
     await begin();
-    requestAnimationFrame(animate);
+    onView((win, signal) => {
+      frame = win.requestAnimationFrame(animate);
+      signal.addEventListener("abort", () => win.cancelAnimationFrame(frame));
+    });
+    offerFloating();
     if (readOnly === "tab") waitForOtherTab();
   } catch (error) {
     console.error(error);

@@ -5,7 +5,8 @@
 (async () => {
   "use strict";
   siteStarted();
-  const $ = id => document.getElementById(id);
+  const root = document.body, view = () => root.ownerDocument.defaultView;
+  const $ = id => root.ownerDocument.getElementById(id);
 
   // ------------------------------------------------------------ preferences
 
@@ -118,7 +119,7 @@
     for (let i = 0; i < 40 && hooks()?.unsaved() && !hooks().saveBlocked(); i++)
       await new Promise(done => setTimeout(done, 100));
     // The last save can discover a change in another tab while we wait.
-    if (hooks()?.saveBlocked() && !confirm("Changes in this tab could not be saved. Discard them and switch calculators? " +
+    if (hooks()?.saveBlocked() && !view().confirm("Changes in this tab could not be saved. Discard them and switch calculators? " +
         "Cancel to stay here and use Save State As in Settings.")) {
       list.value = id;
       showName();
@@ -144,7 +145,7 @@
   }
   list.onchange = () => { showName(); if (!stepping) change(); };
   // Another window taking over is not leaving the list: the list keeps the focus then.
-  list.addEventListener("blur", () => { if (document.activeElement !== list && list.value !== id) change(); });
+  list.addEventListener("blur", () => { if (root.ownerDocument.activeElement !== list && list.value !== id) change(); });
 
   // ------------------------------------------------------------ panels
 
@@ -212,7 +213,7 @@
     }
     function resize(to) {
       if (printer) divider = to === null ? 0 : Math.round(printerLimit(to));
-      const size = printer ? divider : Math.round(Math.max(200, Math.min(to, innerWidth * .6)));
+      const size = printer ? divider : Math.round(Math.max(200, Math.min(to, viewport() * .6)));
       write(widthKey, String(size));
       box.style.width = `${printer ? width() : size}px`;
     }
@@ -494,7 +495,7 @@
   }, { passive: true });
   $("scroller").addEventListener("touchmove", event => {
     // While the page is zoomed, the browser does all the moving.
-    if (!drag || event.touches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1.01) return;
+    if (!drag || event.touches.length !== 1 || (view().visualViewport?.scale ?? 1) > 1.01) return;
     const { clientX: x, clientY: y } = event.touches[0];
     $("scroller").scrollBy(drag.x - x, drag.y - y);
     drag = { x, y };
@@ -551,7 +552,7 @@
     $("zoom").title = `1× is ${width} × ${height} CSS pixels for this face. Fit follows the window.`;
     if (!scale) area.style.width = area.style.height = "";
     else {
-      const inset = Math.min(innerWidth, innerHeight) * .007;
+      const inset = Math.min(view().innerWidth, view().innerHeight) * .007;
       area.style.width = `${width * scale + 2 * inset}px`;
       area.style.height = `${height * stretch() * scale + 2 * inset}px`;
     }
@@ -574,11 +575,11 @@
     if (!("dragged" in $("zoom").selectedOptions[0].dataset)) $("zoom").querySelector("[data-dragged]")?.remove();
     if (stretch() !== 1) { reshape(1); keepSize(); }
     zoom();
-    if (document.activeElement !== $("face-resize")) $("face").focus();
+    if (root.ownerDocument.activeElement !== $("face-resize")) $("face").focus();
   };
   // Another face (Rotate, Compact) has another design size.
   new MutationObserver(zoom).observe($("stage"), { attributes: true, attributeFilter: ["data-orientation", "style", "data-ready"] });
-  addEventListener("resize", zoom);
+  let stopResizing;
 
   /** Choose this scale. One that the list does not have gets a line there, between its neighbors. */
   function chooseScale(scale) {
@@ -614,7 +615,7 @@
   const LEAST = .1, MOST = 6, SMALLEST = 64, LARGEST = 8190;   // times its size; a side, in pixels of the screen, as the face is drawn (64 to 8192)
   const within = (value, least, most) => Math.max(least, Math.min(most, value));
   function resize(scale, shape = 1) {
-    const [width, height] = design(), sides = [width, height * shape].map(side => side * (devicePixelRatio || 1));
+    const [width, height] = design(), sides = [width, height * shape].map(side => side * (view().devicePixelRatio || 1));
     reshape(shape);
     chooseScale(within(scale, Math.max(LEAST, SMALLEST / Math.min(...sides)), Math.min(MOST, LARGEST / Math.max(...sides))));
     zoom();
@@ -622,7 +623,7 @@
   function resizeFreely(width, height) {
     let [across, down] = design();
     if (width !== height && width > height !== across > down) { turn(); [across, down] = design(); }
-    const ratio = devicePixelRatio || 1;
+    const ratio = view().devicePixelRatio || 1;
     const scale = within(width / across, LEAST, Math.min(MOST, LARGEST / ratio / across));
     resize(scale, within(height, SMALLEST / ratio, LARGEST / ratio) / (down * scale));
   }
@@ -660,11 +661,11 @@
     });
     // The browser does not always tell that the button was let go, as outside the window: a move without it, wherever
     // the pointer is now, comes too late to resize. A finger or a pen counts as a button.
-    addEventListener("pointermove", event => {
+    root.addEventListener("pointermove", event => {
       if (event.pointerId === held?.id && !(event.buttons & 1)) release();
     }, true);
-    addEventListener("blur", release);          // another window is in front
-    addEventListener("keydown", event => {      // before the calculator, for which Esc is a key
+    stopResizing = release;
+    root.addEventListener("keydown", event => {      // before the calculator, for which Esc is a key
       if (event.key !== "Escape" || !held) return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -693,9 +694,9 @@
     const own = `${namespace}:${location.pathname}`;
     write(`${own}:theme`, theme());
     write(`${own}:hide-header`, read("armulator:hide-header") ?? "0");
-    // On the document: after the script's own handler on the button, and at once, so that
+    // On the body: after the script's own handler on the button, and at once, so that
     // a reload straight after the click loses nothing.
-    document.addEventListener("click", event => {
+    root.addEventListener("click", event => {
       const button = event.target.closest("#theme, #collapse-header, #expand-header");
       if (!button) return;
       if (button.id === "theme") write("armulator:theme", document.documentElement.dataset.theme ?? "auto");
@@ -836,6 +837,13 @@
     globalThis.FaceEngine = async options => engine = await renderer(options);
     globalThis.createModel = given => {
       host = given;
+      const target = $("home").target;
+      host.onView((win, signal) => {
+        $("home").target = win === window ? target : "_blank";
+        win.addEventListener("resize", zoom, { signal });
+        win.addEventListener("blur", stopResizing, { signal });
+        zoom();
+      });
       model = create(given);
       landscape(model);
       return model;

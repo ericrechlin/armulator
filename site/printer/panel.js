@@ -75,7 +75,8 @@ setupOutput = function (host, page) {
   };
 
   function request() {
-    if (!pending && dialog.open && !document.hidden) pending = requestAnimationFrame(draw);
+    const win = host.view();
+    if (!pending && dialog.open && !win.document.hidden) pending = win.requestAnimationFrame(draw);
   }
 
   async function load() {
@@ -95,7 +96,8 @@ setupOutput = function (host, page) {
     }
   }
 
-  function draw(now) {
+  function draw() {
+    const now = performance.now();
     pending = 0;
     if (!dialog.open) return;
     if (needsFit) fitPrinter();
@@ -112,7 +114,7 @@ setupOutput = function (host, page) {
       if (!loading) load();
       return;
     }
-    const width = Math.min(3986, Math.round(frame.getBoundingClientRect().width * devicePixelRatio));
+    const width = Math.min(3986, Math.round(frame.getBoundingClientRect().width * host.view().devicePixelRatio));
     const height = Math.round(width * 1644 / 800);
     if (width < 2) return;
     if (dirty) roll.copyInkTo(renderer.HEAPU8, renderer._printerInk());
@@ -222,10 +224,18 @@ setupOutput = function (host, page) {
     plainPaper();
     bitmap.toBlob(blob => save(blob, "png"), "image/png");
   };
-  // Fit can resize the observed elements. Do it in the next paint.
-  const resize = new ResizeObserver(() => { needsFit = true; request(); });
-  for (const item of [dialog, frame, $("scroller"), $("workspace")]) resize.observe(item);
-  document.addEventListener("visibilitychange", request);
+  host.onView((win, signal) => {
+    // Fit can resize the observed elements. Do it in the next paint.
+    const resize = new win.ResizeObserver(() => { needsFit = true; request(); });
+    for (const item of [dialog, frame, $("scroller"), $("workspace")]) resize.observe(item);
+    win.document.addEventListener("visibilitychange", request, { signal });
+    signal.addEventListener("abort", () => {
+      resize.disconnect();
+      win.cancelAnimationFrame(pending);
+      pending = 0;
+    });
+    request();
+  });
   view();
   return events => {
     beep(events);
