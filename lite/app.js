@@ -1040,7 +1040,13 @@
     }
     element.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, code);
-    soon(event, () => { press(code, `pointer ${event.pointerId}`); unlock(code); });
+    soon(event, () => {
+      press(code, `pointer ${event.pointerId}`);
+      unlock(code);
+      if (event.pointerType === "touch") {
+        try { navigator.vibrate?.(8); } catch { /* vibration is optional */ }
+      }
+    });
   }
   face.addEventListener("pointermove", event => { moving(event); face.style.cursor = keyAt(event) ? "pointer" : ""; });
   // The menu labels on the glass, for the models that say where they are: each is its key below the glass.

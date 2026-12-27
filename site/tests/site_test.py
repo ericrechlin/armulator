@@ -763,6 +763,7 @@ async def tapping_a_key(engine, address):
         const k = lite.keys().find(k => k.code === 30), r = face.getBoundingClientRect();
         return [r.left + (k.x + k.w / 2) * r.width / face.width, r.top + (k.y + k.h / 2) * r.height / face.height];
     })()""")
+    await calc.js("() => { window.pulses = []; navigator.vibrate = ms => pulses.push(ms); }")
     # The first finger moves a little on 1. This can leave the hand cursor on the whole canvas.
     devtools = await context.new_cdp_session(page)
     for kind, points in (("touchStart", [{"x": x, "y": y}]), ("touchMove", [{"x": x + 4, "y": y}]), ("touchEnd", [])):
@@ -770,6 +771,13 @@ async def tapping_a_key(engine, address):
     await page.touchscreen.tap(x, y)
     colors = await calc.js("[face, lcd].map(canvas => getComputedStyle(canvas).webkitTapHighlightColor)")
     check("the next tap cannot light up the whole face or display", colors == ["rgba(0, 0, 0, 0)"] * 2, str(colors))
+    await page.mouse.click(x, y)
+    await page.keyboard.press("1")
+    await page.touchscreen.tap(x, 125)  # above the display
+    await devtools.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    await devtools.send("Input.dispatchTouchEvent", {"type": "touchCancel", "touchPoints": []})
+    pulses = await calc.js("pulses")
+    check("one short vibration per touch key, none for mouse, typing, gaps or canceled touches", pulses == [8, 8], str(pulses))
     await browser.close()
 
 

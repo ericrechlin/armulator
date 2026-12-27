@@ -13,6 +13,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
 ### All calculators
 
 * Tapping a key in Chrome on a phone no longer makes the whole calculator flash.
+* On phones that support vibration, touching a key gives a short vibration.
 * Open State in Settings asks before it replaces a calculator you have used, as a dropped file did already.
 * A saved calculator that is damaged, or that a page cannot open, is kept until you decide.
   Before, the next save replaced it.
