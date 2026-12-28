@@ -270,6 +270,75 @@ async def model_test(browser, address, model, other, shots, engine):
     await context.close()
 
 
+FLOAT = """Object.defineProperty(window, 'documentPictureInPicture', {value: {requestWindow: async () => window.open()}})"""
+
+
+async def float_page(page):
+    async with page.expect_popup() as popup:
+        await page.click("#on-top")
+    child = await popup.value
+    await child.set_viewport_size({"width": 390, "height": 690})
+    await child.wait_for_selector("#face")
+    return child
+
+
+async def return_page(page):
+    await page.get_by_role("button", name="Return calculator to this tab").click()
+    await page.wait_for_selector("#face")
+
+
+async def save_while_floating(page):
+    # Hold the real list just before the cable gives it to the panel.
+    await page.evaluate("""() => {
+        const backup = Link.prototype.backup;
+        Link.prototype.backup = async function () {
+            Link.prototype.backup = backup;
+            const files = await backup.call(this);
+            await new Promise(resolve => { window.finishRead = resolve; document.body.dataset.listed = ""; });
+            return files;
+        };
+    }""")
+    await page.click("#save-link")
+    await page.wait_for_selector("body[data-listed]", timeout=45000)
+    child = await float_page(page)
+    await page.evaluate("finishRead()")
+    await child.wait_for_selector("#save-link:not([disabled])")
+    await return_page(page)
+    await page.check("#save-all-items")
+    check("Save files finishes while put away and lists the files without Refresh",
+          await page.is_visible("#save-list .save-row >> nth=0") and await page.is_enabled("#save-zip")
+          and not await page.text_content("#save-status"))
+
+
+async def paste_while_floating(page):
+    refused = """() => Object.defineProperty(navigator, 'clipboard', {configurable: true,
+        value: {readText() { window.reads = (window.reads || 0) + 1; return Promise.reject(Error('refused')); }}})"""
+    await page.evaluate(refused)
+    child = await float_page(page)
+    await child.evaluate(refused)
+    await child.click("#paste")
+    await child.fill("#paste-text", "12345 + 67890")
+    await return_page(page)
+    check("a draft typed in On top comes back with its editor open",
+          await page.is_visible("#paste-text") and await page.input_value("#paste-text") == "12345 + 67890")
+    if not await page.is_visible("#paste-text"):
+        await page.click("#paste")
+    await page.fill("#paste-text", "99887 - 65432")
+    child = await float_page(page)
+    await child.evaluate(refused)
+    await child.click("#paste")
+    await child.wait_for_selector("#paste-text")
+    check("Paste brings back the tab's draft without reading the clipboard",
+          await child.input_value("#paste-text") == "99887 - 65432" and not await child.evaluate("window.reads"))
+    # Even in a wider window the next panel can need the room.
+    await child.set_viewport_size({"width": 800, "height": 690})
+    await child.click("#settings-link")
+    check("Settings puts Paste away", await child.is_hidden("#paste-text"))
+    await return_page(page)
+    check("the tab draft survives both moves", await page.input_value("#paste-text") == "99887 - 65432")
+    await page.click('aside[data-panel=paste] .panel-title button')
+
+
 async def chrome_test(browser, address, root, models, shots, engine):
     context = await browser.new_context(viewport={"width": 1100, "height": 850})
     calc = await Calculator(context, address).open("30b")
@@ -425,6 +494,7 @@ async def chrome_test(browser, address, root, models, shots, engine):
         if model not in models:
             continue
         context = await browser.new_context(viewport={"width": 1100, "height": 850})
+        await context.add_init_script(FLOAT)
         calc = await Calculator(context, address).open(model)
         page = calc.page
         portrait = await calc.js("stage.getBoundingClientRect().width / stage.getBoundingClientRect().height")
@@ -454,11 +524,12 @@ async def chrome_test(browser, address, root, models, shots, engine):
             check("Load files is a panel, and reads a chosen file", await calc.until(
                 "panels.querySelector('[data-panel=load]') && !document.getElementById('load-review').hidden", 20))
             await page.click("aside[data-panel=load] .panel-title button")
-            await page.click("#save-link")
+            await save_while_floating(page)
             check("Save files is a panel that reads the calculator", await calc.until(
                 "panels.querySelector('[data-panel=save]') && !document.getElementById('save-zip').disabled || "
                 "document.getElementById('save-empty')?.hidden === false", 40))
             await page.click("aside[data-panel=save] .panel-title button")
+        await paste_while_floating(page)
         await page.click("#reset-button")
         check(f"{model}: has a reset that keeps the memory", await calc.js("!restart.hidden && !restart.disabled"))
         await page.click("#restart")

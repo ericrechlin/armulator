@@ -150,6 +150,9 @@
   // ------------------------------------------------------------ panels
 
   const panels = new Map();   // name -> { name, box, open() }
+  // A file transfer or a hand-typed paste lasts until its own Close, even
+  // when its panel is put away while the calculator moves between windows.
+  const editors = new Set();
   let panelArea = $("panels"), tabPanels;
   const shownPanels = () => [...panelArea.children].map(box => box.dataset.panel);
   let restoring = false;
@@ -166,13 +169,13 @@
 
   function movePanels(win, signal) {
     if (win === window && !tabPanels) return;
-    if (win !== window) tabPanels = shownPanels();
+    if (win !== window) tabPanels = shownPanels().filter(name => !editors.has(name));
     // Put the same controls away without closing a file transfer or clearing a draft.
     shownPanels().forEach(putAway);
     panelArea = $(win === window ? "panels" : "floating-panels");
     closeHelp();
     if (win === window) {
-      for (const name of tabPanels) {
+      for (const name of [...tabPanels, ...editors]) {
         if (name === "memory") $("memory-button").click();
         panels.get(name).show();
       }
@@ -280,7 +283,7 @@
         while (viewport() > 719 && panelArea.children.length > 1 && wide() > viewport() - room() &&
                !(tabPanels && view() === window)) {
           const oldest = panels.get(panelArea.firstElementChild.dataset.panel);
-          oldest.close();
+          if (!editors.has(oldest.name)) oldest.close();
           oldest.hide();
         }
         button?.setAttribute(state, "true");
@@ -322,10 +325,22 @@
    */
   function asPanel(element, name, title, options) {
     const made = panel(name, title, element, { ...options, close: () => element.close() });
-    Object.defineProperty(element, "open", { get: made.open });
-    element.showModal = () => made.show();
+    const editor = ["load", "save", "paste"].includes(name);
+    Object.defineProperty(element, "open", { get: () => made.open() || editors.has(name) });
+    element.showModal = () => {
+      if (editor) editors.add(name);
+      made.show();
+    };
+    if (editor) options.button.addEventListener("click", event => {
+      // Resume the existing work before the button can read the clipboard
+      // or start a different transfer.
+      if (!editors.has(name) || made.open()) return;
+      event.stopImmediatePropagation();
+      made.show();
+    }, true);
     element.close = () => {
-      if (!made.open()) return;
+      if (!element.open) return;
+      editors.delete(name);
       made.hide();
       element.dispatchEvent(new Event("close"));
     };
