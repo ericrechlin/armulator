@@ -233,7 +233,12 @@ def run(browser, url, lite, dest):
     page.click("#help-link")
     assert page.get_by_role("link", name="HP 17bII+ Owner's Manual").get_attribute("href") == "https://literature.hpcalc.org/items/87"
     page.click("#about-link")
-    assert "82240B" in page.locator("#about-model").inner_text()
+    assert "82240B" not in page.locator("#about-model").inner_text()
+    assert page.locator("#about-model h3 a").get_attribute("href") == "LICENSE"
+    license_text = (ROOT / "build/site/LICENSE").read_text(encoding="utf-8")
+    for notice in ("site/printer/NOTICE", "hp10bii/NOTICE"):
+        assert (ROOT / notice).read_text(encoding="utf-8") in license_text
+    assert "libc++" in license_text and "LLVM" in license_text
     wait("document.querySelectorAll('#about details').length >= 3")
     page.evaluate("document.querySelectorAll('#about details').forEach(d => d.open = true)")
     wait("Array.from(document.querySelectorAll('#about details')).every(d => d.querySelector('code')?.textContent)")

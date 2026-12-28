@@ -34,7 +34,3 @@ def attach(lite, model, files, private):
         if private.search(part.encode()):
             raise ValueError(f"Private text in printer {name}")
         model["parts"][name] = model["parts"].get(name, "") + "\n" + part
-    for label, path in [("HP 82240B printer", HERE / "NOTICE"), ("libc++", sdk / "system/lib/libcxx/LICENSE.TXT")]:
-        text = lite.read(path)
-        add(f"notices/{len(model['notices'])}.txt", text.encode())
-        model["notices"].append((label, text))

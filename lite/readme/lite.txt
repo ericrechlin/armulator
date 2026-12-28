@@ -13,7 +13,7 @@ Close the small window to return to the tab. Closing the tab closes both.
     30b.html        HP 30b
     20b.html        HP 20b
     17biiplus.html  HP 17bII+
-    10biiplus.html  HP 10bII+, with the firmware that adds RPN
+    10biiplus.html  HP 10bII+, with RPN added by José González Divassón
 
 The browser keeps each calculator as you leave it, if it may store data. It
 belongs to the place the page is in: put a new version into the same folder.

@@ -44,7 +44,8 @@ the right button feeds paper. Click the paper to tear off the roll.
 Turn off Real printer to read the full roll. Save PNG keeps the printed
 dots and Save text keeps the text. Save the roll before changing models
 or leaving the page. Paper is separate from calculator memory.
-Keyboard labels shows the keys, and About has a short guide and the licenses.
+Keyboard labels shows the keys. The site's README.txt explains the controls.
+The printer notices are in the site's LICENSE file.
 
 A new calculator asks for the language first, as HP's does. Click a label
 on the display or its menu key, or press F1 to F6. Paste types nothing

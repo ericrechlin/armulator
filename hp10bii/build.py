@@ -30,7 +30,7 @@ ROM_BYTES = 112 * 1024
 
 CREDITS = """<h3>Credits</h3>
 <ul>
-<li>The calculator runs the 10bII+ firmware, which is HP's with RPN added (an unofficial version by José González Divassón, from hpcalc.org) and not part of this emulator.</li>
+<li>The calculator runs the 10bII+ firmware, which is HP's with RPN added (an unofficial version from hpcalc.org) and not part of this emulator.</li>
 <li>Hardware behavior follows the chip's published register layout.</li>
 </ul>
 <p>Copyright (C) 2026 Eric Rechlin. Licensed under the GNU General Public License,
@@ -68,9 +68,11 @@ def main():
     lite.compile_face(compiler, work)
     core = (target / "wasm32-unknown-unknown/release/core10b.wasm").read_bytes()
 
+    # Keep the original wording in the single page. The site LICENSE carries the full firmware credit.
+    notice = lite.read(HERE / "NOTICE").replace("by José González Divassón,", "by a third party,")
     notices = [
         ("This calculator (GNU General Public License, version 2 or later)", lite.read(lite.ROOT / "LICENSE")),
-        ("Emulator core and faceplate", lite.read(HERE / "NOTICE")),
+        ("Emulator core and faceplate", notice),
     ] + lite.toolchain_notices(compiler, sysroot, FONTS, HERE.parent / "hp30b/licenses/MIT.txt")
 
     page = HERE / "page"

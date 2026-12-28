@@ -122,7 +122,8 @@ def pack_site(folder, output):
     index = there["index.html"].decode()
     script, models = named(index)
     expected = set(PAGES)
-    changed = {"index.html": times.site_index(expected), script: times.newest("site/site.js"), "LICENSE": times.newest("LICENSE"),
+    changed = {"index.html": times.site_index(expected), script: times.newest("site/site.js"),
+               "LICENSE": times.newest("LICENSE", "site/build.py", "hp10bii/NOTICE", "site/printer/NOTICE"),
                **{file: times.site_model(model) for model, file in models.items() if model in expected}}
     install = install_files()
     for source, (name, data) in install.items():

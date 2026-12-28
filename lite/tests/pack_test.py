@@ -187,7 +187,9 @@ for model, page in pack.PAGES.items():
         if not least <= exact <= now:
             early.append(f"{name} {exact}, but {least} to {now}")
 check("no page is dated before its newest source or after the last commit", not early, early)
-check("the license and the site's script have their own time", files["LICENSE"][2] == web["LICENSE"][2] == last("LICENSE") and web[script][2] == last("site/site.js"))
+check("the licenses and the site's script have their own time", files["LICENSE"][2] == last("LICENSE")
+      and web["LICENSE"][2] == last("LICENSE", "site/build.py", "hp10bii/NOTICE", "site/printer/NOTICE")
+      and web[script][2] == last("site/site.js"))
 texts = {kind: (ROOT / f"lite/readme/{kind}.txt").read_bytes() for kind in ("lite", "site")}
 check("each has its own read me, with its own time", files["README.txt"][0] == texts["lite"] and web["README.txt"][0] == texts["site"]
       and files["README.txt"][2] == last("lite/readme/lite.txt") and web["README.txt"][2] == last("lite/readme/site.txt"))

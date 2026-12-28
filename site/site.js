@@ -324,7 +324,7 @@
       button.textContent = button.textContent.replace(/(?<= )[A-Z](?=[a-z])/g, letter => letter.toLowerCase());
     $("stage").insertAdjacentHTML("beforeend", bundle.parts.STAGE);
     $("parked").insertAdjacentHTML("beforeend", bundle.parts.DIALOGS);
-    $("about-model").innerHTML = `<h3></h3>${bundle.credits}<h3>Licenses</h3>` + bundle.notices
+    $("about-model").innerHTML = `<h3></h3>${bundle.credits}<h3><a href="LICENSE" target="_blank" rel="noopener">Licenses</a></h3>` + bundle.notices
       .map((heading, i) => `<details data-notice data-stored="${i}.txt"><summary>${heading}</summary></details>`).join("");
     $("about-model").firstChild.textContent = entry.full;
     const payload = document.createElement("script");

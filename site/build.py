@@ -125,7 +125,11 @@ def main():
         if found:
             sys.exit(f"Private text in {label}: {found[0]!r}")
     (out / "index.html").write_text(index, encoding="utf-8")
-    shutil.copyfile(ROOT / "LICENSE", out / "LICENSE")
+    # Keep the calculator licenses in each page. The printer belongs to the site alone.
+    libcxx = lite.emcc().parent / "system/lib/libcxx/LICENSE.TXT"
+    (out / "LICENSE").write_bytes(b"\n\n".join([
+        (ROOT / "LICENSE").read_bytes(), (ROOT / "hp10bii/NOTICE").read_bytes(),
+        b"HP 82240B printer", (SITE / "printer/NOTICE").read_bytes(), b"libc++", libcxx.read_bytes()]))
 
     print()
     for path in sorted(out.rglob("*")):

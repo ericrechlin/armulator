@@ -35,18 +35,31 @@ Choose the calculator at the top left, or by the address: #prime, #39gii, #35s,
 The visitor's browser keeps each calculator, if it may store data. It belongs
 to the address: put a new version in the same place.
 
-A new HP 17bII+ first asks for the language: click a label on its display, or
-press F1 to F6, which press the menu keys. See Keyboard labels for the other
-keys. Paste accepts arithmetic such as 3.5*2=. Press F11 to print the
-calculator line. Printer shows the HP 82240B. Drag its lower right corner
-to resize it or double-click to fit. The size is kept. Use Save PNG or
-Save text to keep the roll before changing models or leaving the page.
+A new HP 17bII+ first asks for the language. Click a label on its display or
+press F1 to F6 for the menu keys. Enter presses INPUT and = gives the result.
+Tab is Shift, backtick is EXIT, Escape or Delete is CLR/ON and backslash
+changes sign. In a text entry menu each letter presses its group key, then
+its position within ABCDE, FGHI, JKLM, NOPQ, RSTUV or WXYZ. Use Keyboard
+labels for the other keys.
+
+Paste accepts numbers and arithmetic. Use a decimal point and end with =
+in algebraic mode, for example 3.5*2=. Press Escape to stop.
 In Settings you can mute beeps and save and open .17bstate files
 shared with the 17bII+ Lite page.
-Its clock always shows the computer's date and time, also after a pause. A time
+The clock shows the computer's date and time at every speed. A time
 you set on the calculator lasts only until the page corrects it, at once. When
 you return, an appointment due in the current minute rings. Missed appointments
 from earlier minutes appear as past due.
+
+Press PRT (F11 or apostrophe) to print the calculator line. Shift then PRT
+opens the print menu. Printer shows the HP 82240B. Drag its lower right
+corner to resize it or double-click to fit. With the corner focused, use
+the arrow keys to resize or Home to fit. The browser remembers the size.
+The switch controls power and the right button feeds paper. Click the paper
+to tear it off. Turn off Real printer to see the full roll and its text.
+Auto uses the 17bII+ character set. Authentic lets the calculator choose.
+Use Save PNG or Save text before changing models, reloading or closing the
+tab. Calculator state files do not contain the roll.
 
 On the HP SmartCalc 300s and HP 300s+ press Escape for ON, Delete
 for AC and Enter for equals. Press SHIFT then AC to switch off. On the 300s+ use SHIFT Simp or type
@@ -73,7 +86,8 @@ one that cannot be opened is kept until you decide. On the HP 35s, 33s, 30b and
 20b the dots of the display are even at every size.
 
 The emulator is licensed under the GNU General Public License, version 2
-or later. See LICENSE and the notices in About. HP owns its firmware.
+or later. See LICENSE for the 10bII+ firmware credit and the printer and
+libc++ notices. About contains each calculator's licenses. HP owns its firmware.
 
 Not affiliated with or endorsed by HP Inc.
 HP, Hewlett-Packard and their logos are trademarks of HP Inc or Hewlett Packard Enterprise Company.
