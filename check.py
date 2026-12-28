@@ -64,7 +64,8 @@ SECONDS = {"prime test_paste": 640, "prime test_places": 530, "prime test_bracke
            "site page": 250, "prime test_touch": 230, "prime test_held": 225, "screen, sizes and copying": 215, "30b page": 215,
            "prime test_files": 205, "20b page": 195, "prime test_drop": 120, "35s page": 105, "10bII+ page": 100, "prime test_dpad": 70,
            "prime test_compact": 75, "prime test_clock": 60, "33s page": 68, "prime test_wheel": 62, "prime test_labels": 57}
-ALONE = ("test_files", "test_lastcalc", "web/calculator-check.mjs")   # the Prime's tests that measure time
+# The held key has to keep up with a keyboard. A pinch needs both fingers before a single press takes effect.
+ALONE = ("test_files", "test_lastcalc", "test_held", "test_touch", "web/calculator-check.mjs")
 JOBS = 8
 # What each model needs from the web: its name, the file, and the script that gets it. (The Prime's go to their own place.)
 FETCH = {"prime": ("HP's Prime files", "", "prime/tools/fetch-hp-files.py"),
