@@ -65,11 +65,15 @@ class Leaver(Calculator):
         await self.back()
 
     async def click(self, code):
-        key = next(k for k in await self.js(f"{self.hooks()}.keys()") if k["code"] == code)
-        box = await self.page.locator("#face").bounding_box()
-        width, height = await self.js("[face.width, face.height]")
-        await self.page.mouse.click(box["x"] + (key["x"] + key["w"] / 2) * box["width"] / width,
-                                    box["y"] + (key["y"] + key["h"] / 2) * box["height"] / height, delay=40)
+        # A shorter message after a tab closes can resize the face. Read the key
+        # and the canvas it belongs to in the same frame, after layout.
+        x, y = await self.js("""(async code => {
+            await new Promise(requestAnimationFrame);
+            await new Promise(requestAnimationFrame);
+            const k = %s.keys().find(key => key.code === code), box = face.getBoundingClientRect();
+            return [box.x + (k.x + k.w / 2) * box.width / face.width, box.y + (k.y + k.h / 2) * box.height / face.height];
+        })(%d)""" % (self.hooks(), code))
+        await self.page.mouse.click(x, y, delay=40)
 
     async def last_key(self, name):
         """Held long enough for the firmware to have read it, however busy the machine."""
