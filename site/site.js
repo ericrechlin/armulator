@@ -601,8 +601,11 @@
     if (!scale) area.style.width = area.style.height = "";
     else {
       const inset = Math.min(view().innerWidth, view().innerHeight) * .007;
-      area.style.width = `${width * scale + 2 * inset}px`;
-      area.style.height = `${height * stretch() * scale + 2 * inset}px`;
+      // Give up the margin before asking for a scrollbar. The corner stays
+      // inside this area, so only the face itself can make the page scroll.
+      const side = size => `clamp(${size}px, 100%, ${size + 2 * inset}px)`;
+      area.style.width = side(width * scale);
+      area.style.height = side(height * stretch() * scale);
     }
     const now = scale || scaleShown();
     $("face-resize").setAttribute("aria-valuenow", now.toFixed(2));
@@ -667,6 +670,8 @@
     reshape(shape);
     chooseScale(within(scale, Math.max(LEAST, SMALLEST / Math.min(...sides)), Math.min(MOST, LARGEST / Math.max(...sides))));
     zoom();
+    // A short drag can change only the margin, without resizing the surrounding area.
+    host.layout();
   }
   function resizeFreely(width, height) {
     let [across, down] = design();

@@ -41,6 +41,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
 * Opened as a file instead of from a server, the site says what it needs. Before, Chrome and
   Edge went on loading for ever.
 * On a phone held sideways the corner for resizing no longer covers the last key.
+* At a fixed zoom, the margin shrinks before a scrollbar appears.
 
 ### HP 17bII+
 

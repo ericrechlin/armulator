@@ -614,6 +614,23 @@ async def theme_without_storage(engine, address):
                 pass
 
 
+async def fixed_zoom_margin(page, where):
+    viewport = page.viewport_size
+    await page.select_option("#zoom", "0.5")
+    await page.click("#collapse-header")
+    await asyncio.sleep(.3)
+    size = await page.locator("#face").bounding_box()
+    await page.set_viewport_size({axis: round(size[axis]) + 2 for axis in ("width", "height")})
+    await asyncio.sleep(.3)
+    check(f"a margin alone cannot give the calculator a scrollbar in {where}", await page.evaluate("""before => {
+      const s = document.getElementById("scroller"), r = document.getElementById("face").getBoundingClientRect();
+      return s.clientWidth === s.scrollWidth && s.clientHeight === s.scrollHeight &&
+        Math.abs(r.width - before.width) < 1 && Math.abs(r.height - before.height) < 1;
+    }""", size))
+    await page.click("#expand-header")
+    await page.set_viewport_size(viewport)
+
+
 async def on_top(engine, address):
     """Exercise the move with a same-origin window even in headless browsers."""
     browser = await engine.launch()
@@ -627,6 +644,7 @@ async def on_top(engine, address):
         check("On top follows browser support", await button.is_visible() == available)
         if available:
             check("On top has a tooltip", await button.get_attribute("title") == "On top")
+            await fixed_zoom_margin(page, "the tab")
             await page.select_option("#zoom", "fit")
             await page.click("#settings-link")
             await page.wait_for_selector("#panels [data-panel=settings]")
@@ -654,6 +672,7 @@ async def on_top(engine, address):
               s.scrollTo(100, 100);
               return s.scrollTop > 0 && s.scrollLeft > 0;
             }"""))
+            await fixed_zoom_margin(child, "On top")
             await child.select_option("#zoom", "fit")
             await child.focus("#face")
             await child.keyboard.down("7")

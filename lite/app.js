@@ -97,7 +97,7 @@
   const sourcePaint = screenSource.getContext("2d");
   // What the model may use of the page.
   const host = {
-    $, payload, onView, view: () => surface, screen: { canvas: screenSource, paint: sourcePaint },
+    $, payload, onView, layout, view: () => surface, screen: { canvas: screenSource, paint: sourcePaint },
     calc: () => calc, booting: () => booting || stage.inert, isOff: () => isOff(), readOnly: () => readOnly,
   };
   const model = createModel(host);
@@ -340,8 +340,7 @@
     new ImageData(new Uint8ClampedArray(faces.HEAPU8.buffer, pointer, w * h * 4).slice(), w, h);
 
   // Fit fills the room there is. Fit (Smart) takes the largest size in it at which the dots of the
-  // screen are whole pixels of the window, across or down. Any other choice the page around this one
-  // makes, by the room it gives.
+  // screen are whole pixels of the window, across or down. The website also offers fixed scales.
   const zoom = $("zoom"), firstZoom = model.zoom ?? "fit";
   zoom.value = preference("zoom", firstZoom);
   if (!zoom.value) zoom.value = firstZoom;
@@ -362,7 +361,8 @@
     const inset = Math.min(surface.innerWidth, surface.innerHeight) * .007;
     // The page around this one can give the calculator another shape: this many times as tall for its width.
     const tall = design[1] * (Number(stage.dataset.stretch) || 1);
-    const fit = Math.max(0, Math.min((space.width - 2 * inset) / design[0],
+    // A fixed zoom keeps the face at its chosen size even if its margin has to shrink.
+    const fit = Number(zoom.value) || Math.max(0, Math.min((space.width - 2 * inset) / design[0],
       (space.height - 2 * inset) / tall));
     const smart = zoom.value === "smart" ? smartScale(fit) : 0, scale = smart || fit;
     const ratio = surface.devicePixelRatio || 1;
