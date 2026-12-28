@@ -152,7 +152,7 @@
   const panels = new Map();   // name -> { name, box, open() }
   // A file transfer or a hand-typed paste lasts until its own Close, even
   // when its panel is put away while the calculator moves between windows.
-  const editors = new Set();
+  const editors = new Set(), drafts = new Set();
   let panelArea = $("panels"), tabPanels;
   const shownPanels = () => [...panelArea.children].map(box => box.dataset.panel);
   let restoring = false;
@@ -175,7 +175,10 @@
     panelArea = $(win === window ? "panels" : "floating-panels");
     closeHelp();
     if (win === window) {
-      for (const name of [...tabPanels, ...editors]) {
+      // The last panels keep their place when space is short. Put work
+      // typed by hand last, in the order it was edited.
+      const other = [...editors].filter(name => !drafts.has(name));
+      for (const name of [...tabPanels, ...other, ...drafts]) {
         if (name === "memory") $("memory-button").click();
         panels.get(name).show();
       }
@@ -327,6 +330,11 @@
       if (editor) editors.add(name);
       made.show();
     };
+    if (editor) element.addEventListener("input", event => {
+      if (!event.target.matches("textarea, input[type=text]")) return;
+      drafts.delete(name);
+      if (event.target.value) drafts.add(name);
+    });
     if (editor) options.button.addEventListener("click", event => {
       // Resume the existing work before the button can read the clipboard
       // or start a different transfer.
@@ -337,6 +345,7 @@
     element.close = () => {
       if (!element.open) return;
       editors.delete(name);
+      drafts.delete(name);
       made.hide();
       element.dispatchEvent(new Event("close"));
     };

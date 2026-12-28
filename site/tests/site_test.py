@@ -311,8 +311,10 @@ async def save_while_floating(page):
 
 
 async def paste_while_floating(page):
-    crowded = await page.input_value("#model") == "39gii"
-    if crowded:
+    model = await page.input_value("#model")
+    if model == "prime":
+        await page.set_viewport_size({"width": 800, "height": 850})
+    if model == "39gii":
         await page.set_viewport_size({"width": 900, "height": 850})
         await page.select_option("#zoom", "fit")
         await page.click("#keys-button")
@@ -325,10 +327,24 @@ async def paste_while_floating(page):
     await child.evaluate(refused)
     await child.click("#paste")
     await child.fill("#paste-text", "12345 + 67890")
+    if model == "prime":
+        await child.click("#save-link")
+        await child.wait_for_selector("#save-link:not([disabled])", timeout=45000)
+        await child.check("#save-all-items")
+        await child.wait_for_selector("#save-list .save-row >> nth=0")
     await return_page(page)
     check("a draft typed in On top comes back with its editor open",
           await page.is_visible("#paste-text") and await page.input_value("#paste-text") == "12345 + 67890")
-    if crowded:
+    if model == "prime":
+        check("the draft takes priority over Save files", await page.is_hidden("#save-dialog")
+              and await page.evaluate("scroller.clientWidth >= 260"))
+        if await page.is_hidden("#save-dialog"):
+            await page.click("#save-link")
+        check("Save files still has the list without another read",
+              await page.is_visible("#save-list .save-row >> nth=0") and await page.is_enabled("#save-zip")
+              and not await page.text_content("#save-status"))
+        await page.click("aside[data-panel=save] .panel-title button")
+    if model == "39gii":
         width = await page.evaluate("scroller.clientWidth")
         check("the returning draft leaves room for the calculator", width >= 260 and await page.is_visible("#face")
               and await page.is_visible("#settings") and await page.is_hidden("#keys-panel"), str(width))
@@ -350,8 +366,9 @@ async def paste_while_floating(page):
     await return_page(page)
     check("the tab draft survives both moves", await page.input_value("#paste-text") == "99887 - 65432")
     await page.click('aside[data-panel=paste] .panel-title button')
-    if crowded:
+    if model == "39gii":
         await page.click("#settings-link")
+    if model in ("39gii", "prime"):
         await page.set_viewport_size({"width": 1100, "height": 850})
 
 
