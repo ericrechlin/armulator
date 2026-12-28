@@ -23,7 +23,7 @@ RELEASED = {"prime": "cb1bfd8de2aab3b6595c03da", "39gii": "3070b15d1f55a36333438
 # Only these four have new cores that read their own 1.0 data formats.
 MARKS = {**RELEASED, "39gii": "ed66a0dbb8a6e92022b3e08c", "10bii": "7c46b41bb11587f225b6ab10",
          "35s": "f88cad707ca0b6da93d0774a", "33s": "a1b80497437d7f3dce981e4f"}
-MARKS["17b"] = "5a4e6af3c21152ea17115c3c"   # first 17bII+ Lite page
+MARKS["17b"] = "65c36193331302c79f53ba93"   # reads saves from the first 1.1 as well
 MARKS["300s"] = MARKS["300splus"] = "8e0598e0b53a8175d7d46720"
 PAGES = {"10bii": "10biiplus", "17b": "17biiplus"}
 

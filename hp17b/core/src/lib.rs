@@ -54,10 +54,14 @@ impl Bus for Board<'_> {
         // at $107e before adding check bits and pulsing port C. A tone
         // loads timer A with the negative half-period, and uses timer B
         // for the duration (in units of 64 ticks of the 32768 Hz crystal).
+        // Only the tone routine in bank 7 sounds the beeper. The IR routine
+        // also loads timer A at $d045 at the start of each printed line.
         if self.output.len() < 8192 {
             if a == 0x107e && m.cur_pc == 0xd110 {
                 self.output.extend_from_slice(&[0, value]);
-            } else if a == 0x11 && value == 0xff && m.ram[0x0f] == 0x42 && m.ram[0x10] != 0 {
+            } else if a == 0x11 && m.cur_pc == 0x7cc5 && m.ram[0] == 7
+                && value == 0xff && m.ram[0x0f] == 0x42 && m.ram[0x10] != 0
+            {
                 self.output.extend_from_slice(&[m.ram[0x10].wrapping_neg(), m.ram[0x1fc]]);
             }
         }
@@ -397,6 +401,22 @@ mod tests {
     }
 
     #[test]
+    fn infrared_timer_does_not_sound() {
+        let mut m = machine();
+        let mut b = Board { mem: &mut m.base.bus, asleep: &mut m.asleep, output: &mut m.output };
+        b.write(0x1fc, 1);
+        b.mem.cur_pc = 0xd03d;
+        b.write(0x0f, 0x42);
+        b.mem.cur_pc = 0xd041;
+        b.write(0x10, 0xf2);
+        b.mem.cur_pc = 0xd045;
+        b.write(0x11, 0xff);
+        b.mem.cur_pc = 0xd110;
+        b.write(0x107e, b'4');
+        assert_eq!(m.output, [0, b'4']);
+    }
+
+    #[test]
     fn print_byte_and_beep_are_separate() {
         let mut m = machine();
         let mut b = Board { mem: &mut m.base.bus, asleep: &mut m.asleep, output: &mut m.output };
@@ -408,6 +428,8 @@ mod tests {
         b.write(0x0f, 0x42);
         b.write(0x1fc, 25);
         b.write(0x10, 0xec);
+        b.mem.ram[0] = 7;
+        b.mem.cur_pc = 0x7cc5;
         b.write(0x11, 0xff);
         assert_eq!(m.output, [0, b'4', 20, 25]);
         let state = m.save();

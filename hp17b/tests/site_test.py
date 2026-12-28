@@ -134,6 +134,7 @@ def run(browser, url, lite, dest):
     page.fill("#paste-text", "7 × 8 =")
     page.click("#paste-type")
     result("56.00")
+    page.evaluate("notes.length = 0")
     enter("'")
     wait("document.querySelector('#printer').hasAttribute('data-unread')")
     page.click("#printer")
@@ -191,6 +192,7 @@ def run(browser, url, lite, dest):
     page.locator("#face").focus()
     page.keyboard.press("F11")
     wait(f"document.querySelector('#paper').textContent === {first + first!r}")
+    assert page.evaluate("notes") == [], "printing should not sound the beeper"
     page.click("#printer-power")
     assert page.is_disabled("#paper-feed")
     page.wait_for_timeout(200)

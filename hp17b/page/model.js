@@ -318,7 +318,9 @@ function createModel(host) {
     installed(calc) { if (calc.keepTime()) calc.run(calc.clock / 20); },
     waiting: calc => !calc.queue.length && !calc.delay,
     snapshot, writeState, readState, size: record => record.state.length,
-    usable: record => record.format === 1 && record.build === payload.build && record.state instanceof Uint8Array,
+    // Correcting the printer's use of the beeper left the first 1.1 save format unchanged.
+    usable: record => record.format === 1 && (record.build === payload.build || record.build === "5a4e6af3c21152ea17115c3c") &&
+      record.state instanceof Uint8Array,
     async revive(record, calc) {
       if (!intact(record)) throw new Error("the saved calculator is damaged");
       if (!Number.isInteger(record.delay) || record.delay < 0 || record.delay > calc.clock ||
