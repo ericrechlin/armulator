@@ -51,14 +51,14 @@ async def one(browser, address, name, scale):
         await page.evaluate("void document.getElementById('ann')?.style.setProperty('visibility', 'hidden')")
         await asyncio.sleep(1)
         lines, clear = [], 0
+        bounds = """[lcd, stage].map(part => { const b = part.getBoundingClientRect();
+            return [b.left, b.top, b.right, b.bottom]; })"""
         for height in HEIGHTS:
             await page.set_viewport_size({"width": 1100, "height": height})
             await asyncio.sleep(.5)
-            box, case = await page.evaluate("""[lcd, stage].map(part => { const b = part.getBoundingClientRect();
-                return [b.left, b.top, b.right, b.bottom]; })""")
-            clear += await page.evaluate("""(() => { const { data } = lcd.getContext("2d").getImageData(0, 0, lcd.width, lcd.height);
-                let n = 0; for (let i = 3; i < data.length; i += 4) n += data[i] !== 255; return n; })()""")
             for _ in range(5):   # once more when something else moved meanwhile: a message, a light of the calculator
+                # A message can resize the case even before the first picture comes back.
+                box, case = await page.evaluate(bounds)
                 whole = await picture(page)
                 await page.evaluate("void (lcd.style.display = 'none')")
                 await asyncio.sleep(.2)
@@ -68,10 +68,13 @@ async def one(browser, address, name, scale):
                 left, top, right, bottom = (round(side * scale) for side in box)
                 around = np.ones(whole.shape[:2], bool)
                 around[max(0, top - 2):bottom + 2, max(0, left - 2):right + 2] = False
-                if not (np.abs(whole - await picture(page)).max(axis=2) * around).any():
+                last = await picture(page)
+                if [box, case] == await page.evaluate(bounds) and not (np.abs(whole - last).max(axis=2) * around).any():
                     break
             else:
                 check(f"{name}, {scale} pixels to one, {height} high: the page stands still", False)
+            clear += await page.evaluate("""(() => { const { data } = lcd.getContext("2d").getImageData(0, 0, lcd.width, lcd.height);
+                let n = 0; for (let i = 3; i < data.length; i += 4) n += data[i] !== 255; return n; })()""")
             apart = np.abs(whole - bare).max(axis=2)
             x0, y0, x1, y1 = (max(0, round(side * scale)) for side in case)
             apart[:y0] = apart[y1:] = apart[:, :x0] = apart[:, x1:] = 0
