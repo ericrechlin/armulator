@@ -24,6 +24,24 @@
   }
   function offerFloating() {
     if (window !== top || !window.documentPictureInPicture?.requestWindow) return;
+    // The site manages its own panels. A Lite page can have one beside the face.
+    if (body.querySelector(":scope > #memory-panel")) {
+      let previous;
+      onView(win => {
+        const current = body.querySelector(':is(#memory-button, #program-button)[aria-pressed="true"]');
+        body.classList.toggle("floating", win !== window);
+        if (win !== window) {
+          previous = current;
+          current?.click();
+        } else if (previous !== current) (previous || current)?.click();
+      });
+      body.addEventListener("keydown", event => {
+        if (surface === window || event.key !== "Escape" || $("memory-panel").hidden || body.querySelector("dialog[open]")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        $("memory-close").click();
+      }, true);
+    }
     const button = $("on-top");
     button.hidden = button.disabled = false;
     button.onclick = async () => {

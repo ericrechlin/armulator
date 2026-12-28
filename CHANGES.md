@@ -20,6 +20,7 @@ The calculators, settings and files saved with version 1.0 open in this one.
 * On phones that support vibration, touching a key gives a short vibration.
 * Where the browser allows it, **On top** moves the calculator to a small window above your other work.
   Close that window to return to the tab. Closing the tab also closes the calculator.
+  The tab's panels stay behind. In a narrow window a panel opens over the calculator.
 * On a narrow screen the 30b website keeps Help in view alongside On top.
 * In Lite on a phone, the full Speed setting fits in Settings on the 35s, 33s and 10bII+.
 * Open State in Settings asks before it replaces a calculator you have used, as a dropped file did already.

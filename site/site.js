@@ -150,10 +150,46 @@
   // ------------------------------------------------------------ panels
 
   const panels = new Map();   // name -> { name, box, open() }
-  const shownPanels = () => [...$("panels").children].map(box => box.dataset.panel);
+  let panelArea = $("panels"), tabPanels;
+  const shownPanels = () => [...panelArea.children].map(box => box.dataset.panel);
   let restoring = false;
   function rememberPanels() {
-    if (!restoring) write(`armulator:panels:${id}`, JSON.stringify(shownPanels()));
+    if (!restoring && !tabPanels) write(`armulator:panels:${id}`, JSON.stringify(shownPanels()));
+  }
+
+  // The memory panels also have a model button or a refresh timer to turn off.
+  function putAway(name) {
+    const item = panels.get(name);
+    if (name === "memory" || name === "program") item.close();
+    item.hide();
+  }
+
+  function movePanels(win, signal) {
+    if (win === window && !tabPanels) return;
+    if (win !== window) tabPanels = shownPanels();
+    // Put the same controls away without closing a file transfer or clearing a draft.
+    shownPanels().forEach(putAway);
+    panelArea = $(win === window ? "panels" : "floating-panels");
+    closeHelp();
+    if (win === window) {
+      for (const name of tabPanels) {
+        if (name === "memory") $("memory-button").click();
+        panels.get(name).show();
+      }
+      tabPanels = null;
+      return;
+    }
+    win.matchMedia("(max-width: 719px)").addEventListener("change", event => {
+      if (event.matches) shownPanels().slice(0, -1).forEach(putAway);
+    }, { signal });
+    win.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !menu.hidden || root.querySelector("dialog[open]")) return;
+      const close = panelArea.lastElementChild?.querySelector(".panel-title button");
+      if (!close) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close.click();
+    }, { capture: true, signal });
   }
 
   /** A side panel around `content`; opened and closed by show() and hide(). */
@@ -180,7 +216,7 @@
     box.append(grip, bar, body);
     // Kept in the document while shut, so the scripts find what is in it.
     $("parked").append(box);
-    const opened = () => box.parentElement === $("panels");
+    const opened = () => box.parentElement === panelArea;
 
     const printer = name === "printer";
     const state = printer ? "aria-expanded" : "aria-pressed";
@@ -193,7 +229,7 @@
     function printerLimit(width) {
       // When opening, show() makes room for the new panel. Later resizing
       // keeps the panels beside it in place.
-      const others = opened() ? [...$("panels").children].reduce((sum, other) =>
+      const others = opened() ? [...panelArea.children].reduce((sum, other) =>
         sum + (other === box ? 0 : other.getBoundingClientRect().width), 0) : 0;
       return Math.max(256, Math.min(width, viewport() - room() - others));
     }
@@ -237,12 +273,13 @@
       show() {
         if (opened()) return;
         box.style.width = `${width()}px`;
-        $("panels").append(box);
+        panelArea.append(box);
         // The oldest panels make room for the calculator.
-        const wide = () => [...$("panels").children].reduce((sum, other) => sum + parseFloat(other.style.width), 0);
-        while (viewport() > 719 && $("panels").children.length > 1 && wide() > viewport() - room())
-        {
-          const oldest = panels.get($("panels").firstElementChild.dataset.panel);
+        const wide = () => [...panelArea.children].reduce((sum, other) => sum + parseFloat(other.style.width), 0);
+        if (view() !== window && viewport() <= 719) shownPanels().slice(0, -1).forEach(putAway);
+        while (viewport() > 719 && panelArea.children.length > 1 && wide() > viewport() - room() &&
+               !(tabPanels && view() === window)) {
+          const oldest = panels.get(panelArea.firstElementChild.dataset.panel);
           oldest.close();
           oldest.hide();
         }
@@ -251,7 +288,7 @@
         changed?.();
         rememberPanels();
         // On a phone, scroll down to the printer only when asked to open it.
-        if (viewport() <= 719 && !(printer && restoring)) box.scrollIntoView({ block: "nearest" });
+        if (!tabPanels && viewport() <= 719 && !(printer && restoring)) box.scrollIntoView({ block: "nearest" });
       },
       hide() {
         if (!opened()) return;
@@ -839,6 +876,7 @@
       const target = $("home").target;
       host.onView((win, signal) => {
         $("home").target = win === window ? target : "_blank";
+        movePanels(win, signal);
         win.addEventListener("resize", zoom, { signal });
         win.addEventListener("blur", stopResizing, { signal });
         zoom();

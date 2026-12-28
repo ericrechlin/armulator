@@ -540,19 +540,53 @@ async def on_top(engine, address):
         check("On top follows browser support", await button.is_visible() == available)
         if available:
             check("On top has a tooltip", await button.get_attribute("title") == "On top")
+            await page.select_option("#zoom", "fit")
+            await page.click("#settings-link")
+            await page.wait_for_selector("#panels [data-panel=settings]")
             await calc.js("() => { window.firstFace = document.getElementById('face'); window.firstCalc = lite; }")
             async with page.expect_popup() as popup:
                 await button.click()
             child = await popup.value
             await child.set_viewport_size({"width": 390, "height": 690})
+            await child.wait_for_selector("#face")
+            check("On top starts without the tab's settings", not await child.is_visible("#settings"))
+            await child.click("#keys-button")
+            await child.wait_for_selector("#keys-panel")
+            check("the keyboard list scrolls over the calculator and the window does not scroll",
+                  await child.evaluate("""() => {
+                    const panel = document.getElementById("keys-panel").closest("aside");
+                    const list = panel.querySelector(".panel-body"), scroller = document.getElementById("scroller");
+                    list.scrollTop = 200;
+                    return list.scrollTop > 0 && panel.getBoundingClientRect().top < scroller.getBoundingClientRect().bottom &&
+                      scroller.scrollHeight === scroller.clientHeight && document.scrollingElement.scrollHeight === innerHeight;
+                  }"""))
+            await child.click('[data-panel="keys"] .panel-title button')
+            await child.select_option("#zoom", "2")
+            check("an enlarged calculator scrolls in On top", await child.evaluate("""() => {
+              const s = document.getElementById("scroller");
+              s.scrollTo(100, 100);
+              return s.scrollTop > 0 && s.scrollLeft > 0;
+            }"""))
+            await child.select_option("#zoom", "fit")
             await child.focus("#face")
             await child.keyboard.down("7")
             check("only the small window has a keypad and its keys work",
                   await calc.js("!document.getElementById('face') && lite.held().length === 1"))
             await child.keyboard.up("7")
+            await child.click("#keys-button")
+            await child.click("#help-link")
+            await child.keyboard.press("Escape")
+            check("Escape closes Help first", await child.is_hidden("#help-menu") and await child.is_visible("#keys-panel"))
+            await child.focus("#face")
+            await child.keyboard.press("Escape")
+            check("Escape from the keypad closes the panel", await child.is_hidden("#keys-panel") and
+                  await child.evaluate("document.activeElement.id === 'face'"))
+            await child.click("#keys-button")
             await child.click("#reset-button")
             await page.get_by_role("button", name="Return calculator to this tab").click()
             await page.wait_for_selector("#resetdlg:modal")
+            check("the tab gets its own panels back", await calc.js(
+                """document.getElementById("settings").open && !document.getElementById("keys-panel").getClientRects().length"""))
             check("the same calculator and open dialog return",
                   await calc.js("lite === firstCalc && !lite.held().length && firstFace === document.getElementById('face')"))
             check("no errors while moving the calculator", not calc.errors, str(calc.errors))
