@@ -311,6 +311,13 @@ async def save_while_floating(page):
 
 
 async def paste_while_floating(page):
+    crowded = await page.input_value("#model") == "39gii"
+    if crowded:
+        await page.set_viewport_size({"width": 900, "height": 850})
+        await page.select_option("#zoom", "fit")
+        await page.click("#keys-button")
+        await page.click("#settings-link")
+        check("two panels beside the calculator before On top", await page.locator("#panels > aside").count() == 2)
     refused = """() => Object.defineProperty(navigator, 'clipboard', {configurable: true,
         value: {readText() { window.reads = (window.reads || 0) + 1; return Promise.reject(Error('refused')); }}})"""
     await page.evaluate(refused)
@@ -321,6 +328,12 @@ async def paste_while_floating(page):
     await return_page(page)
     check("a draft typed in On top comes back with its editor open",
           await page.is_visible("#paste-text") and await page.input_value("#paste-text") == "12345 + 67890")
+    if crowded:
+        width = await page.evaluate("scroller.clientWidth")
+        check("the returning draft leaves room for the calculator", width >= 260 and await page.is_visible("#face")
+              and await page.is_visible("#settings") and await page.is_hidden("#keys-panel"), str(width))
+        check("returning leaves the tab's saved panels alone",
+              await page.evaluate("JSON.parse(localStorage.getItem('armulator:panels:39gii'))") == ["keys", "settings"])
     if not await page.is_visible("#paste-text"):
         await page.click("#paste")
     await page.fill("#paste-text", "99887 - 65432")
@@ -337,6 +350,9 @@ async def paste_while_floating(page):
     await return_page(page)
     check("the tab draft survives both moves", await page.input_value("#paste-text") == "99887 - 65432")
     await page.click('aside[data-panel=paste] .panel-title button')
+    if crowded:
+        await page.click("#settings-link")
+        await page.set_viewport_size({"width": 1100, "height": 850})
 
 
 async def chrome_test(browser, address, root, models, shots, engine):

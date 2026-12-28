@@ -277,15 +277,11 @@
         if (opened()) return;
         box.style.width = `${width()}px`;
         panelArea.append(box);
-        // The oldest panels make room for the calculator.
-        const wide = () => [...panelArea.children].reduce((sum, other) => sum + parseFloat(other.style.width), 0);
+        // The oldest panels make room even when a new draft returns with the calculator.
+        const wide = () => [...panelArea.children].reduce((sum, other) => sum + other.getBoundingClientRect().width, 0);
         if (view() !== window && viewport() <= 719) shownPanels().slice(0, -1).forEach(putAway);
-        while (viewport() > 719 && panelArea.children.length > 1 && wide() > viewport() - room() &&
-               !(tabPanels && view() === window)) {
-          const oldest = panels.get(panelArea.firstElementChild.dataset.panel);
-          if (!editors.has(oldest.name)) oldest.close();
-          oldest.hide();
-        }
+        while (viewport() > 719 && panelArea.children.length > 1 && wide() > viewport() - room())
+          putAway(panelArea.firstElementChild.dataset.panel);
         button?.setAttribute(state, "true");
         shown?.();
         changed?.();
